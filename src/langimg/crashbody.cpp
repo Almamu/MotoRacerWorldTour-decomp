@@ -197,8 +197,8 @@ void CrashBody::Start(Vector3 *velocity, CollPos *ground, int touching,
 
 void CrashBody::GetMatrix(Matrix *out) { *out = m_matrix; }
 
-/* chunk_18's head, to MatRotationSV (0x800372E8), this file's deferred inline
- * (docs/source_files.md) */
+/* chunk_18's head, to Matrix::Rotation (0x800372E8), this file's deferred
+ * inline (docs/source_files.md) */
 
 /* The game's code built with GCC 2.91.66
  * (docs/matching/issue-19-langimg-chunk18.md). */
@@ -334,7 +334,7 @@ inline void CrashBody::SpinRotation(Matrix *rot) { rot->Rotation(&m_spin); }
 // inline's own, the frame is 8 bytes smaller), product the inline's own. Group
 // D74: the spin's rotation called first, from the case, and shift's address
 // passed again as shiftRef (set in the case after that call, so it doesn't
-// cross it): shift's address in a saved register for the VecSubTo, as the
+// cross it): shift's address in a saved register for the SetDiff, as the
 // original's.
 inline void CrashBody::TurnBySpin(Matrix *rot, Vector3 *shift, Vector3 *turned,
                                   Vector3 *shiftRef) {
@@ -454,22 +454,23 @@ inline Vector3 *Matrix::PivotStart(CrashPoint **touching, Vector3 *shift,
 // block-local pointers (131 -> 123 aligned). Group X3: both
 // Quaternion::FromAxis angles cast to short, as the original's sll/sra before
 // each call (123 -> 121 aligned). Group D32 (121 -> 115 aligned): case 0's
-// pivot through PivotU18. Left there: &r is kept (the inline's r) and &d and
-// r.t built again, the original the other way round. Group D53 (115 -> 111
-// aligned, 914 instructions): case 0 through TurnBySpin: its &r, &rc, c and r.t
-// as the original's. Left there: &d is folded into VecSubTo's argument (the
-// original keeps it in $s0). Group D74 (111 -> 72 aligned, 914 instructions):
-// case 0's &d in $s0 (SpinRotation, dv); the default case's pivot through
-// PivotAbout/PivotApply; the product slow * 2500 kept in slow; the tail's four
-// vector addresses through pointers set at its top and the translation's copies
-// through &m_matrix (all in saved registers, as the original's). Left: cases 1
-// and 2. Group D74b (72 -> 0 aligned, matched): cases 1 and 2's pivot through
-// PivotStart/PivotApply in two blocks (d's and rc's addresses set in the case:
-// in saved registers, as the original's), case 2's kick through a block-local
-// pointer to r (r's address kept from Quaternion::ToMatrix to Matrix::Mul), the
-// spin's sum as KickSpin's comment says, and each angle's last steps in one
-// expression (case 2's in the call's argument, case 1's divisor after the
-// product's shift): their registers.
+// pivot through an inline of its own (TurnBySpin since D53). Left there: &r is
+// kept (the inline's r) and &d and r.t built again, the original the other way
+// round. Group D53 (115 -> 111 aligned, 914 instructions): case 0 through
+// TurnBySpin: its &r, &rc, c and r.t as the original's. Left there: &d is
+// folded into the difference's argument (the original keeps it in $s0). Group
+// D74 (111 -> 72 aligned, 914 instructions): case 0's &d in $s0 (SpinRotation,
+// dv); the default case's pivot through PivotAbout/PivotApply; the product slow
+// * 2500 kept in slow; the tail's four vector addresses through pointers set at
+// its top and the translation's copies through &m_matrix (all in saved
+// registers, as the original's). Left: cases 1 and 2. Group D74b (72 -> 0
+// aligned, matched): cases 1 and 2's pivot through PivotStart/PivotApply in two
+// blocks (d's and rc's addresses set in the case: in saved registers, as the
+// original's), case 2's kick through a block-local pointer to r (r's address
+// kept from Quaternion::ToMatrix to Matrix::Mul), the spin's sum as KickSpin's
+// comment says, and each angle's last steps in one expression (case 2's in the
+// call's argument, case 1's divisor after the product's shift): their
+// registers.
 void CrashBody::Contact() {
   CrashPoint *touching[CRASH_BODY_MAX_POINTS];
   Vector3 normal;
@@ -861,13 +862,12 @@ inline void CrashBody::AddRiderFrame(Vector3 *productTrans,
 // caller's pointer (as a pointer of the inline's own, integrate puts the
 // constant address in at each use), so it is one pseudo in $s3 for both calls,
 // kept for the aim's aim (the same slot; the caller sets it again to &aim).
-// VecMulTo called
-// as void: with its $v0 result, the call's set of $v0 is in the
-// m_moveVelocity.vy sum's stretched lifetime and local alloc gives the sum $v1
-// (the original's $v0) (group D78b). The step through an inline of its own:
-// the return slot comes before delta's (0x10, delta 0x20) and is passed
-// directly, where
-// a placement new gives it a pseudo that CSE shares with pos's &0x10.
+// The product made in place (SetMul): with a $v0 result, the call's set of $v0
+// is in the m_moveVelocity.vy sum's stretched lifetime and local alloc gives
+// the sum $v1 (the original's $v0) (group D78b). The step through an inline of
+// its own: the return slot comes before delta's (0x10, delta 0x20) and is
+// passed directly, where a placement new gives it a pseudo that CSE shares with
+// pos's &0x10.
 inline Vector3 Vector3::FallDelta(Vector3 **deltaRef) {
   Vector3 delta;
 
@@ -1110,8 +1110,8 @@ void CrashBody::Move() {
         // (group D61)
         Vector3 slowed;
 
-        // slowed's address set before VecMulTo (its 0xF33 then comes before
-        // the call, its set in the call's delay slot), kept past VecDivTo in
+        // slowed's address set before the product (its 0xF33 then comes before
+        // the call, its set in the call's delay slot), kept past SetDiv in
         // $s0, while the copy reads slowed itself: 0x60($sp)..0x68($sp), as the
         // original's (group D78)
         Vector3 *slowedRef = &slowed;

@@ -322,7 +322,7 @@ void CModuleMr3::RaceReset() {
 
         // The pair stored at the join, as the original interleaves the stores
         // with the index's sll and the address (group D37).
-        // The off-road kinds (gMusicOffRoad; 4 is another off-road one)
+        // The off-road kinds (the music's off-road table's; 4 is another one)
         if (discipline == RaceSettings::DISCIPLINE_MOTOCROSS ||
             discipline == RaceSettings::DISCIPLINE_SUPERCROSS ||
             discipline == 4 || discipline == RaceSettings::DISCIPLINE_TRIAL ||

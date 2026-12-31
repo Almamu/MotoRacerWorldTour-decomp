@@ -165,7 +165,7 @@ struct SjisRange {
 #define CARD_SJIS_RANGES 3 // s_sjisRanges' (Card::SJIS_*)
 
 // The memory card driver: the BIOS's card events, the files read and written
-// on a card, its directory, and the slots' requests (on gCardSlots)
+// on a card, its directory, and the slots' requests (on Card::s_slots)
 class Card {
 public:
   // The file functions' flags: the step (FILE_START, then FILE_POLL each

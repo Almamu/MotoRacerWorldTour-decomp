@@ -62,7 +62,7 @@ struct RacePathPoint {
   Vector3 m_pos;
   SVector m_angles;    // the bike's there (chunk_32 puts it back with them)
   u16 m_timeLimits[4]; // chunk_32 reads the time limit from it, by
-                       // gGameDifficulty
+                       // gGameState.m_difficulty
   int *m_marker; // what shows it (chunk_33 sets and clears bit 1 of its second
                  // word)
 };
@@ -88,7 +88,7 @@ struct Team {
 };
 extern Team *gTeams;
 // The names the menus' "f_team" entries show (another root of the game's file,
-// gTeamNames; 12 bytes): by a seat's bike (Seat::m_01) or a race entry's m_50
+// gTeamNames; 12 bytes): by a seat's bike (Seat::m_bike) or a race entry's m_50
 // (chunk_24)
 struct TeamName {
   char *m_name;
@@ -496,7 +496,7 @@ struct TrackSections {
   int m_segSpan[16];
   int m_segStart[16];
   // per gate: the seconds a series race's time limit gains there, by
-  // gGameDifficulty, then its split's index (-1 none;
+  // gGameState.m_difficulty, then its split's index (-1 none;
   // CModuleMr3::EntryGateTime)
   s8 m_gateInfo[TRACK_MAX_GATES][4];
   TrackPoint m_gates[TRACK_MAX_GATES]; // 0xE4: the gates (0: the start line)
@@ -582,11 +582,13 @@ struct RaceSettings {
   int m_unused558; // copied to the module's m_unused454 (a Screen's m_unusedF4)
   int m_camPitch;  // 0x55C: the cameras' pitch (CModuleMr3::CameraDefaults)
   u8 m_pad560[4];
-  int m_timeLimits[4]; // the time limits, in seconds, by gGameDifficulty
+  int m_timeLimits[4]; // the time limits, in seconds, by
+                       // gGameState.m_difficulty
   char *m_trackName;   // the track's name (chunk_37b), then three more texts
                        // (chunk_24)
   char *m_country;     // the track's country (the results' "PAYS" item)
-  char *m_lengthKm;    // its length's text in km ("KLM", by gSpeedUnits)
+  char *m_lengthKm;    // its length's text in km ("KLM", by
+                       // gGameState.m_settings.m_speedUnits)
   char *m_lengthMiles; // and in miles
 };
 // A time's highest, 59'59"999 (the times added stop there: raceclock.cpp)
@@ -725,7 +727,7 @@ struct Race {
   // read, so 0
   s8 m_aiKeepsRacing;
   // The "UpdateTop5" variable's value: 0 without a record table (a demo, or
-  // none for the race), 2 with one (CModuleMr3::RaceSetup), 1 once an entry's
+  // none for the race), 2 with one (CModuleMr3::Start), 1 once an entry's
   // time went into it (CModuleMr3::RaceOver)
   enum { TOP5_NONE, TOP5_UPDATED, TOP5_TABLE };
   s8 m_updateTop5;
@@ -787,8 +789,9 @@ struct Race {
   // Each entry's kind from its seat (gamestate.h's), then its place on the grid
   // (m_grid)
   void SetupSeats(struct Mr3RaceArgs *args);
-  void SetupSeatBikes();     // the first seats' bikes, the players'
-  void KeepPoints(int load); // the entries' points to gGamePoints, or back
+  void SetupSeatBikes(); // the first seats' bikes, the players'
+  // The entries' points to gGameState.m_points, or back
+  void KeepPoints(int load);
   void MakeBikes();
   // An object made, placed and named by kind: 2 the AI's, 1 and 3 a human's
   // (the race unread)
@@ -886,7 +889,8 @@ struct Track {
   int m_aiPressMax;  // scaled: the gaps it presses the player within, ahead
   int m_aiPressMin;  // and behind (m_pressure)
   int m_aiUnused170; // scaled into MotoAi::s_track170, never read
-  int m_aiSkill[3];  // by gGameDifficulty: the AI's settings' scale (4.12)
+  int m_aiSkill[3];  // by gGameState.m_difficulty: the AI's settings' scale
+                     // (4.12)
   int m_magic;       // 0x12345678 (Track::GroupAi), never read
   int m_rivalRange;  // how near a rival counts
 

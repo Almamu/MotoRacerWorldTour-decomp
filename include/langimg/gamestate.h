@@ -75,7 +75,8 @@ typedef struct TrackRecords {
 
 // A stage of a championship, from the data file (24 bytes)
 typedef struct ChampStage {
-  int *m_settings[3]; // by gGameDifficulty, then race: gGameAiSkill's
+  int *m_settings[3]; // by gGameState.m_difficulty, then race:
+                      // gGameState.m_aiSkill's
   int *m_tracks;      // 0x0C: by race
   int m_races;        // how many races
   int m_bike;         // 0x14: the bike it's raced on
@@ -148,7 +149,7 @@ typedef struct SoundSettings {
 #define GAME_SETTINGS_PAD_LAYOUTS_ANALOG 2 // m_padLayouts' first analog pad's
 
 // The settings and the progress the menus edit (0x154 bytes, at the state's 4;
-// GameSettingsDefaults has their defaults). They are the menu scenes' shared
+// GameSettings::Defaults has their defaults). They are the menu scenes' shared
 // script variables, in this order (Scene::SetState copies them after the 2 + 20
 // local ones: every Menu_N.Sdf lists the same 107 variables, the last 85
 // these), so the fields take the variables' names: Language, Difficulty,
@@ -157,12 +158,13 @@ typedef struct GameSettings {
   // m_speedUnits' units
   enum { SPEED_UNITS_MPH, SPEED_UNITS_KMH };
 
-  int m_language;    // Language
-  int m_difficulty;  // Difficulty (Race::SettingsFromMenu: gGameDifficulty)
-  int m_twoPlayers;  // NbPlayers: 0 one player, 1 two (gGameTwoPlayers); the
-                     // MOTOS pages pick m_curTrack and m_category by it
+  int m_language;   // Language
+  int m_difficulty; // Difficulty (Race::SettingsFromMenu:
+                    // gGameState.m_difficulty)
+  int m_twoPlayers; // NbPlayers: 0 one player, 1 two (gGameState.m_twoPlayers);
+                    // the MOTOS pages pick m_curTrack and m_category by it
   int m_gameMode[2]; // GameMode, GameMode2: the mode by m_twoPlayers
-                     // (gGameMode)
+                     // (gGameState.m_mode)
   // 0x14: CurTrack, CurTrack2 (by m_twoPlayers), DragsterTrack, TrialTrack,
   // TrafficTrack
   int m_curTrack[5];
@@ -192,8 +194,8 @@ typedef struct GameSettings {
   int m_is4_3;   // 0x104: Is4_3
   int m_splitMode;  // 0x108: Split_Mode (CModuleMr3::SetupRace's cameras for
                     // two)
-  int m_speedUnits; // 0x10C: SpeedUnit: 0 mph, 1 km/h (gSpeedUnits;
-                    // SpeedInUnits, chunk_09)
+  int m_speedUnits; // 0x10C: SpeedUnit: 0 mph, 1 km/h
+                    // (SpeedInUnits, chunk_09)
   int m_byTrack;    // 0x110: CustomExpert: GameState::CurrentSetup picks from
                     // m_trackSetups, not by the laps
   int m_padLayouts[4];   // 0x114: Pad1, Pad2, DualShock1, DualShock2: each
@@ -244,7 +246,8 @@ typedef struct Seat {
   s8 m_bike;  // the bike
   s8 m_rank;  // ranked by GameState::Rank
   int m_kind; // its entry's kind (RaceEntry::KIND_*; Race::PostModules): the
-              // AI's gGameAiCount of them, a ghost in training and time attack
+              // AI's gGameState.m_aiCount of them, a ghost in training and time
+              // attack
 
   Seat();       // cleared
   void Clear(); // no bike, kind or rank
@@ -348,7 +351,7 @@ struct GameState {
                        // CModuleMr3::RaceOver); the championship goes on by it
   int *m_flagPtrs[11]; // 0x1630: GameState::SetFlagPtrs' pointers to the
                        // settings' flags
-  // 0x165C: the race module's variables (gRaceVar*, CModuleMr3::SetVar's)
+  // 0x165C: the race module's variables (CModuleMr3::SetVar's)
   int m_raceVarUpdateTop5;
   int m_raceVarEndOfRaceStatus;
   int m_raceVarIsReplay;
@@ -365,8 +368,8 @@ struct GameState {
   int m_raceVarNbPlayers;
   int m_seriesEntry; // 0x1694: mode 4's race, an entry of gSeriesTable
                      // (GameState::SeriesNext)
-  int m_difficulty;  // 0x1698: the settings' (gGameDifficulty), for the race
-  int m_bike;        // 0x169C: the player's bike (gGameBike)
+  int m_difficulty;  // 0x1698: the settings' m_difficulty, for the race
+  int m_bike;        // 0x169C: the player's bike
   int m_track;       // 0x16A0: the current track
   int m_twoPlayers;  // 0x16A4
   int m_mode;        // 0x16A8: the game mode (MODE_*)
@@ -375,11 +378,11 @@ struct GameState {
   int m_aiSkill;     // 0x16B4: added to the AI's skill (Track::m_aiSkill,
                      // MotoAi::Setup), by the series race or bonus
   // 0x16B8: the players' bikes in their class (the settings' P1_NoMoto and
-  // P2_NoMoto; gGameP1Bike, gGameP2Bike)
+  // P2_NoMoto)
   int m_p1Bike;
   int m_p2Bike;
-  // 0x16C0: the two players' seats' bikes (Race::SetupSeatBikes;
-  // gGameSeatBikes): the settings' ChampTeam first, a championship's race's
+  // 0x16C0: the two players' seats' bikes (Race::SetupSeatBikes):
+  // the settings' ChampTeam first, a championship's race's
   // player's bike
   int m_seatBikes[2];
   int m_retries;   // 0x16C8: the race's retries (QA_ELIMINATED's RETRY off from
@@ -389,7 +392,7 @@ struct GameState {
                    // entries stop past it)
   int m_demo;      // 2 while a demo runs (Race::StartDemo), else 0
   int m_entryOrder[5]; // 0x16D8: the AI's entries then the players', -1 after
-  int m_places[5];     // 0x16EC: gGamePlaces
+  int m_places[5];     // 0x16EC: the entries by place (CModuleMr3::RaceOver)
   int m_ranks[5];      // 0x1700: the seats ranked, the first first
   int m_points[5];     // 0x1714: by seat
   int m_wins[2];       // 0x1728: a two-player race's wins, by entry
@@ -534,10 +537,12 @@ extern void *gGameStatePtr;
 typedef struct SeriesRace {
   int m_bike;
   int m_track;
-  int m_aiCount;    // the AI's bikes (gGameAiCount)
-  int m_p1Bike;     // the player's bike in its class (gGameP1Bike, the seat's)
+  int m_aiCount;    // the AI's bikes (gGameState.m_aiCount)
+  int m_p1Bike;     // the player's bike in its class (gGameState.m_p1Bike, the
+                    // seat's)
   int m_laps;       // 0x10
-  int m_aiSkill[3]; // the AI's skill added, by gGameDifficulty (gGameAiSkill)
+  int m_aiSkill[3]; // the AI's skill added, by gGameState.m_difficulty
+                    // (gGameState.m_aiSkill)
 } SeriesRace;
 typedef struct SeriesTable {
   int m_count;

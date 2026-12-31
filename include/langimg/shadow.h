@@ -25,7 +25,7 @@
 struct Shadow {
   Matrix m_mat;     // where it is, turned to the heading
   CollPos m_coll;   // 0x20: where it is on the collision surface
-  ModelMesh m_mesh; // 0x40: its points (SVECTORs) and quads (ShadowQuads)
+  ModelMesh m_mesh; // 0x40: its points (SVECTORs) and quads (Quads())
   int m_visible[2]; // 0x6C: seen by each player's screen
 
   // Made at pos in grey (its mesh; 0 when out of memory), its mesh freed,

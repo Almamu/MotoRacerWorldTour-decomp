@@ -71,7 +71,7 @@ void CrcTableReset(void);
 // CRC-32 of n bytes, from crc
 u32 Crc32(const void *p, int n, u32 crc);
 
-// A speed in the units shown (gSpeedUnits)
+// A speed in the units shown (gGameState.m_settings.m_speedUnits)
 int SpeedInUnits(int x);
 
 #endif

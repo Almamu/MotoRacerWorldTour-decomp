@@ -592,13 +592,10 @@ int ChampProgress::AtLastStage() { return m_stage >= GAME_CHAMP_STAGES - 1; }
  * gGameState, 0x1744 bytes, is built by GCC's static initializer (its members'
  * constructors) under its sentry, __sngGameState; gArchiveUnusedLong,
  * gGameStateSpareValue and gGameStateSpareArray are words nothing reads.
- * The names other chunks read gGameState's fields by are second names (their
- * readers declare them ints, small data for -G8: one la or lw each, where a
- * field of the struct is split, and an indexed one, gGameChamps, keeps its
- * offset in the la, which a field's folds into the load). They stay second
- * names, not separate globals: GameState's methods, called on &gGameState,
- * reach all of it through this (Reset stores this + 0x173C and + 0x1740,
- * ClearWins this + 0x172C), so the original's object was one struct too. */
+ * Every reader reaches its fields through gGameState, not globals of their
+ * own: GameState's methods, called on &gGameState, reach all of it through
+ * this (Reset stores this + 0x173C and + 0x1740, ClearWins this + 0x172C), so
+ * the original's object was one struct too. */
 // archive.h: a CD read is going on (chunk_72d)
 int Cd::s_reading[2] = {0, 0};
 /* An arc cosine table (chunks 40, 42, 43, 62, 67) */

@@ -63,8 +63,8 @@ void Vector3::Normalize() {
   }
 }
 
-// As chunk_68's VecSetLength64 (the same code). The original loads each
-// component into one register and copies it into another ($a1, which it is
+// As chunk_68's Vector3::SetExactLength (the same code). The original loads
+// each component into one register and copies it into another ($a1, which it is
 // used from), the abs taken in the load's register: the next component read
 // before the previous one's store into a variable of its own, copied into
 // component and its abs back into that variable (absX, absY, absZ). The halving
@@ -125,10 +125,10 @@ int gRandSeeds[RANDOM_SEED_COUNT] = {
     0x45F8A6C1,      0x12345678,      0x25DF9E00, 0x45AC895F,
 };
 
-// As chunk_67's VecSetLength (the same code). The original loads each value
-// into one register and copies it into another ($a1) before its abs, taken in
-// the load's register: the next value read before the previous store into a
-// variable of its own, copied into component and its abs back into that
+// As chunk_67's Vector3::SetLength (the same code). The original loads each
+// value into one register and copies it into another ($a1) before its abs,
+// taken in the load's register: the next value read before the previous store
+// into a variable of its own, copied into component and its abs back into that
 // variable (absX, absY, absZ). The halving into the function's scaled, absY and
 // absX keeps vz's copy, and the call's result through absX (scaled = absX =
 // ...) keeps vx's.
@@ -256,7 +256,7 @@ int Vector3::ExactLength() {
   return length;
 }
 
-// Written as VecLengthSqShr, with the variables merged as the original's
+// Written as Vector3::LengthSq(n), with the variables merged as the original's
 // registers: yLow the second low word and the first carry, xLow the first low
 // word and the second carry, the third low word in a variable of its own.
 // The result is a register variable in $a1 (as Vector3::Length's lzc copy, a

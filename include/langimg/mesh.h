@@ -133,7 +133,7 @@ struct FaceQuadG {
   u32 m_flags;
 };
 
-// A quad as chunk_56's shadows and chunk_61c's MeshFaceInit build one: its
+// A quad as chunk_56's shadows and chunk_61c's MeshFace::Quad build one: its
 // points' indices, its colour and code, its texture's 12 bytes and its flags
 // (the same 0x1C bytes as MeshQuad)
 // A face's colour and code, by byte. Four-aligned it is SImode (copied as a

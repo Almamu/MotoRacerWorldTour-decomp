@@ -563,7 +563,7 @@ void RiderState::AnimRide(RaceEntry *entry, Pose *poses, int jumpCrouch) {
  * steering and its position moved by jointShift and the lean, clamped to
  * m_jointMin..m_jointMax; m_movingChan then blends pose 11 in. */
 // The matrix of three angles, through an inline: the matrix's address goes
-// to MatRotationSV (0x80022CD4) straight, not kept for the later uses of
+// to Matrix::Rotation (0x80022CD4) straight, not kept for the later uses of
 // &bikeMatrix
 inline void SVector::ToMatrix(Matrix *matrix) { matrix->Rotation(this); }
 

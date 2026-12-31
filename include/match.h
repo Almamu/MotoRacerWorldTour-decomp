@@ -25,7 +25,7 @@
 /* A workaround: an empty asm statement that reads and writes x, so GCC no
  * longer knows what x holds. Use it on a copy (T c = src; OPAQUE(c);) when
  * the original keeps the copy in a register of its own and GCC coalesces it
- * with its source or CSE treats the two as equal (FontTextWidth's string,
+ * with its source or CSE treats the two as equal (Font::TextWidth's string,
  * copied out of $a1 at the entry so the width can take $a1). */
 #define OPAQUE(x) __asm__("" : "+r"(x))
 
@@ -34,7 +34,7 @@
  * dying local to the register of what it's computed into (combine_regs: the
  * input local, the output new, the input dying there), a later read breaks
  * the last condition and the two get registers of their own (chunk_43's
- * MotoAiPickLane: the lane index and its scaled copy). */
+ * MotoAi::PickLane: the lane index and its scaled copy). */
 #define KEEP_LIVE(x) __asm__ volatile("" : : "r"(x))
 
 /* KEEP_LIVE with a "g" operand: x stays live up to here, but reload may hand

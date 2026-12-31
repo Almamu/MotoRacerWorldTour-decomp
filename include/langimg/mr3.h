@@ -251,23 +251,23 @@ struct DemoLapTimes {
 };
 struct DemoHeader {
   u8 m_pad00[4];
-  ReplayDemoSeats m_seats;      // 0x04: gGameSeats'
-  ReplayDemoWords m_entryOrder; // gGameEntryOrder's
+  ReplayDemoSeats m_seats;      // 0x04: gGameState.m_seats'
+  ReplayDemoWords m_entryOrder; // gGameState.m_entryOrder's
   DemoLapTimes m_lapTimes;      // 0x40
-  int m_track;                  // 0xE0: gGameTrack's
-  int m_mode;                   // gGameMode's
+  int m_track;                  // 0xE0: gGameState.m_track's
+  int m_mode;                   // gGameState.m_mode's
   int m_raceMode;               // 0xE8: Mr3RaceArgs::m_mode's
-  int m_twoPlayers;             // gGameTwoPlayers'
+  int m_twoPlayers;             // gGameState.m_twoPlayers'
   int m_frames;               // 0xF0: the controls' recorder's frames recorded
   int m_size;                 // 0xF4: the replay buffer's size (0: no demo)
   Record m_bestLap;           // 0xF8: the race's m_bestLap
   int m_endClock;             // the race's m_endClock
   ReplayDemoWords m_endTimes; // the race's m_endTimes
-  int m_bike;                 // 0x11C: gGameBike's
-  int m_difficulty;           // gGameDifficulty's
-  int m_aiSkill;              // gGameAiSkill's
+  int m_bike;                 // 0x11C: gGameState.m_bike's
+  int m_difficulty;           // gGameState.m_difficulty's
+  int m_aiSkill;              // gGameState.m_aiSkill's
   u8 m_pad128[4];
-  int m_laps;     // gGameLaps's
+  int m_laps;     // gGameState.m_laps's
   int m_randSeed; // the race's random seed (gRaceSeed's)
 };
 
@@ -582,8 +582,8 @@ struct CModuleMr3 : CModuleKeep {
   void DrawTimeLeft();
   void DrawViewText(int i);
   // chunk_36c: the race's entries in order (those of kind 2, then 1, then -1s:
-  // gGameEntryOrder), an entry put on the track's section it's at (the file
-  // ends with GCC's static initializer, gParticles'); chunk_37b's
+  // gGameState.m_entryOrder), an entry put on the track's section it's at (the
+  // file ends with GCC's static initializer, gParticles'); chunk_37b's
   // CModuleMr3::SetupRaceEnd, called at the end of CModuleMr3::SetupRace, is
   // empty
   void StoreEntryOrder();
