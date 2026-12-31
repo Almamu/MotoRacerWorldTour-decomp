@@ -1779,9 +1779,9 @@ void RaceEntry::Animate(Pose *poses) {
                 m_riderTrackCount - RACE_ENTRY_FIRST_TRICK_TRACK) {
               m_trick = controls->m_seqDone + RACE_ENTRY_FIRST_TRICK_TRACK;
               if (!onGround && !m_trickTime) {
-                if (m_index != startTrack && TrickMsg::Get()) {
-                  TrickMsg::Get()->Show(m_index,
-                                        m_trick - RACE_ENTRY_FIRST_TRICK_TRACK);
+                if (m_index != startTrack && Singleton<TrickMsg>::Get()) {
+                  Singleton<TrickMsg>::Get()->Show(
+                      m_index, m_trick - RACE_ENTRY_FIRST_TRICK_TRACK);
                 }
                 m_trickTime = gTimer.m_gameTime;
               }
@@ -1857,9 +1857,9 @@ void RaceEntry::Animate(Pose *poses) {
         }
         if (done) {
           m_trickPoints = trick->m_score;
-          if (m_index != -1 && TrickMsg::Get()) {
-            TrickMsg::Get()->SetState(m_index, TrickMsg::STATE_SCORED,
-                                      SECONDS(2), m_trickPoints);
+          if (m_index != -1 && Singleton<TrickMsg>::Get()) {
+            Singleton<TrickMsg>::Get()->SetState(
+                m_index, TrickMsg::STATE_SCORED, SECONDS(2), m_trickPoints);
           }
         }
       } else {
@@ -1876,9 +1876,9 @@ void RaceEntry::Animate(Pose *poses) {
           int halfPoints = trick->m_score >> 1;
 
           m_trickPoints = halfPoints;
-          if (m_index != -1 && TrickMsg::Get()) {
-            TrickMsg::Get()->SetState(m_index, TrickMsg::STATE_HALF_SCORED,
-                                      SECONDS(2), halfPoints);
+          if (m_index != -1 && Singleton<TrickMsg>::Get()) {
+            Singleton<TrickMsg>::Get()->SetState(
+                m_index, TrickMsg::STATE_HALF_SCORED, SECONDS(2), halfPoints);
           }
           m_trickState++;
         }

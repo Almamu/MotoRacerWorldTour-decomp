@@ -86,8 +86,8 @@ int Font::LineWidthKerned(const char *text) {
           }
         } else {
           if (m_kernScale != FONT_KERN_NONE && prev) {
-            int kerning =
-                KernTables::Get()->Table(m_kern)->Get(prev, character);
+            int kerning = Singleton<KernTables>::Get()->Table(m_kern)->Get(
+                prev, character);
 
             if (kerning) {
               width += (short)(kerning * m_height) / m_kernScale;
@@ -173,8 +173,8 @@ int Font::TextSizeKerned(const char *text, u32 *size, short *first) {
           }
         } else {
           if (m_kernScale != FONT_KERN_NONE && prev) {
-            int kerning =
-                KernTables::Get()->Table(m_kern)->Get(prev, character);
+            int kerning = Singleton<KernTables>::Get()->Table(m_kern)->Get(
+                prev, character);
 
             if (kerning) {
               width += (short)(kerning * m_height) / m_kernScale;
@@ -378,8 +378,9 @@ int Font::DrawKerned(const char *text, int x, int y) {
         }
       } else {
         if (font->m_kernScale != FONT_KERN_NONE && prev) {
-          int kerning =
-              KernTables::Get()->Table(font->m_kern)->Get(prev, character);
+          int kerning = Singleton<KernTables>::Get()
+                            ->Table(font->m_kern)
+                            ->Get(prev, character);
 
           if (kerning) {
             penX += kerning * font->m_height / font->m_kernScale;

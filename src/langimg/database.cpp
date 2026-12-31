@@ -42,11 +42,11 @@ int Game::Setup(void) {
   ok = Database::Load();
   gGameState.SetFlagPtrs();
   if (ok) {
-    if (TrackList::Get()->m_count == TRACK_LIST_COUNT) {
+    if (Singleton<TrackList>::Get()->m_count == TRACK_LIST_COUNT) {
       int i;
 
       for (i = 0; i < TRACK_LIST_COUNT; i++) {
-        gTrackTypes[i] = TrackList::Get()->m_tracks[i].m_class;
+        gTrackTypes[i] = Singleton<TrackList>::Get()->m_tracks[i].m_class;
       }
     }
     int display = gDisplayTable.Find(gDisplayTable.Get(0));
@@ -70,8 +70,9 @@ char *Database::FileName(void) {
     strncpy(s_fileName, s_fileNameFormat, 16);
     s_fileName[15] = 0;
     s_fileName[8] = 'D';
-    if (BootInfo::Get() && BootInfo::Get()->m_magic == BOOT_INFO_MAGIC) {
-      language = BootInfo::Get()->m_languageB;
+    if (Singleton<BootInfo>::Get() &&
+        Singleton<BootInfo>::Get()->m_magic == BOOT_INFO_MAGIC) {
+      language = Singleton<BootInfo>::Get()->m_languageB;
     } else {
       language = (u8)gDefaultLanguage[0];
     }

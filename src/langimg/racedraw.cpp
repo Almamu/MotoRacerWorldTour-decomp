@@ -44,7 +44,7 @@ int CModuleMr3::Draw() {
 
   gRace = (CModuleMr3 *)gModuleAdding;
   this->CModuleKeep::Draw();
-  if (RaceGap::Get() && !RaceGap::Get()->m_placed[0]) {
+  if (Singleton<RaceGap>::Get() && !Singleton<RaceGap>::Get()->m_placed[0]) {
     int f;
 
     if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
@@ -58,10 +58,10 @@ int CModuleMr3::Draw() {
     do {
       Screen *screen = gDisplay->m_screens.Get(m_hudScreen[i]);
 
-      RaceGap::Get()->Place(i, f, screen, c);
+      Singleton<RaceGap>::Get()->Place(i, f, screen, c);
     } while (--i >= 0);
   }
-  if (TrickMsg::Get() && !TrickMsg::Get()->m_placed[0]) {
+  if (Singleton<TrickMsg>::Get() && !Singleton<TrickMsg>::Get()->m_placed[0]) {
     int w;
 
     c = 0;
@@ -79,12 +79,12 @@ int CModuleMr3::Draw() {
     do {
       Screen *screen = gDisplay->m_screens.Get(m_hudScreen[i]);
 
-      TrickMsg::Get()->Place(i, 0x1E, screen, w, c);
+      Singleton<TrickMsg>::Get()->Place(i, 0x1E, screen, w, c);
     } while (--i >= 0);
   }
   DrawBikes(gDisplay);
   SpadStackCall((void *)&CModuleMr3::DrawShadows, this);
-  RacePanel::Get()->UpdateRow(-1, this);
+  Singleton<RacePanel>::Get()->UpdateRow(-1, this);
   {
     int j;
     s8 *sel = m_playerEntry;
@@ -106,7 +106,7 @@ int CModuleMr3::Draw() {
           if (fl.b7) {
             gParticles.Draw();
             SPAD_STACK(0x1F800400);
-            SkidMarks::Get()->Draw();
+            Singleton<SkidMarks>::Get()->Draw();
             SPAD_STACK_END();
           }
           DrawView(j);
@@ -472,8 +472,9 @@ void CModuleMr3::DrawTimeLeft() {
       x = gScreen->m_cx;
       {
         // The font read through a pointer: as the plain global GCC loads it
-        // before RacePanel::Get(), the original after (the permuter's find).
-        gRaceFont0[3]->Draw(RacePanel::Get()->m_lapTime, x, y, 0);
+        // before Singleton<RacePanel>::Get(), the original after (the
+        // permuter's find).
+        gRaceFont0[3]->Draw(Singleton<RacePanel>::Get()->m_lapTime, x, y, 0);
       }
     }
   }
@@ -540,7 +541,7 @@ void CModuleMr3::DrawViewText(int i) {
     risen = m_race->m_topSpeedTime[i];
     shown = m_race->m_topSpeedShown[i];
     if (risen != -1 && shown == -1 && now - risen > SECONDS(0.5) &&
-        RacePanel::Get()->SetTopSpeed(entry)) {
+        Singleton<RacePanel>::Get()->SetTopSpeed(entry)) {
       HudLabel *label = layout->Get(11, 1); // the top speed's
 
       if (label) {
@@ -551,17 +552,17 @@ void CModuleMr3::DrawViewText(int i) {
       m_race->m_topSpeedShown[i] = now;
       m_hudRedraw = 1;
     }
-    RacePanel::Get()->UpdateRow(i, this);
+    Singleton<RacePanel>::Get()->UpdateRow(i, this);
     labels = layout->m_shown;
     // labels 0 and 1 the best lap's, 9 to 11 the dragster's top speed
-    if (!*(s8 *)RacePanel::Get()->m_best) {
+    if (!*(s8 *)Singleton<RacePanel>::Get()->m_best) {
       labels &= ~1;
       labels &= ~2;
     } else {
       labels |= 3;
     }
     if (m_race->m_settings->m_discipline != RaceSettings::DISCIPLINE_DRAGSTER ||
-        !RacePanel::Get()->m_topSpeed[i].m_first) {
+        !Singleton<RacePanel>::Get()->m_topSpeed[i].m_first) {
       labels &= ~0x200;
       labels &= ~0x400;
       labels &= ~0x800;
@@ -576,13 +577,13 @@ void CModuleMr3::DrawViewText(int i) {
     }
     ShowDashboard(i, layout);
   }
-  if (RaceGap::Get()) {
-    RaceGap::Get()->Draw(i);
+  if (Singleton<RaceGap>::Get()) {
+    Singleton<RaceGap>::Get()->Draw(i);
   }
   if (gGameState.m_mode == GameState::MODE_FREESTYLE &&
       (m_race->m_kind == Race::STATE_RACING ||
        m_race->m_kind == Race::STATE_REPLAYING)) {
-    RacePanel::Get()->SetLapTime(m_race);
+    Singleton<RacePanel>::Get()->SetLapTime(m_race);
     DrawPoints(i, entry);
   } else if (gGameState.m_mode == GameState::MODE_TRIAL &&
              m_race->m_kind == Race::STATE_RACING) {

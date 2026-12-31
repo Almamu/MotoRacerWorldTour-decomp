@@ -32,7 +32,7 @@ void Cockpit::Update(RaceEntry *entry) {
   int i = 0;
 
   if (m_on) {
-    s8 *speedText = (s8 *)RacePanel::Get()->m_speed;
+    s8 *speedText = (s8 *)Singleton<RacePanel>::Get()->m_speed;
     CobjetMotoHumain *bike = entry->RiderBike();
     int index;
     RaceEntry *player;

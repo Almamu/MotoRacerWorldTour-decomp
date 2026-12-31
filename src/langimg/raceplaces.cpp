@@ -343,7 +343,8 @@ void CModuleMr3::RaceReset() {
       }
       music = gRaceMusicPicked;
     } else {
-      int kind = TrackList::Get()->m_tracks[gGameState.m_track].m_class;
+      int kind =
+          Singleton<TrackList>::Get()->m_tracks[gGameState.m_track].m_class;
       // The race's music, picked at random (rand()'s 0 to 32767 scaled): a
       // race's on a road track or an off-road one (the off-road kinds,
       // RaceSettings' disciplines), a demo's and a replay's
@@ -543,14 +544,14 @@ void CModuleMr3::RaceReset() {
       m_frustums[i].SetView(m_frustums[i].m_farMax, m_frustums[i].m_baseHalfFov,
                             0x800, 0);
     }
-    RacePanel::Get()->Setup(this);
+    Singleton<RacePanel>::Get()->Setup(this);
     for (i = RACE_MAX_PLAYERS - 1; i >= 0; i--) {
       s_slipstreamFrame[i] = -1;
-      if (RaceGap::Get()) {
-        RaceGap::Get()->Clear(i);
+      if (Singleton<RaceGap>::Get()) {
+        Singleton<RaceGap>::Get()->Clear(i);
       }
-      if (TrickMsg::Get()) {
-        TrickMsg::Get()->Clear(i);
+      if (Singleton<TrickMsg>::Get()) {
+        Singleton<TrickMsg>::Get()->Clear(i);
       }
     }
     s_slipstreamImage3 = 0;
@@ -589,7 +590,7 @@ void CModuleMr3::RaceReset() {
       gGameState.m_raceFinished = 1;
     }
     gParticles.Reset();
-    SkidMarks::Get()->Reset();
+    Singleton<SkidMarks>::Get()->Reset();
     m_startCount++;
     if (m_race->EntryAt(m_race->m_humanEntries[0])) {
       ((Traffic *)m_traffic)->Traffic::Reset(m_race);
@@ -798,7 +799,7 @@ void CModuleMr3::ShowGhost() {
       }
     }
   }
-  RacePanel::Get()->SetRacers(this);
+  Singleton<RacePanel>::Get()->SetRacers(this);
 }
 
 // v holds the -1 stored at 0x44 and the other arm's j (the permuter's): a -1

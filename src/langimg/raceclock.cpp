@@ -698,7 +698,7 @@ void CModuleMr3::EntryLapDone(int k, RaceEntry *b) {
       if (kind == RaceEntry::KIND_PLAYER && m_race->EntryRecord(k)) {
         int index;
 
-        RacePanel::Get()->SetBest(this);
+        Singleton<RacePanel>::Get()->SetBest(this);
         m_hudRedraw = kind; // 1, set
         index = b->m_index;
         if (!m_replaying && index != -1) {

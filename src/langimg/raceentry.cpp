@@ -290,7 +290,7 @@ void RaceEntry::Penalty(int x) {
       if (m_index != -1) {
         HudLayout *layout;
 
-        RacePanel::Get()->SetLap(m_index, m_penalties, 0);
+        Singleton<RacePanel>::Get()->SetLap(m_index, m_penalties, 0);
         layout = gRace->PlayerHudLayout(m_index);
         if (layout) {
           HudLabel *label = layout->Get(2, 1); // the penalties'

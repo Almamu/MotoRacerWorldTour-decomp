@@ -357,8 +357,8 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
   m_world->m_visC = (WorldCell **)new u8[5 * sizeof(WorldCell *)];
   // the buffer's sizes in 8-byte units (Mr3BufferSizes)
   if (!(m_race->m_mode & Race::MODES_TWO_PLAYERS)) {
-    SkidMarks::Get()->Alloc((SkidNode *)m_buffer,
-                            gMr3BufferSizes->m_skidMarks << 3);
+    Singleton<SkidMarks>::Get()->Alloc((SkidNode *)m_buffer,
+                                       gMr3BufferSizes->m_skidMarks << 3);
   }
   if (m_race->m_mode & Race::MODES_ONE_PLAYER) {
     m_replayInput->Alloc(

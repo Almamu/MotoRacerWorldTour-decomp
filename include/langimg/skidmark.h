@@ -6,12 +6,13 @@
 // up to 200 marks. chunk_35 starts a mark when a bike brakes hard and adds to
 // it while it does, through a handle (the node's index << 16 | the mark's);
 // the oldest node and mark are reused. Each frame the marks the camera sees
-// are drawn. The pool is the level's one, SkidMarks::Get(): an SDF variable of
-// the level (raceslots.cpp binds it) given its memory by racesetup.cpp.
-// SkidMarks is a placeholder name.
+// are drawn. The pool is the level's one, Singleton<SkidMarks>::Get(): an SDF
+// variable of the level (raceslots.cpp binds it) given its memory by
+// racesetup.cpp. SkidMarks is a placeholder name.
 
 #include "common.h"
 #include "langimg/matrix.h"
+#include "langimg/singleton.h"
 #include "langimg/vector.h"
 
 #define SKID_NONE -32000          // a node's link, a mark's first: none
@@ -111,11 +112,10 @@ struct SkidMarks {
   void Cull(u8 *seen);
   void DrawSeen(u8 *seen);
 
-  // The level's pool (an SDF variable of the level, bound by RaceSlots::Load)
-  static SkidMarks *Get() { return s_instance; }
-
 private:
   friend struct RaceSlots;
+  friend struct Singleton<SkidMarks>;
+  // The level's pool (an SDF variable of the level, bound by RaceSlots::Load)
   static SkidMarks *s_instance;
 };
 

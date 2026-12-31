@@ -109,9 +109,9 @@ int main(void) {
   }
 }
 
-/* The configuration page's data (ConfigPage::Get(), chunk_27 sets it up): the
- * pad buttons' 24 images, from Vrm::s_table (ConfigPage::Show puts them in the
- * layout's slots). */
+/* The configuration page's data (Singleton<ConfigPage>::Get(), chunk_27 sets it
+ * up): the pad buttons' 24 images, from Vrm::s_table (ConfigPage::Show puts
+ * them in the layout's slots). */
 void ConfigPage::SetImages() {
   m_images[2] = (int)Vrm::s_table[59];
   m_images[3] = (int)Vrm::s_table[59];

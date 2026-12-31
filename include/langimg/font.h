@@ -2,6 +2,7 @@
 #define LANGIMG_FONT_H
 
 #include "common.h"
+#include "langimg/singleton.h"
 #include "langimg/strutil.h"
 #include <libgpu.h>
 
@@ -107,7 +108,7 @@ struct Font {
   u8 m_space;    // a space's width
   // With m_pairs: a table of count * count kernings before the glyphs (else
   // m_pairs pairs); without: the language's kerning table it uses
-  // (KernTables::Get()), unless m_kernScale is FONT_KERN_NONE
+  // (Singleton<KernTables>::Get()), unless m_kernScale is FONT_KERN_NONE
   u8 m_kern;
   u16 m_pairs;      // the kerning pairs before the glyphs
   u16 m_kernScale;  // what the kerning table's values are divided by (times the
@@ -171,11 +172,10 @@ struct KernTable {
 struct KernTables : NameList {
   KernTable *Table(int i) { return (KernTable *)m_items[i]; }
 
-  // The data file's (bound by Database::Load)
-  static KernTables *Get() { return s_instance; }
-
 private:
   friend struct Database;
+  friend struct Singleton<KernTables>;
+  // The data file's (bound by Database::Load)
   static KernTables *s_instance;
 };
 

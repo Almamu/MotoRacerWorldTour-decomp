@@ -308,8 +308,8 @@ void CModuleGameMenu::LoadFonts() {
   int kerning;
 
   ((Font *)Vrm::s_table[17])
-      ->SetKerning((u16)KernTables::Get()->Find("CENTURGI"), 0x15E);
-  kerning = (u16)KernTables::Get()->Find("CENTURYG");
+      ->SetKerning((u16)Singleton<KernTables>::Get()->Find("CENTURGI"), 0x15E);
+  kerning = (u16)Singleton<KernTables>::Get()->Find("CENTURYG");
   ((Font *)Vrm::s_table[18])->SetKerning(kerning, 1000);
   ((Font *)Vrm::s_table[19])->SetKerning(kerning, 1000);
   gFontTable = new KeyTable;

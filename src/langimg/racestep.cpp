@@ -194,8 +194,8 @@ void CModuleMr3::EntryGateTime(int index, RaceEntry *entry, int gate,
       if (!m_replaying) {
         other = m_race->m_placeOf[other] +
                 '1'; // the place, as the call's character
-        if (RaceGap::Get()) {
-          RaceGap::Get()->SetTime(player, gapTime, other);
+        if (Singleton<RaceGap>::Get()) {
+          Singleton<RaceGap>::Get()->SetTime(player, gapTime, other);
         }
       } else {
         int captionFlag = 0;
@@ -560,7 +560,7 @@ void CModuleMr3::BikeEffects() {
         }
       }
       {
-        SkidMarks *skidMarks = SkidMarks::Get();
+        SkidMarks *skidMarks = Singleton<SkidMarks>::Get();
 
         if (skidMarks->m_nodes) { // allocated
           if (!bike->m_braking) {

@@ -99,8 +99,9 @@ void CModuleMenu::Load(int what) {
 
     CModuleMenu::SetupScene();
     ((Font *)Vrm::s_table[48])
-        ->SetKerning((u16)KernTables::Get()->Find("CENTURGI"), 0x15E);
-    kerning = (u16)KernTables::Get()->Find("CENTURYG");
+        ->SetKerning((u16)Singleton<KernTables>::Get()->Find("CENTURGI"),
+                     0x15E);
+    kerning = (u16)Singleton<KernTables>::Get()->Find("CENTURYG");
     ((Font *)Vrm::s_table[47])->SetKerning(kerning, 1000);
     ((Font *)Vrm::s_table[49])->SetKerning(kerning, 1000);
     gFontTable = new KeyTable;
@@ -246,7 +247,7 @@ void CModuleMenu::ShowRaceResult() {
 // the name's address is set after the fallback's load)
 #define LANGUAGE_SPRINTF(name, fmt)                                            \
   {                                                                            \
-    BootInfo *boot = BootInfo::Get();                                          \
+    BootInfo *boot = Singleton<BootInfo>::Get();                               \
                                                                                \
     if (boot && boot->m_magic == BOOT_INFO_MAGIC) {                            \
       sprintf(name, fmt, boot->m_language);                                    \
@@ -375,17 +376,21 @@ int CModuleMenu::Start(int *args) {
     world->m_shown = -1;
     WorldPage::s_instance = world;
     for (i = 0; i < WORLD_PICTURE_COUNT; i++) {
-      WorldPage::Get()->m_pics[i] = (BsPicture *)Vrm::s_table[pics[i]];
-      WorldPage::Get()->m_pics2[i] = (BsPicture *)Vrm::s_table[pics2[i]];
+      Singleton<WorldPage>::Get()->m_pics[i] =
+          (BsPicture *)Vrm::s_table[pics[i]];
+      Singleton<WorldPage>::Get()->m_pics2[i] =
+          (BsPicture *)Vrm::s_table[pics2[i]];
       if (masks[i] == -1) {
-        WorldPage::Get()->m_masks[i] = 0;
+        Singleton<WorldPage>::Get()->m_masks[i] = 0;
       } else {
-        WorldPage::Get()->m_masks[i] = (PictureMask *)Vrm::s_table[masks[i]];
+        Singleton<WorldPage>::Get()->m_masks[i] =
+            (PictureMask *)Vrm::s_table[masks[i]];
       }
       if (masks2[i] == -1) {
-        WorldPage::Get()->m_masks2[i] = 0;
+        Singleton<WorldPage>::Get()->m_masks2[i] = 0;
       } else {
-        WorldPage::Get()->m_masks2[i] = (PictureMask *)Vrm::s_table[masks2[i]];
+        Singleton<WorldPage>::Get()->m_masks2[i] =
+            (PictureMask *)Vrm::s_table[masks2[i]];
       }
     }
     {
@@ -393,31 +398,33 @@ int CModuleMenu::Start(int *args) {
       // steps, bit 4 the y in 256-line steps) plus its corner in the page
       VrmTexture *texture = (VrmTexture *)Vrm::s_table[0x82];
 
-      WorldPage::Get()->m_x = ((texture->m_tpage << 6) & 0x3FF) + texture->m_u0;
-      WorldPage::Get()->m_y = ((texture->m_tpage << 4) & 0x100) + texture->m_v0;
-      texture = (VrmTexture *)Vrm::s_table[0x83];
-      WorldPage::Get()->m_x2 =
+      Singleton<WorldPage>::Get()->m_x =
           ((texture->m_tpage << 6) & 0x3FF) + texture->m_u0;
-      WorldPage::Get()->m_y2 =
+      Singleton<WorldPage>::Get()->m_y =
           ((texture->m_tpage << 4) & 0x100) + texture->m_v0;
-      WorldPage::Get()->m_work.Alloc(WORLD_WORK_SIZE);
+      texture = (VrmTexture *)Vrm::s_table[0x83];
+      Singleton<WorldPage>::Get()->m_x2 =
+          ((texture->m_tpage << 6) & 0x3FF) + texture->m_u0;
+      Singleton<WorldPage>::Get()->m_y2 =
+          ((texture->m_tpage << 4) & 0x100) + texture->m_v0;
+      Singleton<WorldPage>::Get()->m_work.Alloc(WORLD_WORK_SIZE);
     }
-    ConfigPage::Get()->SetImages();
+    Singleton<ConfigPage>::Get()->SetImages();
     gMenuData[0].m_value = gMotosPage;
     gMenuData[1].m_value = gMotos2Page;
-    gMenuData[2].m_value = WorldPage::Get();
+    gMenuData[2].m_value = Singleton<WorldPage>::Get();
     gMenuData[3].m_value = gLoadPage;
     gMenuData[4].m_value = gSavePage;
-    gMenuData[5].m_value = ConfigPage::Get();
-    gMenuData[6].m_value = StandPage::Get();
-    gMenuData[7].m_value = StandPage::Get();
-    gMenuData[8].m_value = StandPage::Get();
+    gMenuData[5].m_value = Singleton<ConfigPage>::Get();
+    gMenuData[6].m_value = Singleton<StandPage>::Get();
+    gMenuData[7].m_value = Singleton<StandPage>::Get();
+    gMenuData[8].m_value = Singleton<StandPage>::Get();
     gMenuData[9].m_value = gLoadPage;
-    gMenuData[10].m_value = WorldPage::Get();
-    gMenuData[11].m_value = WorldPage::Get();
-    gMenuData[12].m_value = WorldPage::Get();
-    gMenuData[13].m_value = WorldPage::Get();
-    gMenuData[14].m_value = WorldPage::Get();
+    gMenuData[10].m_value = Singleton<WorldPage>::Get();
+    gMenuData[11].m_value = Singleton<WorldPage>::Get();
+    gMenuData[12].m_value = Singleton<WorldPage>::Get();
+    gMenuData[13].m_value = Singleton<WorldPage>::Get();
+    gMenuData[14].m_value = Singleton<WorldPage>::Get();
   }
   BindingsInit();
   m_scene->Init((SceneKeys *)m_padHandlers, gMenuBindings,
@@ -427,7 +434,8 @@ int CModuleMenu::Start(int *args) {
   {
     int trackClass;
 
-    trackClass = TrackList::Get()->m_tracks[gGameState.m_track].m_class - 1;
+    trackClass =
+        Singleton<TrackList>::Get()->m_tracks[gGameState.m_track].m_class - 1;
     vars->m_nMotos = -1;
     if ((u32)trackClass <
         sizeof(motosByClass.m_byClass) / sizeof(*motosByClass.m_byClass)) {
@@ -512,7 +520,8 @@ int CModuleMenu::Start(int *args) {
                            sizeof(*gGameState.m_trackSetups));
            track++) {
         int trackClass =
-            ((TrackInfo *)(offset + (u32)TrackList::Get()->m_tracks))->m_class -
+            ((TrackInfo *)(offset + (u32)Singleton<TrackList>::Get()->m_tracks))
+                ->m_class -
             1;
 
         offset += sizeof(TrackInfo);
@@ -563,7 +572,7 @@ void CModuleMenu::Destroy() {
 
   Music::Stop(0);
   Sfx::UnloadMenu();
-  if ((world = WorldPage::Get())) {
+  if ((world = Singleton<WorldPage>::Get())) {
     world->m_work.Free();
     delete world;
     WorldPage::s_instance = 0;
