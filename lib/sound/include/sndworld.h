@@ -73,7 +73,7 @@ struct SndEmitter {
 struct NoteDef {
   const char *name;
   short index;
-  short unk6; /* 1 for the race's "finish" (gSfxRaceNames), else 0 */
+  short unk6; /* 1 for the race's "finish" (Sfx::s_raceNames), else 0 */
 };
 
 /* What SndEmitter::SetParams sets on an emitter, each field when its bit is
