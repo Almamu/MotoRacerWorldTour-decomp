@@ -18,19 +18,6 @@ typedef signed int s32;
 #define UNUSED __attribute__((unused))
 
 #ifdef __cplusplus
-extern "C" {
-#endif
-
-/* g++'s operators new and delete (libsn), which the game's code also calls by
- * name */
-void *__builtin_new(size_t n);
-void __builtin_delete(void *p);
-void *__builtin_vec_new(size_t n);
-void __builtin_vec_delete(void *p);
-
-#ifdef __cplusplus
-}
-
 /* Placement new (<new>'s): an object built in storage it was given, its
  * constructor called with no test of the pointer */
 inline void *operator new(size_t, void *p) { return p; }

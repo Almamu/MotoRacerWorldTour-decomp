@@ -230,14 +230,14 @@ void ModelMesh::Reset() {
 void ModelMesh::Free() {
   if (m_flags & FLAG_OWN_FACES) {
     if (m_faces) {
-      __builtin_vec_delete(m_faces);
+      delete[] m_faces;
       m_faces = 0;
     }
     m_flags &= ~FLAG_OWN_FACES;
   }
   Part(0, 0);
   if (m_unused24) {
-    __builtin_vec_delete(m_unused24);
+    delete[] m_unused24;
     m_unused24 = 0;
   }
   m_pointCount = 0;
@@ -458,11 +458,11 @@ int Shadow::Init(Vector3 *p, int n) {
 
 void Shadow::Free() {
   if (m_mesh.m_faces) {
-    __builtin_vec_delete(m_mesh.m_faces);
+    delete[] m_mesh.m_faces;
     m_mesh.m_faces = 0;
   }
   if (m_mesh.m_points) {
-    __builtin_vec_delete(m_mesh.m_points);
+    delete[] m_mesh.m_points;
     m_mesh.m_points = 0;
   }
   m_mesh.m_pointCount = 0;

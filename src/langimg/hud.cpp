@@ -204,11 +204,11 @@ void HudTextPool::Free() {
   m_count = 0;
   m_size = 0;
   if (m_items) {
-    __builtin_vec_delete(m_items);
+    delete[] m_items;
     m_items = 0;
   }
   if (m_buf) {
-    __builtin_vec_delete(m_buf);
+    delete[] m_buf;
     m_buf = 0;
   }
   m_end = 0;
@@ -222,7 +222,7 @@ void HudTextPool::Alloc(int n, short m) {
   m_size = m;
   a = new HudText[k];
   m_items = a;
-  m_end = m_buf = (char *)__builtin_vec_new(m_size);
+  m_end = m_buf = new char[m_size];
 }
 
 /* A text kept for the first text whose virtual function 6 returns 0: copied
@@ -308,7 +308,7 @@ void HudList::Alloc(int n) {
     if (n > 16) {
       n = 16;
     }
-    m_items = (HudItem **)__builtin_vec_new(n * 4);
+    m_items = new HudItem *[n];
     m_count = n;
     memset(m_items, 0, n * 4);
     HudList::Clear();
@@ -529,7 +529,7 @@ HudFeed::~HudFeed() { Free(); }
 
 void HudFeed::Free() {
   if (m_slots) {
-    __builtin_vec_delete(m_slots);
+    delete[] m_slots;
     m_slots = 0;
   }
 }
