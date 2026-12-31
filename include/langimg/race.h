@@ -328,7 +328,7 @@ struct RaceEntry {
   int HasHits();
   int TakeHit();
   int Near(RaceEntry *b, Track *t, int w);
-  void ShowLandingSpeed(int v);
+  void ShowLandingSpeed(int speed);
   // The race's path of checkpoints (an entry's m_path, chunk_32): each frame
   // the entry passes its next point (RaceEntry::PassCheckpoint), its best
   // counted and the point's time given to the race (RaceEntry::ReachCheckpoint,

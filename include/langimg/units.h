@@ -45,6 +45,13 @@
 // SpeedTimers) adds up the steps' lengths so to METRES(400) == 0x190000.
 #define METRES(m) FIXED(m)
 
+// Positions and velocities in 1/32 units: 32 to the 4.12 metre (MotoBase::
+// m_pos, CobjetMotoHumain's wheels and m_velocity; GroundContacts shifts the
+// wheels' contacts up by 5, UpdateSpeed m_velocity's length down by 5 to the
+// speed). POSITION(0.5) == 0x10000, VELOCITY(5) == 0xA0000.
+#define POSITION(m) FIXED((m) * 32)
+#define VELOCITY(mps) FIXED((mps) * 32)
+
 // Times: gTimer's clock (m_now, m_gameTime) and the frames' lengths
 // (m_frameMs) are in milliseconds (timer.h; the dragster's 400 m message,
 // bike.cpp, prints a time as t / 1000 seconds and t % 1000 / 10 hundredths).

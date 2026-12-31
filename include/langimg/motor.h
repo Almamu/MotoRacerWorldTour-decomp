@@ -38,13 +38,18 @@ struct MotorParts {
 };
 // A setup: each part's choice in the parts' table (11 bytes, copied as a block)
 struct MotorSetup {
+  // m_suspension: the menus' SOFT, MEDIUM and HARD (Menu_*.Sdf's
+  // SusPensionType), the stiffness raised by 1000 per step
+  enum { SUSPENSION_SOFT, SUSPENSION_MEDIUM, SUSPENSION_HARD };
+
   u8 m_gearbox[6]; // per gear
   u8 m_finalDrive;
   u8 m_wheel;
   u8 m_engine;
   u8 m_tyres;      // 0-2 (the menus' TiresType): grip while new or once warm
                    // (CobjetMotoHumain::TyreWear)
-  u8 m_suspension; // 0-2: the springs' stiffness and damping raised (chunk_15)
+  u8 m_suspension; // SUSPENSION_*: the springs' stiffness and damping raised
+                   // (CobjetMotoHumain::Springs)
 };
 // What ApplySetup builds a motor from (the motor's tail, at 0x174)
 struct MotorConfig {
