@@ -36,14 +36,18 @@ RacePanel *RacePanel::s_instance = 0;
 HudUnits *HudUnits::s_instance = 0;
 RaceGap *RaceGap::s_instance = 0;
 TrickMsg *TrickMsg::s_instance = 0;
-// clang-format off
 int gHudColours[23] = {
-    0x0000FF, 0x00FF00, 0xFF0000, 0xFFFF00, 0xFF00FF, 0x00FFFF, 0x000080, 0x008000,
-    0x800000, 0x808000, 0x800080, 0x008080, 0x0000C0, 0x00C000, 0xC00000, 0xC0C000,
-    0xC000C0, 0x00C0C0, 0xFFFFFF, 0xC0C0C0, 0x808080, 0x505050, 0x000000,
+    RGB(0xFF, 0, 0),       RGB(0, 0xFF, 0),       RGB(0, 0, 0xFF),
+    RGB(0, 0xFF, 0xFF),    RGB(0xFF, 0, 0xFF),    RGB(0xFF, 0xFF, 0),
+    RGB(0x80, 0, 0),       RGB(0, 0x80, 0),       RGB(0, 0, 0x80),
+    RGB(0, 0x80, 0x80),    RGB(0x80, 0, 0x80),    RGB(0x80, 0x80, 0),
+    RGB(0xC0, 0, 0),       RGB(0, 0xC0, 0),       RGB(0, 0, 0xC0),
+    RGB(0, 0xC0, 0xC0),    RGB(0xC0, 0, 0xC0),    RGB(0xC0, 0xC0, 0),
+    RGB(0xFF, 0xFF, 0xFF), RGB(0xC0, 0xC0, 0xC0), RGB(0x80, 0x80, 0x80),
+    RGB(0x50, 0x50, 0x50), RGB(0, 0, 0),
 };
-// clang-format on
-u32 gRacerColours[4] = {0x808080, 0x00FFFF, 0x008080, 0xC0C000};
+u32 gRacerColours[4] = {RGB(0x80, 0x80, 0x80), RGB(0xFF, 0xFF, 0),
+                        RGB(0x80, 0x80, 0), RGB(0, 0xC0, 0xC0)};
 int gSignImages[1] = {-1};
 int gWrongWaySigns[2] = {22, 23};
 DashboardDef gDashboardDef = {
@@ -320,10 +324,12 @@ void RacePanel::SetLapTimes(int row, Race *run, int lap, int entry) {
             register int colourWord asm("$9");
 
             if (highlighted == i) {
-              colourWord = 0xFFFF << 8 | Font::CHAR_COLOUR; // yellow
+              colourWord =
+                  RGB(0xFF, 0xFF, 0) << 8 | Font::CHAR_COLOUR; // yellow
               ((PackedWord *)text)->word = colourWord;
             } else {
-              colourWord = 0xFFFFFF << 8 | Font::CHAR_COLOUR; // white
+              colourWord =
+                  RGB(0xFF, 0xFF, 0xFF) << 8 | Font::CHAR_COLOUR; // white
               ((PackedWord *)text)->word = colourWord;
             }
           }
@@ -428,11 +434,11 @@ void RacePanel::SetLapTime(Race *run) {
     if (time >= 0) {
       TimeToStrMinSec(&m_lapTime[7], time, 2);
       if (time < SECONDS(5)) {
-        colour = 0xFF; // red
+        colour = RGB(0xFF, 0, 0); // red
       } else if (time < SECONDS(15)) {
-        colour = 0x80FF; // orange
+        colour = RGB(0xFF, 0x80, 0); // orange
       } else {
-        colour = 0xFFFF; // yellow
+        colour = RGB(0xFF, 0xFF, 0); // yellow
       }
       ((PackedWord *)text)->word = (colour << 8) | Font::CHAR_COLOUR;
     } else {
@@ -444,7 +450,8 @@ void RacePanel::SetLapTime(Race *run) {
       // pseudo takes $v1), and stored through q, the pointer's register before
       // it moves on: OPAQUE keeps GCC from folding q into &m_lapTime[3] at the
       // store.
-      register int dashesWord asm("$7") = 0xC0C0C001;
+      register int dashesWord asm("$7") =
+          RGB(0xC0, 0xC0, 0xC0) << 8 | Font::CHAR_COLOUR;
 
       OPAQUE(text);
       ((PackedWord *)text)->word = dashesWord;

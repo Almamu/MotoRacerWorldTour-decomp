@@ -390,7 +390,7 @@ struct CModuleMr3 : CModuleKeep {
                              // MotoAi::Setup)
   int m_drawnCount;          // the bikes' drawn models counted (chunk_32)
   int m_startAngles;   // the entries' angles at the start (SVECTORs, chunk_36c)
-  int m_gaugeFlash[2]; // by player: chunk_33's gauge's flash, from 0x1000 down
+  int m_gaugeFlash[2]; // by player: chunk_33's gauge's flash, from ONE down
   int m_gaugeLast[2];  // its last value
   int m_crouchY;       // the crouch gauge's height on the screen
   int m_signX, m_signY; // where the signs (m_signs) are shown

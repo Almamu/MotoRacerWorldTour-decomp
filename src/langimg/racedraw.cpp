@@ -125,9 +125,9 @@ void RaceEntry::Respawn() {
   CobjetMotoHumain *bike = (CobjetMotoHumain *)m_bike;
 
   if (bike && bike->m_onRunEnd && bike->m_runEndArmed && !PathDone()) {
-    // more than 2.2 s on it, or 0.5 s stopped (ms)
-    if (bike->m_runEndTime > 2200 ||
-        (bike->m_runEndTime > 500 && !bike->m_moveSpeed)) {
+    // too long on it, or stopped on it
+    if (bike->m_runEndTime > SECONDS(2.2) ||
+        (bike->m_runEndTime > SECONDS(0.5) && !bike->m_moveSpeed)) {
       bike->PlaceAt(&m_startPos, &m_startAngles);
       if (!m_checkpoint) {
         bike->m_runEndArmed = 0;
@@ -830,8 +830,8 @@ void CModuleMr3::DrawText() {
         ->Draw(VrmTexture::ALIGN_RIGHT, screen->m_right, screen->m_top);
   }
   lightsOn = -(m_flags & 1);
-  // the start's lights (ms) from 5.5 s before the start to 1.5 s after
-  if (lightsOn && (u32)(m_race->m_clock + 5499) < SECONDS(7) &&
+  // the start's lights from 5.5 s before the start to 1.5 s after
+  if (lightsOn && (u32)(m_race->m_clock + SECONDS(5.5) - 1) < SECONDS(7) &&
       gStartLights.m_img[0]) {
     gStartLights.Draw();
   }
@@ -949,7 +949,7 @@ void CModuleMr3::DrawViewText(int i) {
 
       if (label) {
         label->m_timing.mask = 2;
-        label->m_timing.timer = 500;
+        label->m_timing.timer = SECONDS(0.5);
         label->m_timing.c1 = 0;
       }
       m_race->m_topSpeedShown[i] = now;

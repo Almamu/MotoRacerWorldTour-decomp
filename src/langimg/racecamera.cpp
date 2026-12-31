@@ -81,7 +81,7 @@ int CModuleMr3::SetPlayerEntry(int i, int entryIndex) {
       numberText[1] = 0;
       // the feed's image kind 4 (0-4, s_messageLines; their meaning isn't
       // known), the last argument FeedAdd's
-      Message(numberText, SECONDS(3), i, 4, 0xFFFF, 4);
+      Message(numberText, SECONDS(3), i, 4, RGB(0xFF, 0xFF, 0), 4);
     }
   }
   return 1;
@@ -515,8 +515,9 @@ void CModuleMr3::CameraBody(int i) {
       }
     }
   } else {
-    HudText *text = gHudVisibleList->AddText(
-        m_hudScreen[i], gNothingToTrackText, 0x800000, 0x800000, 0xFFFF, 0);
+    HudText *text =
+        gHudVisibleList->AddText(m_hudScreen[i], gNothingToTrackText, 0x800000,
+                                 0x800000, RGB(0xFF, 0xFF, 0), 0);
 
     if (text) {
       text->m_align = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;

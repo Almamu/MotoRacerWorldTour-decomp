@@ -192,7 +192,7 @@ void CModuleMr3::ShowSign(int sign, int player, int ms) {
   sprite->m_x = m_signX;
   sprite->m_y = m_signY;
   sprite->m_image = gSignImages[sign];
-  sprite->m_colour = 0xFFFFFF; // white
+  sprite->m_colour = RGB(0xFF, 0xFF, 0xFF); // white
   sprite->m_life = ms;
   sprite->m_align = VrmTexture::ALIGN_CENTRE;
   gHudVisibleList->Add(m_hudScreen[player], sprite, 5); // the item's id

@@ -807,9 +807,9 @@ void Track::DrawRecords(int a) {
       int value;
       Record *record = &records->m_a.m_best[i];
 
-      Font::UseColour(0xFFFF);
+      Font::UseColour(RGB(0xFF, 0xFF, 0));
       font->DrawText(record->m_name, 0x1E, i * 10 + 0x5B);
-      Font::UseColour(0xFFFFFF);
+      Font::UseColour(RGB(0xFF, 0xFF, 0xFF));
       value = record->m_value;
       if (value != -1) {
         if (gGameState.m_track != 13) {
@@ -821,7 +821,7 @@ void Track::DrawRecords(int a) {
           sprintf(buf, gRecordShortFormat, value);
         }
         if (!i) {
-          Font::UseColour(0xFF);
+          Font::UseColour(RGB(0xFF, 0, 0));
         }
       } else if (gGameState.m_track != 13) {
         sprintf(buf, gRecordNoTimeText);
@@ -832,7 +832,7 @@ void Track::DrawRecords(int a) {
     }
     if (gGameState.m_track != 13 && gGameState.m_track != 11 &&
         gGameState.m_track != 12) {
-      Font::UseColour(0xFFFF);
+      Font::UseColour(RGB(0xFF, 0xFF, 0));
       font->DrawText(records->m_a.m_one.m_name, 0x1E, 0xAA);
       if (records->m_a.m_one.m_value != -1) {
         int minutes, seconds, hundredths;
@@ -842,7 +842,7 @@ void Track::DrawRecords(int a) {
       } else {
         sprintf(buf, gRecordNoTimeText);
       }
-      Font::UseColour(0xFFFFFF);
+      Font::UseColour(RGB(0xFF, 0xFF, 0xFF));
       font->DrawText(buf, 0x46, 0xAA);
     }
     display->EndFrame();

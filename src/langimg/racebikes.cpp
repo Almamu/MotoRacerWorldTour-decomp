@@ -371,7 +371,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *entry) {
             *(Matrix *)rider->m_matp = matrix;
             Vector3 moved = rider->m_pos - rider->m_lastPos;
             speed = moved.Length();
-            speed *= 1000; // per second, the frame's ms
+            speed *= SECONDS(1); // per second, over the frame's ms
             speed /= frameMs;
             if (rider->m_forwardSpeed < speed) {
               rider->m_braking = 0;
@@ -1671,7 +1671,7 @@ void RaceEntry::Animate(Pose *poses) {
   // [1] the pose held
   anim->SetPoseListed(&poses[8], RACE_ENTRY_RIDER_PARTS, gRiderPartIds);
   m_chains = 0;
-  if (now - m_neighbourTime < 250) { // ms
+  if (now - m_neighbourTime < SECONDS(0.25)) {
     if (m_neighbourTurnPositive) {
       m_rider.SetNeighbourTurn(RACE_ENTRY_NEIGHBOUR_TURN);
     } else {
@@ -1786,7 +1786,7 @@ void RaceEntry::Animate(Pose *poses) {
           if (onGround) {
             m_trickTime = 0;
             m_landTime = now;
-          } else if (m_trickTime && m_landTime + 100 < now) { // ms
+          } else if (m_trickTime && m_landTime + SECONDS(0.1) < now) {
             m_player.Start(m_riderTracks[m_trick], now, m_curPose);
             m_trickState = TRICK_PLAYING;
             m_trickSfx = 0;

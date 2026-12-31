@@ -96,7 +96,8 @@ void CModuleMr3::LapRestart(int index, RaceEntry *entry) {
 
           TimeToStr(text, lapTime, 0);
           // the message's kind is the lap (1); 0xFFFF its colour
-          Message(text, SECONDS(12), entry->m_index, lap, 0xFFFF, -1);
+          Message(text, SECONDS(12), entry->m_index, lap, RGB(0xFF, 0xFF, 0),
+                  -1);
         }
       }
     }
@@ -205,7 +206,7 @@ void CModuleMr3::EntryGateTime(int index, RaceEntry *entry, int gate,
             gGameState.m_track != 14) {
           captionFlag = gGameState.m_track != 15;
         }
-        m_gameMenu->ShowCaption("Replay_DifPilot", 5000, 1, (int)gap, 0,
+        m_gameMenu->ShowCaption("Replay_DifPilot", SECONDS(5), 1, (int)gap, 0,
                                 captionFlag);
       }
     }
@@ -499,7 +500,7 @@ void CModuleMr3::BikeEffects() {
         Matrix r;
         SVector angles;
 
-        angles.vx = 0x155; // 30 degrees about x (341.3, truncated)
+        angles.vx = DEGREES(30); // about x
         angles.vy = 0;
         angles.vz = 0;
         r.ForwardOf(&angles, &forward);
@@ -619,7 +620,7 @@ void CModuleMr3::BikeEffects() {
         {
           SVector angles;
 
-          angles.vx = 0x155; // 30 degrees about x (341.3, truncated)
+          angles.vx = DEGREES(30); // about x
           angles.vy = 0;
           angles.vz = 0;
           angles.Forward(&sprayForward);
@@ -962,7 +963,7 @@ void CModuleMr3::UpdatePlaces() {
               gGameState.m_track != 14) {
             captionFlag = gGameState.m_track != 15;
           }
-          module->m_gameMenu->ShowCaption("Replay_Pilote", 3000, 0,
+          module->m_gameMenu->ShowCaption("Replay_Pilote", SECONDS(3), 0,
                                           captionEntry, 0, captionFlag);
           gReplayCaptionEntry = captionEntry;
         }

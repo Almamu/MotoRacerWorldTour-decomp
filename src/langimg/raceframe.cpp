@@ -107,13 +107,13 @@ void CModuleMr3::DrawPoints(int player, RaceEntry *entry) {
     Font::s_grey = 0;
     Font::SetColour();
   }
-  if (Font::s_colour != 0xFFFFFF) { // white
-    Font::s_colour = 0xFFFFFF;
+  if (Font::s_colour != RGB(0xFF, 0xFF, 0xFF)) { // white
+    Font::s_colour = RGB(0xFF, 0xFF, 0xFF);
     Font::SetColour();
   }
   gRaceFont0[1]->Draw(Text(0x32), x, y, &drawn); // the points' title
-  if (Font::s_colour != 0xFFFF) {                // yellow (BGR)
-    Font::s_colour = 0xFFFF;
+  if (Font::s_colour != RGB(0xFF, 0xFF, 0)) {    // yellow
+    Font::s_colour = RGB(0xFF, 0xFF, 0);
     Font::SetColour();
   }
   y += drawn.h;
@@ -178,7 +178,7 @@ void CModuleMr3::DrawSlipstream(int i) {
       }
       gSpriteMode = 0;
       gSpriteLevel = 0x80; // the sprites' full level
-      gSpriteColour.m_word = 0xFFFFFF;
+      gSpriteColour.m_word = RGB(0xFF, 0xFF, 0xFF);
       scr = gScreen;
       n = s_slipstreamFrame[i] >> 2;
       imgs = &s_slipstreamImage0;
@@ -471,7 +471,7 @@ char *RaceEntry::ModeName(int mode) {
 
 inline int CModuleMr3::FeedAdd(u32 i, const char *text, int ms, int image,
                                int colour, int d) {
-  return m_feeds[i]->Add(text, ms, image, colour, 0, 300, d);
+  return m_feeds[i]->Add(text, ms, image, colour, 0, SECONDS(0.3), d);
 }
 int CModuleMr3::Message(const char *text, int ms, u32 i, int kind, int colour,
                         int d) {
@@ -536,7 +536,7 @@ void CModuleMr3::DrawCrouch(Display *g, int i, int a) {
   crouch = bike->m_crouch.m_value;
   rateShown = bike->m_crouchRate / 4;
   takeoffRate = bike->m_takeoffCrouchRate / 2;
-  m_gaugeFlash[i] -= 0x51; // out in about 50 frames
+  m_gaugeFlash[i] -= ONE / 50; // out in 50 frames
   if (m_gaugeFlash[i] < 0) {
     m_gaugeFlash[i] = 0;
   }
@@ -707,12 +707,12 @@ int CModuleMr3::Frame() {
       Race *race = m_race;
       int clock = race->m_clock;
 
-      // the lights (ms) from 5.5 s before the start to 1.5 s after
+      // the lights from 5.5 s before the start to 1.5 s after
       if ((race->m_kind >= Race::STATE_COUNTDOWN &&
            race->m_kind <= Race::STATE_RACING)) {
-        if (clock < -5499 || !gStartLights.m_img[0]) {
+        if (clock < -(SECONDS(5.5) - 1) || !gStartLights.m_img[0]) {
           gStartLights.Init(clock);
-        } else if ((u32)(clock + 5499) < SECONDS(7)) {
+        } else if ((u32)(clock + SECONDS(5.5) - 1) < SECONDS(7)) {
           gStartLights.Update(clock);
         }
       }
