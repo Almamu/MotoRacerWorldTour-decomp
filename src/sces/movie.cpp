@@ -102,7 +102,7 @@ extern const char retryMsg[];
  * Unless keepScreen, it sets up the movie screen first. */
 int Movie::Play(int id, MovieEntry *movies, int unused, int keepScreen) {
   CdlFILE file;
-  u_long sector[Cd::SECTOR_SIZE / sizeof(u_long)];
+  u_long sector[CD_SECTOR_SIZE / sizeof(u_long)];
   DPSHEADER *header;
   u_char param[8];
   char path[0x88];
@@ -114,7 +114,7 @@ int Movie::Play(int id, MovieEntry *movies, int unused, int keepScreen) {
   s_skipped = 0;
   s_id = id;
   s_table = movies;
-  s_ring = (u_long *)malloc(RING_SECTORS * Cd::SECTOR_SIZE);
+  s_ring = (u_long *)malloc(MOVIE_RING_SECTORS * CD_SECTOR_SIZE);
   if (s_ring == 0) {
     printf("No Memory to play movie %s \n", s_table[id].name);
     return -1;
@@ -201,7 +201,7 @@ start:
       ShowBuffer(s_shown);
       InputPoll(s_pads, 0);
       if (s_table[id].unk14) {
-        if ((int)s_frame > SKIP_AFTER_FRAMES) {
+        if ((int)s_frame > MOVIE_SKIP_AFTER_FRAMES) {
           if (s_skipped) {
             StopCallbacks();
             FadeOut();
@@ -240,7 +240,7 @@ start:
         if (s_table[id].unk10 == 1) {
           do {
             CdReady(0, 0);
-            CdGetSector(s_ring, Cd::SECTOR_SIZE / 4);
+            CdGetSector(s_ring, CD_SECTOR_SIZE / 4);
             header = (DPSHEADER *)s_ring;
           } while (header->width != DPSHEADER::END_WIDTH ||
                    header->height != DPSHEADER::END_HEIGHT);
@@ -260,7 +260,7 @@ start:
   param[0] = CdlModeSpeed;
   CdControlB(CdlSetmode, param, 0);
   CdControlB(CdlPause, 0, 0);
-  SsSetMVol(Sound::VOLUME_MAX, Sound::VOLUME_MAX);
+  SsSetMVol(SOUND_VOLUME_MAX, SOUND_VOLUME_MAX);
   free(s_ring);
   return skipped;
 }
@@ -456,7 +456,7 @@ void strInit(CdlLOC *loc, int unused, StrCallback callback, int mode) {
   VlcInit();
   Movie::s_ending = 0;
   DecDCToutCallback(callback);
-  StSetRing(Movie::s_ring, Movie::RING_SECTORS);
+  StSetRing(Movie::s_ring, MOVIE_RING_SECTORS);
   StSetStream(1, 1, 0xFFFFFFFF, 0, 0);
   strKickCD(loc, mode);
 }
@@ -491,13 +491,13 @@ void Movie::ShowBuffer(int id) {
 }
 
 void Movie::KeySkip(int *key) {
-  if (*key == PadHandler::KEY_PRESSED) {
+  if (*key == PAD_KEY_PRESSED) {
     s_skipped = 1;
   }
 }
 
 void Movie::KeyStop(int *key) {
-  if (*key == PadHandler::KEY_PRESSED) {
+  if (*key == PAD_KEY_PRESSED) {
     s_stopped = 1;
   }
 }
@@ -626,7 +626,7 @@ int WorkBuf::DecodePicture(BsPicture *pic, int mode, int x, int y) {
     int green;
     int blue;
 
-    strips = pic->width >> 4; // STRIP_WIDTH's
+    strips = pic->width >> 4; // WORKBUF_STRIP_WIDTH's
     bitstream =
         (u8 *)(&pic->data[strips] + 1); // past MCOL and the strips' sizes
     DecDCTReset(0);
@@ -639,14 +639,14 @@ int WorkBuf::DecodePicture(BsPicture *pic, int mode, int x, int y) {
       if (runLevelBytes + stripWords * 4 < m_size) {
         VlcDecode((u_long *)bitstream, (u_long *)m_base);
         DecDCTin((u_long *)m_base, mode);
-        rect.w = STRIP_WIDTH;
+        rect.w = WORKBUF_STRIP_WIDTH;
         rect.y = y;
-        rect.x = x + i * STRIP_WIDTH;
+        rect.x = x + i * WORKBUF_STRIP_WIDTH;
         rect.h = pic->height;
         DecDCTout(stripOut, stripWords);
         DecDCToutSync(0);
         if (mode) {
-          Rgb24To15(stripOut, STRIP_WIDTH, pic->height);
+          Rgb24To15(stripOut, WORKBUF_STRIP_WIDTH, pic->height);
         } else {
           pixel = (short *)stripOut;
           count = stripWords * 2;
@@ -680,10 +680,10 @@ int WorkBuf::DecodePicture(BsPicture *pic, int mode, int x, int y) {
       VlcInit();
       VlcDecode((u_long *)data, (u_long *)m_base);
       DecDCTin((u_long *)m_base, DECODE_15BIT);
-      rect.w = STRIP_WIDTH;
+      rect.w = WORKBUF_STRIP_WIDTH;
       rect.y = y;
       rect.h = pic->height;
-      for (rect.x = x; rect.x < x + pic->width; rect.x += STRIP_WIDTH) {
+      for (rect.x = x; rect.x < x + pic->width; rect.x += WORKBUF_STRIP_WIDTH) {
         DecDCTout(out, words);
         DecDCToutSync(0);
         LoadImage(&rect, out);
@@ -807,11 +807,11 @@ void LanguageChoice::Run(void) {
     VSync(2);
     Graphics::Flip();
     if (count < 0) {
-      SsUtKeyOn(Sound::s_menuVab, 0, TONE_SELECT, NOTE, 0, Sound::VOLUME_MAX,
-                Sound::VOLUME_MAX);
+      SsUtKeyOn(Sound::s_menuVab, 0, TONE_SELECT, LANGUAGE_NOTE, 0,
+                SOUND_VOLUME_MAX, SOUND_VOLUME_MAX);
       break;
     }
   } while (choice.done == 0);
   Graphics::ClearVram();
-  *s_out = choice.col + choice.row * COLUMNS;
+  *s_out = choice.col + choice.row * LANGUAGE_COLUMNS;
 }

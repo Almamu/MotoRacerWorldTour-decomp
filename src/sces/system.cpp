@@ -261,9 +261,9 @@ void *Cd::ReadSectors(int mode, CdlLOC *loc, u32 size, void *dest) {
   pos = *loc;
   s_reading = 1;
   VSync(0);
-  sectors = (size + SECTOR_SIZE - 1) >> SECTOR_SHIFT;
+  sectors = (size + CD_SECTOR_SIZE - 1) >> CD_SECTOR_SHIFT;
   if (dest == 0) {
-    dest = (void *)malloc(sectors << SECTOR_SHIFT);
+    dest = (void *)malloc(sectors << CD_SECTOR_SHIFT);
     allocated = 1;
     if (dest == 0) {
       goto end;
@@ -288,7 +288,7 @@ retry:
       goto retry;
     }
     if (status == CdlDataReady) {
-      if (CdGetSector(out, SECTOR_SIZE / 4) != status) {
+      if (CdGetSector(out, CD_SECTOR_SIZE / 4) != status) {
         goto error;
       }
       if (mode == READ_ARCHIVE && out == dest) {
@@ -299,15 +299,15 @@ retry:
             entrySize = Archive::ENTRY_SIZE_DEFAULT;
           }
         }
-        size = ((Archive *)dest)->count * entrySize + Archive::HEADER_SIZE;
-        sectors = (size + SECTOR_SIZE - 1) >> SECTOR_SHIFT;
+        size = ((Archive *)dest)->count * entrySize + ARCHIVE_HEADER_SIZE;
+        sectors = (size + CD_SECTOR_SIZE - 1) >> CD_SECTOR_SHIFT;
         if (allocated) {
-          realloc(dest, sectors << SECTOR_SHIFT);
+          realloc(dest, sectors << CD_SECTOR_SHIFT);
         }
         out = (u8 *)dest;
         left = sectors - 1;
       }
-      out += SECTOR_SIZE;
+      out += CD_SECTOR_SIZE;
     }
   }
   CdControlB(CdlPause, 0, 0);
@@ -418,7 +418,7 @@ Archive *Archive::Open(char *path, void *dest) {
   VSync(0);
   if (found) {
     arc = (Archive *)Cd::ReadSectors(Cd::READ_ARCHIVE, &file.pos,
-                                     Cd::SECTOR_SIZE, dest);
+                                     CD_SECTOR_SIZE, dest);
     entrySize = 0;
     entry = arc->entries;
     if (arc) {
@@ -429,7 +429,7 @@ Archive *Archive::Open(char *path, void *dest) {
     }
     for (i = 0; i < arc->count; i++) {
       CdIntToPos(CdPosToInt(&file.pos) +
-                     ((entry->loc + Cd::SECTOR_SIZE - 1) >> Cd::SECTOR_SHIFT),
+                     ((entry->loc + CD_SECTOR_SIZE - 1) >> CD_SECTOR_SHIFT),
                  (CdlLOC *)&entry->loc);
       entry = (ArchiveEntry *)((u8 *)entry + entrySize);
     }
@@ -578,7 +578,7 @@ int Sound::Init(void) {
 }
 
 /* Master volume to full. */
-void Sound::VolumeMax(void) { SsSetMVol(VOLUME_MAX, VOLUME_MAX); }
+void Sound::VolumeMax(void) { SsSetMVol(SOUND_VOLUME_MAX, SOUND_VOLUME_MAX); }
 
 /* Reverb on: type 5, depth 32. */
 void Sound::ReverbOn(void) {

@@ -31,53 +31,53 @@ unsigned long _stacksize = 0x1000;
 u8 gWorkBuf0[0x28000];
 u8 gWorkBuf1[0x28000];
 
-/* The pad callbacks of the language choice: a button pressed (KEY_PRESSED)
+/* The pad callbacks of the language choice: a button pressed (PAD_KEY_PRESSED)
  * moves the frame over the 3x2 grid, wrapping round, or takes the language. */
 void LanguageChoice::Down(int *key, LanguageChoice *choice) {
-  if (*key == PadHandler::KEY_PRESSED) {
-    if (++choice->row >= ROWS) {
+  if (*key == PAD_KEY_PRESSED) {
+    if (++choice->row >= LANGUAGE_ROWS) {
       choice->row = 0;
     }
-    SsUtKeyOn(Sound::s_menuVab, 0, TONE_MOVE, NOTE, 0, Sound::VOLUME_MAX,
-              Sound::VOLUME_MAX);
+    SsUtKeyOn(Sound::s_menuVab, 0, TONE_MOVE, LANGUAGE_NOTE, 0,
+              SOUND_VOLUME_MAX, SOUND_VOLUME_MAX);
   }
 }
 
 void LanguageChoice::Up(int *key, LanguageChoice *choice) {
-  if (*key == PadHandler::KEY_PRESSED) {
+  if (*key == PAD_KEY_PRESSED) {
     if (--choice->row < 0) {
-      choice->row = ROWS - 1;
+      choice->row = LANGUAGE_ROWS - 1;
     }
-    SsUtKeyOn(Sound::s_menuVab, 0, TONE_MOVE, NOTE, 0, Sound::VOLUME_MAX,
-              Sound::VOLUME_MAX);
+    SsUtKeyOn(Sound::s_menuVab, 0, TONE_MOVE, LANGUAGE_NOTE, 0,
+              SOUND_VOLUME_MAX, SOUND_VOLUME_MAX);
   }
 }
 
 void LanguageChoice::Right(int *key, LanguageChoice *choice) {
-  if (*key == PadHandler::KEY_PRESSED) {
-    if (++choice->col >= COLUMNS) {
+  if (*key == PAD_KEY_PRESSED) {
+    if (++choice->col >= LANGUAGE_COLUMNS) {
       choice->col = 0;
     }
-    SsUtKeyOn(Sound::s_menuVab, 0, TONE_MOVE, NOTE, 0, Sound::VOLUME_MAX,
-              Sound::VOLUME_MAX);
+    SsUtKeyOn(Sound::s_menuVab, 0, TONE_MOVE, LANGUAGE_NOTE, 0,
+              SOUND_VOLUME_MAX, SOUND_VOLUME_MAX);
   }
 }
 
 void LanguageChoice::Left(int *key, LanguageChoice *choice) {
-  if (*key == PadHandler::KEY_PRESSED) {
+  if (*key == PAD_KEY_PRESSED) {
     if (--choice->col < 0) {
-      choice->col = COLUMNS - 1;
+      choice->col = LANGUAGE_COLUMNS - 1;
     }
-    SsUtKeyOn(Sound::s_menuVab, 0, TONE_MOVE, NOTE, 0, Sound::VOLUME_MAX,
-              Sound::VOLUME_MAX);
+    SsUtKeyOn(Sound::s_menuVab, 0, TONE_MOVE, LANGUAGE_NOTE, 0,
+              SOUND_VOLUME_MAX, SOUND_VOLUME_MAX);
   }
 }
 
 void LanguageChoice::Select(int *key, LanguageChoice *choice) {
-  if (*key == PadHandler::KEY_PRESSED) {
+  if (*key == PAD_KEY_PRESSED) {
     choice->done = 1;
-    SsUtKeyOn(Sound::s_menuVab, 0, TONE_SELECT, NOTE, 0, Sound::VOLUME_MAX,
-              Sound::VOLUME_MAX);
+    SsUtKeyOn(Sound::s_menuVab, 0, TONE_SELECT, LANGUAGE_NOTE, 0,
+              SOUND_VOLUME_MAX, SOUND_VOLUME_MAX);
   }
 }
 

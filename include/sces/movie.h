@@ -71,6 +71,9 @@ extern MovieEntry gMovies[]; /* the movies, the intro first */
 /* The movie player's own side (movie.cpp): a movie of a table played, its
  * screen, the pads that cut it short, and the player's state, which the
  * sample's functions (str*) work on too */
+#define MOVIE_RING_SECTORS 32      /* the streaming ring buffer's */
+#define MOVIE_SKIP_AFTER_FRAMES 60 /* MovieEntry::unk14's frames */
+
 class Movie {
 public:
   /* gMovies' entries */
@@ -82,8 +85,6 @@ public:
     MOVIE_LOGO_EA,
     MOVIE_COUNT
   };
-  enum { RING_SECTORS = 32 };      /* the streaming ring buffer's */
-  enum { SKIP_AFTER_FRAMES = 60 }; /* MovieEntry::unk14's frames */
 
   static u_long *s_vlcBuf0; /* VLC buffer 0 */
   static u_long *s_vlcBuf1; /* VLC buffer 1 */
