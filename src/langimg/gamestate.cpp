@@ -7,6 +7,7 @@
 #include "langimg/memcard.h"
 #include "langimg/menu.h"
 #include "langimg/menupages.h"
+#include "langimg/race.h"
 #include "langimg/scene.h"
 #include "langimg/sdf.h"
 #include "langimg/sfx.h"
@@ -23,13 +24,13 @@ extern int gSeriesStartEntry[];
 extern int
     *gSeriesTable[]; // an array: its address is taken apart (lui, then lw %lo)
 extern int gGameFlagSpare[]; // where m_flagPtrs[0] and [3] point
-/* n bytes copied backwards. */
-void MemCopyBack(u8 *d, u8 *s, int n) {
-  d += n;
-  s += n;
-  while (n) {
-    *--d = *--s;
-    n--;
+/* count bytes copied backwards. */
+void MemCopyBack(u8 *dst, u8 *src, int count) {
+  dst += count;
+  src += count;
+  while (count) {
+    *--dst = *--src;
+    count--;
   }
 }
 
@@ -43,7 +44,7 @@ void LzssDecompress(u8 *src, u8 *dst) {
   do {
     flags >>= 1;
     if (!bits) {
-      bits = 8;
+      bits = LZSS_FLAGS_PER_BYTE;
       flags = *src++;
     }
     bits--;
@@ -51,41 +52,44 @@ void LzssDecompress(u8 *src, u8 *dst) {
       *dst++ = *src++;
       dist = 1;
     } else {
-      int w = src[0] | (src[1] << 8);
+      // the copy's code, then its length
+      int length = src[0] | (src[1] << 8);
       u8 *from;
-      int k;
+      int count;
 
-      dist = w & 0xFFF;
+      dist = length & LZSS_DISTANCE_MASK;
       src += 2;
       if (!dist) {
         return;
       }
-      w = (w >> 12) + 3;
+      length = (length >> LZSS_LENGTH_SHIFT) + LZSS_MIN_LENGTH;
       from = dst - dist;
-      k = (u32)from & 3;
-      if (k) {
-        k = 4 - k;
-        w -= k;
+      // bytes up to the source's word, then words (when the copy doesn't
+      // overlap within one), then the rest
+      count = (u32)from & 3;
+      if (count) {
+        count = 4 - count;
+        length -= count;
         do {
           *dst++ = *from++;
-        } while (--k);
+        } while (--count);
       }
-      k = w;
+      count = length;
       if (dist >= 5) {
-        k &= 3;
-        w >>= 2;
-        while (w) {
-          u32 t = *(u32 *)from;
+        count &= 3;
+        length >>= 2;
+        while (length) {
+          u32 word = *(u32 *)from;
 
           from += 4;
-          STORE_UNALIGNED(dst, t);
+          STORE_UNALIGNED(dst, word);
           dst += 4;
-          w--;
+          length--;
         }
       }
-      while (k) {
+      while (count) {
         *dst++ = *from++;
-        k--;
+        count--;
       }
     }
   } while (dist);
@@ -94,42 +98,43 @@ void LzssDecompress(u8 *src, u8 *dst) {
 void Archive::OpenMain(void) { s_main[0] = Open("\\MR3.DAT;1", 0); }
 
 void *Archive::LoadFile(const char *name, void *buf, int *size) {
-  u8 *res;
-  int len = s_main[0]->FindEntry(name)->m_size;
-  int own = 0;
+  u8 *data;
+  int fileSize = s_main[0]->FindEntry(name)->m_size;
+  int allocated = 0;
 
   if (!buf) {
     int avail;
 
-    own = 1;
-    avail = HeapLargestFree() - 16;
-    res = (u8 *)malloc(avail);
-    buf = (void *)((u32)(res + avail - len - 0x800) & ~3);
+    allocated = 1;
+    avail = HeapLargestFree() - ARCHIVE_HEAP_SLACK;
+    data = (u8 *)malloc(avail);
+    // read at the block's end, a sector below it (the read is by sectors)
+    buf = (void *)((u32)(data + avail - fileSize - CD_SECTOR_SIZE) & ~3);
   }
   s_main[0]->LoadEntry(name, buf, 0);
   if (*(int *)buf == LZSS_MAGIC) {
-    if (own) {
-      len = ((int *)buf)[1];
-      LzssDecompress((u8 *)buf + 8, res);
+    if (allocated) {
+      fileSize = ((int *)buf)[1];
+      LzssDecompress((u8 *)buf + 8, data);
     } else {
-      int n = ((int *)buf)[1];
-      int k = len - 0x1400;
-      u8 *d = (u8 *)buf + ((n - k) & ~3);
+      int unpackedSize = ((int *)buf)[1];
+      int packedSpan = fileSize - LZSS_IN_PLACE_SLACK;
+      u8 *packed = (u8 *)buf + ((unpackedSize - packedSpan) & ~3);
 
-      MemCopyBack(d, (u8 *)buf, len);
-      LzssDecompress(d + 8, (u8 *)buf);
-      len = n;
+      MemCopyBack(packed, (u8 *)buf, fileSize);
+      LzssDecompress(packed + 8, (u8 *)buf);
+      fileSize = unpackedSize;
     }
-  } else if (own) {
-    memcpy(res, buf, len);
+  } else if (allocated) {
+    memcpy(data, buf, fileSize);
   }
-  if (own) {
-    res = (u8 *)realloc(res, len);
+  if (allocated) {
+    data = (u8 *)realloc(data, fileSize);
   }
   if (size) {
-    *size = len;
+    *size = fileSize;
   }
-  return res;
+  return data;
 }
 
 ChampProgress::ChampProgress() { Clear(); }
@@ -137,41 +142,47 @@ ChampProgress::ChampProgress() { Clear(); }
 void ChampProgress::Clear() {
   m_stage = 0;
   m_race = 0;
-  m_place[0] = 0;
-  m_place[1] = 0;
-  m_place[2] = 0;
+  m_place[0] = PLACE_OPEN;
+  m_place[1] = PLACE_OPEN;
+  m_place[2] = PLACE_OPEN;
 }
 
 Seat::Seat() { Clear(); }
 
 void Seat::Clear() {
   m_bike = 0;
-  m_kind = 0;
+  m_kind = RaceEntry::KIND_NONE;
   m_rank = 0;
 }
 
-/* The sound's settings applied: a mode, then six volumes in percent. */
+/* The sound's settings applied: a mode, then six volumes in percent (SndMaster,
+ * SndMoto, SndAmbience, SndSfx, SndVoice, SndCD). */
 void SoundSettings::Apply() {
   Sfx::SetOutput(m_mode);
-  Sfx::SetVolume(5, m_volume[0] * 63 / 100);
-  Sfx::SetVolume(0, m_volume[1] * 63 / 100);
-  Sfx::SetVolume(2, m_volume[3] * 63 / 100);
-  Sfx::SetVolume(3, m_volume[4] * 63 / 100);
-  Sfx::SetVolume(1, m_volume[2] * 63 / 100);
-  Sfx::SetVolume(6, m_volume[5] * 63 / 100);
+  Sfx::SetVolume(Sfx::CHANNEL_MASTER,
+                 m_volume[0] * Sfx::CHANNEL_VOLUME_MAX / 100);
+  Sfx::SetVolume(Sfx::CHANNEL_MOTO,
+                 m_volume[1] * Sfx::CHANNEL_VOLUME_MAX / 100);
+  Sfx::SetVolume(Sfx::CHANNEL_EFFECT,
+                 m_volume[3] * Sfx::CHANNEL_VOLUME_MAX / 100);
+  Sfx::SetVolume(Sfx::CHANNEL_VOICE,
+                 m_volume[4] * Sfx::CHANNEL_VOLUME_MAX / 100);
+  Sfx::SetVolume(Sfx::CHANNEL_AMBIANCE,
+                 m_volume[2] * Sfx::CHANNEL_VOLUME_MAX / 100);
+  Sfx::SetVolume(Sfx::CHANNEL_CD, m_volume[5] * Sfx::CHANNEL_VOLUME_MAX / 100);
 }
 
 /* The player's setup saved for the current cell, or 0 (when racing, or past the
  * 11th row). */
 MotorSetup *GameState::CurrentSetup() {
-  MotorSetup *r;
-  int k;
+  MotorSetup *setup;
+  int track;
 
   if (m_twoPlayers == 1) {
     goto none;
   }
-  k = m_track;
-  if (k >= 11) {
+  track = m_track;
+  if (track >= GAME_TRACK_COUNT) {
     return 0;
   }
   if (!m_settings.m_restartMenu || m_mode == MODE_QUICK_ARCADE) {
@@ -179,26 +190,30 @@ MotorSetup *GameState::CurrentSetup() {
     return 0;
   }
   if (m_settings.m_byTrack) {
-    r = &m_trackSetups[k][m_p1Bike + m_bike * 8];
+    setup = &m_trackSetups[track][m_p1Bike + m_bike * GAME_CLASS_BIKES];
   } else {
-    int t[3] = {2, 1, 0};
-    int j = t[TrackList::Get()->m_tracks[k].m_class - 1];
+    // the block by the track's class (TrackInfo::m_class, 1 to 3)
+    int blockByClass[3] = {2, 1, 0};
+    int block = blockByClass[TrackList::Get()->m_tracks[track].m_class - 1];
 
-    r = &m_setups[m_p1Bike + m_bike * 8 + j * 16];
+    setup = &m_setups[m_p1Bike + m_bike * GAME_CLASS_BIKES +
+                      block * GAME_SETUPS_PER_BANK];
   }
-  return r;
+  return setup;
 }
 
 /* The settings' defaults, field by field in their order (the pages' buttons
- * left as they are), the championships' progress reset after m_champTeam. */
+ * left as they are), the championships' progress reset after m_champTeam.
+ * m_curTrack's are track numbers; the difficulty and the screen's position
+ * are the menus' values. */
 void GameSettings::Defaults() {
   unsigned int i;
 
-  m_language = 0;
+  m_language = LANGUAGE_ENGLISH;
   m_difficulty = 2;
   m_twoPlayers = 0;
-  m_gameMode[0] = 7;
-  m_gameMode[1] = 7;
+  m_gameMode[0] = GameState::MODE_SINGLE_RACE;
+  m_gameMode[1] = GameState::MODE_SINGLE_RACE;
   m_curTrack[0] = 0;
   m_curTrack[1] = 0;
   m_curTrack[2] = 16;
@@ -209,7 +224,7 @@ void GameSettings::Defaults() {
   m_category[0][1] = 0;
   m_category[1][1] = 0;
   m_champTeam = 0;
-  for (i = 0; i < 3; i++) {
+  for (i = 0; i < GAME_CHAMP_COUNT; i++) {
     m_champ[i].Clear();
   }
   m_thirdChamp = 0;
@@ -238,7 +253,7 @@ void GameSettings::Defaults() {
   m_bike[1] = 0;
   m_gear[0] = 0;
   m_gear[1] = 0;
-  m_sound.m_mode = 1;
+  m_sound.m_mode = Sfx::OUTPUT_STEREO;
   m_sound.m_volume[0] = 100;
   m_sound.m_volume[1] = 60;
   m_sound.m_volume[2] = 100;
@@ -249,7 +264,7 @@ void GameSettings::Defaults() {
   m_screenY = 14;
   m_is4_3 = 1;
   m_splitMode = 0;
-  m_speedUnits = 1;
+  m_speedUnits = SPEED_UNITS_KMH;
   m_byTrack = 1;
   m_padLayouts[0] = -1;
   m_padLayouts[1] = -1;
@@ -257,8 +272,8 @@ void GameSettings::Defaults() {
   m_padLayouts[3] = -1;
   m_padVibration[0] = 0;
   m_padVibration[1] = 0;
-  m_flagIndex = -1;
-  m_restartMenu = 0;
+  m_flagIndex = GameState::BONUS_NONE;
+  m_restartMenu = RESTART_NONE;
 }
 
 GameSettings::GameSettings() { Defaults(); }
@@ -283,89 +298,97 @@ void GameState::Reset() {
 }
 
 int GameState::RaceDone() {
-  int r = 0;
+  int next = 0;
 
   ClearRaceFlags(&m_raceFlags);
-  if (m_mode == MODE_CHAMPIONSHIP || m_bonus != -1) {
-    r = ChampRaceDone();
+  if (m_mode == MODE_CHAMPIONSHIP || m_bonus != BONUS_NONE) {
+    next = ChampRaceDone();
   } else if (m_mode == MODE_QUICK_ARCADE) {
-    r = SeriesNext();
+    next = SeriesNext();
   }
-  return r;
+  return next;
 }
 
-/* A directory chosen, if it has that file. */
-int GameState::ChampChoose(int a, int b) {
-  int r = 0;
-  GameSettings *t = &m_settings;
-  ChampProgress *p;
+/* A championship's stage chosen, if it's open. */
+int GameState::ChampChoose(int champ, int stage) {
+  int chosen = 0;
+  GameSettings *settings = &m_settings;
+  ChampProgress *progress;
 
-  Championship::Get(a);
-  p = ChampProgress::Get(a);
-  if (p->m_place[b] >= 0) {
-    t->m_curChamp = a;
-    p->m_stage = b;
-    p->m_race = 0;
+  Championship::Get(champ);
+  progress = ChampProgress::Get(champ);
+  if (progress->m_place[stage] >= ChampProgress::PLACE_OPEN) {
+    settings->m_curChamp = champ;
+    progress->m_stage = stage;
+    progress->m_race = 0;
     ClearPoints();
-    r = 1;
+    chosen = 1;
   }
-  return r;
+  return chosen;
 }
 
 int GameState::ChampRaceDone() {
-  GameSettings *t = &m_settings;
-  int fd;
+  GameSettings *settings = &m_settings;
+  int bonus;
 
-  m_settings.m_restartMenu = 2;
-  if (m_settings.m_flagIndex != -1) {
+  m_settings.m_restartMenu = GameSettings::RESTART_CHAMPIONSHIP;
+  if (m_settings.m_flagIndex != BONUS_NONE) {
     *m_flagPtrs[m_settings.m_flagIndex] = 1;
   }
-  fd = m_bonus;
-  if (fd != -1) {
-    m_bonus = -1;
+  bonus = m_bonus;
+  if (bonus != BONUS_NONE) {
+    m_bonus = BONUS_NONE;
     m_mode = MODE_CHAMPIONSHIP;
   } else if (m_raceFinished) {
-    int dir = t->m_curChamp;
-    Championship *d = Championship::Get(dir);
-    ChampProgress *p = ChampProgress::Get(dir);
-    int k = p->m_stage;
+    int champIndex = settings->m_curChamp;
+    Championship *champ = Championship::Get(champIndex);
+    ChampProgress *progress = ChampProgress::Get(champIndex);
+    int stage = progress->m_stage;
 
-    if (d->AtLastRace(p)) {
-      int r = RankOf(0);
+    if (champ->AtLastRace(progress)) {
+      int place = RankOf(0);
 
-      if (r < 3) {
-        m_raceFlags |= 1;
-        p->m_place[k] = r + 1;
-        if (k < 2 && p->m_place[k + 1] == fd) {
-          p->m_place[k + 1] = 0;
+      if (place < CHAMP_PODIUM_PLACES) {
+        m_raceFlags |= RACE_FLAG_PODIUM;
+        progress->m_place[stage] = place + 1;
+        // the next stage opened if closed (bonus is BONUS_NONE here, -1:
+        // PLACE_CLOSED)
+        if (stage < GAME_CHAMP_STAGES - 1 &&
+            progress->m_place[stage + 1] == bonus) {
+          progress->m_place[stage + 1] = ChampProgress::PLACE_OPEN;
         }
-        if (p->AtLastStage()) {
-          ChampProgress *a, *b, *e;
+        if (progress->AtLastStage()) {
+          ChampProgress *road, *cross, *worldTour;
 
-          m_raceFlags |= 8;
-          a = ChampProgress::Get(0);
-          b = ChampProgress::Get(1);
-          e = ChampProgress::Get(2);
-          if (a->m_place[0] > 0 && a->m_place[1] > 0 && a->m_place[2] > 0 &&
-              b->m_place[0] > 0 && b->m_place[1] > 0 && b->m_place[2] > 0 &&
+          m_raceFlags |= RACE_FLAG_LAST_STAGE;
+          road = ChampProgress::Get(Championship::CHAMP_ROAD);
+          cross = ChampProgress::Get(Championship::CHAMP_CROSS);
+          worldTour = ChampProgress::Get(Championship::CHAMP_WORLD_TOUR);
+          if (road->m_place[0] > ChampProgress::PLACE_OPEN &&
+              road->m_place[1] > ChampProgress::PLACE_OPEN &&
+              road->m_place[2] > ChampProgress::PLACE_OPEN &&
+              cross->m_place[0] > ChampProgress::PLACE_OPEN &&
+              cross->m_place[1] > ChampProgress::PLACE_OPEN &&
+              cross->m_place[2] > ChampProgress::PLACE_OPEN &&
               !m_settings.m_thirdChamp) {
             m_settings.m_thirdChamp = 1;
-            if (e->m_place[0] == -1) {
-              e->m_place[0] = 0;
+            if (worldTour->m_place[0] == ChampProgress::PLACE_CLOSED) {
+              worldTour->m_place[0] = ChampProgress::PLACE_OPEN;
             }
           }
         }
       } else {
-        m_raceFlags |= 2;
-        ChampChoose(t->m_curChamp, k);
+        m_raceFlags |= RACE_FLAG_OFF_PODIUM;
+        ChampChoose(settings->m_curChamp, stage);
       }
+      // RACE_FLAG_OFF_PODIUM, read as a shifted bit (a mask changes the code)
       if ((m_raceFlags >> 1) & 1) {
-      } else if (k < 2) {
-        ChampChoose(t->m_curChamp, k + 1);
+      } else if (stage < GAME_CHAMP_STAGES - 1) {
+        ChampChoose(settings->m_curChamp, stage + 1);
       }
     } else {
-      p->m_race++;
-      m_settings.m_restartMenu = 5;
+      progress->m_race++;
+      m_settings.m_restartMenu = GameSettings::RESTART_NEXT_RACE;
     }
   }
   RankOf(0);
@@ -381,34 +404,34 @@ int GameState::ChampRaceDone() {
 int GameState::SeriesStart() {
   m_seriesEntry = 0;
   if (gSeriesStartEntry[0] != -1) {
-    int v = 0;
+    int entry = 0;
 
     if (gSeriesStartEntry[0] >= 0) {
-      int m = *gSeriesTable[0] - 1;
+      int last = *gSeriesTable[0] - 1;
 
-      if (!(m < gSeriesStartEntry[0])) {
-        v = gSeriesStartEntry[0];
+      if (!(last < gSeriesStartEntry[0])) {
+        entry = gSeriesStartEntry[0];
       } else {
-        v = m;
+        entry = last;
       }
     }
-    m_seriesEntry = v;
+    m_seriesEntry = entry;
   }
   m_retries = 0;
   return 1;
 }
 
-/* Mode 4's race done: with m_162C, on to the next entry (1), or past the last,
- * every track opened and the race flags' 4; without, the series started again.
- */
+/* Mode 4's race done: with m_raceFinished, on to the next entry (1), or past
+ * the last, every track opened and RACE_FLAG_SERIES_DONE; without, the series
+ * started again. */
 int GameState::SeriesNext() {
-  int r = 0;
+  int next = 0;
 
   if (m_mode == MODE_QUICK_ARCADE) {
     if (m_raceFinished) {
-      int n = m_seriesEntry;
+      int entry = m_seriesEntry;
 
-      if (n >= *gSeriesTable[0] - 1) {
+      if (entry >= *gSeriesTable[0] - 1) {
         m_settings.m_tracks[0] = 1;
         m_settings.m_tracks[1] = 1;
         m_settings.m_tracks[2] = 1;
@@ -420,22 +443,22 @@ int GameState::SeriesNext() {
         m_settings.m_tracks[8] = 1;
         m_settings.m_tracks[9] = 1;
         m_settings.m_tracks[10] = 1;
-        m_raceFlags |= 4;
+        m_raceFlags |= RACE_FLAG_SERIES_DONE;
       } else {
-        m_seriesEntry = n + 1;
-        r = 1;
+        m_seriesEntry = entry + 1;
+        next = 1;
       }
     } else {
       SeriesStart();
     }
   }
-  return r;
+  return next;
 }
 
 void GameState::ClearPoints() {
   int i;
 
-  for (i = 4; i >= 0; i--) {
+  for (i = GAME_SEAT_COUNT - 1; i >= 0; i--) {
     m_points[i] = 0;
   }
 }
@@ -443,7 +466,7 @@ void GameState::ClearPoints() {
 void GameState::ClearWins() {
   int i;
 
-  for (i = 1; i >= 0; i--) {
+  for (i = RACE_MAX_PLAYERS - 1; i >= 0; i--) {
     m_wins[i] = 0;
   }
 }
@@ -453,52 +476,52 @@ void GameState::ClearPlaces() {
 
   // the original's loop stores to the first place five times (the index
   // missing), so only m_places[0] is cleared
-  for (i = 4; i >= 0; i--) {
+  for (i = GAME_SEAT_COUNT - 1; i >= 0; i--) {
     m_places[0] = -1;
   }
 }
 
-/* A sort's comparison, ignoring the low 4 bits. */
-int GameState::CompareRanks(const void *a, const void *b) {
-  int x = *(const int *)a & ~15;
-  int y = *(const int *)b & ~15;
+/* A sort's comparison, by the points (the seat's bits ignored). */
+int GameState::CompareRanks(const void *left, const void *right) {
+  int leftPoints = *(const int *)left & ~GAME_RANK_SEAT_MASK;
+  int rightPoints = *(const int *)right & ~GAME_RANK_SEAT_MASK;
 
-  return y - x;
+  return rightPoints - leftPoints;
 }
 
 void GameState::ClearRanks() {
   int i;
 
-  for (i = 4; i >= 0; i--) {
+  for (i = GAME_SEAT_COUNT - 1; i >= 0; i--) {
     m_ranks[i] = -1;
   }
 }
 
-/* The slots with a card, by their counts. */
+/* The seats with a rank, by their points. */
 void GameState::Rank() {
-  int n = 0;
+  int count = 0;
   int i;
 
   ClearRanks();
-  for (i = 4; i >= 0; i--) {
+  for (i = GAME_SEAT_COUNT - 1; i >= 0; i--) {
     if (m_seats[i].m_rank) {
-      m_ranks[n++] = i | (m_points[i] << 8);
+      m_ranks[count++] = i | (m_points[i] << GAME_RANK_POINTS_SHIFT);
     }
   }
-  if (n >= 2) {
-    qsort(m_ranks, n, sizeof(m_ranks[0]), CompareRanks);
+  if (count >= 2) {
+    qsort(m_ranks, count, sizeof(m_ranks[0]), CompareRanks);
   }
-  for (i = n - 1; i >= 0; i--) {
-    m_ranks[i] &= 0xF;
+  for (i = count - 1; i >= 0; i--) {
+    m_ranks[i] &= GAME_RANK_SEAT_MASK;
   }
 }
 
-int GameState::RankOf(int x) {
-  int i = 4;
-  int *p = &m_ranks[4];
+int GameState::RankOf(int seat) {
+  int i = GAME_SEAT_COUNT - 1;
+  int *rank = &m_ranks[GAME_SEAT_COUNT - 1];
 
   do {
-    if (*p-- == x) {
+    if (*rank-- == seat) {
       return i;
     }
   } while (--i >= 0);
@@ -521,17 +544,18 @@ void GameState::SetFlagPtrs() {
 
 /* The current file's number, at the directory's last file. */
 int GameState::FinalStage() {
-  int r = -1;
+  int finalStage = -1;
 
   if (m_mode == MODE_CHAMPIONSHIP) {
-    Championship *d = Championship::Current();
-    ChampProgress *p = ChampProgress::Current();
+    Championship *champ = Championship::Current();
+    ChampProgress *progress = ChampProgress::Current();
 
-    if (p->m_race >= d->m_stages[p->m_stage].m_races - 1) {
-      r = m_settings.m_curChamp * 3 + p->m_stage;
+    if (progress->m_race >= champ->m_stages[progress->m_stage].m_races - 1) {
+      finalStage =
+          m_settings.m_curChamp * GAME_CHAMP_STAGES + progress->m_stage;
     }
   }
-  return r;
+  return finalStage;
 }
 
 Championship *Championship::Get(int i) { return &s_all[0][i]; }
@@ -549,17 +573,17 @@ ChampProgress *ChampProgress::Current(void) {
 }
 
 /* At the directory's last file. */
-int Championship::AtLastRace(ChampProgress *p) {
-  return p->m_race >= m_stages[p->m_stage].m_races - 1;
+int Championship::AtLastRace(ChampProgress *progress) {
+  return progress->m_race >= m_stages[progress->m_stage].m_races - 1;
 }
 
 int Championship::CurrentAtLastRace(void) {
-  ChampProgress *p = ChampProgress::Current();
+  ChampProgress *progress = ChampProgress::Current();
 
-  return Current()->AtLastRace(p);
+  return Current()->AtLastRace(progress);
 }
 
-int ChampProgress::AtLastStage() { return m_stage >= 2; }
+int ChampProgress::AtLastStage() { return m_stage >= GAME_CHAMP_STAGES - 1; }
 
 /* The end of the game state's file, built with -G0 as the original was (no
  * $gp in its code), so its data is .data before the libraries' (0x800B887C)

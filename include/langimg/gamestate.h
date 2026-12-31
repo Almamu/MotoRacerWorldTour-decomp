@@ -100,8 +100,25 @@ typedef struct Championship {
   static Championship *s_all[];
 } Championship;
 
+// The game's counts: the tracks with a flag and setups (GameSettings::m_tracks,
+// GameState::m_trackSetups), a race's seats, the championships and each one's
+// stages, and the bikes of a class (a bank's rows: m_p1Bike + m_bike *
+// GAME_CLASS_BIKES)
+#define GAME_TRACK_COUNT 11
+#define GAME_SEAT_COUNT 5
+#define GAME_CHAMP_COUNT 3
+#define GAME_CHAMP_STAGES 3
+#define GAME_CLASS_BIKES 8
+// GameState::m_ranks' words while sorted: the seat in the low bits, its points
+// above
+#define GAME_RANK_SEAT_MASK 0xF
+#define GAME_RANK_POINTS_SHIFT 8
+
 // A championship's progress (20 bytes)
 struct ChampProgress {
+  // A stage's place (m_place) besides 1 to 3, a podium's
+  enum { PLACE_CLOSED = -1, PLACE_OPEN = 0 };
+
   int m_stage;    // the stage being run (0 to 2)
   int m_race;     // the race of the stage being run
   int m_place[3]; // each stage's best place: 1 to 3 on the podium, 0 open, -1
@@ -132,6 +149,9 @@ typedef struct SoundSettings {
 // these), so the fields take the variables' names: Language, Difficulty,
 // NbPlayers, GameMode and GameMode2, ...
 typedef struct GameSettings {
+  // m_speedUnits' units
+  enum { SPEED_UNITS_MPH, SPEED_UNITS_KMH };
+
   int m_language;    // Language
   int m_difficulty;  // Difficulty (Race::SettingsFromMenu: gGameDifficulty)
   int m_twoPlayers;  // NbPlayers: 0 one player, 1 two (gGameTwoPlayers); the
@@ -146,13 +166,13 @@ typedef struct GameSettings {
   int m_champTeam;      // 0x38: ChampTeam
   // 0x3C: ChSpeedSeason, ChCrossSeason, ChWorldTourSeason (each with its
   // Track and Val1-Val3)
-  ChampProgress m_champ[3];
+  ChampProgress m_champ[GAME_CHAMP_COUNT];
   int m_curChamp;   // 0x78: ChampType, the championship being run
   int m_thirdChamp; // 0x7C: ChWorldTourValid, set when the first two have all
                     // their stages placed
   // 0x80: ValidStdFrance, ValidSuzuka, ..., ValidIleMan3: a flag per track, set
   // by a championship's race on it
-  int m_tracks[11];
+  int m_tracks[GAME_TRACK_COUNT];
   // 0xAC: ValidTrial, ValidTrial2, ValidFreeStyle, ValidTraffic,
   // ValidTraffic2, ValidDragster1, ValidDragster2, Valid500Speed, Valid250Dirt:
   // the flags m_flagPtrs points to
@@ -407,7 +427,7 @@ struct GameState {
   inline int InChampionship(); // m_mode is MODE_CHAMPIONSHIP (modulemr3.cpp)
   int RankOf(int seat);
   // Rank's sort's comparison (qsort's), ignoring the low 4 bits
-  static int CompareRanks(const void *a, const void *b);
+  static int CompareRanks(const void *left, const void *right);
   // m_raceFlags cleared (RaceDone; loading.cpp's, chunk_72). Static: it's
   // given the field's address
   static void ClearRaceFlags(u32 *flags);
