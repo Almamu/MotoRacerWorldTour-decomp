@@ -409,9 +409,6 @@ struct MenuEntry {
   EntryData *m_data;
 };
 
-// Empty (chunk_74); ModuleRunner::Frame calls it with 0 at the frame's end
-void FrameEndHook(int a);
-
 // The modules' runner (chunks 25-26), gMr3ModuleRunner: the list of the modules
 // that run, sorted by their sub-kind, and the messages that make, start and
 // delete them. Each frame (ModuleRunner::Frame) it ticks, runs the messages,

@@ -32,10 +32,22 @@ public:
   static int s_unreadWords[66];
 };
 
-// The game started: its state reset (gGameState), the GTE, the CD and its audio
-// (the spinner drawn while it waits), the display, MR3.DAT
-int GameInit(void);
-// Empty: main calls it after GameInit and GameSetup, before its loop
-void GameStartHook(void);
+// The game's start-up and frame hooks, main's and the module runner's
+class Game {
+public:
+  // The game started: its state reset (gGameState), the GTE, the CD and its
+  // audio (the spinner drawn while it waits), the display, MR3.DAT
+  static int Init(void);
+  // The menus' data loaded and the settings applied (cardpages.cpp)
+  static int Setup(void);
+  // Empty: main calls it after Init and Setup, before its loop
+  static void StartHook(void);
+  // Empty (vecmath.cpp): Init calls it first
+  static void InitHook(void);
+  // Empty (sdf.cpp); ModuleRunner::Frame calls it with 0 at the frame's end
+  static void FrameEndHook(int a);
+
+  static s8 s_initDone; // set to 1 by Init; nothing reads it (cardpages.cpp)
+};
 
 #endif

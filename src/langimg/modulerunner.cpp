@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/display.h"
 #include "langimg/font.h"
+#include "langimg/loading.h"
 #include "langimg/mr3.h"
 #include "langimg/scene.h"
 #include "langimg/sfx.h"
@@ -488,7 +489,7 @@ int ModuleRunner::Frame() {
         v->m_unused20 = 0;
         v->Flip();
       }
-      FrameEndHook(0);
+      Game::FrameEndHook(0);
     }
   }
   m_frames++;

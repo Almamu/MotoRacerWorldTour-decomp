@@ -35,7 +35,7 @@ struct PadLayout {
 };
 
 /* After chunk_67's data (0x800C8DBC; its file's or this one's), five words of
- * the game's: a seed chunk_36c sets (chunk_38 reads it), a word GameSetup
+ * the game's: a seed chunk_36c sets (chunk_38 reads it), a word Game::Setup
  * clears (nothing reads it), the heap's sizes LIBSN's startup reads (_ramsize,
  * 2 MB, and _stacksize, 4 KB; chunk_28 prints the free memory with them) and a
  * word chunk_27 and chunk_70 read, then this file's layouts and their table. */
@@ -89,7 +89,6 @@ PadLayout gPadLayout7 = {-1,
 PadLayout *gPadLayouts[8] = {&gPadLayout0, &gPadLayout1, &gPadLayout2,
                              &gPadLayout3, &gPadLayout4, &gPadLayout5,
                              &gPadLayout6, &gPadLayout7};
-void GameSetup(void);
 
 /* The game's start: the libraries, the cards, then the main loop. GCC calls
  * __main (the constructor list) first by itself, as the boot executable's main.
@@ -98,9 +97,9 @@ int main(void) {
   int i;
 
   i = 0;
-  GameInit();
-  GameSetup();
-  GameStartHook();
+  Game::Init();
+  Game::Setup();
+  Game::StartHook();
   gDisplay = gDisplayTable.GetDisplay(0);
   for (;;) {
     // ModuleRunner::Frame, called with a frame count too (in $a1, unused):

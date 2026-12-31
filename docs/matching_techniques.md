@@ -994,7 +994,7 @@ from its `%lo` for splat to pair them.
 Where the rest of the chunk needs the global with its real type, a second
 declaration of the same symbol through an `asm` label is the small one:
 `extern int D_800D4898_s asm("gGameState");`, passed as `(Card72
-*)&D_800D4898_s`. chunk_72's `GameInit` passes the cards' state to
+*)&D_800D4898_s`. chunk_72's `Game::Init` passes the cards' state to
 `GameState::Reset`: as one `la` its address can't go into the call's delay
 slot, which takes the constant set after it, as the original's.
 
@@ -8961,7 +8961,7 @@ two (or two merged into one).
   then its own `la` (or `lui`/`lw` for a read), which CSE and loop
   optimisation leave alone. chunk_58's `MapMarker::Reset` (2 off to 0),
   chunk_72's `Vrm::FillTable` (32 to 0: the sounds' data pointer read with
-  its own `lui` in the loop), chunk_71's `GameSetup` (21 to 12) and
+  its own `lui` in the loop), chunk_71's `Game::Setup` (21 to 12) and
   chunk_57's `Dashboard::Show` (142 to 99, the frame back to 0x28). Moving the
   calls into inline helpers doesn't help for a global's address: it is a
   constant to CSE, whatever the call's origin (#289's finding is about
@@ -9082,7 +9082,7 @@ two (or two merged into one).
   later call's stack argument into a register other than `$v0` while `$v0`
   still holds an earlier call's result, the result's store comes after the
   other statements: `int t = f(...); D_a = 0; D_b = -1; D_c = t;` (chunk_71's
-  `GameSetup`, 12 off before).
+  `Game::Setup`, 12 off before).
 - **A bit test as an empty `if`.** When the original tests a flag with
   `andi`, then `bnez` past the work, and GCC gives `xori`/`andi`/`beqz`
   for `if (!((f >> 1) & 1)) {...}`, write the test the other way with an

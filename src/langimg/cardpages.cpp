@@ -7,6 +7,7 @@
 #include "langimg/font.h"
 #include "langimg/gamestate.h"
 #include "langimg/hud.h"
+#include "langimg/loading.h"
 #include "langimg/memcard.h"
 #include "langimg/menu.h"
 #include "langimg/menupages.h"
@@ -904,7 +905,6 @@ extern int gTeams, gTeamNames, gSeriesTable, gPlacePoints, gDemoReplays,
     gDbTexts;
 extern int *gTrackTypes; // each track's type (the data file's root 4)
 extern int gUnreadGameSetupWord, gCardPagesDisplay;
-int GameSetup(void);
 extern char gWorldSelWorldName[], gWorldSelWorld2Name[];
 extern char gWorldPagePrefix[], gWorldBlk2Item[], gWorldT0Item[],
     gWorldTabInt03Name[], gWorldMotoItem[];
@@ -1281,7 +1281,7 @@ void WorldPage::TrafficOpen(Scene *m, int) {
 // result is held in a local and stored after the two flags (0 first): stored
 // straight from the call, the last call's stack arguments came out in other
 // registers and order.
-int GameSetup(void) {
+int Game::Setup(void) {
   int r;
 
   Sfx::Init();
@@ -1539,7 +1539,7 @@ char gWorldSelWorldName[] = "SelWorld";
 char gWorldSelWorld2Name[] = "SelWorld2";
 int gUnreadSndPreviewWords[2] = {-1, 0}; // nothing reads it
 
-s8 gGameInitDone = 0; // set to 1 by GameInit; nothing reads it
+s8 Game::s_initDone = 0; // set to 1 by Game::Init; nothing reads it
 // While set, CModuleMenu starts as back from a race (m_fresh 0) but opens no
 // race's page; nothing sets it
 s8 gMenuSkipRaceResult = 0;
