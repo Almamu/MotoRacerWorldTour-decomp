@@ -34,8 +34,9 @@ public:
   };
   // m_offRoad: the ground's kind off the road (CobjetMotoHumain::SurfaceGrip)
   enum {
-    OFF_ROAD_LOW_GRIP = 0x1, // the grip cut to 0x4CC (surface 1)
-    OFF_ROAD_LOOSE = 0x2     // loose ground: the grip cut to 0x333
+    OFF_ROAD_LOW_GRIP =
+        0x1,             // the grip cut to 0x4CC (CollFace::SURFACE_LOW_GRIP)
+    OFF_ROAD_LOOSE = 0x2 // loose ground: the grip cut to 0x333
   };
   // m_motorKind (its motor's Motor::m_kind; MotoAi::Reset's from the race's
   // RaceInfo::m_category). The data's motors have them: the menus' three

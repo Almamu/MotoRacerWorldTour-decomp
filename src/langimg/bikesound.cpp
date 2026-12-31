@@ -819,9 +819,9 @@ void BikeSounds::Update(RaceEntry *entry) {
   gSndWorld.SetupGroup(playerIndex, SndWorld::SETUP_ON_EAR);
   // the road bikes (categories 5 and 6) the second kind
   if ((u32)(entry->m_info->m_category - 5) < 2) {
-    // surfaces 6 and 7 (of the low 3 bits) flag the emitters; what they are
-    // isn't known
-    int hard = (entry->m_bike->RearSurface() & 7) >= 6;
+    // the track in shade gives the emitters reverb
+    int hard = (entry->m_bike->RearSurface() & COLL_SURFACE_MASK) >=
+               CollFace::SURFACE_SHADED;
 
     if (hard) {
       gSndWorld.reverb = 1;

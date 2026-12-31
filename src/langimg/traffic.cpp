@@ -583,13 +583,12 @@ void TrafficCar::Update(Traffic *pool, Track *track) {
       break;
     }
     m_coll.Move(&at);
-    // shaded by the ground's kind (the face's low 3 bits; 6 and 7 darker, their
-    // kinds unnamed)
-    switch ((u32)m_coll.m_face->m_surface & 7) {
-    case 7:
+    // shaded by the ground's kind
+    switch ((u32)m_coll.m_face->m_surface & COLL_SURFACE_MASK) {
+    case CollFace::SURFACE_SHADED_LIGHT:
       shade = 0x6A797E;
       break;
-    case 6:
+    case CollFace::SURFACE_SHADED:
       shade = 0x346A7C;
       break;
     default:

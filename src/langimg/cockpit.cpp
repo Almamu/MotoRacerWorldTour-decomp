@@ -278,13 +278,13 @@ void Cockpit::Draw(RaceEntry *entry, Camera *cam) {
     // dragster track, surfaces 7 and 6 tint it (the surfaces' numbering
     // unnamed; CModuleMr3::BikeDraw has the same colours), else grey
     if ((unsigned int)(gRace->m_race->m_trackKind - Race::TRACK_SPEED) < 2) {
-      int surface = (entry->RiderBike())->RearSurface() & 7;
+      int surface = (entry->RiderBike())->RearSurface() & COLL_SURFACE_MASK;
 
       switch (surface) {
-      case 7:
+      case CollFace::SURFACE_SHADED_LIGHT:
         m_model.m_color = 0x6A797E;
         break;
-      case 6:
+      case CollFace::SURFACE_SHADED:
         m_model.m_color = 0x346A7C;
         break;
       default:

@@ -235,7 +235,7 @@ void CModuleMr3::RaceOver() {
 
             if (m_race->m_record->Insert(score, name, grid, index) &&
                 m_race->m_updateTop5) {
-              m_race->m_updateTop5 = 1;
+              m_race->m_updateTop5 = Race::TOP5_UPDATED;
             }
           }
         }
@@ -449,7 +449,7 @@ void CModuleMr3::RaceOver() {
           found = m_gameMenu->m_keys.Find(GameMenuKeys::KEY_TOP5);
 
           if (found) {
-            found->m_bits.m_e = m_race->m_updateTop5 == 1;
+            found->m_bits.m_e = m_race->m_updateTop5 == Race::TOP5_UPDATED;
           }
         }
       }
