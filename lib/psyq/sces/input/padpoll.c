@@ -5,6 +5,7 @@
  * says. */
 
 #include "pad2.h"
+#include <libpad.h>
 
 extern unsigned char gInputActAlign[]; /* the actuators' alignment */
 extern int gInputPortModes[];          /* each port's mode */
@@ -21,8 +22,6 @@ extern PadTypes
 extern int gInputLastPads;
 extern int gInputHandlerArg; /* their argument */
 
-int PadGetState(int port);
-int PadSetActAlign(int port, unsigned char *data);
 int InputPortMode(int port);
 int InputSetMainMode(int port, int mode);
 int InputCheckPort(int port);
@@ -65,9 +64,9 @@ int InputPoll(H *h, int arg) {
       }
       if (gInputPads.state[i] == 0) {
         state = PadGetState(gInputPorts[i]);
-        if (state == 2) {
+        if (state == PadStateFindCTP1) {
           gInputPads.state[i] = 1;
-        } else if (state == 6) {
+        } else if (state == PadStateStable) {
           ok = PadSetActAlign(gInputPorts[i], gInputActAlign) != 0;
           gInputPortModes[i] = InputPortMode(i);
           if (gInputMainModes[i] != -1 &&

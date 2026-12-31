@@ -3,6 +3,7 @@
  * (docs/libraries.md). */
 
 #include "pad2.h"
+#include <libpad.h>
 
 void InputSetRumbleModes(int flags) { gInputRumbleModes = flags; }
 
@@ -16,7 +17,7 @@ int InputCanRumble(int port) {
 
   ret = 0;
   if (p->status == 0) {
-    if (PadInfoMode(gInputPorts[port], 2, 0) != 0) {
+    if (PadInfoMode(gInputPorts[port], InfoModeCurExID, 0) != 0) {
       ret = gInputRumbleModes & 1;
     } else if ((p->type >> 4) == 7) {
       if (gInputRumbleModes & 2) {
@@ -39,7 +40,7 @@ int InputRumble(int port, int level) {
   if (p->status != 0) {
     return 0;
   }
-  if (PadInfoMode(gInputPorts[port], 2, 0) != 0) {
+  if (PadInfoMode(gInputPorts[port], InfoModeCurExID, 0) != 0) {
     if (gInputRumbleModes & 1) {
       gInputMotors[port] = level;
     }

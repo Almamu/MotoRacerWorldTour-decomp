@@ -4,6 +4,7 @@
  * binutils 2.8), as the Makefile says. */
 
 #include "input.h"
+#include <libpad.h>
 
 void InputStartCom(void) { PadStartCom(); }
 

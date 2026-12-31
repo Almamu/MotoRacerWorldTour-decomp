@@ -3,6 +3,7 @@
  * Sony's code; GCC 2.8.1, as the Makefile says. */
 
 #include "input.h"
+#include <libpad.h>
 
 extern int gInputStarted; /* started */
 extern int gInputStartArg;

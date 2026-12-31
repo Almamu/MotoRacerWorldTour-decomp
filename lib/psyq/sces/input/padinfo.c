@@ -9,6 +9,7 @@
  * variable of its own. */
 
 #include "pad2.h"
+#include <libpad.h>
 
 int gInputStarted = 0;     /* started */
 int gInputStartArg = 0;    /* InputStart's argument, kept */
@@ -53,4 +54,6 @@ int gInputCentre[2][4];               /* centres */
 int gInputLastPads;
 int gInputHandlerArg;
 
-int InputPortMode(int p) { return PadInfoMode(gInputPorts[p], 3, 0); }
+int InputPortMode(int p) {
+  return PadInfoMode(gInputPorts[p], InfoModeCurExOffs, 0);
+}

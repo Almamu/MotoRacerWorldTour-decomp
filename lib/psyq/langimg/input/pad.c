@@ -4,7 +4,9 @@
 
 #include "input.h"
 #include <libapi.h>
+#include <libcard.h>
 #include <libetc.h>
+#include <libpad.h>
 
 /* Its data, as the original laid it out: .data (0x800C3BB0-0x800C3C54), then
  * .bss (0x800DE2F8-0x800DE378: uninitialized globals, which maspsx puts in
@@ -50,12 +52,14 @@ int InputSetAnalogScale(int a, int b, int c, int d);
 int InputSetAnalogCentre(int a, int b, int c, int d);
 int InputSetDeadZone(int a, int b, int c, int d);
 
-int InputPortMode(int p) { return PadInfoMode(gInputPorts.port[p], 3, 0); }
+int InputPortMode(int p) {
+  return PadInfoMode(gInputPorts.port[p], InfoModeCurExOffs, 0);
+}
 
 /* Sets port p's main mode (analog or not), retrying for 100 frames. */
 int InputSetMainMode(int p, int mode) {
   int n = 100;
-  int r = PadInfoMode(gInputPorts.port[p], 2, 0);
+  int r = PadInfoMode(gInputPorts.port[p], InfoModeCurExID, 0);
   if (r != 0) {
     while (PadSetMainMode(gInputPorts.port[p], mode, 0) == 0) {
       VSync(10);

@@ -68,7 +68,5 @@ void InputDigitalRelease(int port, H *h, int arg);
 int InputAnalogEvents(int port, H *h, int arg, int test);
 void InputAnalogRelease(int port, H *h, int arg);
 void InputReleaseAll(H *h, int arg);
-int PadGetState(int port);
-int PadSetActAlign(int port, unsigned char *data);
 
 #endif

@@ -5,12 +5,13 @@
 
 #include "input.h"
 #include <libetc.h>
+#include <libpad.h>
 
 extern int gInputPorts[2]; /* the ports' numbers */
 
 int InputSetMainMode(int p, int mode) {
   int n = 100;
-  int r = PadInfoMode(gInputPorts[p], 2, 0);
+  int r = PadInfoMode(gInputPorts[p], InfoModeCurExID, 0);
   if (r != 0) {
     do {
       if (PadSetMainMode(gInputPorts[p], mode, 0) != 0) {
