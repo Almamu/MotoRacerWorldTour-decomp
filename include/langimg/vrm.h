@@ -67,7 +67,7 @@ extern int gUnreadVrmWord5;  // after them in chunk_65's .sbss; nothing reads it
 #define VRM_TABLE_SIZE 292   // s_table's entries
 #define VRM_TABLE_HASHES 163 // the ones FillTable fills (s_tableHashes')
 
-// The texture bank (gVrm, its chunks and descriptors; render_world.cpp)
+// The texture bank (gVrm, its chunks and descriptors; vrm.cpp)
 struct Vrm {
   static VrmChunk *FindChunk(int hash); // the chunk with this hash, or 0
   // A bank loaded (Archive::LoadFile), its image sent to VRAM

@@ -5,7 +5,7 @@
 
 /* The CD volume: its descriptor read and kept, the path from its root, and
  * the raw sector reads (was render_world.cpp's, the middle of chunk_66). A
- * file of its own, built at -G8, after render_world.cpp's -G1024 (where the
+ * file of its own, built at -G8, after vrm.cpp's -G1024 (where the
  * 131-byte gCdPath would be small data); its .rodata and .bss follow the one
  * file's (docs/source_files.md). */
 

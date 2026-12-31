@@ -108,7 +108,7 @@ struct Screen {
   int PlaceDepth();
   int Place();
   // A size or position: absolute above 1.0 (16.16), else a fraction of the
-  // whole less d; stored in *out, or returned (render_world.cpp's inlines)
+  // whole less d; stored in *out, or returned (screen.cpp's inlines)
   static inline void SizeStore(short *out, int size, int *whole, int inset);
   static inline int SizeFrom(int size, int *whole, int inset);
   void UpdateLens(); // the lens's projection for its size, given to its camera
