@@ -5,7 +5,7 @@
 // (Rumble::s_enabled, the game's setting), a pattern of 8 steps
 // (Rumble::s_patterns) and a strength, picked each frame from the player's bike
 // (Rumble::Update) and sent to the pad's motors by a VSync callback
-// (RumbleVSync) while the race runs (Rumble::s_motorsOn). The race's module
+// (Rumble::OnVSync) while the race runs (Rumble::s_motorsOn). The race's module
 // holds the counters (CModuleMr3's m_rumble, at its 0x9C in mr3.h). Rumble is
 // a placeholder name.
 
@@ -49,8 +49,8 @@ struct Rumble {
   // Player i's pattern and strength from its bike: its speed, a jump, a
   // landing and a crash
   void Update(int i, RaceEntry *e);
+  // The VSync hook, each frame: the pads' motors set from their patterns
+  static void OnVSync(void);
 };
-
-void RumbleVSync(void); // each frame: the pads' motors set from their patterns
 
 #endif

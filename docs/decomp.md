@@ -988,7 +988,7 @@ header (the older chunks still have many, each with its comment):
 | raceslots.cpp | `CobjetCameraMotionInit_28`, `CobjetLightMotionInit_28` | cobjet.h's constructors declared untyped (`void *`) |
 | chunk_20, chunk_19 | `ScenePage::Bits` (scene.h; not an alias) | `ScenePage`'s word at 0x2C read and shifted, not its bit-fields: a test of `m_flat` compiles to a mask |
 | scene.cpp | `gSceneKeyTakenUnsized` | `gSceneKeyTaken` (8 bytes, small) unsized for `Scene::KeyClear`, which builds its address with `lui`; declared unsized for the whole file, the other functions' stores to it lose `$gp` |
-| chunk_74 | `gDisplayArr` | `gDisplay` read as an array, as chunk_52 reads it: `ClockUpdate` and `Dxr::Run` don't match with the pointer |
+| chunk_74 | `gDisplayArr` | `gDisplay` read as an array, as chunk_52 reads it: `Timer::UpdateClock` and `Dxr::Run` don't match with the pointer |
 | `timer.h` | `gTimerSmall` | `gTimer` declared small (an `int`), so its address is one `la` (chunks 25, 33) |
 | `display.h` | `DISPLAY_VT` | a display's vtable pointer, for the one virtual call still written by hand (cardpages.cpp's `CardTask::DrawGaugeAt`, its function pinned to `$v0`). `gDisplay->SelectScreen(0)` (through a local, a `DisplayBase *`, an argument variable, its result tested, a pointer to member) keeps the display in `$v0` and puts the `this` adjustment before the function's load: 11 instructions off |
 | otbuffer.cpp | `OtBuffer::Clear`'s register variable `r`, pinned to `$3` | the original loads `gPacketNext` into `$v1` for the test, GCC into `$v0`: a test, a bool, `?:`, an if, a variable (reused or not), `-G1024` and the permuter don't give it (moved from screenlist.cpp with the file split) |
@@ -1584,7 +1584,7 @@ crashbody, cockpit, cobjet, dashboard, hud, bikesound, sndengine, movie):
 | SndStart (sndengine.cpp) | two empty ones, with the pinned serial and flags | go with the pins and `OPAQUE` |
 | CobjetMotoHumain::DriveStep, Cobjet::ApplyAnim, RaceGap::Slide | unused locals for the frame's size | DriveStep's plain, as int[2], without; #1617: without, only the frame differs (DriveStep 18 lines: the saves' offsets; the old note that registers differ was wrong). An unused array or struct in a nested block gets no slot (DriveStep's needs the last 8 bytes, so a late block's), one at the function's top does (lowest offsets); a volatile always does. ApplyAnim's matches with `Matrix m` as well (0x20 bytes), but nothing reads it either. Slide is a leaf with a 16-byte frame and no saves: an inline passing a local by address, a reference parameter, an interpolation inline don't give it (26 off); #1617 resume: Slide's 16 bytes are the outgoing-argument area of a call GCC deletes as dead (a dead `if (n < 0) Clear(i); else if (n >= 2800) ...` after the early return matches with no pad, but is itself dead code); a dead call with 5-6 arguments does not give DriveStep's 8 bytes (36-54 off), so its slot is a real local's |
 
-**font.cpp** (15 before, 2 stay). Converted: FontSetColour's two (the
+**font.cpp** (15 before, 2 stay). Converted: Font::SetColour's two (the
 colour as one expression, `0x66000000 | g << 16 | g << 8 | g` on
 Font::s_grey), DrawKerned's packet pointer (read after the line's height:
 `x0 = cx; y0 = cy; lh = ...; p = gPacketNext;`), Font::Draw's icon end

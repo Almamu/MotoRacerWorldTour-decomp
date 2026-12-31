@@ -42,7 +42,7 @@ void Rumble::Stop() {
 
 /* Each frame (a callback): each channel that's on gets its pattern's step from
  * s_patterns, or 0 while they're off; the step counts to 8. */
-void RumbleVSync(void) {
+void Rumble::OnVSync(void) {
   int i;
   int on = Rumble::s_motorsOn;
 

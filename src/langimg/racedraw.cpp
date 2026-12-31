@@ -617,7 +617,7 @@ void CModuleMr3::DrawCheatBits() {
     gDisplay->SelectScreen(0);
     if (Font::s_colour != 0xFFFF) {
       Font::s_colour = 0xFFFF;
-      FontSetColour();
+      Font::SetColour();
     }
     {
       int x = gScreen->m_left + 0x1E;
@@ -788,7 +788,7 @@ void CModuleMr3::DrawText() {
   if (Font::s_mode != 8 || Font::s_grey != 0) {
     Font::s_mode = 8;
     Font::s_grey = 0;
-    FontSetColour();
+    Font::SetColour();
   }
   if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE ||
       gGameState.m_mode == GameState::MODE_FREESTYLE ||
@@ -832,7 +832,7 @@ void CModuleMr3::DrawTimeLeft() {
       if (Font::s_mode != 8 || Font::s_grey != 0x80) {
         Font::s_mode = 8;
         Font::s_grey = 0x80;
-        FontSetColour();
+        Font::SetColour();
         r = m_race;
       }
       y = 0x10;
@@ -889,7 +889,7 @@ void CModuleMr3::DrawViewText(int i) {
   if (Font::s_mode != 8 || Font::s_grey != 0) {
     Font::s_mode = 8;
     Font::s_grey = 0;
-    FontSetColour();
+    Font::SetColour();
   }
   gDisplay->SelectScreen(m_hudScreen[i]);
   for (k = 2; k >= 0; k--) {
@@ -947,7 +947,7 @@ void CModuleMr3::DrawViewText(int i) {
     sp->Draw(0, 16, !m_hudRedraw);
     if ((Font::s_primColour & 0xFFFFFF) != Font::s_colour) {
       Font::s_colour = Font::s_primColour & 0xFFFFFF;
-      FontSetColour();
+      Font::SetColour();
     }
     ShowDashboard(i, sp);
   }

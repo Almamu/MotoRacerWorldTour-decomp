@@ -784,7 +784,7 @@ char gRecordNoShortText[] = "       --";
 static inline void SetTextColour(int c) {
   if (Font::s_colour != c) {
     Font::s_colour = c;
-    FontSetColour();
+    Font::SetColour();
   }
 }
 
@@ -814,7 +814,7 @@ void Track::DrawRecords(int a) {
     if (Font::s_mode != 8 || Font::s_grey) {
       Font::s_mode = 8;
       Font::s_grey = 0;
-      FontSetColour();
+      Font::SetColour();
     }
     gDisplay->SelectScreen(0);
     for (i = 0; i < 5; i++) {

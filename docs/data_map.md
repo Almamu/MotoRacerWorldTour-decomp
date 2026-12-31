@@ -40,7 +40,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
   `-G0` files in link order (".bss", below): the rumble's patterns
   (chunk_44b), the display's frame (chunk_52), `Cd::s_reading`, the math
   tables and `gGameStatePtr` (the game state's file, chunk_71b), the memory
-  card's (chunk_73), the timer's file's (`gClockMs`: chunk_74b) and what
+  card's (chunk_73), the timer's file's (`Timer::s_clockMs`: chunk_74b) and what
   follows it (`gCaseFold`, the CRC table, ...: chunk_74c). It was one object, globals.c (#1221), until
   the files were cut out of the chunks.
 - **0x800BCF5C-0x800C46F0**: the PsyQ libraries' `.data` (lib_00 to lib_07 in
@@ -525,7 +525,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   sentry `__sngGameState`, `gTextWork`, `gGameState` at 0x800D4788), the CD
   reader's (`Cd::s_readHook`, 0x800D6000), the memory card's (`Card::s_gameOnly`
   to `Card::s_pollFrames`; `Card::s_readFd` to `Card::s_prefix`, 0x800D6008), the
-  timer's (`gClockMs`; `__sngTimer`, `gTimer`, 0x800D60E0) and what follows
+  timer's (`Timer::s_clockMs`; `__sngTimer`, `gTimer`, 0x800D60E0) and what follows
   it (`gCaseFold` to `gSpadStackSave`;
   `Music::s_tracks`). The files' strings are `.rodata` too (no
   `-fwritable-strings`: the archive's CRC message, `"\\MR3.DAT;1"`, the

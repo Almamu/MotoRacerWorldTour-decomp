@@ -647,7 +647,7 @@ int Font::TextWidth(const char *str) {
 }
 
 /* A character's place in the font's symbols. */
-int FontToSymbol(s8 c) {
+int Font::ToSymbol(s8 c) {
   if (c == '-') {
     c = 0x5B;
   } else if (c == '+') {
@@ -679,7 +679,7 @@ int FontToSymbol(s8 c) {
 }
 
 /* Back from the font's symbols. */
-int FontFromSymbol(s8 c) {
+int Font::FromSymbol(s8 c) {
   if (c == 0x5B) {
     c = '-';
   } else if (c == 0x5C) {
@@ -711,16 +711,16 @@ int FontFromSymbol(s8 c) {
 }
 
 /* Up by 32 to past 128, then down by 32 to below 0. */
-void FontBlinkUpdate(void) {
-  if (!Font::s_blinkFalling) {
-    Font::s_blinkGrey += 32;
-    if (Font::s_blinkGrey > 128) {
-      Font::s_blinkFalling = 1;
+void Font::BlinkUpdate(void) {
+  if (!s_blinkFalling) {
+    s_blinkGrey += 32;
+    if (s_blinkGrey > 128) {
+      s_blinkFalling = 1;
     }
   } else {
-    Font::s_blinkGrey -= 32;
-    if (Font::s_blinkGrey < 0) {
-      Font::s_blinkFalling = 0;
+    s_blinkGrey -= 32;
+    if (s_blinkGrey < 0) {
+      s_blinkFalling = 0;
     }
   }
 }
@@ -836,9 +836,9 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
   while ((c = *s++) != 0) {
     if (i == n) {
       if (*b != -1 && *b != n) {
-        *a = FontToSymbol(c);
+        *a = Font::ToSymbol(c);
       }
-      c = (u8)FontFromSymbol(*a);
+      c = (u8)FromSymbol(*a);
       s[-1] = c;
       if (s_flags & BLINK_EDITING) {
         s_grey = s_blinkGrey + 0x40;
@@ -956,33 +956,33 @@ int Font::DrawText(const char *t, int x, int y) {
 }
 
 /* The colour from the mode's flags. */
-void FontSetColour(void) {
-  u8 f = Font::s_mode;
-  int c = Font::s_colour;
+void Font::SetColour(void) {
+  u8 f = s_mode;
+  int c = s_colour;
 
-  if (f & Font::MODE_COLOUR) {
-    c &= (f & Font::MODE_SEMI_TRANS) ? 0x2FFFFFF : 0xFFFFFF;
-  } else if (f & Font::MODE_SEMI_TRANS) {
-    c = ((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) | (Font::s_grey << 16) |
-        (Font::s_grey << 8) | Font::s_grey;
+  if (f & MODE_COLOUR) {
+    c &= (f & MODE_SEMI_TRANS) ? 0x2FFFFFF : 0xFFFFFF;
+  } else if (f & MODE_SEMI_TRANS) {
+    c = ((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) | (s_grey << 16) |
+        (s_grey << 8) | s_grey;
   } else {
-    f &= Font::MODE_RATE_MASK;
+    f &= MODE_RATE_MASK;
     switch (f) {
     case 0:
-      c = (Font::s_grey << 16) | (Font::s_grey << 8) | Font::s_grey;
+      c = (s_grey << 16) | (s_grey << 8) | s_grey;
       break;
     case 1:
-      c = Font::s_grey;
+      c = s_grey;
       break;
     case 2:
-      c = Font::s_grey << 8;
+      c = s_grey << 8;
       break;
     case 3:
-      c = Font::s_grey << 16;
+      c = s_grey << 16;
       break;
     }
   }
-  Font::s_primColour = c;
+  s_primColour = c;
 }
 
 KeyTable::KeyTable() {
