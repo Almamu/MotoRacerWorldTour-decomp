@@ -195,12 +195,12 @@ void CobjetMotoHumain::Place() {
   m_rearPos >>= 5;
   m_frontPos >>= 5;
   ResetSuspension();
-  // the angles' turns (4096ths) by 2 pi (0x6488 in 4.12): radians
-  pitch = MULSHIFT((int)m_angles.vx, 0x6488, 12);
+  // the angles' turns to radians
+  pitch = MULSHIFT((int)m_angles.vx, FIXED_TWO_PI, 12);
   m_pitch = pitch;
-  yaw = MULSHIFT((int)m_angles.vy, 0x6488, 12) << 4;
+  yaw = MULSHIFT((int)m_angles.vy, FIXED_TWO_PI, 12) << 4;
   m_yaw = yaw;
-  lean = MULSHIFT((int)m_angles.vz, 0x6488, 12);
+  lean = MULSHIFT((int)m_angles.vz, FIXED_TWO_PI, 12);
   m_lean = lean;
   m_lastLean = lean;
   m_lastYaw = yaw;
@@ -401,19 +401,19 @@ inline void Matrix::GetColumnZ(Vector3 *out) {
 void CobjetMotoHumain::UpdateAngles() {
   int yawStep, absStep;
 
-  m_angles.vx = (m_pitch << 12) / 0x6488; // 2 pi in 4.12
-  m_angles.vy = (((m_yaw >> 4) + m_yawOffset) << 12) / 0x6488;
-  m_angles.vz = (m_lean << 12) / 0x6488;
+  m_angles.vx = (m_pitch << 12) / FIXED_TWO_PI;
+  m_angles.vy = (((m_yaw >> 4) + m_yawOffset) << 12) / FIXED_TWO_PI;
+  m_angles.vz = (m_lean << 12) / FIXED_TWO_PI;
   if (m_motorKind == MOTOR_ROAD && !m_yawOffset) {
     yawStep = m_yaw - m_lastYaw;
     absStep = abs(yawStep);
-    if (absStep > 0x3243F) { // pi, in 16.16 as the yaw: wrapped by 2 pi
+    if (absStep > FIXED16(PI)) { // the yaw (16.16): wrapped by 2 pi
       if (yawStep > 0) {
-        int twoPi = 0x6487E;
+        int twoPi = FIXED16(2 * PI);
 
         yawStep -= twoPi;
       } else if (yawStep < 0) {
-        yawStep += 0x6487E;
+        yawStep += FIXED16(2 * PI);
       } else {
         goto same;
       }
@@ -470,7 +470,7 @@ void CobjetMotoHumain::UpdateAngles() {
   m_lastLean = m_lean;
 }
 
-/* The bike's heading on the ground as an angle (2pi = 0x6488 << 4); kept
+/* The bike's heading on the ground as an angle (2 pi = FIXED_TWO_PI << 4); kept
  * when it has turned by more than 64 since, the difference wrapped. */
 void CobjetMotoHumain::YawFromHeading() {
   Vector3 flat = m_heading;
@@ -480,14 +480,14 @@ void CobjetMotoHumain::YawFromHeading() {
   flat.vy = 0;
   flat.SetExactLength(26);
   flat >>= 14;
-  yaw = MULSHIFT(ratan2(flat.vx, flat.vz), 0x6488, 12); // by 2 pi
+  yaw = MULSHIFT(ratan2(flat.vx, flat.vz), FIXED_TWO_PI, 12);
   yaw <<= 4;
   step = (yaw - m_yaw) >> 4;
-  piLimit = 0x3243; // pi; in a local: the original compares with it in a
-                    // register (slt, not slti)
+  piLimit = FIXED(PI); // in a local: the original compares with it in a
+                       // register (slt, not slti)
   if (ABS(step) > piLimit) {
     if (step > 0) {
-      step -= 0x6486; // 2 pi, as the original rounds it here
+      step -= 0x6486; // a little under 2 pi (FIXED_TWO_PI is 0x6488)
     } else if (step < 0) {
       step += 0x6486;
     }
@@ -5306,7 +5306,7 @@ void CobjetMotoHumain::PoseParts(RaceEntry *entry, int draw) {
                          m_motor->m_rearPoseScale / ONE >>
                      5;
 
-    swingAngle = (swingAngle << 12) / 0x6488; // radians to turns: by 2 pi
+    swingAngle = (swingAngle << 12) / FIXED_TWO_PI; // radians to turns
     if (draw) {
       SVector angles;
 
@@ -5327,7 +5327,7 @@ void CobjetMotoHumain::PoseParts(RaceEntry *entry, int draw) {
         barAngle = m_motor->m_maxSteer;
       }
     }
-    barAngle = (barAngle << 12) / 0x6488;
+    barAngle = (barAngle << 12) / FIXED_TWO_PI;
     if (draw) {
       SVector angles;
 
@@ -5344,7 +5344,7 @@ void CobjetMotoHumain::PoseParts(RaceEntry *entry, int draw) {
   if (draw) {
     SVector angles;
 
-    angles.Set((m_rearWheelAngle << 12) / 0x6488, 0, 0);
+    angles.Set((m_rearWheelAngle << 12) / FIXED_TWO_PI, 0, 0);
     entry->m_anim.m_chans[RaceEntry::CHAN_REAR_WHEEL].m_angles = angles;
   }
   if (m_nextState->m_frontDown) {
@@ -5364,7 +5364,7 @@ void CobjetMotoHumain::PoseParts(RaceEntry *entry, int draw) {
   if (draw) {
     SVector angles;
 
-    angles.Set((m_frontWheelAngle << 12) / 0x6488, 0, 0);
+    angles.Set((m_frontWheelAngle << 12) / FIXED_TWO_PI, 0, 0);
     entry->m_anim.m_chans[RaceEntry::CHAN_FRONT_WHEEL].m_angles = angles;
   }
 }
@@ -6480,9 +6480,9 @@ void CobjetMotoHumain::UpdateObject() {
   }
   m_barAngle = m_steerEased;
   m_stepped = 1;
-  // radians to turns: by 2 pi (0x6488 in 4.12)
-  m_angles.vz = ((m_lean + m_leanExtra) << 12) / 0x6488;
-  m_angles.vx = (m_pitch << 12) / 0x6488;
+  // radians to turns
+  m_angles.vz = ((m_lean + m_leanExtra) << 12) / FIXED_TWO_PI;
+  m_angles.vx = (m_pitch << 12) / FIXED_TWO_PI;
   m_frontRiseSpeed =
       ((m_frontWheel.vy - m_lastFrontWheel.vy) >> 5) * SECONDS(1) / m_frameMs;
   i = 0;
@@ -6503,7 +6503,7 @@ void CobjetMotoHumain::UpdateObject() {
       i++;
     }
   }
-  m_angles.vy = (((m_yaw >> 4) + m_yawOffset) << 12) / 0x6488;
+  m_angles.vy = (((m_yaw >> 4) + m_yawOffset) << 12) / FIXED_TWO_PI;
   j = 0;
   anglePi = FIXED(3.14159); // pi in 4.12, though m_angles are turns
   if (m_angles.vy > anglePi) {
