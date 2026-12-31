@@ -22,6 +22,7 @@
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
 #include "langimg/trackcam.h"
+#include "langimg/units.h"
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
@@ -82,7 +83,7 @@ int CModuleMr3::SetPlayerEntry(int i, int entryIndex) {
       numberText[1] = 0;
       // the feed's image kind 4 (0-4, s_messageLines; their meaning isn't
       // known), the last argument FeedAdd's
-      Message(numberText, 3000, i, 4, 0xFFFF, 4);
+      Message(numberText, SECONDS(3), i, 4, 0xFFFF, 4);
     }
   }
   return 1;
@@ -147,7 +148,7 @@ void CModuleMr3::SetCameraView(int i, int requested) {
   camera->m_viewKind = view;
   switch (view) {
   case Camera::VIEW_COCKPIT:
-    camera->m_height = 0x1AE1;
+    camera->m_height = FIXED(1.68);
     entry->m_cockpitView = view;
     entry->m_eyeView = 0;
     if (entry->m_cockpit && entry->m_cockpit->m_on &&
@@ -159,7 +160,7 @@ void CModuleMr3::SetCameraView(int i, int requested) {
     }
     camera->m_viewKind = Camera::VIEW_EYE;
   case Camera::VIEW_EYE:
-    camera->m_height = 0x1AE1;
+    camera->m_height = FIXED(1.68);
     entry->m_eyeView = 1;
     entry->m_cockpitView = 0;
     if (m_race->m_settings->m_discipline != RaceSettings::DISCIPLINE_TRIAL &&
@@ -541,7 +542,7 @@ static inline void YawRotation(Matrix *r, int yaw) {
 // trans
 static inline void HalfTurn(Matrix *in, long *trans, Matrix *out,
                             Matrix *turn) {
-  YawRotation(turn, 0x800);
+  YawRotation(turn, DEGREES(180));
   turn->t[0] = turn->t[1] = turn->t[2] = 0;
   in->Mul(turn, out);
   ((Vector3 *)turn->t)->RotateGte((Vector3 *)out->t);
@@ -568,13 +569,13 @@ void CModuleMr3::CameraRearView(int i) {
     int length = MathSqrt(sinYaw * sinYaw + cosYaw * cosYaw);
 
     if (length) {
-      length = 0x1000000 / length;
+      length = ONE * ONE / length;
     }
     sinYaw = sinYaw * length >> 12;
     cosYaw = cosYaw * length >> 12;
     camera->m_matrix.m[1][0] = 0;
     camera->m_matrix.m[0][1] = 0;
-    camera->m_matrix.m[1][1] = 0x1000;
+    camera->m_matrix.m[1][1] = ONE;
     camera->m_matrix.m[2][1] = 0;
     camera->m_matrix.m[1][2] = 0;
     camera->m_matrix.m[2][0] = -sinYaw;
@@ -593,7 +594,7 @@ void CModuleMr3::CameraRearView(int i) {
     {
       Vector3 raised, up;
 
-      up.Set(0, 0x2000, 0);
+      up.Set(0, FIXED(2), 0);
       camera->m_matrix.Rotate(&up, &raised);
       raised += *((Vector3 *)camera->m_matrix.t);
       camera->m_pos += raised;
@@ -615,7 +616,7 @@ static inline void CameraMatrixFromRotation(Camera *camera, Matrix *rotation) {
 static inline void EyeOffsetAdd(Matrix *turn, Vector3 *trans, Vector3 *pos) {
   Vector3 turned, up;
 
-  up.Set(0, 0x1000, 0);
+  up.Set(0, FIXED(1), 0);
   turn->Rotate(&up, &turned);
   turned += *trans;
   *pos += turned;
@@ -672,7 +673,7 @@ static inline void ApplyTrans(Matrix *m, Vector3 *point, Vector3 *out) {
 static inline void ForwardPoint(Matrix *turn, Vector3 *out) {
   Vector3 ahead;
 
-  ahead.Set(0x3000, 0, 0);
+  ahead.Set(FIXED(3), 0, 0);
   ApplyTrans(turn, &ahead, out);
 }
 
@@ -773,28 +774,32 @@ void CModuleMr3::CameraFollow(int i) {
         trialReplay = m_replaying != 0;
       }
       if (trialReplay) {
-        camera->m_swing.m_target = speed >= 0x3000 ? 0x199 : 0x2AA;
-        camera->m_swing.m_rate = 0x28F;
+        // (DEGREES truncates as the original's 0x199 and 0x2AA; the lead,
+        // 0x88, is no short decimal of ONE)
+        camera->m_swing.m_target =
+            speed >= METRES_PER_SECOND(3) ? DEGREES(36) : DEGREES(60);
+        camera->m_swing.m_rate = FIXED(0.16);
         camera->m_swing.m_lead = 0x88;
+
         camera->m_swing.Step(gTimer.m_frameMs);
       } else {
         switch (camera->m_swingState) {
         case Camera::SWING_SIDE_LOOK:
           camera->m_swing.m_target = bike->m_sideLook;
-          camera->m_swing.m_rate = 0x3D7;
-          camera->m_swing.m_lead = 0xCC;
+          camera->m_swing.m_rate = FIXED(0.24);
+          camera->m_swing.m_lead = FIXED(0.05);
           camera->m_swing.Step(gTimer.m_frameMs);
           break;
         case Camera::SWING_LEAN:
           camera->m_swing.m_target = bike->m_cheatLean;
-          camera->m_swing.m_rate = 0x47A;
-          camera->m_swing.m_lead = 0x200;
+          camera->m_swing.m_rate = FIXED(0.28);
+          camera->m_swing.m_lead = FIXED(0.125);
           camera->m_swing.Step(gTimer.m_frameMs);
           break;
         case Camera::SWING_RETURN:
           camera->m_swing.m_target = 0;
-          camera->m_swing.m_rate = 0x28F;
-          camera->m_swing.m_lead = 0xCC;
+          camera->m_swing.m_rate = FIXED(0.16);
+          camera->m_swing.m_lead = FIXED(0.05);
           camera->m_swing.Step(gTimer.m_frameMs);
           if (abs(camera->m_swing.m_value) < 8) {
             camera->m_swing.Reset(0);
@@ -802,9 +807,9 @@ void CModuleMr3::CameraFollow(int i) {
           }
           break;
         case Camera::SWING_TRICK:
-          camera->m_swing.m_target = 0x400;
-          camera->m_swing.m_rate = 0x451;
-          camera->m_swing.m_lead = 0x800;
+          camera->m_swing.m_target = DEGREES(90);
+          camera->m_swing.m_rate = FIXED(0.27);
+          camera->m_swing.m_lead = FIXED(0.5);
           camera->m_swing.Step(gTimer.m_frameMs);
           if (onGround || camera->m_swing.m_value >= camera->m_swing.m_target) {
             camera->m_swingState = Camera::SWING_TRICK_BACK;
@@ -812,8 +817,8 @@ void CModuleMr3::CameraFollow(int i) {
           break;
         case Camera::SWING_TRICK_BACK:
           camera->m_swing.m_target = 0;
-          camera->m_swing.m_rate = 0x28F;
-          camera->m_swing.m_lead = 0x100;
+          camera->m_swing.m_rate = FIXED(0.16);
+          camera->m_swing.m_lead = FIXED(0.0625);
           camera->m_swing.Step(gTimer.m_frameMs);
           if (camera->m_swing.m_value < 8) {
             camera->m_swing.Reset(0);
@@ -821,11 +826,11 @@ void CModuleMr3::CameraFollow(int i) {
           }
           break;
         case Camera::SWING_WON:
-          camera->m_swing.m_target = 0x1000;
-          camera->m_swing.m_rate = 0x199;
-          camera->m_swing.m_lead = 0x100;
+          camera->m_swing.m_target = DEGREES(360);
+          camera->m_swing.m_rate = FIXED(0.1);
+          camera->m_swing.m_lead = FIXED(0.0625);
           camera->m_swing.Step(gTimer.m_frameMs);
-          if (camera->m_swing.m_value >= 0x1000) {
+          if (camera->m_swing.m_value >= DEGREES(360)) {
             camera->m_swing.Reset(0);
             camera->m_swingState = Camera::SWING_NONE;
           }
@@ -881,7 +886,7 @@ void CModuleMr3::CameraFollow(int i) {
         Vector3 look, behind, front, raise;
         Vector3 *lookOut = &look;
 
-        front.Set(0, 0, 0xC00);
+        front.Set(0, 0, FIXED(0.75));
         ApplyTrans(&heading, &front, &behind);
         raise.Set(0, camera->m_height, 0);
         new (lookOut) Vector3(behind + raise);
@@ -904,17 +909,17 @@ void CModuleMr3::CameraFollow(int i) {
         if (!entry->m_playerIndex && gGameState.m_track == 3 &&
             (m_race->m_mode & Race::MODES_TWO_PLAYERS) &&
             !gGameState.m_settings.m_splitMode) {
-          camera->m_chase.vy += 0x1333;
+          camera->m_chase.vy += FIXED(1.2);
         }
         if (gGameState.m_mode == GameState::MODE_CHAMPIONSHIP) {
           if (gGameState.m_track == 10) {
-            camera->m_chase.vy += 0x1666;
+            camera->m_chase.vy += FIXED(1.4);
           } else {
-            camera->m_chase.vy += 0x999;
+            camera->m_chase.vy += FIXED(0.6);
           }
         }
         if (gGameState.m_mode == GameState::MODE_TRIAL) {
-          camera->m_chase.vy += 0x1999;
+          camera->m_chase.vy += FIXED(1.6);
         }
       }
       sharedScreen = 0;
@@ -944,10 +949,10 @@ void CModuleMr3::CameraFollow(int i) {
         // into slopeDist (the original's load before blez)
         if (!onGround) {
           slopeStep = 50;
-        } else if (speed <= 0x1000) {
+        } else if (speed <= METRES_PER_SECOND(1)) {
           slopeStep = -30;
         } else if (motorKind == 1) {
-          slopeStep = accel * 80 / 4096;
+          slopeStep = accel * 80 / ONE;
           // D80: the clamp into a temporary kept live before the copy back into
           // slopeStep, here and in the next arm: jump2 cross-jumps the two
           // arms' identical tails (the clamp's join, `a1 = v1`, the jump) into
@@ -960,7 +965,7 @@ void CModuleMr3::CameraFollow(int i) {
             slopeStep = clamped;
           }
         } else if (motorKind != 0) {
-          slopeStep = accel * 160 / 4096;
+          slopeStep = accel * 160 / ONE;
           {
             int clamped = CLAMP(slopeStep, -100, 200);
 
@@ -973,8 +978,8 @@ void CModuleMr3::CameraFollow(int i) {
           if (accel > 0) {
             int limit;
 
-            slopeStep = accel * 24 / 4096;
-            limit = 300 - slopeDist * 200 / 4096;
+            slopeStep = accel * 24 / ONE;
+            limit = 300 - slopeDist * 200 / ONE;
             if (limit < slopeStep) {
               slopeStep = limit;
             }
@@ -982,7 +987,7 @@ void CModuleMr3::CameraFollow(int i) {
             int limit;
 
             slopeStep = accel / 512;
-            limit = -(slopeDist * 300 / 4096 + 100);
+            limit = -(slopeDist * 300 / ONE + 100);
             if (slopeStep < limit) {
               slopeStep = limit;
             }
@@ -998,7 +1003,7 @@ void CModuleMr3::CameraFollow(int i) {
           slopeStep /= 4;
         }
         camera->m_slopeDist = slopeDist + slopeStep;
-        camera->m_slopeDist = CLAMP(camera->m_slopeDist, 0, 0x1000);
+        camera->m_slopeDist = CLAMP(camera->m_slopeDist, 0, ONE);
         distance = camera->m_slopeDist - camera->m_offset.vz;
         travel = followed->m_baseVelocity;
         step.SetMul(8, forward);
@@ -1011,7 +1016,7 @@ void CModuleMr3::CameraFollow(int i) {
           int scale;
 
           if (motorKind == 1) {
-            chaseDistance = distance + 0x1000;
+            chaseDistance = distance + FIXED(1);
             speedDivisor = 50;
           } else if (motorKind == 2) {
             chaseDistance = distance;
@@ -1020,17 +1025,17 @@ void CModuleMr3::CameraFollow(int i) {
             chaseDistance = distance;
             speedDivisor = 30;
           } else {
-            chaseDistance = distance + 0x1000;
+            chaseDistance = distance + FIXED(1);
             speedDivisor = 60;
           }
           scale = abs(bike->m_forwardSpeed) / speedDivisor;
-          if (scale > 0x1000) {
-            scale = 0x1000;
+          if (scale > ONE) {
+            scale = ONE;
           }
-          chaseDistance = chaseDistance * scale / 4096;
-          scale = 0x1400;
+          chaseDistance = chaseDistance * scale / ONE;
+          scale = FIXED(1.25);
           if (motorKind == 3) {
-            scale = 0x400;
+            scale = FIXED(0.25);
           }
           {
             // lookAt as the product's temporary (the original's 0x80), its
@@ -1041,7 +1046,7 @@ void CModuleMr3::CameraFollow(int i) {
             Vector3 *stepOut = &step;
 
             productOut->SetMul(chaseDistance + scale, travel);
-            stepOut->SetDiv(*productOut, 0x1000);
+            stepOut->SetDiv(*productOut, ONE);
           }
         }
         if (sharedScreen) {
@@ -1052,10 +1057,10 @@ void CModuleMr3::CameraFollow(int i) {
           step.vy += camera->m_height;
         }
         if (bike->m_spinTime) {
-          int spinFraction = (bike->m_spinTime << 12) / 1000;
+          int spinFraction = bike->m_spinTime * ONE / SECONDS(1);
 
-          new (&lookAt) Vector3(spinFraction * *lookOffset / 0x1000 +
-                                (0x1000 - spinFraction) * step / 0x1000);
+          new (&lookAt) Vector3(spinFraction * *lookOffset / ONE +
+                                (ONE - spinFraction) * step / ONE);
           // The copies into m_lookOffset through camera, not the pointer: the
           // original's first word is stored off camera (sw $v0, 0x110($s5)),
           // and lookOffset has the fewer references that put it after eyePos
@@ -1091,18 +1096,18 @@ void CModuleMr3::CameraFollow(int i) {
         }
         step.SetLength(12);
         if (motorKind) {
-          new (&lookAt) Vector3(pos - 0x4650 * step / 0x1000);
+          new (&lookAt) Vector3(pos - 18000 * step / ONE);
           camera->m_chase.Set(lookAt);
         } else {
-          new (&lookAt) Vector3(pos - 0x88B8 * step / 0x1000);
+          new (&lookAt) Vector3(pos - 35000 * step / ONE);
           camera->m_chase.Set(lookAt);
         }
-        new (&lookAt) Vector3(distance * step / 0x1000);
+        new (&lookAt) Vector3(distance * step / ONE);
         step.Set(lookAt);
         new (&lookAt) Vector3(pos - step);
         eyePos = &camera->m_pos;
         eyePos->Set(lookAt);
-        camera->m_pos.vy += 0x333;
+        camera->m_pos.vy += FIXED(0.2);
         if (entry->m_crashing) {
           lookAt.SetDiv(prev, 2);
           camera->m_lookOffset.Set(lookAt);
@@ -1158,9 +1163,9 @@ void CModuleMr3::CameraFollow(int i) {
               Vector3 pushed = *eyePos - eyeBefore;
               Vector3 push;
 
-              pushed.vx = CLAMP(pushed.vx, -0x800, 0x800);
-              pushed.vy = CLAMP(pushed.vy, -0x800, 0x800);
-              pushed.vz = CLAMP(pushed.vz, -0x800, 0x800);
+              pushed.vx = CLAMP(pushed.vx, -FIXED(0.5), FIXED(0.5));
+              pushed.vy = CLAMP(pushed.vy, -FIXED(0.5), FIXED(0.5));
+              pushed.vz = CLAMP(pushed.vz, -FIXED(0.5), FIXED(0.5));
               new (&push) Vector3((15 * *clearPush + pushed) / 16);
               camera->m_clearPush.Set(push);
             } else {
@@ -1276,7 +1281,7 @@ void CModuleMr3::CameraChase(int i) {
         Matrix headingY = heading.RotationY();
         Vector3 sum, forwardOffset, raise;
 
-        forwardOffset.Set(0, 0, 0x2000);
+        forwardOffset.Set(0, 0, FIXED(2));
         headingY.Rotate(&forwardOffset, &sum);
         sum += *(headingY.Trans());
         ahead.Set(sum);
@@ -1305,7 +1310,7 @@ static inline void SetRotZ(Matrix *m, int angle) {
   int cosine = rcossin_tbl[angle & 0xFFF][1];
   int sine = rcossin_tbl[angle & 0xFFF][0];
 
-  m->m[2][2] = 0x1000;
+  m->m[2][2] = ONE;
   m->m[2][0] = 0;
   m->m[0][2] = 0;
   m->m[2][1] = 0;
@@ -1321,7 +1326,7 @@ static inline void SetRotY(Matrix *m, int angle) {
   int cosine = rcossin_tbl[angle & 0xFFF][1];
   int sine = rcossin_tbl[angle & 0xFFF][0];
 
-  m->m[1][1] = 0x1000;
+  m->m[1][1] = ONE;
   m->m[1][0] = 0;
   m->m[0][1] = 0;
   m->m[2][1] = 0;
@@ -1402,11 +1407,10 @@ void CModuleMr3::CameraUpdate(int i) {
     int far, viewAngle;
 
     camera->m_lastPos.Set(camera->m_pos);
-    viewAngle =
-        (m_race->m_settings->m_viewFov[gDisplayTable.GetDisplay(m_display)
-                                           ->m_screens.m_layout]
-         << 12) /
-        360;
+    // the settings' field of view, in degrees, by the screens' layout
+    viewAngle = DEGREES(
+        m_race->m_settings->m_viewFov[gDisplayTable.GetDisplay(m_display)
+                                          ->m_screens.m_layout]);
     far = gFrustum.m_far;
   again:
     switch (m_camMode[i]) {
@@ -1478,7 +1482,7 @@ void CModuleMr3::CameraUpdate(int i) {
       Vector3 step =
           (camera->m_pos - camera->m_lastPos) * (frameRate >> 6) >> 6;
       int stepLength = step.ExactLength();
-      if (m_camCut[i] || lastMode != m_camMode[i] || stepLength > 0xC8000) {
+      if (m_camCut[i] || lastMode != m_camMode[i] || stepLength > FIXED(200)) {
         camera->m_lastPos.Set(camera->m_pos);
         if (m_camCut[i] > 0) {
           m_camCut[i]--;
@@ -1496,22 +1500,23 @@ void CModuleMr3::CameraUpdate(int i) {
  * the views), by track kind and one or two players (racesetup.cpp picks them;
  * tuning data), and a message
  * chunk_29 reads. This file's, the only one linked between them? */
-int gCamCrossDist[7] = {0, 0, 0x1F40, 0x2AF8, 0x36B0, 0x3E80, 0x36B0};
-int gCamCrossHeights[7] = {0, 0, 0x157C, 0x1770, 0x1964, 0x1964, 0x1964};
-int gCamSpeedDist[7] = {0, 0, 0x1F40, 0x2AF8, 0x36B0, 0x3A98, 0x36B0};
-int gCamSpeedHeights[7] = {0, 0, 0x157C, 0x1644, 0x1644, 0x157C, 0x1964};
-int gCamFreeDist[7] = {0, 0, 0x1F40, 0x2AF8, 0x36B0, 0x3E80, 0x36B0};
-int gCamFreeHeights[7] = {0, 0, 0x157C, 0x1770, 0x1964, 0x1964, 0x1964};
-int gCamTrialDist[7] = {0, 0, 0x1F40, 0x2AF8, 0x36B0, 0x3E80, 0x36B0};
-int gCamTrialHeights[7] = {0, 0, 0x157C, 0x1770, 0x1964, 0x1964, 0x1964};
-int gCamCross2PDist[14] = {0, 0, 0x59D8, 0x6590, 0x7148, 0x7918, 0x36B0,
-                           0, 0, 0x157C, 0x1770, 0x1964, 0x1964, 0x1964};
-int gCamSpeed2PDist[14] = {0, 0, 0x59D8, 0x6590, 0x7148, 0x7530, 0x36B0,
-                           0, 0, 0x157C, 0x1644, 0x1644, 0x157C, 0x1964};
-int gCamFree2PDist[7] = {0, 0, 0x59D8, 0x6590, 0x7148, 0x7918, 0x36B0};
-int gCamFree2PHeights[7] = {0, 0, 0x1964, 0x1D4C, 0x2134, 0x2134, 0x2134};
-int gCamTrial2PDist[7] = {0, 0, 0x59D8, 0x6590, 0x7148, 0x7918, 0x36B0};
-int gCamTrial2PHeights[7] = {0, 0, 0x1964, 0x1D4C, 0x2134, 0x2134, 0x2134};
+int gCamCrossDist[7] = {0, 0, 8000, 11000, 14000, 16000, 14000};
+int gCamCrossHeights[7] = {0, 0, 5500, 6000, 6500, 6500, 6500};
+int gCamSpeedDist[7] = {0, 0, 8000, 11000, 14000, 15000, 14000};
+int gCamSpeedHeights[7] = {0, 0, 5500, 5700, 5700, 5500, 6500};
+int gCamFreeDist[7] = {0, 0, 8000, 11000, 14000, 16000, 14000};
+int gCamFreeHeights[7] = {0, 0, 5500, 6000, 6500, 6500, 6500};
+int gCamTrialDist[7] = {0, 0, 8000, 11000, 14000, 16000, 14000};
+int gCamTrialHeights[7] = {0, 0, 5500, 6000, 6500, 6500, 6500};
+int gCamCross2PDist[14] = {0, 0, 23000, 26000, 29000, 31000, 14000,
+                           0, 0, 5500,  6000,  6500,  6500,  6500};
+int gCamSpeed2PDist[14] = {0, 0, 23000, 26000, 29000, 30000, 14000,
+                           0, 0, 5500,  5700,  5700,  5500,  6500};
+int gCamFree2PDist[7] = {0, 0, 23000, 26000, 29000, 31000, 14000};
+int gCamFree2PHeights[7] = {0, 0, 6500, 7500, 8500, 8500, 8500};
+int gCamTrial2PDist[7] = {0, 0, 23000, 26000, 29000, 31000, 14000};
+int gCamTrial2PHeights[7] = {0, 0, 6500, 7500, 8500, 8500, 8500};
+
 char gNothingToTrackText[] = "NOTHING TO TRACK";
 
 /* The file's uninitialized globals, its .sbss (0x800CB2F0-0x800CB368;
