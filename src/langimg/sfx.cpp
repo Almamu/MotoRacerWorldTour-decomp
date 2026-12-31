@@ -191,13 +191,13 @@ void Sfx::LoadMenu(void) {
   if (gSndWorld.LoadBank("data\\sounds\\menu.snd")) {
     gSndWorld.AddNotes(SFX_MENU_NAMES, s_menuNames);
     SndSetReverb(SPU_REV_MODE_STUDIO_C, 40);
-    gSndWorld.unk3 = 1;
+    gSndWorld.reverb = 1;
   }
 }
 
 void Sfx::UnloadMenu(void) {
   gSndWorld.FreeBank();
-  gSndWorld.unk3 = 0;
+  gSndWorld.reverb = 0;
 }
 
 // The sound table declared small: each address built from it is one la

@@ -351,15 +351,13 @@ void SceneSoundVoice::Apply() {
 
   if (m_handle != -1) {
     SceneSoundVoiceDef *def = m_def;
-    // the mask's bits: the volume's, the pitch's and the distances' (the
-    // engine's SndParams, its fields' comments)
-    params.mask = 1;
+    params.mask = SndParams::SET_VOLUME;
     params.volume = m_volume;
-    params.mask |= 8;
+    params.mask |= SndParams::SET_PITCH;
     params.pitch = m_pitch;
-    params.mask |= 0x80;
-    params.unk14 = def->m_minDist << 12;
-    params.unk18 = def->m_maxDist << 12;
+    params.mask |= SndParams::SET_DISTANCES;
+    params.nearDist = def->m_minDist << 12;
+    params.farDist = def->m_maxDist << 12;
     gSndWorld.SetParams(m_handle, &params);
   }
 }
@@ -375,10 +373,14 @@ void SceneSoundVoice::Start() {
   m_handle = -1;
   m_stopped = 1;
   flags = m_def->m_flags;
-  // flags 2 and 4: placed in the world, with the engine's mode bits 0x56 and
-  // 0x800 (unnamed in the engine) unless 4
+  // flags 2 and 4: placed in the world, and not panned (SndWorld::
+  // SETUP_NOT_PANNED, 0x800) unless 4
   if (flags & 6) {
-    m_handle = gSndWorld.Play(m_sample, (IsZero(flags & 4) << 11) | 0x56);
+    m_handle = gSndWorld.Play(
+        m_sample, (IsZero(flags & 4) << 11) | SndWorld::SETUP_PAN |
+                      SndWorld::SETUP_LISTENER | SndWorld::SETUP_AT_EAR |
+                      SndWorld::SETUP_TRACKED);
+
   } else {
     m_handle = gSndWorld.Play(m_sample, 0);
   }
