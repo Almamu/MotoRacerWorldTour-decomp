@@ -393,6 +393,8 @@ langimg.rider_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.particle_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.draw_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.scenelayer_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.meshface_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.pose_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.script_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.matrix_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.quaternion_CFLAGS := $(langimg_CFLAGS) -G1024
@@ -535,6 +537,8 @@ langimg.worldview_SMALL := gPacketStart,gPacketNext,gUnreadPacketWord,gPacketSiz
 langimg.worldview_cam_SMALL := _8TrackCam.s_prevLens,_8TrackCam.s_lensAngle,_8TrackCam.s_sinceChange,_8TrackCam.s_previousEye,_8TrackCam.s_eyeMove,_8TrackCam.s_eyeEaseA,_8TrackCam.s_eyeEaseB,_8TrackCam.s_eyeEaseC,_8TrackCam.s_eyeEaseD,_8TrackCam.s_viewPosition
 langimg.worldview_end_SMALL := _8TrackCam.s_prevLens,_8TrackCam.s_lensAngle,_8TrackCam.s_sinceChange,_8TrackCam.s_previousEye,_8TrackCam.s_eyeMove,_8TrackCam.s_eyeEaseA,_8TrackCam.s_eyeEaseB,_8TrackCam.s_eyeEaseC,_8TrackCam.s_eyeEaseD,_8TrackCam.s_viewPosition,__sn_8TrackCam.s_previousEye,__sn_8TrackCam.s_eyeMove,__sn_8TrackCam.s_eyeEaseA,__sn_8TrackCam.s_eyeEaseB,__sn_8TrackCam.s_eyeEaseC,__sn_8TrackCam.s_eyeEaseD,__sn_8TrackCam.s_viewPosition
 langimg.scenelayer_SMALL := _8TrackCam.s_prevLens,_8TrackCam.s_lensAngle,D_800CBDCC,_8TrackCam.s_sinceChange,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ
+langimg.meshface_SMALL := _8TrackCam.s_prevLens,_8TrackCam.s_lensAngle,D_800CBDCC,_8TrackCam.s_sinceChange,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ
+langimg.pose_SMALL := _8TrackCam.s_prevLens,_8TrackCam.s_lensAngle,D_800CBDCC,_8TrackCam.s_sinceChange,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ
 langimg.anim_SMALL := _4Pose.s_defaultPositionRefs,_4Pose.s_defaultAnglesRefs,_4Pose.s_defaultAngles
 # RenderVertex::ProjectVertex, a file of its own without delayed branches: the
 # original leaves its return's slot empty after a plain store, which GCC fills
@@ -971,6 +975,8 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/worldview_cam.o \
 	$(BUILD)/langimg/src/langimg/worldview_end.o \
 	$(BUILD)/langimg/src/langimg/scenelayer.o \
+	$(BUILD)/langimg/src/langimg/meshface.o \
+	$(BUILD)/langimg/src/langimg/pose.o \
 	$(BUILD)/langimg/src/langimg/anim.o \
 	$(BUILD)/langimg/src/langimg/render.o \
 	$(BUILD)/langimg/src/langimg/render_vertex.o \
