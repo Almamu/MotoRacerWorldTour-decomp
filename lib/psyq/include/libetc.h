@@ -5,6 +5,10 @@
 #define MODE_NTSC 0 /* SetVideoMode's */
 #define MODE_PAL 1
 
+/* scratch pad address 0x1f800000 - 0x1f800400 (1 KB of fast RAM); the offset
+ * is in words */
+#define getScratchAddr(offset) ((u_long *)(0x1f800000 + (offset) * 4))
+
 #ifdef __cplusplus
 extern "C" {
 #endif

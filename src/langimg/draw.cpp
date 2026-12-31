@@ -300,7 +300,7 @@ void Model::DrawSprite(Matrix *matrix) {
 void Model::DrawCopies(Matrix *matrix) {
   ModelMesh *mesh = m_mesh;
   s8 *seen; // the scratchpad past the points: the quads, then the seen flags
-  u_long *dest = (u_long *)SCRATCHPAD;
+  u_long *dest = (u_long *)gModelScratch->m_copy;
   u_long *source = (u_long *)mesh->m_points;
   int count = mesh->m_faceCount;
   u_long *quads;
@@ -422,7 +422,7 @@ void Model::DrawCopies(Matrix *matrix) {
         u_long *runs = group;
         u_long *quad = quads;
         int partsLeft = partCount;
-        u_long *partPoints = (u_long *)SCRATCHPAD;
+        u_long *partPoints = (u_long *)gModelScratch->m_copy;
 
         do {
           int run = *runs;
@@ -1602,13 +1602,13 @@ void Model::DrawFaces() {
   faces = (FaceQuad *)mesh->m_faces;
   pointsSize = pointCount * sizeof(SVector);
   codes = m_codes;
-  if (pointsSize < MODEL_SPAD_COPY_SIZE) {
+  if (pointsSize < MODEL_SCRATCH_COPY_SIZE) {
     int *source = (int *)points;
-    int *dest = (int *)SCRATCHPAD;
+    int *dest = (int *)gModelScratch->m_copy;
     int faceCount;
 
     alreadyCopied = gModelInScratch == this;
-    points = (SVector *)SCRATCHPAD;
+    points = (SVector *)gModelScratch->m_copy;
     if (!alreadyCopied) {
       int i;
 
@@ -1626,11 +1626,11 @@ void Model::DrawFaces() {
     }
     faceCount = mesh->m_faceCount;
     if ((u32)(faceCount * sizeof(FaceQuad) + pointsSize) <
-        MODEL_SPAD_COPY_SIZE) {
+        MODEL_SCRATCH_COPY_SIZE) {
       FaceQuad *sourceFace = faces;
       FaceQuad *destFace;
 
-      faces = (FaceQuad *)(pointsSize + SCRATCHPAD);
+      faces = (FaceQuad *)(gModelScratch->m_copy + pointsSize);
       destFace = faces;
       if (!alreadyCopied) {
         int i = faceCount;
@@ -1681,7 +1681,7 @@ void Model::DrawFaces() {
 void Model::SetMatrix(Matrix *model, int scale) {
   Camera *camera = gCamera;
   // the scratchpad's matrix: the camera's view times the model's
-  Matrix *view = (Matrix *)(SCRATCHPAD + MODEL_SPAD_MATRIX);
+  Matrix *view = &gModelScratch->m_view;
   Vector3 offset;
   int x, y, z;
 
@@ -1703,7 +1703,7 @@ void Model::SetMatrix(Matrix *model, int scale) {
     offset.vy = modelY;
     offset.vz = modelZ;
   }
-  offset.RotateGte((Vector3 *)((Matrix *)(SCRATCHPAD + MODEL_SPAD_MATRIX))->t);
+  offset.RotateGte(gModelScratch->m_view.Trans());
   if (scale == 0x80000) {
     x = view->t[0] >> 5;
     y = view->t[1] >> 5;
@@ -1713,13 +1713,13 @@ void Model::SetMatrix(Matrix *model, int scale) {
     y = MULSHIFT(view->t[1], scale, 24);
     z = MULSHIFT(view->t[2], scale, 24);
   }
-  LW_REG(2, 0, (Matrix *)(SCRATCHPAD + MODEL_SPAD_MATRIX));
-  LW_REG(3, 4, (Matrix *)(SCRATCHPAD + MODEL_SPAD_MATRIX));
+  LW_REG(2, 0, &gModelScratch->m_view);
+  LW_REG(3, 4, &gModelScratch->m_view);
   CTC2_REG(2, 0);
   CTC2_REG(3, 1);
-  LW_REG2(2, 8, 3, 12, (Matrix *)(SCRATCHPAD + MODEL_SPAD_MATRIX));
+  LW_REG2(2, 8, 3, 12, &gModelScratch->m_view);
   CTC2_REG(2, 2);
-  LW_REG(2, 16, (Matrix *)(SCRATCHPAD + MODEL_SPAD_MATRIX));
+  LW_REG(2, 16, &gModelScratch->m_view);
   CTC2_REG(3, 3);
   CTC2_REG(2, 4);
   GTE_SET_TRANS(x, y, z);
@@ -1739,7 +1739,7 @@ void Model::Draw(Matrix *matrix) {
                      m_mesh->m_pointCount);
   }
   Model::SetMatrix(matrix, m_scale);
-  savedSp = SetSp(SCRATCHPAD + MODEL_SPAD_STACK);
+  savedSp = SetSp(MODEL_SCRATCH_STACK);
   if (m_mesh->m_flags & ModelMesh::FLAG_CELLS) {
     gModelInScratch = 0;
     DrawCells();
@@ -1908,7 +1908,7 @@ void Model::DrawCells() {
   nextCode = gFrustum.CullBegin(-1, model->m_codes);
   gFrustum.SpheresVisible(mesh->m_cells->m_spheres,
                           mesh->m_cells->m_sphereCount,
-                          (u8 *)(SCRATCHPAD + MODEL_SPAD_CELL_VISIBLE), 16);
+                          (u8 *)gModelScratch->m_cells.m_visible, 16);
   gFrustum.CullEnd();
   count = mesh->m_cells->m_count;
   cellShift = 0;
@@ -1918,9 +1918,8 @@ void Model::DrawCells() {
   }
   cellSlots = 4 << cellShift;
   cellOt = (int *)gPacketNext;
-  *(int *)(SCRATCHPAD + MODEL_SPAD_CELL_SHIFT) = cellShift + 2;
   gPacketNext = (u8 *)(cellOt + cellSlots * 4);
-  *(int **)(SCRATCHPAD + MODEL_SPAD_CELL_OT) = cellOt;
+  gModelScratch->m_cells.Set(cellShift + 2, (u32 *)cellOt);
   ClearOTagR((u_long *)cellOt, cellSlots * 4);
   {
     u32 *sceneOtEnd = (u32 *)gOt + (gOtBuffer->m_len + gOtBuffer->m_margin);
@@ -1955,7 +1954,9 @@ void Model::DrawCells() {
  * the table's index summed into it in one statement (all register choices). */
 void Model::DrawFT4Cell(FaceQuad *faces, SVector *points, int count,
                         s8 *codes) {
-  s8 *visible = (s8 *)(SCRATCHPAD + MODEL_SPAD_CELL_VISIBLE);
+  s8 *visible = gModelScratch->m_cells.m_visible;
+  int *shift = &gModelScratch->m_cells.m_shift;
+  u32 **cellOt = &gModelScratch->m_cells.m_ot;
   int errorMask = GTE_FLAG_ERRORS;
   FaceQuad *next = faces;
   u32 *packet = (u32 *)gPacketNext;
@@ -1964,7 +1965,7 @@ void Model::DrawFT4Cell(FaceQuad *faces, SVector *points, int count,
   u32 nextP01, nextP23;
 
   codes -= 2;
-  ot = *(u32 **)(SCRATCHPAD + MODEL_SPAD_CELL_OT);
+  ot = *cellOt;
 again:
   while (!visible[codes[3]]) {
     next++;
@@ -2049,7 +2050,7 @@ again:
       ((u16 *)packet)[11] = tpage;
       ((u16 *)packet)[7] = clut;
       ((u16 *)packet)[6] = uv0;
-      cellShift = *(int *)(SCRATCHPAD + MODEL_SPAD_CELL_SHIFT);
+      cellShift = *shift;
       flagsThenIndex = (int)((flags << 19) & 0xC0000000) >> 30;
       ((u16 *)packet)[10] = uv1;
       ((u16 *)packet)[14] = uvThird;
@@ -2071,8 +2072,9 @@ again:
  * the face pointer, is CSE's name for the face and the loop makes no
  * pointers from it), and the first face's indices read twice. */
 void Model::DrawFT3Cell(FaceTri *faces, SVector *points, int count, s8 *codes) {
-  s8 *visible = (s8 *)(SCRATCHPAD + MODEL_SPAD_CELL_VISIBLE);
-  int *scratch = (int *)SCRATCHPAD;
+  s8 *visible = gModelScratch->m_cells.m_visible;
+  int *shift = &gModelScratch->m_cells.m_shift;
+  u32 **cellOt = &gModelScratch->m_cells.m_ot;
   int errorMask = GTE_FLAG_ERRORS;
   FaceTri *next = faces;
   u32 *packet = (u32 *)gPacketNext;
@@ -2083,7 +2085,7 @@ void Model::DrawFT3Cell(FaceTri *faces, SVector *points, int count, s8 *codes) {
   FaceTri *face = next;
 
   codes -= 2;
-  ot = (u32 *)scratch[1];
+  ot = *cellOt;
 again:
   while (!visible[codes[3]]) {
     next++;
@@ -2151,7 +2153,7 @@ again:
       ((u16 *)packet)[11] = tpage;
       ((u16 *)packet)[7] = clut;
       ((u16 *)packet)[6] = uv0;
-      cellShift = scratch[0];
+      cellShift = *shift;
       flagsThenIndex = (int)((flags << 19) & 0xC0000000) >> 30;
       ((u16 *)packet)[10] = uv1;
       ((u16 *)packet)[14] = uv2;
@@ -2170,8 +2172,9 @@ again:
  * overlaps the flags and takes another register). */
 void Model::DrawGT3Cell(FaceTriG *faces, SVector *points, int count,
                         s8 *codes) {
-  s8 *visible = (s8 *)(SCRATCHPAD + MODEL_SPAD_CELL_VISIBLE);
-  int *scratch = (int *)SCRATCHPAD;
+  s8 *visible = gModelScratch->m_cells.m_visible;
+  int *shift = &gModelScratch->m_cells.m_shift;
+  u32 **cellOt = &gModelScratch->m_cells.m_ot;
   int errorMask = GTE_FLAG_ERRORS;
   FaceTriG *next = faces;
   u32 *packet = (u32 *)gPacketNext;
@@ -2181,7 +2184,7 @@ void Model::DrawGT3Cell(FaceTriG *faces, SVector *points, int count,
   FaceTriG *face = next;
 
   codes -= 2;
-  ot = (u32 *)scratch[1];
+  ot = *cellOt;
 again:
   while (!visible[codes[3]]) {
     next++;
@@ -2253,7 +2256,7 @@ again:
       ((u16 *)packet)[6] = uv0;
       ((u16 *)packet)[12] = uv1;
       ((u16 *)packet)[18] = uv2;
-      cellShift = scratch[0];
+      cellShift = *shift;
       flagsThenIndex = (int)((flags << 19) & 0xC0000000) >> 30;
       flagsThenIndex =
           ((flagsThenIndex + 2) << cellShift) + codes[0] * 4 + mipLevel;
@@ -2277,8 +2280,9 @@ again:
  * mipmap. */
 void Model::DrawGT4Cell(FaceQuadG *faces, SVector *points, int count,
                         s8 *codes) {
-  s8 *visible = (s8 *)(SCRATCHPAD + MODEL_SPAD_CELL_VISIBLE);
-  int *scratch = (int *)SCRATCHPAD;
+  s8 *visible = gModelScratch->m_cells.m_visible;
+  int *shift = &gModelScratch->m_cells.m_shift;
+  u32 **cellOt = &gModelScratch->m_cells.m_ot;
   int errorMask = GTE_FLAG_ERRORS;
   FaceQuadG *next = faces;
   u32 *packet = (u32 *)gPacketNext;
@@ -2288,7 +2292,7 @@ void Model::DrawGT4Cell(FaceQuadG *faces, SVector *points, int count,
   FaceQuadG *face = next;
 
   codes -= 2;
-  ot = (u32 *)scratch[1];
+  ot = *cellOt;
 again:
   while (!visible[codes[3]]) {
     next++;
@@ -2393,7 +2397,7 @@ again:
       ((u16 *)packet)[13] = tpage;
       ((u16 *)packet)[7] = clut;
       ((u16 *)packet)[6] = uv0;
-      cellShift = scratch[0];
+      cellShift = *shift;
       flagsThenIndex = (int)((flags << 19) & 0xC0000000) >> 30;
       ((u16 *)packet)[12] = uv1;
       ((u16 *)packet)[18] = uvThird;
@@ -2410,8 +2414,9 @@ again:
 /* A model's flat quads (POLY_F4) seen from the camera's cell, as chunk_53's
  * Model::DrawFT4Cell without the texture: the depth's bias only, no code. */
 void Model::DrawF4Cell(FaceQuad *faces, SVector *points, int count, s8 *codes) {
-  s8 *visible = (s8 *)(SCRATCHPAD + MODEL_SPAD_CELL_VISIBLE);
-  int *scratch = (int *)SCRATCHPAD;
+  s8 *visible = gModelScratch->m_cells.m_visible;
+  int *shift = &gModelScratch->m_cells.m_shift;
+  u32 **cellOt = &gModelScratch->m_cells.m_ot;
   int errorMask = GTE_FLAG_ERRORS;
   FaceQuad *next = faces;
   u32 *packet = (u32 *)gPacketNext;
@@ -2421,7 +2426,7 @@ void Model::DrawF4Cell(FaceQuad *faces, SVector *points, int count, s8 *codes) {
   FaceQuad *face = next;
 
   codes -= 2;
-  ot = (u32 *)scratch[1];
+  ot = *cellOt;
 again:
   while (!visible[codes[3]]) {
     next++;
@@ -2476,7 +2481,7 @@ again:
     }
     GTE_SWC2(14, 20, prim);
     {
-      int cellShift = scratch[0];
+      int cellShift = *shift;
 
       flagsThenIndex = (int)((flags << 19) & 0xC0000000) >> 30;
       flagsThenIndex = (flagsThenIndex + 2) << cellShift;

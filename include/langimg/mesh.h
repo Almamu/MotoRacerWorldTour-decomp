@@ -6,6 +6,7 @@
 #include "langimg/svector.h"
 #include "langimg/vector.h"
 #include "langimg/vrm.h"
+#include <libetc.h>
 #include <libgte.h>
 #include <sys/types.h>
 
@@ -278,16 +279,41 @@ struct ModelMesh {
 // the codes drawn at most (Model::DrawFaces, DrawCells)
 #define MODEL_MAX_RUNS 25
 #define MODEL_KIND_COUNT 25 // the face kinds (Model::KIND_*)
-// The scratchpad (SCRATCHPAD) as the drawers use it: Model::DrawFaces's
-// copy of the points and faces from its start, Model::DrawCells's table
-// (its shift, its ordering table and the cells' visible flags), the matrix
-// Model::SetMatrix builds and the stack Model::Draw moves there
-#define MODEL_SPAD_CELL_SHIFT 0x0
-#define MODEL_SPAD_CELL_OT 0x4
-#define MODEL_SPAD_CELL_VISIBLE 0x8
-#define MODEL_SPAD_COPY_SIZE 0x378 // the copy's room, before the matrix
-#define MODEL_SPAD_MATRIX 0x3E0
-#define MODEL_SPAD_STACK 0x3F0
+// The scratchpad (getScratchAddr(0)) as the drawers use it: Model::DrawFaces's
+// and Model::DrawCopies's copy of the points and faces from its start,
+// Model::DrawCells's table, the matrix Model::SetMatrix builds and the stack
+// Model::Draw moves there (its top inside the matrix: the GTE holds it by then)
+#define MODEL_SCRATCH_COPY_SIZE 0x378 // the copy's room, before the matrix
+#define MODEL_SCRATCH_STACK ((long)getScratchAddr(0xFC)) // 0x1F8003F0
+
+// Model::DrawCells's table: the cells' ordering table, its shift and the
+// cells' visible flags. The cells' drawers read the shift and the table
+// through pointers to them (as plain words; read as the struct's fields, the
+// scheduler moves the loads past the packet's stores).
+struct ModelCellTable {
+  int m_shift; // the cell's index's shift in the ordering table
+  u32 *m_ot;   // the cells' ordering table
+  s8 m_visible[MODEL_SCRATCH_COPY_SIZE - 8]; // a flag per cell
+
+  // Called on gModelScratch's, the fields' addresses stay constants (lui and
+  // sw through $at), as the original's; written as gModelScratch->m_cells's
+  // fields, the scratchpad's address takes a register
+  void Set(int shift, u32 *ot) {
+    m_shift = shift;
+    m_ot = ot;
+  }
+};
+
+struct ModelScratch {
+  union {
+    u8 m_copy[MODEL_SCRATCH_COPY_SIZE]; // the points, then the faces
+    ModelCellTable m_cells;
+  };
+  u8 m_unused378[0x68];
+  Matrix m_view; // 0x3E0: the camera's view times the model's
+};
+// The scratchpad as the drawers use it (a constant: its fields' addresses fold)
+ModelScratch *const gModelScratch = (ModelScratch *)getScratchAddr(0);
 
 // A model (gModels' items)
 struct Model {
