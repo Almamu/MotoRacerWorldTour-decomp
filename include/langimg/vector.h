@@ -190,7 +190,7 @@ struct Vector3 {
   int Length();                            // the square shifted to fit 32 bits
   void Normalize();                        // to a length of 4096
   Vector3 *RotateGte(Vector3 *out);        // through the GTE's rotation
-  // RotateGte's body, which Matrix::Rotate inlines too (vecmath.cpp)
+  // RotateGte's body, which Matrix::Rotate inlines too (matrix.cpp)
   inline Vector3 *RotateGteInline(Vector3 *out);
   // Through the GTE's rotation in two halves of 15 bits (worldview.cpp's)
   inline void RotateGteSplit(Vector3 *d);

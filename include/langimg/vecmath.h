@@ -50,7 +50,8 @@ extern "C" {
 int MulDiv64(int a, int b, int c);
 }
 
-// The random numbers (vecmath.cpp): slots of seeds (gRandSeeds)
+// The random numbers (random.cpp; the seeds are vecmath.cpp's): slots of seeds
+// (gRandSeeds)
 struct Random {
   static int TimeSeed(); // a seed: the time plus 0x12345678
   static void Seed(int i, int v);

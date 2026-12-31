@@ -386,6 +386,10 @@ langimg.rider_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.particle_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.draw_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.scenelayer_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.script_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.matrix_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.quaternion_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.random_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.vecmath_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.crashbody_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.motobase_CFLAGS := $(langimg_CFLAGS) -G1024
@@ -933,6 +937,10 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/cd.o \
 	$(BUILD)/langimg/src/langimg/bitstream.o \
 	$(BUILD)/langimg/src/langimg/plane.o \
+	$(BUILD)/langimg/src/langimg/script.o \
+	$(BUILD)/langimg/src/langimg/matrix.o \
+	$(BUILD)/langimg/src/langimg/quaternion.o \
+	$(BUILD)/langimg/src/langimg/random.o \
 	$(BUILD)/langimg/src/langimg/vecmath.o \
 	$(BUILD)/langimg/src/langimg/main.o \
 	$(BUILD)/langimg/src/langimg/menupages.o \

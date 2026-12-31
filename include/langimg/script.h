@@ -120,7 +120,7 @@ struct Script {
   int m_opCount; // how many operations
   ScriptVars *m_vars;
 
-  // The value its operations leave (m_error set on an error; vecmath.cpp)
+  // The value its operations leave (m_error set on an error; script.cpp)
   int Eval();
 };
 
