@@ -100,7 +100,7 @@ typedef struct Championship {
   static Championship *Current(void);
   static int CurrentAtLastRace(void);
 
-  // The data file's (a pointer, cardpages.cpp's), read as an array
+  // The data file's (a pointer, database.cpp's), read as an array
   static Championship *s_all[];
 } Championship;
 
@@ -264,7 +264,7 @@ typedef struct Seat {
 
 // The game's state (0x1744 bytes)
 struct GameState {
-  // The game mode (m_mode; GameSettings::m_gameMode, cardpages.cpp's
+  // The game mode (m_mode; GameSettings::m_gameMode, database.cpp's
   // gGameModeNames)
   enum {
     MODE_FREESTYLE,
@@ -461,7 +461,7 @@ typedef struct TrackInfo {
 
 // The game's data file (Data\DB_D_n.sdf, the language's): its name made once,
 // and its 11 roots loaded into their globals (the teams, the championships,
-// the track list, the default records ...; cardpages.cpp)
+// the track list, the default records ...; database.cpp)
 struct Database {
   static char *FileName(void);
   static int Load(void);
@@ -503,7 +503,7 @@ struct BootInfo {
 private:
   static BootInfo *s_instance;
 };
-// [0]: the language when the boot executable hasn't run (cardpages.cpp's; the
+// [0]: the language when the boot executable hasn't run (database.cpp's; the
 // other words nothing reads)
 extern int gDefaultLanguage[8];
 

@@ -354,7 +354,7 @@ CModuleMr3 *gRace = 0;
  * initializer and finalizer (GCC's). Its data follows the three words above
  * (0x800C5E18-0x800C5F28: the colours, then CModuleMr3's vtable). */
 
-// The tracks' short names, by number (cardpages.cpp's, 18 of them), declared
+// The tracks' short names, by number (database.cpp's, 18 of them), declared
 // with 8 bytes: small data to GCC (-G8), so its address is one la (lui and
 // addiu together), as the original's
 extern char *gTrackShortNames[2];

@@ -349,6 +349,9 @@ langimg.replayinput_CFLAGS := -fmove-all-movables -G5956
 langimg.sfx_CFLAGS := -fmove-all-movables -G5956
 langimg.scenesound_CFLAGS := -fmove-all-movables -G5956
 langimg.cardpages_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.optionpages_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.worldpage_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.database_CFLAGS := $(langimg_CFLAGS) -G5956
 # - the UI lists (uilist) at -G1024: the faces' textures (gFaceTextures, 56
 #   bytes) small data, its address one la;
 langimg.uilist_CFLAGS := $(langimg_CFLAGS) -G1024
@@ -564,6 +567,9 @@ langimg.menupages_SMALL := gCheatSeqCount,gMenuBindings,gOptionBindings,gCardSta
 # (__sngMenuData); -G5956 to cc1: gGameState's fields one access each
 langimg.menupages_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 langimg.cardpages_SMALL := gMenuBindings,gOptionBindings,gCardStartupDone,gMenuDataRefs,_10SndPreview.s_handle,_10SndPreview.s_stopTime,_10SndPreview.s_on,_10SndPreview.s_master,_8Database.s_fileName,_10SndPreview.s_volume,gCardPagesDisplay
+langimg.optionpages_SMALL := gMenuBindings,gOptionBindings,gCardStartupDone,gMenuDataRefs,_10SndPreview.s_handle,_10SndPreview.s_stopTime,_10SndPreview.s_on,_10SndPreview.s_master,_8Database.s_fileName,_10SndPreview.s_volume,gCardPagesDisplay
+langimg.worldpage_SMALL := gMenuBindings,gOptionBindings,gCardStartupDone,gMenuDataRefs,_10SndPreview.s_handle,_10SndPreview.s_stopTime,_10SndPreview.s_on,_10SndPreview.s_master,_8Database.s_fileName,_10SndPreview.s_volume,gCardPagesDisplay
+langimg.database_SMALL := gMenuBindings,gOptionBindings,gCardStartupDone,gMenuDataRefs,_10SndPreview.s_handle,_10SndPreview.s_stopTime,_10SndPreview.s_on,_10SndPreview.s_master,_8Database.s_fileName,_10SndPreview.s_volume,gCardPagesDisplay
 langimg.loading_SMALL := _7Loading.s_spinnerSize,_7Loading.s_spinnerStep,_3Vrm.s_tableHashes,_7Loading.s_startPhase
 langimg.memcard_sjis_SMALL := _7Loading.s_spinnerSize,_7Loading.s_spinnerStep,_3Vrm.s_tableHashes,_7Loading.s_startPhase
 langimg.memcard_SMALL := _7Loading.s_spinnerSize,_7Loading.s_spinnerStep,_3Vrm.s_tableHashes,_7Loading.s_startPhase
@@ -1005,6 +1011,9 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/main.o \
 	$(BUILD)/langimg/src/langimg/menupages.o \
 	$(BUILD)/langimg/src/langimg/cardpages.o \
+	$(BUILD)/langimg/src/langimg/optionpages.o \
+	$(BUILD)/langimg/src/langimg/worldpage.o \
+	$(BUILD)/langimg/src/langimg/database.o \
 	$(BUILD)/langimg/src/langimg/lzss.o \
 	$(BUILD)/langimg/src/langimg/gamestate.o \
 	$(BUILD)/langimg/src/langimg/loading.o \

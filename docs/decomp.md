@@ -961,7 +961,7 @@ a pointer casts it at the call.
 The types still defined in a source file are its own, each with a comment
 saying why it stays (#99): the layout of data only that file defines and
 reads (raceslots.cpp's `TrackMemBudget`, main.cpp's `PadLayout`,
-bikesound.cpp's `SampleList`/`BikeSoundSet`, cardpages.cpp's `GameModeName`,
+bikesound.cpp's `SampleList`/`BikeSoundSet`, database.cpp's `GameModeName`,
 racebikes.cpp's `AnimChannelList`, mapmarker.cpp's `MapMarker`, raceplaces.cpp's
 `MusicTable`), a function's own state passed between that file's functions
 (frustum.cpp's `TriSpan`, `RunCursor`, collision.cpp's `FacePair`; traffic.cpp's `LaneCandidate`), or a
