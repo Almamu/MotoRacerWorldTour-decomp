@@ -138,6 +138,14 @@ struct MeshColour {
 } __attribute__((aligned(4)));
 
 struct MeshFace {
+  // m_flags' bits 27-28: its last point's index (3, a quad; 2, a triangle)
+  enum {
+    LAST_POINT_MASK = 0x18000000,
+    LAST_POINT_SHIFT = 27,
+    LAST_POINT_TRIANGLE = 2 << LAST_POINT_SHIFT,
+    LAST_POINT_QUAD = 3 << LAST_POINT_SHIFT
+  };
+
   u16 m_points[4];
   union {
     int m_colour;      // 0x08: the colour (and the code)
@@ -146,8 +154,8 @@ struct MeshFace {
     MeshColour m_rgba; // the same, as one
   };
   VrmTexture m_tex; // 0x0C
-  u32 m_flags; // 0x18: the code it's made with, | 0x18000000 once it has its
-               // points
+  u32 m_flags; // 0x18: the code it's made with, | LAST_POINT_QUAD once it has
+               // its points
 
   MeshFace() {}
   MeshFace(int code, const MeshColour *col, u16 p0, u16 p1, u16 p2, u16 p3) {

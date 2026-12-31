@@ -37,37 +37,37 @@ void Scene::BindPages() {
     return;
   }
   for (i = 0; i < m_pageCount; i++) {
-    char buf[0x40];
-    SceneNamed *e = 0;
-    SceneCallback *f;
+    char name[0x40];
+    SceneNamed *data = 0;
+    SceneCallback *callback;
 
-    m_bindings->FindData(m_pages[i].m_name, &e);
-    if (e) {
-      m_pages[i].m_data = e->m_value;
+    m_bindings->FindData(m_pages[i].m_name, &data);
+    if (data) {
+      m_pages[i].m_data = data->m_value;
     }
-    sprintf(buf, "%sHANDLE", m_pages[i].m_name);
-    f = 0;
-    m_bindings->FindCallback(buf, &f);
-    if (f) {
-      m_pages[i].m_onHandle = f->m_fn;
+    sprintf(name, "%sHANDLE", m_pages[i].m_name);
+    callback = 0;
+    m_bindings->FindCallback(name, &callback);
+    if (callback) {
+      m_pages[i].m_onHandle = callback->m_fn;
     }
-    sprintf(buf, "%sDRAW", m_pages[i].m_name);
-    f = 0;
-    m_bindings->FindCallback(buf, &f);
-    if (f) {
-      m_pages[i].m_onDraw = f->m_fn;
+    sprintf(name, "%sDRAW", m_pages[i].m_name);
+    callback = 0;
+    m_bindings->FindCallback(name, &callback);
+    if (callback) {
+      m_pages[i].m_onDraw = callback->m_fn;
     }
-    sprintf(buf, "%sENDDRAW", m_pages[i].m_name);
-    f = 0;
-    m_bindings->FindCallback(buf, &f);
-    if (f) {
-      m_pages[i].m_onEndDraw = f->m_fn;
+    sprintf(name, "%sENDDRAW", m_pages[i].m_name);
+    callback = 0;
+    m_bindings->FindCallback(name, &callback);
+    if (callback) {
+      m_pages[i].m_onEndDraw = callback->m_fn;
     }
-    sprintf(buf, "%sDISP", m_pages[i].m_name);
-    f = 0;
-    m_bindings->FindCallback(buf, &f);
-    if (f) {
-      m_pages[i].m_onDisp = f->m_fn;
+    sprintf(name, "%sDISP", m_pages[i].m_name);
+    callback = 0;
+    m_bindings->FindCallback(name, &callback);
+    if (callback) {
+      m_pages[i].m_onDisp = callback->m_fn;
     }
   }
 }

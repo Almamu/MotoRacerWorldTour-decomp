@@ -248,6 +248,15 @@ struct SceneLayer {
     BLEND_TILES = 3,           // the tiles' blending (their pages' mode)
     BLEND_SEMI_TRANSPARENT = 4 // the tiles drawn semi-transparent
   };
+  enum {
+    TILE_COUNT = 4,     // the tiles, 2 by 2 (m_tiles)
+    COLOUR_COUNT = 4,   // the colours, a block of 2 by 2 cells (m_colours)
+    TILE_SIZE = 64,     // a tile's width and height, in pixels
+    TILES_ACROSS = 10,  // the tiles drawn across the screen
+    TILES_DOWN = 6,     // and down
+    GRID_WIDTH = 0x200, // the area the grid of colours covers
+    GRID_HEIGHT = 0x100
+  };
 
   int m_mode;   // what it shows (MODE_*)
   int m_screen; // the screen it is drawn on (selected through the display's
@@ -256,27 +265,28 @@ struct SceneLayer {
   int m_scrollX, m_scrollY; // 0x10
   int m_cellW, m_cellH;     // 0x18: the colours' grid
   u8 m_tint[4];             // 0x20: the tiles' colour
-  SceneLayerColour m_colours[4];
-  SceneLayerColour
-      m_from[4]; // 0x34: the colours faded from (chunk_69's flash sets them)
-  SceneLayerColour m_to[4]; // 0x44: and to
-  int m_fadeTime;           // 0x54: how long
+  SceneLayerColour m_colours[COLOUR_COUNT];
+  SceneLayerColour m_from[COLOUR_COUNT]; // 0x34: the colours faded from
+                                         // (chunk_69's flash sets them)
+  SceneLayerColour m_to[COLOUR_COUNT];   // 0x44: and to
+  int m_fadeTime;                        // 0x54: how long
   union {
     int m_fade;       // 0x58: how far, 16.16
     short m_fadeH[2]; // [1]: its whole part
   };
-  int m_blend;    // 0x5C: BLEND_* bits
-  int m_tiles[4]; // 0x60: the tiles' images (where in VRAM, a VrmTexture,
-                  // chunk_61c)
+  int m_blend;             // 0x5C: BLEND_* bits
+  int m_tiles[TILE_COUNT]; // 0x60: the tiles' images (where in VRAM, a
+                           // VrmTexture, chunk_61c)
 
   // chunk_21: the scene's frame, its pages and its history
-  // chunk_61c: the layer. Its four tiles' images (mode 1)
-  void SetTiles(int a, int b, int c, int d);
+  // chunk_61c: the layer. Its four tiles' images (MODE_TILES)
+  void SetTiles(int topLeft, int topRight, int bottomLeft, int bottomRight);
   // Its mode and four colours
-  void SetColours(int mode, int *a, int *b, int *c, int *d);
+  void SetColours(int mode, int *topLeft, int *topRight, int *bottomLeft,
+                  int *bottomRight);
   // A fade from its colours to these started (m_fadeTime and m_fade set by the
   // caller)
-  void FadeTo(int *a, int *b, int *c, int *d);
+  void FadeTo(int *topLeft, int *topRight, int *bottomLeft, int *bottomRight);
   // Drawn: the tiles 5 by 3 around the scroll, or the grid of colours
   void Draw();
   // A frame: the colours faded, the scroll moved and wrapped
@@ -329,6 +339,9 @@ struct Scene {
     STATE_LEFT,      // the scene left (FLAG_LEAVE)
     STATE_TIMED_OUT  // its time limit ran out (FLAG_TIMED_OUT)
   };
+  // The sounds (PlaySound): a widget's sound, an index into m_sounds, or the
+  // event's (m_eventSounds); a table's entry, the sound's id or none
+  enum { SOUND_OF_EVENT = -1, SOUND_NONE = -1 };
   // m_flags' bits
   enum {
     FLAG_BACK_ONE = 1,        // back one page (BackOne): the variables restored
@@ -452,7 +465,7 @@ struct Scene {
   void BindPages();
   void ResolveObjects();
   void BindScript();
-  void PlaySound(int i, int j);
+  void PlaySound(int event, int sound);
 
   // Back to STATE_SHOWN, no page being left, and the page change's and
   // leaving's flags off (gamemenu.cpp, CModuleGameMenu::Frame)

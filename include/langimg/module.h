@@ -71,6 +71,11 @@ struct CModule {
     SUB_LAST = 4, // the last (ModuleRunner::Add puts SUB_ANY here)
     SUB_ANY       // ModuleRunner::Find: every sub-kind
   };
+  enum {
+    LIFE_FOREVER = -1, // m_life: it lasts until it's removed
+    NO_DISPLAY = -1,   // m_display: on none
+    NAME_LENGTH = 0x40 // m_name's size
+  };
 
   CModule();
   virtual ~CModule();
@@ -82,11 +87,11 @@ struct CModule {
   int m_frames; // 0x04: frames run (CModule::Frame); the HUD items shown by its
                 // bits (hud.h, m_mask)
   int m_start;  // 0x08: when it started
-  int m_life;   // 0x0C: how long it lasts, or -1
+  int m_life;   // 0x0C: how long it lasts, or LIFE_FOREVER
   int m_kind;   // 0x10: KIND_*
   int m_sub;    // 0x14: its sub-kind
-  int m_display;     // 0x18: the display it's on, or -1
-  char m_name[0x40]; // 0x1C
+  int m_display;            // 0x18: the display it's on, or NO_DISPLAY
+  char m_name[NAME_LENGTH]; // 0x1C
   int m_id; // 0x5C: numbered by CModule::TakeInput (the runner's m_nextId)
   void *m_padHandlers; // 0x60: its pad handlers (InputPoll)
   int m_padEvents;     // the events InputPoll returned this frame
@@ -119,14 +124,14 @@ struct CModule {
   // undone
   virtual int DisplayOn();
   virtual int DisplayOff();
-  virtual int Attach(int f);
+  virtual int Attach(int newLayout);
   virtual int Detach();
   virtual void SetActive(int on);
   virtual void SetVisible(int on);
   virtual void TakeInput(int on);
 
   void SetName(const char *name);
-  int SetDisplay(int s);
+  int SetDisplay(int display);
   int ClearDisplay();
 };
 
