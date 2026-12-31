@@ -153,8 +153,8 @@ struct Motor {
   int m_frontRadius;   // the wheels' radii (their turns from the speed)
   int m_rearRadius;
   // 0x6C: the gears' ratios; 0x84: the road speed to shift up at, per gear
-  int m_ratio[MotorParts::MAX_GEARS];
-  int m_upshift[MotorParts::MAX_GEARS];
+  int m_ratio[MOTOR_PARTS_MAX_GEARS];
+  int m_upshift[MOTOR_PARTS_MAX_GEARS];
   int m_gravityG;                          // the gravity in g
   int m_gravity;                           // and in m/s/s (x 9.8)
   int m_frontRestTravel, m_rearRestTravel; // the suspension's travel at rest
@@ -247,7 +247,7 @@ struct Motor {
   // The engine speed of a road speed in a gear (0 when stopped), and back
   int SpeedToRpm(int speed, int gear);
   int RpmToSpeed(int revs, int gear);
-  // Each of the MotorParts::MAX_GEARS gears' road speed at the redline, 0 for
+  // Each of the MOTOR_PARTS_MAX_GEARS gears' road speed at the redline, 0 for
   // those it doesn't have
   void GearTopSpeeds(int *out);
   // The road speeds to shift up at: the gear's redline, or where the next

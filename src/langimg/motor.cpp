@@ -133,7 +133,7 @@ int Motor::RpmToSpeed(int revs, int gear) {
 void Motor::GearTopSpeeds(int *out) {
   int i;
 
-  for (i = 0; i < MotorParts::MAX_GEARS; i++) {
+  for (i = 0; i < MOTOR_PARTS_MAX_GEARS; i++) {
     int speed = 0;
 
     if (i < m_gears) {
@@ -156,7 +156,7 @@ void Motor::SetUpshifts() {
   if (gGameState.m_cheats & (1 << GameState::CHEAT_TURBO)) {
     topSpeed += METRES_PER_SECOND(14);
   }
-  for (i = 0; i < MotorParts::MAX_GEARS; i++) {
+  for (i = 0; i < MOTOR_PARTS_MAX_GEARS; i++) {
     m_upshift[i] = topSpeed;
   }
   prevSpeed = 0;
