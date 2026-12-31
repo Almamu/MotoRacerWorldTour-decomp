@@ -11,7 +11,7 @@
 // is the PlayStation's: a base class, DisplayBase, and the one that drives
 // the GPU, Display (0x184 bytes); both names are placeholders. Their virtual
 // functions are GCC's: each class's vtable is written where its destructor
-// is defined (DisplayBase's in displaytable.cpp's data, Display's in
+// is defined (DisplayBase's in displaybase.cpp's data, Display's in
 // display.cpp's .rodata, a -G0 file).
 //
 // The display is made by a holder (DisplayHolder, of the kind to make, its
