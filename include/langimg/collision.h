@@ -133,14 +133,20 @@ inline CollFace *CollSurface::FaceAt(Vector3 *p) {
 // racecamera.cpp): its one object, gCamCollider, is only passed as this
 // (a word nothing reads)
 struct CamCollider {
+  // What ProbeFloor and Slide return, and how many probes ProbeFloor walks
+  // (the centre, then four around it: gCamProbeOffsets)
+  enum { HIT_FLOOR = 1, HIT_WALL = 2 };
+  enum { PROBE_COUNT = 5 };
+
   int m_unused;
 
   // v kept on the floor: five probes around it walked from c to their faces;
-  // bit 0 when the centre one is under the floor (v raised onto it), bit 1
-  // when a side one is against a wall (v moved to the nearest, n its plane's
-  // normal when not 0)
+  // HIT_FLOOR when the centre one is under the floor (v raised onto it),
+  // HIT_WALL when a side one is against a wall (v moved to the nearest, n its
+  // plane's normal when not 0)
   int ProbeFloor(Vector3 *v, CollPos *c, Vector3 *n);
-  // The same, v then pushed back out along the wall's normal, flat (bit 1)
+  // The same, v then pushed back out along the wall's normal, flat (HIT_WALL)
+
   int Slide(Vector3 *v, CollPos *c);
   // A camera's position kept above the floor and off the walls, walked from c
   // (its bike's walker, or its crashed rider's ground; chunks 29-30)
