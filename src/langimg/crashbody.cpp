@@ -7,9 +7,11 @@
 #include "langimg/menu.h"
 #include "langimg/racepanel.h"
 #include "langimg/seq.h"
+#include "langimg/spadstack.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
 #include "langimg/trackvis.h"
+#include "langimg/units.h"
 #include "langimg/vecmath.h"
 #include "langimg/world.h"
 #include "match.h"
@@ -20,95 +22,95 @@
 
 /* A map's cell at a world cell's place; its row is unpacked into the
  * scratchpad (its number at 0x1F800000, the cells from 0x1F800004). */
-int TrackVisSection::Cell(WorldCell *c) {
-  int sh = 4;
+int TrackVisSection::Cell(WorldCell *cell) {
+  int cellShift = 4;
   u8 *cells;
   int x;
   int y;
 
   if (m_cellSize == 8) {
-    sh = 3;
+    cellShift = 3;
   }
-  cells = (u8 *)0x1F800004;
-  x = c->m_x >> sh;
-  y = c->m_z >> sh;
+  cells = (u8 *)(SCRATCHPAD + SPAD_CELLS);
+  x = cell->m_x >> cellShift;
+  y = cell->m_z >> cellShift;
   if (cells[-4] != y) {
-    m_grid.UnpackRow(y, (u8 *)0x1F800004);
-    *(u8 *)0x1F800000 = y;
+    m_grid.UnpackRow(y, (u8 *)(SCRATCHPAD + SPAD_CELLS));
+    *(u8 *)(SCRATCHPAD + SPAD_ROW) = y;
   }
   return cells[x];
 }
 
-void TrackVis::SetPlayer(int i) { m_player = i; }
+void TrackVis::SetPlayer(int player) { m_player = player; }
 
 /* The current list moved to the map whose range holds a position. */
-void TrackVis::Follow(int v) {
-  m_progress[m_player] = v;
+void TrackVis::Follow(int progress) {
+  m_progress[m_player] = progress;
   if (m_on && m_sections[m_player]) {
-    while (m_sections[m_player]->m_to < v) {
-      TrackVisSection *n = m_sections[m_player]->m_next;
+    while (m_sections[m_player]->m_to < progress) {
+      TrackVisSection *next = m_sections[m_player]->m_next;
 
-      if (!n) {
-        m_sections[m_player]->m_to = v;
+      if (!next) {
+        m_sections[m_player]->m_to = progress;
         break;
       }
-      m_sections[m_player] = n;
+      m_sections[m_player] = next;
     }
-    while (v < m_sections[m_player]->m_from) {
-      TrackVisSection *n = m_sections[m_player]->m_prev;
+    while (progress < m_sections[m_player]->m_from) {
+      TrackVisSection *prev = m_sections[m_player]->m_prev;
 
-      if (!n) {
-        m_sections[m_player]->m_from = v;
+      if (!prev) {
+        m_sections[m_player]->m_from = progress;
         return;
       }
-      m_sections[m_player] = n;
+      m_sections[m_player] = prev;
     }
   }
 }
 
-int TrackVis::Cell(WorldCell *c) {
-  TrackVisSection *s = m_sections[m_player];
+int TrackVis::Cell(WorldCell *cell) {
+  TrackVisSection *section = m_sections[m_player];
 
-  if (s) {
-    return s->Cell(c);
+  if (section) {
+    return section->Cell(cell);
   }
   return 1;
 }
 
 /* A row unpacked: runs of 0 or 0xFF, or all 0. */
 void TrackVisGrid::UnpackRow(int row, u8 *out) {
-  int k = m_rows[row];
+  int runs = m_rows[row];
 
-  if (k < 0) {
-    unsigned int w = m_width >> 4;
-    unsigned int n = m_width & 0xF;
+  if (runs < 0) {
+    unsigned int blocks = m_width >> 4;
+    unsigned int rest = m_width & 0xF;
 
-    while (w) {
-      w--;
+    while (blocks) {
+      blocks--;
       ((int *)out)[0] = 0;
       ((int *)out)[1] = 0;
       ((int *)out)[2] = 0;
       ((int *)out)[3] = 0;
       out += 16;
     }
-    while (n) {
+    while (rest) {
       *out++ = 0;
-      n--;
+      rest--;
     }
   } else {
-    u8 *p = m_runs + k;
+    u8 *run = m_runs + runs;
 
-    k = *p++;
+    runs = *run++;
 
     do {
-      int c = *p++;
-      int len = c & 0x7F;
-      int v = (c << 24) >> 31;
+      int runByte = *run++;
+      int len = runByte & RUN_LENGTH;
+      int value = (runByte << 24) >> 31;
 
       do {
-        *out++ = v;
+        *out++ = value;
       } while (--len);
-    } while (--k);
+    } while (--runs);
   }
 }
 
@@ -121,38 +123,40 @@ void CrashBody::Step(CollSurface *surface) {
   Place();
 }
 
-static inline void ZeroTrans(Matrix *m) {
-  m->t[0] = 0;
-  m->t[1] = 0;
-  m->t[2] = 0;
+static inline void ZeroTrans(Matrix *matrix) {
+  matrix->t[0] = 0;
+  matrix->t[1] = 0;
+  matrix->t[2] = 0;
 }
 
-// The angles of m relative to n
-static inline void RelativeAngles(SVector *out, Matrix *a, Matrix *b, Matrix *m,
-                                  Matrix *n) {
-  b->Inverse(m);
-  b->Mul(n, a);
-  ((Vector3 *)n->t)->RotateGte((Vector3 *)a->t);
-  *((Vector3 *)a->t) += *((Vector3 *)b->t);
-  a->AnglesXYZ(out);
+// The angles of matrix relative to frame
+static inline void RelativeAngles(SVector *angles, Matrix *relative,
+                                  Matrix *inverse, Matrix *frame,
+                                  Matrix *matrix) {
+  inverse->Inverse(frame);
+  inverse->Mul(matrix, relative);
+  ((Vector3 *)matrix->t)->RotateGte((Vector3 *)relative->t);
+  *((Vector3 *)relative->t) += *((Vector3 *)inverse->t);
+  relative->AnglesXYZ(angles);
 }
 
 // The shape set up on its bike: placed at the bike's matrix, its points with it
-void CrashBody::Start(Vector3 *velocity, CollPos *ground, int touch,
-                      RaceEntry *bike, SVector *rot) {
+void CrashBody::Start(Vector3 *velocity, CollPos *ground, int touching,
+                      RaceEntry *owner, SVector *spin) {
   int i;
 
   m_nextTracks = 0;
   m_ownerGround = ground;
-  m_owner = bike;
-  m_startPos.Set(bike->m_bike->m_pos);
+  m_owner = owner;
+  m_startPos.Set(owner->m_bike->m_pos);
   m_startAngles = m_owner->RiderBike()->m_angles;
   m_matrix = *m_owner->RiderBike()->m_matp;
   m_unusedC0 = 0;
   m_startY = m_matrix.t[1];
   m_moveVelocity.Set(m_velocity);
   m_velocity.vy = 0;
-  m_spin = *rot;
+  m_spin = *spin;
+  // the spin's angles a frame (4096 to the turn; tuning)
   if (m_fall == FALL_THROWN) {
     m_spin.vx = 0x66;
     m_spin.vz = -0x12E;
@@ -162,115 +166,116 @@ void CrashBody::Start(Vector3 *velocity, CollPos *ground, int touch,
   }
   m_lastTouching = 0;
   {
-    Vector3 t;
+    Vector3 placed;
 
-    m_matrix.Rotate(&m_centre, &t);
-    t += *((Vector3 *)m_matrix.t);
-    m_centrePlaced.Set(t);
-    m_startTouching = touch;
+    m_matrix.Rotate(&m_centre, &placed);
+    placed += *((Vector3 *)m_matrix.t);
+    m_centrePlaced.Set(placed);
+    m_startTouching = touching;
     for (i = 0; i < m_count; i++) {
-      CrashPoint *p = &m_points[i];
+      CrashPoint *point = &m_points[i];
 
-      m_matrix.Rotate(&p->m_body, &t);
-      t += *((Vector3 *)m_matrix.t);
-      p->m_placed.Set(t);
-      if (touch && (p->m_flags & CrashPoint::FLAG_START_TOUCHING)) {
-        p->m_touches = 1;
+      m_matrix.Rotate(&point->m_body, &placed);
+      placed += *((Vector3 *)m_matrix.t);
+      point->m_placed.Set(placed);
+      if (touching && (point->m_flags & CrashPoint::FLAG_START_TOUCHING)) {
+        point->m_touches = 1;
       } else {
-        p->m_touches = 0;
+        point->m_touches = 0;
       }
-      p->m_ground.m_face = ground->m_face;
-      p->m_ground.m_lastFace = ground->m_lastFace;
-      p->m_ground.m_pos.Set(p->m_placed);
+      point->m_ground.m_face = ground->m_face;
+      point->m_ground.m_lastFace = ground->m_lastFace;
+      point->m_ground.m_pos.Set(point->m_placed);
     }
   }
   {
-    Anim *s = &m_owner->m_anim;
+    Anim *anim = &m_owner->m_anim;
 
-    s->m_chans[2].m_parentMat = &m_channelMatrix;
-    s->m_chans[2].MarkParentMatrixSet();
-    s->m_twoPass = 1;
+    anim->RiderChannel()->m_parentMat = &m_channelMatrix;
+    anim->RiderChannel()->MarkParentMatrixSet();
+    anim->m_twoPass = 1;
   }
   m_channelMatrix.Identity();
   {
-    int sign;
-    int x, y;
+    int side;
+    int rise, forward;
     {
-      Vector3 r, d, v;
-      bike->m_player.m_pose.m_positions[2].ToVector(v);
-      d.SetShl(v, 12 - m_owner->m_anim.m_model->m_shift);
-      sign = 0x1000;
-      r.Set(d);
-      m_matrix.Rotate(&r, &m_riderPos);
+      Vector3 riderOffset, shifted, joint;
+      owner->m_player.m_pose.m_positions[2].ToVector(joint);
+      shifted.SetShl(joint, 12 - m_owner->m_anim.m_model->m_shift);
+      side = ONE;
+      riderOffset.Set(shifted);
+      m_matrix.Rotate(&riderOffset, &m_riderPos);
       m_riderPos += *((Vector3 *)m_matrix.t);
     }
-    y = m_moveVelocity.Length();
-    if (y & 1) {
-      sign = -0x1000;
+    forward = m_moveVelocity.Length();
+    if (forward & 1) {
+      side = -ONE;
     }
-    y >>= 1;
-    x = y * 0x8CC / 4096;
-    y = y * 0xCCC / 4096;
+    forward >>= 1;
+    rise = forward * FIXED(0.55) / 4096;
+    forward = forward * FIXED(0.8) / 4096;
     {
-      Matrix m = m_matrix.RotationY();
+      Matrix heading = m_matrix.RotationY();
 
       if (m_fall == FALL_AIR) {
-        x >>= 1;
-        y >>= 1;
+        rise >>= 1;
+        forward >>= 1;
       } else if (m_fall == FALL_THROWN) {
-        x = 0x5000;
-        y = 0x4000;
-        m_riderPos.vy += 0x400;
+        rise = METRES_PER_SECOND(5);
+        forward = METRES_PER_SECOND(4);
+        m_riderPos.vy += 0x400; // a position (tuning)
       } else if (m_fall == FALL_SLIDE || m_fall == FALL_SLIDE_OTHER) {
-        Matrix n, l;
-        Vector3 z;
-        Matrix *pl = &l;
-        Matrix *pn = &n;
+        Matrix yawed, look;
+        Vector3 zero;
+        Matrix *lookRef = &look;
+        Matrix *yawedRef = &yawed;
 
-        x >>= 4;
-        z.vx = 0;
-        z.vy = 0;
-        z.vz = 0;
-        pl->LookAt(&z, &m_moveVelocity);
+        rise >>= 4;
+        zero.vx = 0;
+        zero.vy = 0;
+        zero.vz = 0;
+        lookRef->LookAt(&zero, &m_moveVelocity);
         // Matrix::RotationY returns by value (its hidden pointer first); called
-        // here on n by that pointer, then n copied: `m = pl->RotationY()` (a
-        // temporary copied the same way) swaps $s2/$s3 through the function,
-        // as do n built by it, *pn assigned or the LookAt result passed on
-        ((void (*)(Matrix *, Matrix *))&Matrix::RotationY)(pn, pl);
-        m = n;
+        // here on yawed by that pointer, then yawed copied: `heading =
+        // lookRef->RotationY()` (a temporary copied the same way) swaps
+        // $s2/$s3 through the function, as do yawed built by it, *yawedRef
+        // assigned or the LookAt result passed on
+        ((void (*)(Matrix *, Matrix *))&Matrix::RotationY)(yawedRef, lookRef);
+        heading = yawed;
         m_spin.vx = 0;
         m_spin.vz = 0;
       }
       {
-        Vector3 w, v;
+        Vector3 velocity, kick;
 
-        ZeroTrans(&m);
-        v.vx = sign;
-        v.vy = x;
-        v.vz = y;
-        m.Apply(&v, &w);
-        m_moveVelocity.Set(w);
+        ZeroTrans(&heading);
+        kick.vx = side;
+        kick.vy = rise;
+        kick.vz = forward;
+        heading.Apply(&kick, &velocity);
+        m_moveVelocity.Set(velocity);
       }
-      if (bike->m_riderTrackCount) {
+      if (owner->m_riderTrackCount) {
         m_fallTrack = gCrashFallTrack[m_fall];
-        bike->m_player.Start((AnimTrack *)bike->m_riderTracks[m_fallTrack],
-                             gTimer.m_gameTime, m_owner->m_curPose);
+        owner->m_player.Start((AnimTrack *)owner->m_riderTracks[m_fallTrack],
+                              gTimer.m_gameTime, m_owner->m_curPose);
       }
       m_riderFrame = m_matrix.RotationY();
       {
-        SVector r;
-        Matrix a, b;
-        SVector q;
+        SVector anglesCopy;
+        Matrix relative, inverse;
+        SVector angles;
 
-        RelativeAngles(&q, &a, &b, &m_riderFrame, &m_matrix);
-        r = q;
-        m_riderAngles = r;
+        RelativeAngles(&angles, &relative, &inverse, &m_riderFrame, &m_matrix);
+        anglesCopy = angles;
+        m_riderAngles = anglesCopy;
       }
       {
-        Vector3 t;
+        Vector3 trans;
 
-        m_matrix.GetTrans(t);
-        m_ground.m_pos.Set(t);
+        m_matrix.GetTrans(trans);
+        m_ground.m_pos.Set(trans);
       }
       m_ground.m_face = ground->m_face;
       m_ground.m_lastFace = ground->m_lastFace;
@@ -300,7 +305,7 @@ void CrashBody::GetMatrix(Matrix *out) { *out = m_matrix; }
 /* The game's code built with GCC 2.91.66
  * (docs/matching/issue-19-langimg-chunk18.md). */
 
-static inline int AbsInt(int x) { return x < 0 ? -x : x; }
+static inline int AbsInt(int value) { return value < 0 ? -value : value; }
 
 // The matrix is reached through a pointer (its translation at 0x14), the
 // outer loop is a do-while (with the goto form the saved registers rotated)
@@ -308,232 +313,242 @@ static inline int AbsInt(int x) { return x < 0 ? -x : x; }
 // larger in size of the old and the new, written out (as an inline taking
 // both the registers of the old and the new were swapped).
 void CrashBody::Collide(CollSurface *surface) {
-  Matrix *m = &m_matrix;
-  Vector3 pos, acc, a, b, c, d;
-  int moved, iter;
-  CrashPoint *p;
+  Matrix *matrix = &m_matrix;
+  Vector3 pos, maxPush, pointPos, placedPos, push, normalPush;
+  int moved, passes;
+  CrashPoint *point;
   int i;
 
   {
-    int x = m->t[0];
-    int y = m->t[1];
-    int z = m->t[2];
+    int x = matrix->t[0];
+    int y = matrix->t[1];
+    int z = matrix->t[2];
 
-    iter = 0;
+    passes = 0;
     pos.vx = x;
     pos.vy = y;
     pos.vz = z;
   }
   do {
-    p = m_points;
+    point = m_points;
     moved = 0;
-    acc.vx = 0;
-    acc.vy = 0;
-    acc.vz = 0;
-    for (i = 0; i < m_count; i++, p++) {
-      int k, hit;
+    maxPush.vx = 0;
+    maxPush.vy = 0;
+    maxPush.vz = 0;
+    for (i = 0; i < m_count; i++, point++) {
+      int steps, hit;
 
-      k = 0;
+      steps = 0;
       do {
-        int r;
+        int edge;
 
-        hit = 0;
+        hit = HIT_NONE;
         {
-          int x = p->m_placed.vx;
-          int y = p->m_placed.vy;
-          int z = p->m_placed.vz;
+          int x = point->m_placed.vx;
+          int y = point->m_placed.vy;
+          int z = point->m_placed.vz;
 
-          a.vx = x;
-          a.vy = y;
-          a.vz = z;
-          b.vx = x;
-          b.vy = y;
-          b.vz = z;
+          pointPos.vx = x;
+          pointPos.vy = y;
+          pointPos.vz = z;
+          placedPos.vx = x;
+          placedPos.vy = y;
+          placedPos.vz = z;
         }
-        r = ((CollPos *)&p->m_ground)->Move(&a);
-        if (r == -1) {
-          int h = p->m_ground.m_face->Height(&a, &p->m_ground.m_normal);
+        edge = ((CollPos *)&point->m_ground)->Move(&pointPos);
+        if (edge == -1) {
+          int groundHeight = point->m_ground.m_face->Height(
+              &pointPos, &point->m_ground.m_normal);
 
-          p->m_ground.m_normal >>= 12;
-          if (a.vy < h) {
-            hit = 2;
-            a.vy = h;
+          point->m_ground.m_normal >>= 12;
+          if (pointPos.vy < groundHeight) {
+            hit = HIT_GROUND;
+            pointPos.vy = groundHeight;
           }
         } else {
-          p->m_ground.m_face->m_edgeParts[r].Direction(&p->m_ground.m_normal,
-                                                       14);
-          hit = 1;
+          point->m_ground.m_face->m_edgeParts[edge].Direction(
+              &point->m_ground.m_normal, 14);
+          hit = HIT_EDGE;
         }
-        c.SetDiff(b, a);
-        k++;
-      } while (0x19000 < c.Length() && k < 50);
+        push.SetDiff(placedPos, pointPos);
+        steps++;
+        // until the push is under 0x19000 (tuning), at most PUSH_STEPS times
+      } while (0x19000 < push.Length() && steps < PUSH_STEPS);
       if (hit) {
-        int l;
+        int depth;
 
-        // b's and a's addresses through pointers (b's first): the loop's
-        // invariants, kept in spill slots for a += c and a -= b, as the
-        // original's (by name the difference builds them again)
-        Vector3 *pb = &b, *pa = &a;
+        // placedPos's and pointPos's addresses through pointers (placedPos's
+        // first): the loop's invariants, kept in spill slots for pointPos +=
+        // push and pointPos -= placedPos, as the original's (by name the
+        // difference builds them again)
+        Vector3 *placedRef = &placedPos, *pointRef = &pointPos;
 
-        c.SetShr(p->m_ground.m_normal, 2);
-        p->m_groundNormal.Set(c);
-        c.SetDiff(*pb, *pa);
-        l = c.Dot(p->m_groundNormal) - 10;
-        d = p->m_groundNormal;
-        d *= l + (l >> 3);
-        d >>= 12;
-        c -= d;
-        a += c;
-        p->m_touches = 1;
-        a -= b;
-        acc.vx = AbsInt(a.vx) > AbsInt(acc.vx) ? a.vx : acc.vx;
-        acc.vy = AbsInt(a.vy) > AbsInt(acc.vy) ? a.vy : acc.vy;
-        acc.vz = AbsInt(a.vz) > AbsInt(acc.vz) ? a.vz : acc.vz;
+        push.SetShr(point->m_ground.m_normal, 2);
+        point->m_groundNormal.Set(push);
+        push.SetDiff(*placedRef, *pointRef);
+        depth = push.Dot(point->m_groundNormal) - 10;
+        normalPush = point->m_groundNormal;
+        normalPush *= depth + (depth >> 3);
+        normalPush >>= 12;
+        push -= normalPush;
+        pointPos += push;
+        point->m_touches = 1;
+        pointPos -= placedPos;
+        maxPush.vx =
+            AbsInt(pointPos.vx) > AbsInt(maxPush.vx) ? pointPos.vx : maxPush.vx;
+        maxPush.vy =
+            AbsInt(pointPos.vy) > AbsInt(maxPush.vy) ? pointPos.vy : maxPush.vy;
+        maxPush.vz =
+            AbsInt(pointPos.vz) > AbsInt(maxPush.vz) ? pointPos.vz : maxPush.vz;
         moved++;
       }
     }
-    iter++;
-    p = m_points;
-    for (i = 0; i < m_count; i++, p++) {
-      p->m_placed += acc;
+    passes++;
+    point = m_points;
+    for (i = 0; i < m_count; i++, point++) {
+      point->m_placed += maxPush;
     }
-    pos += acc;
-  } while (moved && iter < 3);
+    pos += maxPush;
+  } while (moved && passes < PUSH_PASSES);
   {
-    Vector3 *s = &pos;
-    int x = s->vx;
-    int y = s->vy;
-    int z = s->vz;
+    Vector3 *posRef = &pos;
+    int x = posRef->vx;
+    int y = posRef->vy;
+    int z = posRef->vz;
 
-    m->t[0] = x;
-    m->t[1] = y;
-    m->t[2] = z;
+    matrix->t[0] = x;
+    matrix->t[1] = y;
+    matrix->t[2] = z;
   }
 }
 
-// The shape's spin as a rotation into r. Group D74: as an inline, &r is built
-// again at the call (written in the case, CSE keeps it in a saved register for
-// the inline's uses as well).
-inline void CrashBody::SpinRotation(Matrix *r) { r->Rotation(&m_spin); }
+// The shape's spin as a rotation into rot. Group D74: as an inline, &rot is
+// built again at the call (written in the case, CSE keeps it in a saved
+// register for the inline's uses as well).
+inline void CrashBody::SpinRotation(Matrix *rot) { rot->Rotation(&m_spin); }
 
 // The shape turned by its spin about its centre (CrashBody::Contact's case 0),
-// r, d and rc the case's. Group D53: as an inline, &r and &rc are built again
-// at each call and c and r.t kept in saved registers, as the original's
-// (written in the case, CSE gives &r's uses one pseudo); r, d and rc passed in
-// keep the original's frame and slots (as the inline's own, the frame is 8
-// bytes smaller), n the inline's own. Group D74: the spin's rotation called
-// first, from the case, and d's address passed again as dv (set in the case
-// after that call, so it doesn't cross it): d's address in a saved register for
-// the VecSubTo, as the original's.
-inline void CrashBody::TurnBySpin(Matrix *r, Vector3 *d, Vector3 *rc,
-                                  Vector3 *dv) {
-  Matrix n;
-  Vector3 *c;
-  Vector3 *t;
+// rot, shift and turned the case's. Group D53: as an inline, &rot and &turned
+// are built again at each call and centre and rot.t kept in saved registers, as
+// the original's (written in the case, CSE gives &rot's uses one pseudo); rot,
+// shift and turned passed in keep the original's frame and slots (as the
+// inline's own, the frame is 8 bytes smaller), product the inline's own. Group
+// D74: the spin's rotation called first, from the case, and shift's address
+// passed again as shiftRef (set in the case after that call, so it doesn't
+// cross it): shift's address in a saved register for the VecSubTo, as the
+// original's.
+inline void CrashBody::TurnBySpin(Matrix *rot, Vector3 *shift, Vector3 *turned,
+                                  Vector3 *shiftRef) {
+  Matrix product;
+  Vector3 *centre;
+  Vector3 *trans;
 
-  c = &m_centrePlaced;
-  r->t[0] = r->t[1] = r->t[2] = 0;
-  r->Rotate(c, rc);
-  t = (Vector3 *)r->t;
-  *rc += *t;
-  dv->SetDiff(*c, *rc);
-  // The copy into r.t written afresh, not through t: its stores fold to the
-  // frame, as the original's (through t, t's register takes them; the same in
-  // PivotAbout and PivotStart)
-  ((Vector3 *)r->t)->Set(*d);
-  r->Mul(&m_matrix, &n);
-  ((Vector3 *)m_matrix.t)->RotateGte((Vector3 *)n.t);
-  *((Vector3 *)n.t) += *t;
-  m_matrix = n;
+  centre = &m_centrePlaced;
+  rot->t[0] = rot->t[1] = rot->t[2] = 0;
+  rot->Rotate(centre, turned);
+  trans = (Vector3 *)rot->t;
+  *turned += *trans;
+  shiftRef->SetDiff(*centre, *turned);
+  // The copy into rot.t written afresh, not through trans: its stores fold to
+  // the frame, as the original's (through trans, its register takes them; the
+  // same in PivotAbout and PivotStart)
+  ((Vector3 *)rot->t)->Set(*shift);
+  rot->Mul(&m_matrix, &product);
+  ((Vector3 *)m_matrix.t)->RotateGte((Vector3 *)product.t);
+  *((Vector3 *)product.t) += *trans;
+  m_matrix = product;
 }
 
 // The shape's spin as a matrix
-inline void CrashBody::SpinMatrix(Matrix *d) {
-  Matrix r;
+inline void CrashBody::SpinMatrix(Matrix *out) {
+  Matrix rot;
 
-  r.Rotation(&m_spin);
-  r.t[0] = r.t[1] = r.t[2] = 0;
-  *d = r;
+  rot.Rotation(&m_spin);
+  rot.t[0] = rot.t[1] = rot.t[2] = 0;
+  *out = rot;
 }
 
-// The shape's spin given a turn by q
-inline void CrashBody::KickSpin(Quaternion *q, Matrix *m) {
-  q->ToMatrix(m);
+// The shape's spin given a turn by kick
+inline void CrashBody::KickSpin(Quaternion *kick, Matrix *kickMatrix) {
+  kick->ToMatrix(kickMatrix);
   m_spin.vx *= 3;
   m_spin.vy *= 3;
   m_spin.vz *= 3;
-  // The angles added in. Group D74b: the spin's x and y read through a (set
+  // The angles added in. Group D74b: the spin's x and y read through spin (set
   // after the call) between the call and the angles' copy, z first after it:
   // the original's loads, ahead of the copy, and its stores after all three
-  // adds. Through an a += b inline taking &d, d's address was that inline's
-  // argument copy, and CSE reused it for the pivot's d (the same slot), whose
-  // saved register then was set here.
+  // adds. Through an a += b inline taking &angles, its address was that
+  // inline's argument copy, and CSE reused it for the pivot's shift (the same
+  // slot), whose saved register then was set here.
   {
-    SVector d;
-    SVector *a;
+    SVector angles;
+    SVector *spin;
     int x, y, z;
 
     {
-      SVector w;
+      SVector anglesOut;
 
-      m->AnglesXYZ(&w);
-      a = &m_spin;
-      x = a->vx;
-      y = a->vy;
-      d = w;
+      kickMatrix->AnglesXYZ(&anglesOut);
+      spin = &m_spin;
+      x = spin->vx;
+      y = spin->vy;
+      angles = anglesOut;
     }
-    z = a->vz;
-    x += d.vx;
-    y += d.vy;
-    z += d.vz;
-    a->vx = x;
-    a->vy = y;
-    a->vz = z;
+    z = spin->vz;
+    x += angles.vx;
+    y += angles.vy;
+    z += angles.vz;
+    spin->vx = x;
+    spin->vy = y;
+    spin->vz = z;
   }
   m_spin.vx = m_spin.vx >> 2;
   m_spin.vy = m_spin.vy >> 2;
   m_spin.vz = m_spin.vz >> 2;
 }
 
-// The pivot's two halves (the default case's): r.t = c - (r c), returning &r.t;
-// then the shape turned by r. Group D74: called in two blocks of the case, so d
-// and n share a slot, with d's address passed again as dv and r.t's kept from
-// the first to the second (both in saved registers, as the original's; through
-// a macro neither is).
-static inline Vector3 *PivotAbout(Matrix *r, Vector3 *c, Vector3 *d,
-                                  Vector3 *rc, Vector3 *dv) {
-  Vector3 *t;
+// The pivot's two halves (the default case's): rot.t = centre - (rot centre),
+// returning &rot.t; then the shape turned by rot. Group D74: called in two
+// blocks of the case, so shift and product share a slot, with shift's address
+// passed again as shiftRef and rot.t's kept from the first to the second (both
+// in saved registers, as the original's; through a macro neither is).
+static inline Vector3 *PivotAbout(Matrix *rot, Vector3 *centre, Vector3 *shift,
+                                  Vector3 *turned, Vector3 *shiftRef) {
+  Vector3 *trans;
 
-  r->t[0] = r->t[1] = r->t[2] = 0;
-  r->Rotate(c, rc);
-  t = (Vector3 *)r->t;
-  *rc += *t;
-  dv->SetDiff(*c, *rc);
-  ((Vector3 *)r->t)->Set(*d);
-  return t;
+  rot->t[0] = rot->t[1] = rot->t[2] = 0;
+  rot->Rotate(centre, turned);
+  trans = (Vector3 *)rot->t;
+  *turned += *trans;
+  shiftRef->SetDiff(*centre, *turned);
+  ((Vector3 *)rot->t)->Set(*shift);
+  return trans;
 }
 
-inline void CrashBody::PivotApply(Matrix *r, Matrix *n, Vector3 *t) {
-  r->Mul(&m_matrix, n);
-  ((Vector3 *)m_matrix.t)->RotateGte((Vector3 *)n->t);
-  *((Vector3 *)n->t) += *t;
-  m_matrix = *n;
+inline void CrashBody::PivotApply(Matrix *rot, Matrix *product,
+                                  Vector3 *trans) {
+  rot->Mul(&m_matrix, product);
+  ((Vector3 *)m_matrix.t)->RotateGte((Vector3 *)product->t);
+  *((Vector3 *)product->t) += *trans;
+  m_matrix = *product;
 }
 
-// The first half of the pivot about pts[0]'s contact point (cases 1 and 2, r.t
-// already zeroed by SpinMatrix). Group D74b: the point's address written at
-// each use, so it's read again from pts[0] each time, as the original's (a
+// The first half of the pivot about touching[0]'s contact point (cases 1 and 2,
+// rot.t already zeroed by SpinMatrix). Group D74b: the point's address written
+// at each use, so it's read again from touching[0] each time, as the original's
+// (a
 // parameter of its own is kept in a register).
-static inline Vector3 *PivotStart(Matrix *r, CrashPoint **p, Vector3 *d,
-                                  Vector3 *rc, Vector3 *dv) {
-  Vector3 *t;
+static inline Vector3 *PivotStart(Matrix *rot, CrashPoint **touching,
+                                  Vector3 *shift, Vector3 *turned,
+                                  Vector3 *shiftRef) {
+  Vector3 *trans;
 
-  r->Rotate(&p[0]->m_placed, rc);
-  t = (Vector3 *)r->t;
-  *rc += *t;
-  dv->SetDiff(p[0]->m_placed, *rc);
-  ((Vector3 *)r->t)->Set(*d);
-  return t;
+  rot->Rotate(&touching[0]->m_placed, turned);
+  trans = (Vector3 *)rot->t;
+  *turned += *trans;
+  shiftRef->SetDiff(touching[0]->m_placed, *turned);
+  ((Vector3 *)rot->t)->Set(*shift);
+  return trans;
 }
 
 // One frame of the shape's flight against the ground its points touch
@@ -547,9 +562,9 @@ static inline Vector3 *PivotStart(Matrix *r, CrashPoint **p, Vector3 *d,
 // as the original's. Left there: &d is folded into VecSubTo's argument (the
 // original keeps it in $s0). Group D74 (111 -> 72 aligned, 914 instructions):
 // case 0's &d in $s0 (SpinRotation, dv); the default case's pivot through
-// PivotAbout/PivotApply; the product k * 2500 kept in k; the tail's four vector
-// addresses through pointers set at its top and the translation's copies
-// through &o->m_60 (all in saved registers, as the original's). Left: cases 1
+// PivotAbout/PivotApply; the product slow * 2500 kept in slow; the tail's four
+// vector addresses through pointers set at its top and the translation's copies
+// through &m_matrix (all in saved registers, as the original's). Left: cases 1
 // and 2. Group D74b (72 -> 0 aligned, matched): cases 1 and 2's pivot through
 // PivotStart/PivotApply in two blocks (d's and rc's addresses set in the case:
 // in saved registers, as the original's), case 2's kick through a block-local
@@ -558,258 +573,262 @@ static inline Vector3 *PivotStart(Matrix *r, CrashPoint **p, Vector3 *d,
 // expression (case 2's in the call's argument, case 1's divisor after the
 // product's shift): their registers.
 void CrashBody::Contact() {
-  CrashPoint *pts[20];
-  Vector3 nrm;
-  Vector3 vel;
-  Vector3 *sp;
-  int n, i;
-  int dt = gTimer.m_frameMs;
-  int vy;
+  CrashPoint *touching[MAX_POINTS];
+  Vector3 normal;
+  Vector3 velocity;
+  Vector3 *bodyVelocity;
+  int touchCount, i;
+  int frameStep = gTimer.m_frameMs;
+  int startVy;
 
-  dt = (dt << 12) / 33;
+  // the frame's length in 4.12 frames of 33 ms (30 a second)
+  frameStep = (frameStep << 12) / 33;
   i = 0;
-  n = 0;
+  touchCount = 0;
   {
-    CrashPoint *p;
-    CrashPoint **q;
+    CrashPoint *point;
+    CrashPoint **next;
 
     if (i < m_count) {
-      p = m_points;
-      q = pts;
+      point = m_points;
+      next = touching;
       do {
-        if (p->m_touches) {
-          *q++ = p;
-          n++;
+        if (point->m_touches) {
+          *next++ = point;
+          touchCount++;
         }
         i++;
-        p++;
+        point++;
       } while (i < m_count);
     }
   }
-  vel = m_velocity;
-  if (vel.vy < 100) {
-    vel.vy -= 200;
+  velocity = m_velocity;
+  if (velocity.vy < 100) { // tuning
+    velocity.vy -= 200;
   }
-  vy = m_velocity.vy;
+  startVy = m_velocity.vy;
   if (m_startTouching) {
-    if (n >= 3) {
+    if (touchCount >= 3) {
       m_startTouching = 0;
-    } else if (n == 1) {
-      if ((pts[0]->m_flags & CrashPoint::FLAG_START_TOUCHING) == 0) {
+    } else if (touchCount == 1) {
+      if ((touching[0]->m_flags & CrashPoint::FLAG_START_TOUCHING) == 0) {
         m_startTouching = 0;
       }
-    } else if (n == 2) {
-      if ((pts[1]->m_flags & CrashPoint::FLAG_START_TOUCHING) == 0) {
+    } else if (touchCount == 2) {
+      if ((touching[1]->m_flags & CrashPoint::FLAG_START_TOUCHING) == 0) {
         m_startTouching = 0;
       }
-      if ((pts[0]->m_flags & CrashPoint::FLAG_START_TOUCHING) == 0) {
+      if ((touching[0]->m_flags & CrashPoint::FLAG_START_TOUCHING) == 0) {
         m_startTouching = 0;
       }
     }
   }
-  if (n == 0) {
+  if (touchCount == 0) {
     m_touching = 0;
   } else {
     m_touching = 1;
   }
-  switch (n) {
+  switch (touchCount) {
   case 0: {
-    Matrix r;
-    Vector3 d;
-    Vector3 rc;
+    Matrix rot;
+    Vector3 shift;
+    Vector3 turned;
 
-    Vector3 *dv;
+    Vector3 *shiftRef;
 
-    // dv set after the rotation's call: it takes $s0 ahead of c
-    SpinRotation(&r);
-    dv = &d;
-    TurnBySpin(&r, &d, &rc, dv);
+    // shiftRef set after the rotation's call: it takes $s0 ahead of centre
+    SpinRotation(&rot);
+    shiftRef = &shift;
+    TurnBySpin(&rot, &shift, &turned, shiftRef);
   }
-    sp = &m_velocity;
+    bodyVelocity = &m_velocity;
     break;
   case 2:
-    nrm.Set(pts[0]->m_groundNormal);
-    nrm += pts[1]->m_groundNormal;
-    nrm.Normalize();
-    sp = &m_velocity;
-    if (nrm.Dot(*sp) > 0) {
-      pts[0]->m_touches = 0;
-      pts[1]->m_touches = 0;
+    normal.Set(touching[0]->m_groundNormal);
+    normal += touching[1]->m_groundNormal;
+    normal.Normalize();
+    bodyVelocity = &m_velocity;
+    if (normal.Dot(*bodyVelocity) > 0) {
+      touching[0]->m_touches = 0;
+      touching[1]->m_touches = 0;
       break;
     }
     {
-      Vector3 v, a, b;
+      Vector3 direction, arm0, arm1;
 
-      v = vel;
-      v.Normalize();
-      a = pts[0]->m_placed;
-      a -= m_centrePlaced;
-      b = pts[1]->m_placed;
-      b -= m_centrePlaced;
-      Vector3 c0;
-      c0.SetCrossFix(vel, a);
-      Vector3 c1;
-      c1.SetCrossFix(vel, b);
-      Vector3 e = pts[0]->m_placed;
-      e -= pts[1]->m_placed;
-      e.Normalize();
-      if (c0.Dot(c1) < 0 || m_startTouching) {
-        Vector3 f;
-        Quaternion q;
-        int k;
+      direction = velocity;
+      direction.Normalize();
+      arm0 = touching[0]->m_placed;
+      arm0 -= m_centrePlaced;
+      arm1 = touching[1]->m_placed;
+      arm1 -= m_centrePlaced;
+      Vector3 turn0;
+      turn0.SetCrossFix(velocity, arm0);
+      Vector3 turn1;
+      turn1.SetCrossFix(velocity, arm1);
+      Vector3 axis = touching[0]->m_placed;
+      axis -= touching[1]->m_placed;
+      axis.Normalize();
+      if (turn0.Dot(turn1) < 0 || m_startTouching) {
+        Vector3 lever;
+        Quaternion kick;
+        int impulse;
 
-        f.SetCrossFix(e, a);
-        f.Normalize();
-        k = f.Dot(vel) * 0x66 >> 12 << 12;
-        q.FromAxis(&e,
-                   (short)(0x1000 -
-                           ((k / ((pts[0]->m_inertia + pts[1]->m_inertia) >> 1)
-                             << 12) /
-                                12868 &
-                            0xFFF)));
+        lever.SetCrossFix(axis, arm0);
+        lever.Normalize();
+        // 12868: pi in 4.12 (rounded up), the angle's half turn
+        impulse = lever.Dot(velocity) * FIXED(0.025) >> 12 << 12;
+        kick.FromAxis(&axis,
+                      (short)(ONE - ((impulse / ((touching[0]->m_inertia +
+                                                  touching[1]->m_inertia) >>
+                                                 1)
+                                      << 12) /
+                                         12868 &
+                                     0xFFF)));
         {
-          Matrix r;
-          Vector3 *t;
+          Matrix rot;
+          Vector3 *trans;
 
           {
-            Matrix *pr = &r;
+            Matrix *rotRef = &rot;
 
-            KickSpin(&q, pr);
+            KickSpin(&kick, rotRef);
           }
-          SpinMatrix(&r);
+          SpinMatrix(&rot);
           {
-            Vector3 d, rc;
+            Vector3 shift, turned;
 
-            Vector3 *dw = &d;
-            Vector3 *pc = &rc;
+            Vector3 *shiftRef = &shift;
+            Vector3 *turnedRef = &turned;
 
-            t = PivotStart(&r, pts, &d, pc, dw);
+            trans = PivotStart(&rot, touching, &shift, turnedRef, shiftRef);
           }
           {
-            Matrix n;
+            Matrix product;
 
-            PivotApply(&r, &n, t);
+            PivotApply(&rot, &product, trans);
           }
         }
-        pts[0]->m_touches = 0;
-        pts[1]->m_touches = 0;
+        touching[0]->m_touches = 0;
+        touching[1]->m_touches = 0;
         break;
       }
-      if (vel.Dot(e) > 0) {
-        pts[1]->m_touches = 0;
+      if (velocity.Dot(axis) > 0) {
+        touching[1]->m_touches = 0;
       } else {
-        pts[0]->m_touches = 0;
-        pts[0] = pts[1];
+        touching[0]->m_touches = 0;
+        touching[0] = touching[1];
       }
     }
   case 1: {
-    Vector3 c;
+    Vector3 arm;
 
-    nrm.Set(pts[0]->m_groundNormal);
-    c = m_centrePlaced;
-    c -= pts[0]->m_placed;
-    Vector3 ax;
-    ax.SetCrossFix(c, vel);
-    ax.Normalize();
-    Vector3 t;
-    t.SetCrossFix(ax, c);
-    t.Normalize();
-    Quaternion q;
-    int k;
-    sp = &m_velocity;
-    k = sp->Dot(t) * 0x66 >> 12 << 12;
-    k /= pts[0]->m_inertia;
-    k = (k << 12) / 12868;
-    if (k > 0x1000) {
-      k = 0x1000;
+    normal.Set(touching[0]->m_groundNormal);
+    arm = m_centrePlaced;
+    arm -= touching[0]->m_placed;
+    Vector3 axis;
+    axis.SetCrossFix(arm, velocity);
+    axis.Normalize();
+    Vector3 tangent;
+    tangent.SetCrossFix(axis, arm);
+    tangent.Normalize();
+    Quaternion kick;
+    int impulse;
+    bodyVelocity = &m_velocity;
+    impulse = bodyVelocity->Dot(tangent) * FIXED(0.025) >> 12 << 12;
+    impulse /= touching[0]->m_inertia;
+    impulse = (impulse << 12) / 12868;
+    if (impulse > ONE) {
+      impulse = ONE;
     }
-    q.FromAxis(&ax, (short)k);
+    kick.FromAxis(&axis, (short)impulse);
     {
-      Matrix r;
-      Vector3 *t;
+      Matrix rot;
+      Vector3 *trans;
 
       {
-        Matrix *pr = &r;
+        Matrix *rotRef = &rot;
 
-        KickSpin(&q, pr);
+        KickSpin(&kick, rotRef);
       }
-      SpinMatrix(&r);
+      SpinMatrix(&rot);
       {
-        Vector3 d, rc;
+        Vector3 shift, turned;
 
-        Vector3 *dw = &d;
+        Vector3 *shiftRef = &shift;
 
-        t = PivotStart(&r, pts, &d, &rc, dw);
+        trans = PivotStart(&rot, touching, &shift, &turned, shiftRef);
       }
       {
-        Matrix n;
+        Matrix product;
 
-        PivotApply(&r, &n, t);
+        PivotApply(&rot, &product, trans);
       }
     }
-    pts[0]->m_touches = 0;
+    touching[0]->m_touches = 0;
     break;
   }
   default: {
-    Vector3 f, c;
-    int k;
+    Vector3 friction, centre;
+    int slow;
 
-    f.vx = 0;
-    f.vy = 0;
-    f.vz = 0;
-    nrm.vx = 0;
-    nrm.vy = 0;
-    nrm.vz = 0;
-    for (i = 0; i < n; i++) {
-      nrm += pts[i]->m_groundNormal;
+    friction.vx = 0;
+    friction.vy = 0;
+    friction.vz = 0;
+    normal.vx = 0;
+    normal.vy = 0;
+    normal.vz = 0;
+    for (i = 0; i < touchCount; i++) {
+      normal += touching[i]->m_groundNormal;
     }
-    nrm /= n;
-    nrm.Normalize();
-    m_velocity.vy -= 0x4C8;
-    for (i = 0; i < n; i++) {
-      pts[i]->m_touches = 0;
+    normal /= touchCount;
+    normal.Normalize();
+    m_velocity.vy -= 0x4C8; // gravity's step (tuning)
+    for (i = 0; i < touchCount; i++) {
+      touching[i]->m_touches = 0;
     }
-    sp = &m_velocity;
+    bodyVelocity = &m_velocity;
     {
-      Vector3 *pf = &f;
+      Vector3 *frictionRef = &friction;
 
-      pf->SetMul(nrm, nrm.Dot(*sp));
+      frictionRef->SetMul(normal, normal.Dot(*bodyVelocity));
     }
-    f >>= 12;
-    *sp -= f;
-    k = 2500;
-    k = (int)((u32)f.Length() >> 12) * k;
-    k /= 25;
-    if (k > 2500) {
-      k = 2500;
+    friction >>= 12;
+    *bodyVelocity -= friction;
+    // the friction: its length / 25 * 2500, at most 2500 (tuning)
+    slow = 2500;
+    slow = (int)((u32)friction.Length() >> 12) * slow;
+    slow /= 25;
+    if (slow > 2500) {
+      slow = 2500;
     }
-    f *= k;
-    f >>= 12;
-    if ((u32)f.Length() > 1000) {
-      *sp -= f;
-      c.vx = 0;
-      c.vy = 0;
-      c.vz = 0;
-      for (i = 0; i < n; i++) {
-        c += pts[i]->m_placed;
+    friction *= slow;
+    friction >>= 12;
+    if ((u32)friction.Length() > 1000) {
+      *bodyVelocity -= friction;
+      centre.vx = 0;
+      centre.vy = 0;
+      centre.vz = 0;
+      for (i = 0; i < touchCount; i++) {
+        centre += touching[i]->m_placed;
       }
-      c /= n;
+      centre /= touchCount;
       {
-        Matrix r;
-        Vector3 *t;
+        Matrix rot;
+        Vector3 *trans;
 
-        SpinRotation(&r);
+        SpinRotation(&rot);
         {
-          Vector3 d, rc;
+          Vector3 shift, turned;
 
-          Vector3 *dw = &d;
+          Vector3 *shiftRef = &shift;
 
-          t = PivotAbout(&r, &c, &d, &rc, dw);
+          trans = PivotAbout(&rot, &centre, &shift, &turned, shiftRef);
         }
         {
-          Matrix n;
+          Matrix product;
 
-          PivotApply(&r, &n, t);
+          PivotApply(&rot, &product, trans);
         }
       }
     }
@@ -817,86 +836,87 @@ void CrashBody::Contact() {
   }
   }
   {
-    Vector3 pos, d, c, b, a;
-    // set first, each keeps a saved register of its own (pa $s2 to pd $s3, as
-    // the original's)
-    Matrix *m = &m_matrix;
-    Vector3 *pd = &d;
-    Vector3 *pc = &c;
-    Vector3 *pb = &b;
-    Vector3 *pa = &a;
+    Vector3 pos, step, timed, perFrame, scaled;
+    // set first, each keeps a saved register of its own (scaledRef $s2 to
+    // stepRef $s3, as the original's)
+    Matrix *matrix = &m_matrix;
+    Vector3 *stepRef = &step;
+    Vector3 *timedRef = &timed;
+    Vector3 *perFrameRef = &perFrame;
+    Vector3 *scaledRef = &scaled;
 
-    pos.vx = m->t[0];
-    pos.vy = m->t[1];
-    pos.vz = m->t[2];
-    pa->SetMul(*sp, 0x66);
-    pb->SetShr(*pa, 12);
-    pc->SetMul(*pb, dt);
-    pd->SetShr(*pc, 12);
-    pos += *pd;
-    if (n != 0 && m_lastTouching != n) {
+    pos.vx = matrix->t[0];
+    pos.vy = matrix->t[1];
+    pos.vz = matrix->t[2];
+    scaledRef->SetMul(*bodyVelocity, FIXED(0.025));
+    perFrameRef->SetShr(*scaledRef, 12);
+    timedRef->SetMul(*perFrameRef, frameStep);
+    stepRef->SetShr(*timedRef, 12);
+    pos += *stepRef;
+    if (touchCount != 0 && m_lastTouching != touchCount) {
       m_touchingMore = 1;
     } else {
       m_touchingMore = 0;
     }
     if (m_touchingMore) {
-      m_touchSpeedY = vy;
+      m_touchSpeedY = startVy;
     }
-    m_lastTouching = n;
-    m_velocity.vy -= dt * 0x4C8 >> 12;
-    m->t[0] = pos.vx;
-    m->t[1] = pos.vy;
-    m->t[2] = pos.vz;
-    d.SetDiff(m_lastPos, pos);
-    if ((u32)d.Length() < 1000) {
+    m_lastTouching = touchCount;
+    m_velocity.vy -= frameStep * 0x4C8 >> 12;
+    matrix->t[0] = pos.vx;
+    matrix->t[1] = pos.vy;
+    matrix->t[2] = pos.vz;
+    step.SetDiff(m_lastPos, pos);
+    if ((u32)step.Length() < 1000) { // tuning, as the speed's below
       m_still = 1;
     }
     m_lastPos.Set(pos);
-    if (m_touching || (u32)sp->Length() < 1000) {
+    if (m_touching || (u32)bodyVelocity->Length() < 1000) {
+      // slowed: the spin by 0x36B / 1024, the speed by 0x1F0 / 4096 (tuning)
       m_spin.vx = m_spin.vx * 0x36B >> 10;
       m_spin.vy = m_spin.vy * 0x36B >> 10;
       m_spin.vz = m_spin.vz * 0x36B >> 10;
-      d = m_velocity;
-      d *= 0x1F0;
-      d >>= 12;
-      *sp -= d;
+      step = m_velocity;
+      step *= 0x1F0;
+      step >>= 12;
+      *bodyVelocity -= step;
     }
   }
 }
 
 void CrashBody::Place() {
-  Vector3 t;
+  Vector3 placed;
   int i;
 
   for (i = 0; i < m_count; i++) {
-    CrashPoint *p = &m_points[i];
+    CrashPoint *point = &m_points[i];
 
-    m_matrix.Rotate(&p->m_body, &t);
-    t += *((Vector3 *)m_matrix.t);
-    p->m_placed.Set(t);
+    m_matrix.Rotate(&point->m_body, &placed);
+    placed += *((Vector3 *)m_matrix.t);
+    point->m_placed.Set(placed);
   }
-  m_matrix.Rotate(&m_centre, &t);
-  t += *((Vector3 *)m_matrix.t);
-  m_centrePlaced.Set(t);
+  m_matrix.Rotate(&m_centre, &placed);
+  placed += *((Vector3 *)m_matrix.t);
+  m_centrePlaced.Set(placed);
 }
 
 /* The body let go: the rider's channel 2 hooked to its parent's matrix again,
  * and the bike put on its ground. */
 void CrashBody::End() {
-  Anim *a = &m_owner->m_anim;
-  AnimChannel *c;
+  Anim *anim = &m_owner->m_anim;
+  AnimChannel *channel;
 
-  a->RiderChannel()->m_flags &= ~0x1000;
-  c = a->RiderChannel();
-  if (!(c->m_flags & 0x1000)) {
-    c->m_parentMat = c->m_parent ? c->m_parent->m_mat : 0;
+  anim->RiderChannel()->m_flags &= ~AnimChannel::FLAG_PARENT_MATRIX_SET;
+  channel = anim->RiderChannel();
+  if (!(channel->m_flags & AnimChannel::FLAG_PARENT_MATRIX_SET)) {
+    channel->m_parentMat = channel->m_parent ? channel->m_parent->m_mat : 0;
   }
-  a->m_twoPass = 0;
+  anim->m_twoPass = 0;
   if (m_ownerGround->m_face) {
-    Vector3 v = m_owner->m_bike->m_pos;
+    Vector3 pos = m_owner->m_bike->m_pos;
 
-    m_ownerGround->Move(&v);
-    m_owner->m_bike->m_pos.vy = m_ownerGround->m_face->Height(&v, 0);
+    m_ownerGround->Move(&pos);
+    m_owner->m_bike->m_pos.vy = m_ownerGround->m_face->Height(&pos, 0);
   }
   m_touchSpeedY = 0;
   m_bounces = 0;
@@ -909,94 +929,104 @@ void CrashBody::End() {
 // first half (on landing) and of its second
 extern s8 gFallRows[][2][5];
 
-static inline void RotationXYZOf(Matrix *m, SVector *v) {
-  m->RotationXYZ(v->vx, v->vy, v->vz);
+static inline void RotationXYZOf(Matrix *matrix, SVector *angles) {
+  matrix->RotationXYZ(angles->vx, angles->vy, angles->vz);
 }
 
 // Each store through a pointer of its own: CSE folds only a pointer's offset-0
 // access to the address it knows (sp+0xC4..), so the stores are 0xC4($sp).. and
-// &m keeps fewer references, taking $s2 after the aim's f, as the original's
+// &matrix keeps fewer references, taking $s2 after the aim's sum2, as the
+// original's
 // (group D78)
-static inline void ZeroTransEach(Matrix *m) {
-  long *t = m->t;
+static inline void ZeroTransEach(Matrix *matrix) {
+  long *trans = matrix->t;
 
-  *t = 0;
-  t = &m->t[1];
-  *t = 0;
-  t = &m->t[2];
-  *t = 0;
+  *trans = 0;
+  trans = &matrix->t[1];
+  *trans = 0;
+  trans = &matrix->t[2];
+  *trans = 0;
 }
 
-// The flight frame's rotation through an inline: &m is passed fresh, as the
-// original's, and not merged with the aim's &a at the same slot (group D61)
-static inline void RotationOf(Matrix *m, SVector *a) { m->Rotation(a); }
+// The flight frame's rotation through an inline: &matrix is passed fresh, as
+// the original's, and not merged with the aim's &joint3Pos at the same slot
+// (group D61)
+static inline void RotationOf(Matrix *matrix, SVector *angles) {
+  matrix->Rotation(angles);
+}
 
-// The product's translation turned and moved by the shape's: nt and
-// m_riderFrame.t passed fresh, as the original's; mt (m_riderMatrix.t) the
-// caller's, kept in a spill slot (group D61)
-inline void CrashBody::AddRiderFrame(Vector3 *nt, Vector3 *mt) {
-  mt->RotateGte(nt);
-  *nt += *((Vector3 *)m_riderFrame.t);
+// The product's translation turned and moved by the shape's: productTrans and
+// m_riderFrame.t passed fresh, as the original's; riderTrans (m_riderMatrix.t)
+// the caller's, kept in a spill slot (group D61)
+inline void CrashBody::AddRiderFrame(Vector3 *productTrans,
+                                     Vector3 *riderTrans) {
+  riderTrans->RotateGte(productTrans);
+  *productTrans += *((Vector3 *)m_riderFrame.t);
 }
 
 // The fall's step; &m_riderPos taken at the add, where the original computes
-// it (and spills it). Group D74: b's address set through *pb, the caller's
-// pointer (as a pointer of the inline's own, integrate puts the constant
-// address in at each use), so it is one pseudo in $s3 for both calls, kept for
-// the aim's e (the same slot; the caller sets it again to &e). VecMulTo called
+// it (and spills it). Group D74: delta's address set through *deltaRef, the
+// caller's pointer (as a pointer of the inline's own, integrate puts the
+// constant address in at each use), so it is one pseudo in $s3 for both calls,
+// kept for the aim's aim (the same slot; the caller sets it again to &aim).
+// VecMulTo called
 // as void: with its $v0 result, the call's set of $v0 is in the
 // m_moveVelocity.vy sum's stretched lifetime and local alloc gives the sum $v1
 // (the original's $v0) (group D78b). The step through an inline of its own:
-// the return slot comes before b's (0x10, b 0x20) and is passed directly, where
+// the return slot comes before delta's (0x10, delta 0x20) and is passed
+// directly, where
 // a placement new gives it a pseudo that CSE shares with pos's &0x10.
-static inline Vector3 FallDelta(Vector3 *sp, Vector3 **pb) {
-  Vector3 b;
+static inline Vector3 FallDelta(Vector3 *velocity, Vector3 **deltaRef) {
+  Vector3 delta;
 
-  *pb = &b;
-  (*pb)->SetMul(*sp, 0xCC);
-  return *(*pb) >> 12;
+  *deltaRef = &delta;
+  (*deltaRef)->SetMul(*velocity, FIXED(0.05));
+  return *(*deltaRef) >> 12;
 }
 
-inline void CrashBody::FallStep(Vector3 *sp, Vector3 **pb) {
-  m_riderPos += FallDelta(sp, pb);
+inline void CrashBody::FallStep(Vector3 *velocity, Vector3 **deltaRef) {
+  m_riderPos += FallDelta(velocity, deltaRef);
 }
 
-inline void CrashBody::AimRider(Vector3 *pos, Vector3 *e, Vector3 *a,
-                                SVector *u, Vector3 *b, Vector3 *c, Vector3 *d,
-                                Pose *r, Matrix *m, Vector3 *pe) {
-  SVector w;
-  Vector3 f, g;
+inline void CrashBody::AimRider(Vector3 *pos, Vector3 *aim, Vector3 *joint3Pos,
+                                SVector *joint2Angles, Vector3 *joint2Pos,
+                                Vector3 *part3Pos, Vector3 *part2Pos,
+                                Pose *pose, Matrix *jointMatrix,
+                                Vector3 *riderPos) {
+  SVector joint3Angles;
+  Vector3 sum2, sum3;
 
   {
-    PoseAngles p = r->m_angles[2];
-    int x = p.m_x, y = p.m_y, z = p.m_z;
+    PoseAngles angles = pose->m_angles[2];
+    int x = angles.m_x, y = angles.m_y, z = angles.m_z;
 
-    u->vx = x * 4;
-    u->vy = y * 4;
-    u->vz = z * 4;
+    joint2Angles->vx = x * 4;
+    joint2Angles->vy = y * 4;
+    joint2Angles->vz = z * 4;
   }
   {
-    PoseAngles p = r->m_angles[3];
-    int x = p.m_x, y = p.m_y, z = p.m_z;
+    PoseAngles angles = pose->m_angles[3];
+    int x = angles.m_x, y = angles.m_y, z = angles.m_z;
 
-    w.vx = x * 4;
-    w.vy = y * 4;
-    w.vz = z * 4;
+    joint3Angles.vx = x * 4;
+    joint3Angles.vy = y * 4;
+    joint3Angles.vz = z * 4;
   }
-  RotationXYZOf(m, u);
-  ZeroTransEach(m);
-  Vector3 *pf = &f;
-  pf->SetSum(*b, *d);
-  // f and g read by name: through pf and pg the loads take their registers
-  e->Set(f);
-  f = *e;
-  Vector3 *pg = &g;
-  pg->SetSum(*a, *c);
-  e->Set(g);
-  m->Apply(e, pg);
-  *pg += *pf;
-  m_riderMatrix.SetTrans(*pe);
-  m_riderMatrix.Apply(&g, pos);
+  RotationXYZOf(jointMatrix, joint2Angles);
+  ZeroTransEach(jointMatrix);
+  Vector3 *sum2Ref = &sum2;
+  sum2Ref->SetSum(*joint2Pos, *part2Pos);
+  // sum2 and sum3 read by name: through sum2Ref and sum3Ref the loads take
+  // their registers
+  aim->Set(sum2);
+  sum2 = *aim;
+  Vector3 *sum3Ref = &sum3;
+  sum3Ref->SetSum(*joint3Pos, *part3Pos);
+  aim->Set(sum3);
+  jointMatrix->Apply(aim, sum3Ref);
+  *sum3Ref += *sum2Ref;
+  m_riderMatrix.SetTrans(*riderPos);
+  m_riderMatrix.Apply(&sum3, pos);
 }
 
 // |v| < k, branchless. A workaround: the field and the test pinned to $v1 and
@@ -1016,192 +1046,201 @@ inline void CrashBody::AimRider(Vector3 *pos, Vector3 *e, Vector3 *a,
 
 // One frame of the shape's flight: moved by its speed, turned, and landed
 // Matched over groups X2-D78b (docs/matching/issue-19-langimg-chunk18.md). The
-// original keeps a second copy of &o->m_moveVelocity in a spill slot (0xDC) for
-// the else branch's four calls: GCSE's PRE copy of sp, kept apart by the
-// OPAQUE(sp) below (group D78b).
+// original keeps a second copy of &m_moveVelocity in a spill slot (0xDC) for
+// the else branch's four calls: GCSE's PRE copy of velocity, kept apart by the
+// OPAQUE(velocity) below (group D78b).
 void CrashBody::Move() {
-  Vector3 *sp = &m_moveVelocity;
-  Vector3 *p20;
-  Vector3 *pn;
+  Vector3 *velocity = &m_moveVelocity;
+  Vector3 *deltaRef;
+  Vector3 *normal;
   int hit;
 
   m_landed = 0;
   m_lastGroundFrames = m_groundFrames;
-  m_lastMoveVelocity.Set(*sp);
+  m_lastMoveVelocity.Set(*velocity);
   m_lastSpeed = m_speed;
+  // RaceEntry::m_crashing: -1 once the fall's tracks are chosen, -2 while
+  // their first plays, -3 the next ones (racebikes.cpp)
   if (m_owner->m_crashing < -2) {
     m_moveVelocity.vx = 0;
     m_moveVelocity.vz = 0;
   }
-  m_moveVelocity.vy -= 0x7F8;
-  FallStep(sp, &p20);
+  m_moveVelocity.vy -= 0x7F8; // gravity's step (tuning)
+  FallStep(velocity, &deltaRef);
   {
-    Matrix n, m;
+    Matrix product, frame;
 
-    RotationOf(&m, &m_riderAngles);
-    m.t[0] = m.t[1] = m.t[2] = 0;
-    m_riderMatrix = m;
-    m_riderFrame.Mul(&m_riderMatrix, &n);
-    AddRiderFrame((Vector3 *)n.t, (Vector3 *)m_riderMatrix.t);
-    m_riderMatrix = n;
+    RotationOf(&frame, &m_riderAngles);
+    frame.t[0] = frame.t[1] = frame.t[2] = 0;
+    m_riderMatrix = frame;
+    m_riderFrame.Mul(&m_riderMatrix, &product);
+    AddRiderFrame((Vector3 *)product.t, (Vector3 *)m_riderMatrix.t);
+    m_riderMatrix = product;
   }
   {
-    int k = 0xC00;
+    int ease = FIXED(0.75);
 
-    m_riderAngles.vx = m_riderAngles.vx * k >> 12;
-    m_riderAngles.vz = m_riderAngles.vz * k >> 12;
+    m_riderAngles.vx = m_riderAngles.vx * ease >> 12;
+    m_riderAngles.vz = m_riderAngles.vz * ease >> 12;
   }
   Vector3 pos;
   {
-    Vector3 e;
-    Vector3 a;
-    SVector u;
-    Matrix *pm;
-    Vector3 c, b, d;
-    RaceEntry *bk = m_owner;
-    int k = 12 - bk->m_anim.m_model->m_shift;
-    Pose *r = &bk->m_player.m_pose;
+    Vector3 aim;
+    Vector3 joint3Pos;
+    SVector joint2Angles;
+    Matrix *jointMatrix;
+    Vector3 part3Pos, joint2Pos, part2Pos;
+    RaceEntry *owner = m_owner;
+    int shift = 12 - owner->m_anim.m_model->m_shift;
+    Pose *pose = &owner->m_player.m_pose;
     if (1) {
-      Vector3 t, v, w;
+      Vector3 shifted, joint3, joint2;
 
-      r->m_positions[3].ToVector(v);
-      t.SetShl(v, k);
-      a.Set(t);
-      r->m_positions[2].ToVector(w);
-      t.SetShl(w, k);
-      b.Set(t);
-      t.SetShl(m_owner->m_anim.m_chans[3].m_part->m_pos, k);
-      c.Set(t);
-      t.SetShl(m_owner->m_anim.m_chans[2].m_part->m_pos, k);
-      d.Set(t);
-      Matrix m;
-      pm = &m;
+      pose->m_positions[3].ToVector(joint3);
+      shifted.SetShl(joint3, shift);
+      joint3Pos.Set(shifted);
+      pose->m_positions[2].ToVector(joint2);
+      shifted.SetShl(joint2, shift);
+      joint2Pos.Set(shifted);
+      shifted.SetShl(m_owner->m_anim.m_chans[3].m_part->m_pos, shift);
+      part3Pos.Set(shifted);
+      shifted.SetShl(m_owner->m_anim.RiderChannel()->m_part->m_pos, shift);
+      part2Pos.Set(shifted);
+      Matrix jointRotation;
+      jointMatrix = &jointRotation;
     }
-    hit = 0;
-    // &e as a constant, so the inline's field stores fold to 0x24($sp).., while
-    // CSE gives its calls p20's $s3, still holding sp+0x20 from the fall
+    hit = HIT_NONE;
+    // &aim as a constant, so the inline's field stores fold to 0x24($sp)..,
+    // while CSE gives its calls deltaRef's $s3, still holding sp+0x20 from the
+    // fall
     // (groups D74, D77)
-    AimRider(&pos, &e, &a, &u, &b, &c, &d, r, pm, &m_riderPos);
+    AimRider(&pos, &aim, &joint3Pos, &joint2Angles, &joint2Pos, &part3Pos,
+             &part2Pos, pose, jointMatrix, &m_riderPos);
   }
-  Vector3 last = pos;
+  Vector3 unpushed = pos;
   m_riderPosFree.Set(pos);
   {
-    int r = ((CollPos *)&m_ground)->Move(&pos);
-    // One pointer for &o->m_ground.m_normal from here to the hit block, set
+    int edge = ((CollPos *)&m_ground)->Move(&pos);
+    // One pointer for &m_ground.m_normal from here to the hit block, set
     // before the test (the original's is in the bne's delay slot, common to
     // both arms) (group D77)
-    pn = &m_ground.m_normal;
+    normal = &m_ground.m_normal;
 
-    // A workaround: the -1 pinned to $v1, so r keeps CollPos::Move's $v0 into
-    // the else, as the original's (local alloc gave the -1 $v0 first, and r a
+    // A workaround: the -1 pinned to $v1, so edge keeps CollPos::Move's $v0
+    // into the else, as the original's (local alloc gave the -1 $v0 first, and
+    // edge a
     // copy in $a0) (group D78)
-    register int m1 asm("$3") = -1;
+    register int noEdge asm("$3") = -1;
 
-    if (r == m1) {
-      int h = m_ground.m_face->Height(&pos, pn) + 0x333;
+    if (edge == noEdge) {
+      int groundHeight = m_ground.m_face->Height(&pos, normal) + FIXED(0.2);
 
-      *pn >>= 12;
-      if (pos.vy < h) {
-        pos.vy = h;
-        hit = 2;
+      *normal >>= 12;
+      if (pos.vy < groundHeight) {
+        pos.vy = groundHeight;
+        hit = HIT_GROUND;
       }
     } else {
-      // hit = 1 after the call: the scheduler moves it above the call, between
+      // hit set after the call: the scheduler moves it above the call, between
       // the argument moves and the address, as the original's. A workaround:
-      // the do { } while (0) keeps pn's references weighted, so it takes $s1
-      // and the hit block's n $s2 (group D78b)
+      // the do { } while (0) keeps normal's references weighted, so it takes
+      // $s1 and the hit block's normalPush $s2 (group D78b)
       // (docs/decomp.md, "Steering that stays")
       do {
-        m_ground.m_face->m_edgeParts[r].Direction(pn, 14);
-        hit = 1;
+        m_ground.m_face->m_edgeParts[edge].Direction(normal, 14);
+        hit = HIT_EDGE;
       } while (0);
     }
   }
   if (hit) {
-    Vector3 d, n;
-    int l;
+    Vector3 push, normalPush;
+    int depth;
 
-    d = last;
-    d -= pos;
-    l = d.Dot(*pn) - 10;
-    // A workaround: l set a second time, so sched1 doesn't raise the - 10 (a
-    // pseudo set once is a "birth" and is placed late), which then comes right
-    // after the call, as the original's, above n's address (group D78b)
-    OPAQUE(l);
-    n = m_ground.m_normal;
-    n *= l >> 2;
-    n >>= 14;
-    d -= n;
-    if (hit == 1) {
-      d -= n;
+    push = unpushed;
+    push -= pos;
+    depth = push.Dot(*normal) - 10;
+    // A workaround: depth set a second time, so sched1 doesn't raise the - 10
+    // (a pseudo set once is a "birth" and is placed late), which then comes
+    // right after the call, as the original's, above normalPush's address
+    // (group D78b)
+    OPAQUE(depth);
+    normalPush = m_ground.m_normal;
+    normalPush *= depth >> 2;
+    normalPush >>= 14;
+    push -= normalPush;
+    if (hit == HIT_EDGE) {
+      push -= normalPush;
     }
-    pos += d;
-    Vector3 e = pos - last;
-    m_riderPos += e;
-    l = sp->Dot(*pn);
-    // Field by field through pn: the first load folds to 0x148($s6), the others
-    // stay 0x4($s1).., as the original's (group D77) The first load off o, the
-    // others through pn, as the original's (0x148($s6), 0x4($s1)..)
+    pos += push;
+    Vector3 step = pos - unpushed;
+    m_riderPos += step;
+    depth = velocity->Dot(*normal);
+    // Field by field: the first load off this, folded to 0x148($s6), the
+    // others through normal, 0x4($s1).., as the original's (group D77)
     {
-      int x = m_ground.m_normal.vx, y = pn->vy, z = pn->vz;
+      int x = m_ground.m_normal.vx, y = normal->vy, z = normal->vz;
 
-      n.vx = x;
-      n.vy = y;
-      n.vz = z;
+      normalPush.vx = x;
+      normalPush.vy = y;
+      normalPush.vz = z;
     }
-    n *= l >> 2;
-    n >>= 14;
-    // A workaround: sp set here (an empty asm) on every path to the else, which
-    // reads &o->m_moveVelocity afresh. GCSE's PRE replaces those reads with a
-    // copy of sp made after sp's set at the top, and the final copy propagation
-    // can't fold the copy back into sp past this set: the copy gets no register
-    // and is spilled at 0xDC, stored at 0x78 and reloaded at each of the else's
-    // calls, as the original's. A plain sp = &o->m_moveVelocity here becomes a
+    normalPush *= depth >> 2;
+    normalPush >>= 14;
+    // A workaround: velocity set here (an empty asm) on every path to the else,
+    // which reads &m_moveVelocity afresh. GCSE's PRE replaces those reads with
+    // a copy of velocity made after its set at the top, and the final copy
+    // propagation can't fold the copy back into velocity past this set: the
+    // copy gets no register and is spilled at 0xDC, stored at 0x78 and reloaded
+    // at each of the else's calls, as the original's. A plain velocity =
+    // &m_moveVelocity here becomes a
     // copy of PRE's register, which copy propagation then puts in the turn's
     // uses (group D78b).
-    OPAQUE(sp);
+    OPAQUE(velocity);
     if (m_fall == FALL_SLIDE || m_fall == FALL_SLIDE_OTHER) {
-      int u;
+      int horizSpeed;
 
-      e.vx = m_moveVelocity.vx;
-      e.vy = 0;
-      e.vz = m_moveVelocity.vz;
-      u = (u32)e.Length() >> 12;
-      if (u >= 2) {
-        if (hit != 2) {
+      step.vx = m_moveVelocity.vx;
+      step.vy = 0;
+      step.vz = m_moveVelocity.vz;
+      horizSpeed = (u32)step.Length() >> 12;
+      if (horizSpeed >= 2) { // m/s
+        if (hit != HIT_GROUND) {
           goto turn;
         }
-        m_riderAngles.vy += (u << 12) / 360;
+        m_riderAngles.vy += (horizSpeed << 12) / 360;
       }
-      if (hit == 2) {
-        n >>= 1;
+      if (hit == HIT_GROUND) {
+        normalPush >>= 1;
       }
     turn:
-      *sp -= n;
+      *velocity -= normalPush;
       {
-        // b first: the original's b at 0x60 and a at 0x70 (group D61)
-        Vector3 b;
+        // slowed first: the original's slowed at 0x60 and scaled at 0x70
+        // (group D61)
+        Vector3 slowed;
 
-        // b's address set before VecMulTo (its 0xF33 then comes before the
-        // call, its set in the call's delay slot), kept past VecDivTo in $s0,
-        // while the copy reads b itself: 0x60($sp)..0x68($sp), as the
+        // slowed's address set before VecMulTo (its 0xF33 then comes before
+        // the call, its set in the call's delay slot), kept past VecDivTo in
+        // $s0, while the copy reads slowed itself: 0x60($sp)..0x68($sp), as the
         // original's (group D78)
-        Vector3 *pb = &b;
+        Vector3 *slowedRef = &slowed;
 
-        Vector3 a = *sp * 0xF33;
+        Vector3 scaled = *velocity * FIXED(0.95);
 
-        pb->SetDiv(a, 0x1000);
-        // The first store off o (0xD4($s6)), the others through sp ($s5): CSE
-        // no longer knows sp's value past the OPAQUE (group D78b)
+        slowedRef->SetDiv(scaled, ONE);
+        // The first store off this (0xD4($s6)), the others through velocity
+        // ($s5): CSE no longer knows its value past the OPAQUE (group D78b)
         {
-          int x = b.vx, y = b.vy, z = b.vz;
+          int x = slowed.vx, y = slowed.vy, z = slowed.vz;
 
           m_moveVelocity.vx = x;
-          sp->vy = y;
-          sp->vz = z;
+          velocity->vy = y;
+          velocity->vz = z;
         }
       }
-      if (hit == 1 && m_nextTracks && !ABS_LESS(m_moveVelocity.vx, 3001) &&
+      // the speeds' limits (tuning)
+      if (hit == HIT_EDGE && m_nextTracks &&
+          !ABS_LESS(m_moveVelocity.vx, 3001) &&
           !ABS_LESS(m_moveVelocity.vz, 3001) && *m_nextTracks != -1 &&
           m_owner->m_crashing == -2) {
         m_hit = hit;
@@ -1212,26 +1251,27 @@ void CrashBody::Move() {
         m_hit = 1;
       }
     } else {
-      // &o->m_moveVelocity, not sp: PRE's copy (see the OPAQUE above)
-      m_moveVelocity -= n;
-      e.SetShr(n, 1);
-      m_moveVelocity -= e;
-      m_moveVelocity *= 0xDAC;
+      // &m_moveVelocity, not velocity: PRE's copy (see the OPAQUE above)
+      m_moveVelocity -= normalPush;
+      step.SetShr(normalPush, 1);
+      m_moveVelocity -= step;
+      m_moveVelocity *= 0xDAC; // 3500 / 4096 (tuning)
       m_moveVelocity >>= 12;
     }
     if (m_owner->m_crashing >= 0) {
-      int c = m_fall;
+      int fall = m_fall;
 
-      // Two empty arms, then the landing: the 2 is kept in $a1 for both its
-      // tests and c == 2's arm comes first, as the original's (group D63)
-      if (c == FALL_AIR && hit == 1) {
+      // Two empty arms, then the landing: the 2 (FALL_AIR) is kept in $a1 for
+      // both its tests and fall == FALL_AIR's arm comes first, as the
+      // original's (group D63)
+      if (fall == FALL_AIR && hit == HIT_EDGE) {
       } else if ((m_fall == FALL_SLIDE || m_fall == FALL_SLIDE_OTHER) &&
-                 hit == 1) {
+                 hit == HIT_EDGE) {
       } else {
-        if (hit == 2) {
-          m_nextTracks = gFallRows[c][0];
+        if (hit == HIT_GROUND) {
+          m_nextTracks = gFallRows[fall][0];
         } else {
-          m_nextTracks = gFallRows[c][1];
+          m_nextTracks = gFallRows[fall][1];
         }
         m_owner->m_crashing = -1;
       }
@@ -1245,12 +1285,12 @@ void CrashBody::Move() {
     }
   } else {
     m_groundFrames = 0;
-    m_moveVelocity.vx *= 0xFD2;
-    m_moveVelocity.vz *= 0xFD2;
+    m_moveVelocity.vx *= FIXED(0.989);
+    m_moveVelocity.vz *= FIXED(0.989);
     m_moveVelocity.vx >>= 12;
     m_moveVelocity.vz >>= 12;
   }
-  m_speed = sp->Length();
+  m_speed = velocity->Length();
   m_riderMatrix.SetTrans(m_riderPos);
 }
 
