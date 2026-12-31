@@ -136,7 +136,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
     maspsx's list is per file, so chunk_38's read goes through a second
     name, `D_800CB410_lui` (a `.set` in a top-level asm);
   - the old chunk_46/47 (below) were three files: the scene's sounds
-    (0x8006D388-0x8006E054, which read `gSceneSoundPlayer` at 0x800C7F90, the
+    (0x8006D388-0x8006E054, which read `SceneSounds::s_player` at 0x800C7F90, the
     word before the colours) end chunk_45c's file; the bike sounds
     (0x8006E054-0x8006FC70, to its static initializer) are chunk_46, their data
     0x800C7F94-0x800C8450 (the colours to their vtables); the replay paths

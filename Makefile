@@ -461,10 +461,10 @@ langimg.racebikes_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 langimg.motobase_SMALL := _6MotoAi.s_track15C,_6MotoAi.s_pressureMax,_6MotoAi.s_followCapGap,_6MotoAi.s_nearMin,_6MotoAi.s_followSlowGap,_6MotoAi.s_nearMax,_6MotoAi.s_pressMin,_6MotoAi.s_pressMax,_6MotoAi.s_slowAccel,_6MotoAi.s_drifts,_6MotoAi.s_slowMaxSpeed,_6MotoAi.s_followMargin,_6MotoAi.s_breakGap,_6MotoAi.s_closeStopGap,_6MotoAi.s_closeFollowGap,_6MotoAi.s_track170,_6MotoAi.s_groupCount,_6MotoAi.s_800CB46C,_6MotoAi.s_800CB470,_6MotoAi.s_slowLineScale
 langimg.motoai_SMALL := _6MotoAi.s_track15C,_6MotoAi.s_pressureMax,_6MotoAi.s_followCapGap,_6MotoAi.s_nearMin,_6MotoAi.s_followSlowGap,_6MotoAi.s_nearMax,_6MotoAi.s_pressMin,_6MotoAi.s_pressMax,_6MotoAi.s_slowAccel,_6MotoAi.s_drifts,_6MotoAi.s_slowMaxSpeed,_6MotoAi.s_followMargin,_6MotoAi.s_breakGap,_6MotoAi.s_closeStopGap,_6MotoAi.s_closeFollowGap,_6MotoAi.s_track170,_6MotoAi.s_groupCount,_6MotoAi.s_800CB46C,_6MotoAi.s_800CB470,_6MotoAi.s_slowLineScale
 langimg.motorsetup_SMALL := gHudTextObjects
-langimg.ease_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,gSfxFlagEmitters,gHudTextObjects,__sngHudSprites,__sngHudTextObjects,gSfxRaceKind,gSfxRaceTrack,gSfxRaceSelectedBike
-langimg.scenesound_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,gSfxFlagEmitters,gHudTextObjects,__sngHudSprites,__sngHudTextObjects,gSfxRaceKind,gSfxRaceTrack,gSfxRaceSelectedBike,gSceneSoundPlayer,gSfxBikesMuted,__sngSndWorld,__sngSfxMotoSounds
-langimg.bikesound_SMALL := gSfxMotoSounds,gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxRaceSelectedBike,gSfxHorn,gSfxTwoPlayers,gSfxFlagEmitters,gSfxBikesMuted,__sngSndWorld,__sngSfxMotoSounds
-langimg.replaypath_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxRaceSelectedBike,gSfxHorn,gSfxTwoPlayers,gSfxFlagEmitters,gSfxBikesMuted,__sngSndWorld,__sngSfxMotoSounds
+langimg.ease_SMALL := gReplayDesyncs,_11SceneSounds.s_sounds,gSfxHorn,gSfxTwoPlayers,gSfxFlagEmitters,gHudTextObjects,__sngHudSprites,__sngHudTextObjects,gSfxRaceKind,gSfxRaceTrack,gSfxRaceSelectedBike
+langimg.scenesound_SMALL := gReplayDesyncs,_11SceneSounds.s_sounds,gSfxHorn,gSfxTwoPlayers,gSfxFlagEmitters,gHudTextObjects,__sngHudSprites,__sngHudTextObjects,gSfxRaceKind,gSfxRaceTrack,gSfxRaceSelectedBike,_11SceneSounds.s_player,gSfxBikesMuted,__sngSndWorld,__sngSfxMotoSounds
+langimg.bikesound_SMALL := gSfxMotoSounds,_11SceneSounds.s_sounds,_11SceneSounds.s_player,gSfxRaceKind,gSfxRaceSelectedBike,gSfxHorn,gSfxTwoPlayers,gSfxFlagEmitters,gSfxBikesMuted,__sngSndWorld,__sngSfxMotoSounds
+langimg.replaypath_SMALL := _11SceneSounds.s_sounds,_11SceneSounds.s_player,gSfxRaceKind,gSfxRaceSelectedBike,gSfxHorn,gSfxTwoPlayers,gSfxFlagEmitters,gSfxBikesMuted,__sngSndWorld,__sngSfxMotoSounds
 langimg.traffic_SMALL := gTrackAroundGuard1,gTrackAroundGuard2,_9CanimBase.s_clockSteps,_9CanimBase.s_clockTimes
 langimg.displaytable_SMALL := gSpriteMode,gSpriteLevel,gSpriteColour,gViewMatrix,gUnreadDisplayWord,__sngDisplayTable,gDisplayTable
 langimg.draw_SMALL := gModelPalette,gModelColour,gModelInScratch
@@ -537,7 +537,7 @@ langimg.canimmove_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.canimside_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.canimvertex_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.cockpit_SMALL := gCockpitBlink
-langimg.hud_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,gSfxFlagEmitters,gHudTextObjects,__sngHudSprites,__sngHudTextObjects,gSfxRaceKind,gSfxRaceTrack,gSfxRaceSelectedBike
+langimg.hud_SMALL := gReplayDesyncs,_11SceneSounds.s_sounds,gSfxHorn,gSfxTwoPlayers,gSfxFlagEmitters,gHudTextObjects,__sngHudSprites,__sngHudTextObjects,gSfxRaceKind,gSfxRaceTrack,gSfxRaceSelectedBike
 CHUNK_SETTINGS = $(foreach t,$(TARGETS),$(addprefix $(t).,$(basename $(notdir $(wildcard src/$(t)/*.c src/$(t)/*.cpp lib/*/$(t)/*.c lib/*/$(t)/*.cpp)))))
 
 # -O2; the C++ has no exceptions (but display, whose CFLAGS come after) and no RTTI.

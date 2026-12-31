@@ -437,7 +437,7 @@ SfxBank gSfxBanks[11] = {
 
 // The channels' volumes (bikesound.cpp reads and writes them)
 short gSfxVolumes[8] = {0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0};
-SceneSounds *gSceneSounds = 0;
+SceneSounds *SceneSounds::s_sounds = 0;
 s8 gSfxHorn = 0;
 s8 gSfxTwoPlayers = 0;
 s8 gSfxFlagEmitters =
@@ -524,7 +524,7 @@ SfxReverb gSfxReverbs[10] = {
 // clang-format on
 
 void Sfx::UnloadRace(void) {
-  gSceneSounds = 0;
+  SceneSounds::s_sounds = 0;
   gSndWorld.FreeBank();
 }
 
@@ -535,8 +535,8 @@ int Sfx::Play(int id, int a) {
   int r = -1;
 
   if (id != -1) {
-    if (gSceneSounds && gSceneSounds->m_byId[id] != -1) {
-      gSceneSounds->SceneSounds::Trigger(id);
+    if (SceneSounds::s_sounds && SceneSounds::s_sounds->m_byId[id] != -1) {
+      SceneSounds::s_sounds->Trigger(id);
     } else {
       r = gSndWorld.Play(id, 0);
       gSndWorld.SetVolume(r, a);
@@ -804,9 +804,9 @@ void SceneSounds::Free(Cobjet *a) {
 }
 
 void SceneSounds::Update(int i, Camera *cam) {
-  gSceneSoundPlayer = i;
+  s_player = i;
   m_sets[i].SceneSoundSet::Update(cam);
-  gSceneSoundPlayer = -1;
+  s_player = -1;
 }
 
 void SceneSounds::Trigger(int k) {
@@ -982,7 +982,8 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
     if (d->m_flags & SceneSoundVoiceDef::FLAG_NEAR) {
       // the entry as a sum (indexed, the registers differ)
       Vector3 u =
-          (gRace->m_race->m_entries + gSceneSoundPlayer)->m_bike->m_pos - *pos;
+          (gRace->m_race->m_entries + SceneSounds::s_player)->m_bike->m_pos -
+          *pos;
 
       near = u.Length();
     }
@@ -1154,20 +1155,18 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
   }
 }
 
-void SceneSoundResolve(void) { gSceneSounds->Resolve(&gSndWorld); }
+void SceneSounds::ResolveNames(void) { s_sounds->Resolve(&gSndWorld); }
 
-void SceneSoundSetupAll(void) { gSceneSounds->Setup(); }
+void SceneSounds::SetupAll(void) { s_sounds->Setup(); }
 
-void SceneSoundStopAll(void) { gSceneSounds->Stop(); }
+void SceneSounds::StopAll(void) { s_sounds->Stop(); }
 
-void SceneSoundUpdate(int i, Camera *cam) {
-  gSceneSounds->SceneSounds::Update(i, cam);
-}
+void SceneSounds::UpdatePlayer(int i, Camera *cam) { s_sounds->Update(i, cam); }
 
-void SceneSoundStart(Cobjet *a) { gSceneSounds->SceneSounds::Start(a); }
+void SceneSounds::StartFor(Cobjet *a) { s_sounds->Start(a); }
 
-void SceneSoundStop(Cobjet *a) { gSceneSounds->SceneSounds::Free(a); }
+void SceneSounds::StopFor(Cobjet *a) { s_sounds->Free(a); }
 
 /* The file's last data (0x800C7F90): the scene's sounds' player. The next
  * file's colours follow. */
-int gSceneSoundPlayer = -1;
+int SceneSounds::s_player = -1;

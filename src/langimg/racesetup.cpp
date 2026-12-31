@@ -632,7 +632,7 @@ int CModuleMr3::Start(int *args) {
   }
   gRace = 0;
   ApplyOptions();
-  SceneSoundResolve();
+  SceneSounds::ResolveNames();
   return r;
 }
 

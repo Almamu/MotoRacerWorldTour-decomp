@@ -284,7 +284,7 @@ void CModuleMr3::SoundsUpdate(int all) {
       TransformAxis(&m, tr, &t, &w, &c);
     }
     Sfx::SetListener(i, &pos, &a, &b, &c);
-    SceneSoundUpdate(i, ob);
+    SceneSounds::UpdatePlayer(i, ob);
     if (all) {
       int j;
       RaceEntry *p = m_race->m_entries;

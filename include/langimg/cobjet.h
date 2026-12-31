@@ -247,10 +247,6 @@ extern CobjetAngles gCobjetAngles[10];
 // gCobjetAngles, their angles
 extern int gCobjetAngleLast; // the cache's last entry
 
-// The scene's sounds of an object (scenesound.cpp's)
-void SceneSoundStart(Cobjet *o);
-void SceneSoundStop(Cobjet *o);
-
 // The animations (Cobjet::m_links: indices into it) and the object being
 // animated (Cobjet::ApplyAnim)
 extern CanimTable *gCobjetAnims;

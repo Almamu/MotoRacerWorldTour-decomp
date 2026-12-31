@@ -900,7 +900,7 @@ done:
 void Sfx::RestartRace(void) {
   StopRace();
   gSndWorld.FreeAll();
-  SceneSoundSetupAll();
+  SceneSounds::SetupAll();
 }
 
 void Sfx::StopRace(void) {
@@ -909,7 +909,7 @@ void Sfx::StopRace(void) {
   for (i = 0; i < 5; i++) {
     gSfxMotoSounds[i].Reset();
   }
-  SceneSoundStopAll();
+  SceneSounds::StopAll();
 }
 
 void BikeSounds::SetupBike(int i, RaceEntry *) { gSfxMotoSounds[i].Setup(); }

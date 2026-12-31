@@ -203,7 +203,7 @@ int RaceSlots::Load() {
         &a->m_cockpit,
         &gLevelRoot11,
         &SkidMarks::s_instance,
-        &gSceneSounds,
+        &SceneSounds::s_sounds,
         &gVrmTableHashes,
         &a->m_race,
         &a->m_trackCams,
