@@ -149,8 +149,8 @@ void CModuleMenu::CheckRaceReturn() {
       (gGameState.m_menuFresh &&
        (gGameState.m_settings.m_gameMode[0] == GameState::MODE_CHAMPIONSHIP ||
         gGameState.m_settings.m_gameMode[0] == GameState::MODE_QUICK_ARCADE) &&
-       // Race::m_endStatus's 1: the players' entries not all out
-       !gGameState.m_twoPlayers && gGameState.m_raceVarEndOfRaceStatus == 1 &&
+       !gGameState.m_twoPlayers &&
+       gGameState.m_raceVarEndOfRaceStatus == Race::END_STATUS_ARRIVED &&
        (!(gGameState.m_raceVarBonus == GameState::BONUS_NONE ||
           gGameState.m_raceVarBonus == GameState::BONUS_SPARE ||
           gGameState.m_raceVarBonus == GameState::BONUS_SPARE2) ||

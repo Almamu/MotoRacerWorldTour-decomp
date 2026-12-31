@@ -206,16 +206,6 @@ struct GameMenuKey {
     FLAG_ON = 0x300,         // m_e
     FLAG_SOUNDS_OFF = 0xC00  // m_f: the race's sounds stopped as it opens
   };
-  // The keys (m_key): the end of the race's pages, in the order they're
-  // shown (CModuleMr3's, raceplaces.cpp)
-  enum {
-    KEY_EMPTY = 1, // Score_empty
-    KEY_RESULTS,   // Score_results
-    KEY_END_RACE,  // Score_EndRace
-    KEY_CHAMP,     // Score_Champ
-    KEY_TOP5       // Score_Top5
-  };
-
   ScenePage *m_page; // the page it opens, or 0
   int m_length;      // how long it lasts (m_timeLeft starts at it), or -1
   int m_timeLeft;    // the time left
@@ -249,7 +239,8 @@ struct GameMenuKeys {
 
   // The game menu's keys (chunk_24)
   void Init();
-  int Add(int key, ScenePage *a, int f, int b, int c, int x, int y, int z);
+  int Add(int number, ScenePage *page, int soundsOff, int length, int sound,
+          int untilMusic, int music, int bitsB);
   int FindFrom(int i);
   int FindNext();
   int FindCurrent();
@@ -331,26 +322,28 @@ struct CModuleGameMenu : CModuleKeep {
   int m_resumeWait; // frames after a resume (10, counted down by the race)
 
   int DisplayOff();
-  void HideEntry(struct ScenePage *h, const char *name);
-  void ShowEntry(struct ScenePage *h, const char *name);
+  void HideEntry(struct ScenePage *page, const char *name);
+  void ShowEntry(struct ScenePage *page, const char *name);
   void Stop();
-  void ClearKeys(int a);
-  void SetMr3TextNamed(struct ScenePage *h, const char *name, int x);
-  MenuEntry *SetTextNamed(struct ScenePage *h, const char *name,
+  void ClearKeys(int count);
+  void SetMr3TextNamed(struct ScenePage *page, const char *name, int text);
+  MenuEntry *SetTextNamed(struct ScenePage *page, const char *name,
                           const char *fmt, ...);
   int DisplayOn();
-  MenuEntry *SetMr3Text(struct ScenePage *h, MenuEntry *e, int x);
+  MenuEntry *SetMr3Text(struct ScenePage *page, MenuEntry *entry, int text);
   void Destroy();
-  MenuEntry *SetListText(struct ScenePage *h, const char *name, unsigned int k);
+  MenuEntry *SetListText(struct ScenePage *page, const char *name,
+                         unsigned int team);
   // Its own virtual function (after CModule's): the scene set up for its
   // display (Start calls it)
   virtual int InitScene(int *args);
   int Start(int *args);
   void SetupScene();
   void LoadFonts();
-  MenuEntry *SetText(struct ScenePage *d, MenuEntry *e, const char *fmt, ...);
-  MenuEntry *EntryFormatV(struct ScenePage *d, MenuEntry *e, const char *fmt,
-                          va_list ap);
+  MenuEntry *SetText(struct ScenePage *page, MenuEntry *entry, const char *fmt,
+                     ...);
+  MenuEntry *EntryFormatV(struct ScenePage *page, MenuEntry *entry,
+                          const char *fmt, va_list ap);
   void FreeScene();
   int Create(int *args);
   int IsGameMenu();          // 1
@@ -358,26 +351,27 @@ struct CModuleGameMenu : CModuleKeep {
   int Detach();              // 1
   int Draw();
   int Frame();
-  void ShowResults(struct Race *r);
-  void FillScore(struct Race *r);
-  void FillResults(struct Race *r, struct ScenePage *d);
-  void FillEndRace(struct Race *r, struct ScenePage *d);
-  void FillTop5(struct Race *r, struct ScenePage *d);
-  void FillChamp(struct Race *r, struct ScenePage *d);
-  void OpenPage(const char *name, int idx);
+  void ShowResults(struct Race *race);
+  void FillScore(struct Race *race);
+  void FillResults(struct Race *race, struct ScenePage *page);
+  void FillEndRace(struct Race *race, struct ScenePage *page);
+  void FillTop5(struct Race *race, struct ScenePage *page);
+  void FillChamp(struct Race *race, struct ScenePage *page);
+  void OpenPage(const char *name, int title);
   // CModuleGameMenu::OpenPage, then the race's sounds stopped; its callers
   // (chunks 36c, 38) pass a fourth argument, 0, it doesn't read
-  void OpenMenu(const char *name, int idx, int unused);
-  void ShowCaption(const char *name, int x, int y, int e, int force, int g);
-  void FillResultPages(struct Race *r);
+  void OpenMenu(const char *name, int title, int unused);
+  void ShowCaption(const char *name, int time, int fillOnce, int arg, int force,
+                   int sprite);
+  void FillResultPages(struct Race *race);
   // The in-game options' scene bindings (gOptionBindings, menupages.cpp)
   // made, and freed
   static void BindingsInit(void);
   static void BindingsFree(void);
   // Its key 12 handler (a SceneKeyFn: scene.h), and qsort's comparison of two
   // riders' total times (FillResultPages)
-  static void OptionKey(Ev *ev, CModule *module, ScenePlayer *p);
-  static int CompareTotals(const void *a, const void *b);
+  static void OptionKey(Ev *ev, CModule *module, ScenePlayer *player);
+  static int CompareTotals(const void *first, const void *second);
 };
 
 // Attach: the heap left over once the packets' buffers have half the rest
@@ -415,7 +409,7 @@ struct CModuleMenu : CModuleKeep {
   // given to the scene, its page for what was raced opened. Then its virtual
   // functions (Start, DisplayOn/Off, Destroy, Draw, Frame, Attach, Detach) and
   // its quit
-  void Load(int f);
+  void Load(int what);
   void SetupScene();
   void CheckRaceReturn();
   void ShowRaceResult();

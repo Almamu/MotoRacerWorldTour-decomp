@@ -94,6 +94,7 @@ struct TeamName {
   u8 m_pad04[8];
 };
 extern TeamName *gTeamNames;
+#define TEAM_NAME_COUNT 8 // gTeamNames' entries (CModuleGameMenu::SetListText)
 
 // What the race's m_info points to, and each entry's m_info (chunk_31 copies
 // it): only these fields are read. Plain name: what it is isn't known
