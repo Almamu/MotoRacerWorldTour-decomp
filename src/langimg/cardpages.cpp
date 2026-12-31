@@ -176,7 +176,7 @@ void CardTask::LoadUpdate() {
   case CardSlot::RESULT_NOT_CLOSED:
   case CardSlot::RESULT_BAD_SUM:
     if (m_state == STATE_LOADING) {
-      if (m_retries >= MAX_RETRIES) {
+      if (m_retries >= CARD_TASK_MAX_RETRIES) {
         m_state = STATE_LOAD_FAILED;
         Card::Cancel(0);
         m_timer++;
@@ -236,7 +236,7 @@ void CardTask::LoadOpen(Scene *scene, int) {
 
   Card::Init();
   Card::SetGameOnly(1);
-  task->Init(gCardLoadFileName, 0, gGameStatePtr, GameState::SAVE_SIZE);
+  task->Init(gCardLoadFileName, 0, gGameStatePtr, GAME_STATE_SAVE_SIZE);
   task->Reset();
 }
 
@@ -256,7 +256,7 @@ void CardTask::LoadClose(Scene *scene, int) {
   scene->m_flags &= ~Scene::FLAG_NO_BACK;
   settings = (GameSettings *)scene->m_shared;
   if (task->m_done) {
-    memcpy(gGameStatePtr, task->Data(), GameState::SAVE_SIZE);
+    memcpy(gGameStatePtr, task->Data(), GAME_STATE_SAVE_SIZE);
     scene->SetState((int *)&task->Data()->m_settings, sizeof(GameSettings),
                     (u32)-1, 1, 1);
     scene->m_light = 0x84;
@@ -299,15 +299,18 @@ void *CardTask::Init(char *name, char *title, void *data, int size) {
   void *copied;
 
   m_name = name;
-  m_buffer = new u8[FILE_SIZE];
-  memset(m_buffer, 0, FILE_SIZE);
-  copied = memcpy(m_buffer + HEADER_SIZE, data, size + HEADER_SIZE);
+  m_buffer = new u8[CARD_TASK_FILE_SIZE];
+  memset(m_buffer, 0, CARD_TASK_FILE_SIZE);
+  copied = memcpy(m_buffer + CARD_TASK_HEADER_SIZE, data,
+                  size + CARD_TASK_HEADER_SIZE);
   m_title = title;
-  m_size = FILE_SIZE;
+  m_size = CARD_TASK_FILE_SIZE;
   return copied;
 }
 
-GameState *CardTask::Data() { return (GameState *)(m_buffer + HEADER_SIZE); }
+GameState *CardTask::Data() {
+  return (GameState *)(m_buffer + CARD_TASK_HEADER_SIZE);
+}
 
 void CardTask::Free() {
   if (m_buffer) {
@@ -366,7 +369,7 @@ void CardTask::Message(int message) {
 }
 
 void CardTask::DrawGauge() {
-  DrawGaugeAt(0x29, 0xBE, m_progress * GAUGE_WIDTH / 1000);
+  DrawGaugeAt(0x29, 0xBE, m_progress * CARD_TASK_GAUGE_WIDTH / 1000);
 }
 
 // Each draw mode is set just past its primitive through drawMode, a copy of the
@@ -384,7 +387,8 @@ void CardTask::DrawGauge() {
 // link and the last step without a do-while put the epilogue's
 // restores before the step, as the original's. Nothing may be pinned to $a1:
 // the call's 0 argument into $a1 must stay raised in sched1.
-/* A gauge: its frame, a tick, and its fill, fill pixels of GAUGE_WIDTH. */
+/* A gauge: its frame, a tick, and its fill, fill pixels of
+ * CARD_TASK_GAUGE_WIDTH. */
 void CardTask::DrawGaugeAt(int x, int y, int fill) {
   Display *display = gDisplay;
   u_long *lastMode;
@@ -410,8 +414,8 @@ void CardTask::DrawGaugeAt(int x, int y, int fill) {
     frame[6] = GPU_POLYLINE_END;
     frame[1] = ((GPU_LINE_F4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT | 0x808000);
     frame[2] = XY(x, y - 7);
-    frame[3] = XY(x + GAUGE_WIDTH, y - 7);
-    frame[4] = XY(x + GAUGE_WIDTH, y + 5);
+    frame[3] = XY(x + CARD_TASK_GAUGE_WIDTH, y - 7);
+    frame[4] = XY(x + CARD_TASK_GAUGE_WIDTH, y + 5);
     frame[5] = XY(x, y + 5);
   }
   ADD_PRIM(gOt + 1, gPacketNext);
@@ -487,7 +491,7 @@ void CardTask::DrawGaugeAt(int x, int y, int fill) {
     bar = next + 2;
     OPAQUE(bar);
     gPacketNext = (u8 *)bar;
-    if (fill < GAUGE_WIDTH) {
+    if (fill < CARD_TASK_GAUGE_WIDTH) {
       {
         u_long *tag = next + 2;
 
@@ -825,7 +829,7 @@ void CardTask::SaveUpdate() {
       }
     } else if (m_state == STATE_SAVING) {
       printf(gCardSaveMessage);
-      if (m_retries >= MAX_RETRIES) {
+      if (m_retries >= CARD_TASK_MAX_RETRIES) {
         m_state = STATE_SAVE_FAILED;
         Card::Cancel(0);
         m_timer++;
@@ -930,7 +934,7 @@ void CardTask::SaveOpen(Scene *scene, int) {
   Card::Init();
   Card::SetGameOnly(1);
   scene->SaveState();
-  task->Init(gCardSaveFileName, 0, gGameStatePtr, GameState::SAVE_SIZE);
+  task->Init(gCardSaveFileName, 0, gGameStatePtr, GAME_STATE_SAVE_SIZE);
   task->Reset();
 }
 
@@ -973,8 +977,8 @@ void ScreenPosPage::KeyLeft(Ev *ev, CModule *module, ScenePlayer *player) {
   GameSettings *settings = (GameSettings *)scene->m_shared;
 
   if (code == 0xFE) {
-    if (--settings->m_screenX < SCREEN_X_MIN) {
-      settings->m_screenX = SCREEN_X_MIN;
+    if (--settings->m_screenX < SCREEN_POS_X_MIN) {
+      settings->m_screenX = SCREEN_POS_X_MIN;
     }
     display->m_x = settings->m_screenX;
     display->ApplySettings();
@@ -988,8 +992,8 @@ void ScreenPosPage::KeyRight(Ev *ev, CModule *module, ScenePlayer *player) {
   GameSettings *settings = (GameSettings *)scene->m_shared;
 
   if (code == 0xFE) {
-    if (++settings->m_screenX > SCREEN_X_MAX) {
-      settings->m_screenX = SCREEN_X_MAX;
+    if (++settings->m_screenX > SCREEN_POS_X_MAX) {
+      settings->m_screenX = SCREEN_POS_X_MAX;
     }
     display->m_x = settings->m_screenX;
     display->ApplySettings();
@@ -1018,8 +1022,8 @@ void ScreenPosPage::KeyDown(Ev *ev, CModule *module, ScenePlayer *player) {
   GameSettings *settings = (GameSettings *)scene->m_shared;
 
   if (code == 0xFE) {
-    if (++settings->m_screenY > SCREEN_Y_MAX) {
-      settings->m_screenY = SCREEN_Y_MAX;
+    if (++settings->m_screenY > SCREEN_POS_Y_MAX) {
+      settings->m_screenY = SCREEN_POS_Y_MAX;
     }
     display->m_y = settings->m_screenY;
     display->ApplySettings();
@@ -1322,10 +1326,10 @@ int Game::Setup(void) {
   ok = Database::Load();
   gGameState.SetFlagPtrs();
   if (ok) {
-    if (TrackList::Get()->m_count == TrackList::TRACK_COUNT) {
+    if (TrackList::Get()->m_count == TRACK_LIST_COUNT) {
       int i;
 
-      for (i = 0; i < TrackList::TRACK_COUNT; i++) {
+      for (i = 0; i < TRACK_LIST_COUNT; i++) {
         gTrackTypes[i] = TrackList::Get()->m_tracks[i].m_class;
       }
     }
@@ -1350,7 +1354,7 @@ char *Database::FileName(void) {
     strncpy(s_fileName, s_fileNameFormat, 16);
     s_fileName[15] = 0;
     s_fileName[8] = 'D';
-    if (BootInfo::Get() && BootInfo::Get()->m_magic == BootInfo::MAGIC) {
+    if (BootInfo::Get() && BootInfo::Get()->m_magic == BOOT_INFO_MAGIC) {
       language = BootInfo::Get()->m_languageB;
     } else {
       language = (u8)gDefaultLanguage[0];
@@ -1370,9 +1374,9 @@ int Record::SetName(char *to, char *from) {
   int set = 0;
 
   if (from && *(s8 *)from) {
-    if (strlen(from) < Record::NAME_LENGTH) {
-      strncpy(to, from, Record::NAME_LENGTH);
-      to[Record::NAME_LENGTH - 1] = 0;
+    if (strlen(from) < RECORD_NAME_LENGTH) {
+      strncpy(to, from, RECORD_NAME_LENGTH);
+      to[RECORD_NAME_LENGTH - 1] = 0;
       set = 1;
     }
   }
@@ -1401,7 +1405,7 @@ RecordTable::RecordTable() {
 void RecordTable::ClearBest() {
   int i;
 
-  for (i = BEST_COUNT - 1; i >= 0; i--) {
+  for (i = RECORD_TABLE_BEST_COUNT - 1; i >= 0; i--) {
     m_best[i].Clear();
   }
 }
@@ -1414,7 +1418,7 @@ void RecordTable::Clear() {
 }
 
 void RecordTable::ClearRacers() {
-  int i = BEST_COUNT;
+  int i = RECORD_TABLE_BEST_COUNT;
   Record *record = m_best;
 
   for (; i != 0; i--) {
@@ -1441,9 +1445,10 @@ int gCardPagesDisplay;
 // compares the value the -1 test read (entryValue), the descending one reads
 // its first entry again. Written with gotos, the ascending loop let CSE follow
 // the jump into the descending one and reuse that value, which only
-// -fno-cse-follow-jumps undid. The copy loop has its own `if (i < BEST_COUNT -
-// 1)`: with only the for's guard, j = BEST_COUNT - 1 is set before the guard's
-// branch and takes its delay slot, where the original has inserted = 1.
+// -fno-cse-follow-jumps undid. The copy loop has its own `if (i <
+// RECORD_TABLE_BEST_COUNT - 1)`: with only the for's guard, j =
+// RECORD_TABLE_BEST_COUNT - 1 is set before the guard's branch and takes its
+// delay slot, where the original has inserted = 1.
 int RecordTable::Insert(u32 value, char *name, int grid, int racer) {
   int inserted = 0;
 
@@ -1459,7 +1464,7 @@ int RecordTable::Insert(u32 value, char *name, int grid, int racer) {
         if (entryValue < value) {
           do {
             record++;
-            if (++i >= BEST_COUNT) {
+            if (++i >= RECORD_TABLE_BEST_COUNT) {
               goto out;
             }
             entryValue = record->m_value;
@@ -1469,7 +1474,7 @@ int RecordTable::Insert(u32 value, char *name, int grid, int racer) {
         if (value < (u32)record->m_value) {
           do {
             record++;
-            if (++i >= BEST_COUNT) {
+            if (++i >= RECORD_TABLE_BEST_COUNT) {
               goto out;
             }
             entryValue = record->m_value;
@@ -1477,10 +1482,10 @@ int RecordTable::Insert(u32 value, char *name, int grid, int racer) {
         }
       }
     }
-    if (i < BEST_COUNT) {
+    if (i < RECORD_TABLE_BEST_COUNT) {
       inserted = 1;
-      if (i < BEST_COUNT - 1) {
-        for (j = BEST_COUNT - 1; i < j; j--) {
+      if (i < RECORD_TABLE_BEST_COUNT - 1) {
+        for (j = RECORD_TABLE_BEST_COUNT - 1; i < j; j--) {
           Record *entry = &m_best[j];
 
           entry->m_value = entry[-1].m_value;

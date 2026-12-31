@@ -292,6 +292,12 @@ struct MotosPicture {
   RECT m_rect; // 0x7C
 };
 
+// The card task's limits and sizes
+#define CARD_TASK_MAX_RETRIES 6     // the requests sent again before failing
+#define CARD_TASK_FILE_SIZE 0x1FF0  // the card file's bytes (m_buffer, m_size)
+#define CARD_TASK_HEADER_SIZE 0x400 // its header (title and icons), then data
+#define CARD_TASK_GAUGE_WIDTH 0x1AE // the progress gauge's, in pixels
+
 // The memory card pages' task (a page's data): a save or a load stepped each
 // frame by the card's results, with its messages, its gauge and two buttons
 // (CardTask is a placeholder name)
@@ -321,15 +327,10 @@ struct CardTask {
   };
   // The buttons' answers (*m_answer)
   enum { ANSWER_NONE, ANSWER_YES, ANSWER_NO };
-  enum {
-    MAX_RETRIES = 6,     // the requests sent again before failing
-    FILE_SIZE = 0x1FF0,  // the card file's bytes (m_buffer, m_size)
-    HEADER_SIZE = 0x400, // its header (title and icons), before the data
-    GAUGE_WIDTH = 0x1AE  // the progress gauge's, in pixels
-  };
 
   int m_state;    // its step (STATE_*)
-  int m_retries;  // 0x04: the request sent again, up to MAX_RETRIES times
+  int m_retries;  // 0x04: the request sent again, up to CARD_TASK_MAX_RETRIES
+                  // times
   int m_result;   // 0x08: Card::Update's last
   int m_progress; // 0x0C: Card::Update's out, in thousandths (the gauge)
   int m_timer;    // 0x10: frames, for the messages shown
@@ -341,10 +342,10 @@ struct CardTask {
   Widget *m_buttons[2];  // 0x28: the two answers (m_answer 1 and 2)
   int *m_widgetState; // a widget's first word: its state (bits 16-19) cleared
                       // (CardTask::ClearWidget)
-  u8 *m_buffer;       // 0x34: the save's data at HEADER_SIZE (a GameState)
-  int m_size;         // 0x38
-  char *m_name;       // 0x3C: the file's
-  char *m_title;      // 0x40: the save's title (Card::RequestSave's)
+  u8 *m_buffer;  // 0x34: the save's data at CARD_TASK_HEADER_SIZE (a GameState)
+  int m_size;    // 0x38
+  char *m_name;  // 0x3C: the file's
+  char *m_title; // 0x40: the save's title (Card::RequestSave's)
   Scene *m_scene;     // 0x44
   u8 m_pad48[4];      // nothing reads them
   int *m_answer;      // 0x4C: 1 or 2 when a button's pressed
@@ -436,11 +437,13 @@ struct BonusPage {
   static void Open(Scene *, int);
 };
 
+// GameSettings::m_screenX's and m_screenY's range (m_screenY from 0)
+#define SCREEN_POS_X_MIN (-10)
+#define SCREEN_POS_X_MAX 20
+#define SCREEN_POS_Y_MAX 40
+
 // SCREENPOS: the screen's position moved with the pad's arrows
 struct ScreenPosPage {
-  // GameSettings::m_screenX's and m_screenY's range (m_screenY from 0)
-  enum { SCREEN_X_MIN = -10, SCREEN_X_MAX = 20, SCREEN_Y_MAX = 40 };
-
   static void Start(Scene *scene, int);
   static void Close(Scene *scene, int forward);
   static void KeyLeft(Ev *ev, CModule *module, ScenePlayer *player);

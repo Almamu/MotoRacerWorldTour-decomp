@@ -644,7 +644,7 @@ void CardTask::LectureOpen(Scene *scene, int) {
   CardTask *task = (CardTask *)scene->m_page->m_data;
 
   task->StartupBegin();
-  task->Init(gCardTaskName, 0, gGameStatePtr, GameState::SAVE_SIZE);
+  task->Init(gCardTaskName, 0, gGameStatePtr, GAME_STATE_SAVE_SIZE);
 }
 
 void CardTask::LectureClose(Scene *scene, int) {
@@ -658,7 +658,7 @@ void CardTask::LectureClose(Scene *scene, int) {
   if (task->m_done) {
     Display *display;
 
-    memcpy(gGameStatePtr, task->Data(), GameState::SAVE_SIZE);
+    memcpy(gGameStatePtr, task->Data(), GAME_STATE_SAVE_SIZE);
     scene->SetState((int *)&task->Data()->m_settings, sizeof(GameSettings),
                     (u32)-1, 1, 1);
     display = gDisplay;
