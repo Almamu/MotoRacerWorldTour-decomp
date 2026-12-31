@@ -140,8 +140,8 @@ private:
                 Vector3 *c, Vector3 *d, Pose *r, Matrix *m, Vector3 *pe);
 };
 
-// The rider's fall animation (RaceEntry::m_3E0's track) by the kind of fall
-// (chunk_38's data)
+// The rider's fall animation (RaceEntry::m_riderTracks' track) by the kind of
+// fall (chunk_38's data)
 extern s8 gCrashFallTrack[];
 
 #endif

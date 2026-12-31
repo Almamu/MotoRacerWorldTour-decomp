@@ -138,7 +138,7 @@ public:
   int m_progress;      // 0x10: of the step (16.16)
   int m_duration;      // 0x14: the step's
   int m_lastTime;      // 0x18: when it was last updated
-  int *m_1C;           // 0x1C: an array, deleted with it
+  int *m_unusedArray;  // 0x1C: an array, only cleared and deleted
   CanimKey *m_keys;    // 0x20: the ring of keys
   int m_startTime;     // 0x24: the step's
   CanimKey *m_key;     // 0x28: the step's first key
@@ -147,7 +147,7 @@ public:
   // vtable pointer at 0x34
 
   CanimBase();
-  // Its keys and m_1C deleted
+  // Its keys and m_unusedArray deleted
   virtual ~CanimBase();
   // A key of its kind, made
   virtual CanimKey *NewKey();

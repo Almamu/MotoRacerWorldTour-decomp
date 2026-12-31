@@ -415,9 +415,9 @@ void Model::DrawCopies(Matrix *m) {
     p = (u_long *)gPacketNext;
     last = gOtBuffer->m_len;
     in = h->m_cells;
-    grp = (u_long *)in->m_00;
+    grp = (u_long *)in->m_copyRuns;
     parts = in->m_count;
-    pos = (Vector3 *)in->m_04;
+    pos = (Vector3 *)in->m_copyPositions;
     n = in->m_sphereCount;
     cx = gCamera->m_pos.vx;
     cy = gCamera->m_pos.vy;

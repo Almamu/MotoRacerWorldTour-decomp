@@ -438,7 +438,7 @@ struct ModuleMsg {
   };
   int m_moduleFlags;
   struct ModuleSlotsOwner *m_slotsOwner; // the slots' owner (8)
-  int m_slotCount;                       // how many of m_30
+  int m_slotCount;                       // how many of m_slotKinds
   int m_slotKinds[8];                    // the slots' kinds
   ModuleMsg();                           // free, no module flags
 };

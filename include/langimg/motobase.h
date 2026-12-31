@@ -114,7 +114,9 @@ public:
   s8 m_steerDir;   // the steering: -1 (button 4), 1 (button 8), 0 none
   s8 m_far; // far from the player's bike, ahead or behind (MotoAi::PickLane):
             // the AI's passes skip it
-  s8 m_14E; // only cleared; m_far without it holds the rider's pose (chunk_38)
+  // counted near whatever m_far (IsFar); only cleared. m_far without it holds
+  // the rider's pose (chunk_38)
+  s8 m_keepNear;
   s8 m_offRoad; // the ground under it by its grip (OFF_ROAD_*; 0 the road)
   u8 m_lastRearSurface; // the surface under the back wheel in the last frame
   int m_groundPitch;    // the ground's slope between the wheels (radians, 4.12)
@@ -174,7 +176,7 @@ public:
   int FrontSurface(); // the surface under the front wheel
   int RearSurface();  // and the back
   int Speed();        // m_hudSpeed, the speed the HUD shows
-  // Far from the player's bike, and m_14E clear (racebikes.cpp's inline,
+  // Far from the player's bike, and m_keepNear clear (racebikes.cpp's inline,
   // defined there so motobase.cpp, the vtable's file, doesn't write it out)
   int IsFar();
   // Each AI bike from this one in turn: the bikes close ahead and behind
@@ -299,9 +301,9 @@ public:
   int m_groundRate;     // its change (4.12 a s); only kept in m_lastGroundRate
   int m_lastGroundRate; // never read
   int m_groundEvent;    // GROUND_*
-  int m_settings;       // its index in the race module's AI settings (m_390)
-  int m_dt;             // the frame's length (s, 4.12)
-  int m_frameMs;        // and in ms; never read
+  int m_settings; // its index in the race module's AI settings (m_aiTunings)
+  int m_dt;       // the frame's length (s, 4.12)
+  int m_frameMs;  // and in ms; never read
   // Its settings (MotoAi::Setup, from the module's table by m_settings, scaled
   // by the difficulty)
   int m_accel0;      // the acceleration from a stop (MotoAi::Accel)
@@ -369,15 +371,15 @@ public:
   static int s_800CB470, s_800CB46C; // 800 and 1500 whatever the category,
                                      // never read
   static int s_groupCount;           // Track::m_groupCount, never read
-  static int s_track170;             // Track::m_170 scaled, never read
+  static int s_track170;             // Track::m_aiUnused170 scaled, never read
   static int s_closeFollowGap, s_closeStopGap, s_breakGap, s_followMargin;
   static int s_slowMaxSpeed;
-  static int s_drifts; // the race's category is 1 to 4 (RaceInfo::m_3EC): the
-                       // AI bikes' model follows their drift (Lean)
+  static int s_drifts; // the race's category is 1 to 4 (RaceInfo::m_category):
+                       // the AI bikes' model follows their drift (Lean)
   static int s_slowAccel, s_pressMax, s_pressMin, s_nearMax;
   static int s_followSlowGap, s_nearMin, s_followCapGap;
   static int s_pressureMax;
-  static int s_track15C; // Track::m_15C's copy, never read
+  static int s_track15C; // Track::m_aiUnused15C's copy, never read
 };
 
 #endif

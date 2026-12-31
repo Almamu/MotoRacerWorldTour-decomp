@@ -176,7 +176,7 @@ struct ModelTable {
   int m_count;
 
   // chunk_58's: each model's Z averages' scale factors (m_zsf3, m_zsf4) from
-  // its m_08 and a distance: far, or farCells for a mesh drawn by cells (the
+  // its m_scale and a distance: far, or farCells for a mesh drawn by cells (the
   // frustum's far distances)
   void SetZScales(int far, int farCells);
 };
@@ -194,7 +194,7 @@ struct CobjetList {
   // A list of objects: an object put in slot i or deleted from it, found by
   // its name (at most len characters, case folded; -1: all of it), the first
   // free slot, the object whose tree has child as its first child (*first 1)
-  // or next, the flags of from..to set and cleared, the m_44 of its tops set
+  // or next, the flags of from..to set and cleared, the m_top of its tops set
   // again, its models' textures resolved, and its models' scales (of the kind)
   int Set(int i, Cobjet *o);
   void DeleteAt(int i);
@@ -259,7 +259,7 @@ extern int gCobjetMatrixDepth; // the matrix stack's depth
 extern ModelTable *gModels;
 // A list of objects whose models are scaled with the lens' far distance
 // (chunk_03's Frustum::SetView), as a CobjetList *; the modules keep and put it
-// back (module.h's CModuleKeep m_74) but nothing sets it but to 0
+// back (module.h's CModuleKeep::m_objects) but nothing sets it but to 0
 extern CobjetList *gFarScaledObjects;
 // Where an object is on screen: plain, the object being its second argument
 void CobjetScreenPosition(Matrix *view, Cobjet *o, long *sxy);

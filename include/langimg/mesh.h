@@ -162,28 +162,30 @@ struct MeshFace {
 };
 
 // A model's cells (ModelDrawCells; 0x30 bytes): their count at
-// 0xA (a power of two), the spheres the frustum tests at 0x10, and the codes at
-// 0xC. ModelMesh::Part allocates and frees the arrays by kind, sized by the
-// mesh's faces or points or by the counts here. The arrays without names are
-// only allocated and freed here (ModelMesh::Part, ~ModelCells): no reader
-// tells what they hold.
+// 0xA (a power of two), the spheres the frustum tests (m_spheres), and the
+// codes (m_codes). ModelMesh::Part allocates and frees the arrays by kind,
+// sized by the mesh's faces or points or by the counts here. The arrays without
+// names are only allocated and freed here (ModelMesh::Part, ~ModelCells): no
+// reader tells what they hold, so they're m_unusedKind* by the kind that makes
+// them.
 struct ModelCells {
-  void *m_00; // a mesh of copies (Model::DrawCopies): per group, 16 words, each
-              // part's run of positions (the first, and << 16 the length)
-  void *m_04; // m_08 items of 12 bytes (kind 5); the copies' positions
-  u16 m_08;   // how many m_04
-  u8 m_count; // 0x0A
-  u8 m_sphereCount;  // how many spheres
-  s8 *m_codes;       // the faces' codes: two bytes each, the depth's and the
-                     // cell's
-  Sphere *m_spheres; // the spheres (kind 4)
-  u8 m_14[4];
-  void *m_18;    // kind 7
-  void *m_1C;    // kind 8
-  u32 *m_envUVs; // ModelEnvMapUVs's: a word per point (kind 6)
-  void *m_24;    // 12 bytes per face (kind 1)
-  void *m_28;    // a word per face (kind 2)
-  void *m_2C;    // 12 bytes per face (kind 3)
+  // a mesh of copies (Model::DrawCopies): per group, 16 words, each part's run
+  // of positions (the first, and << 16 the length)
+  void *m_copyRuns;
+  void *m_copyPositions; // the copies' positions (12 bytes each; kind 5)
+  u16 m_copyCount;       // how many m_copyPositions
+  u8 m_count;            // 0x0A
+  u8 m_sphereCount;      // how many spheres
+  s8 *m_codes;         // the faces' codes: two bytes each, the depth's and the
+                       // cell's
+  Sphere *m_spheres;   // the spheres (kind 4)
+  u8 m_unused14[4];    // nothing reads or writes them
+  void *m_unusedKind7; // kind 7
+  void *m_unusedKind8; // kind 8
+  u32 *m_envUVs;       // ModelEnvMapUVs's: a word per point (kind 6)
+  void *m_unusedKind1; // 12 bytes per face (kind 1)
+  void *m_unusedKind2; // a word per face (kind 2)
+  void *m_unusedKind3; // 12 bytes per face (kind 3)
 
   // chunk_56's: made zeroed, and deleted with its arrays
   ModelCells();
@@ -193,21 +195,23 @@ struct ModelCells {
 // A model's mesh (0x2C bytes): its faces and points. chunk_56's shadows
 // keep one of their own (shadow.h, ModelMesh::DrawFT4Faces)
 struct ModelMesh {
-  short m_faceCount; // 0x00
-  u8 m_02[2];
+  short m_faceCount;  // 0x00
+  u8 m_unused02[2];   // nothing reads or writes them
   short m_pointCount; // 0x04
   enum {
     FLAG_OWN_FACES = 1, // its faces are its own (ModelMesh::Free deletes them)
     FLAG_CELLS = 2,     // drawn by cells (m_cells)
     FLAG_ENV_MAP = 4    // environment mapped
   };
-  u8 m_flags;   // 0x06: FLAG_*
-  Vector3 m_08; // zeroed by ModelMesh::Reset (the bounding sphere's centre?)
-  int m_radius; // 0x14: its bounding sphere's (chunk_18's fog culls by it)
-  SVECTOR *m_points;   // 0x18: its points
-  void *m_faces;       // 0x1C: its faces (mesh.h's, by kind)
-  int m_unused20;      // only cleared (ModelMesh::Reset)
-  void *m_24;          // freed with the mesh, never set or read here
+  u8 m_flags; // 0x06: FLAG_*
+  // zeroed by ModelMesh::Reset, never read (the bounding sphere's centre, by
+  // its place before m_radius)
+  Vector3 m_unusedCentre;
+  int m_radius;      // 0x14: its bounding sphere's (chunk_18's fog culls by it)
+  SVECTOR *m_points; // 0x18: its points
+  void *m_faces;     // 0x1C: its faces (mesh.h's, by kind)
+  int m_unused20;    // only cleared (ModelMesh::Reset)
+  void *m_unused24;  // freed with the mesh, never set or read here
   ModelCells *m_cells; // 0x28
 
   // chunk_56's: a mesh made empty, reset, its arrays freed, and destroyed

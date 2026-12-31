@@ -1029,7 +1029,7 @@ void Traffic::Avoid(MotoBase *w, Track *t) {
 
 // Where ref's point is, by m
 static inline void PlaceRef(Matrix *m, ModelMesh *ref, Vector3 *v) {
-  m->Rotate(&ref->m_08, v);
+  m->Rotate(&ref->m_unusedCentre, v);
   *v += *((Vector3 *)m->t);
 }
 
