@@ -119,7 +119,8 @@ struct ReplayPath {
   int m_raceTime; // the race's time the path was recorded in (or NO_RACE_TIME;
                   // CModuleMr3::RaceOver gives it to the replayed entry)
   int m_lapTimes[8]; // its lap times (only written, never read)
-  int m_114;         // only written (-1), never read
+  int m_unused114;   // only written (-1, eight times in a loop: just past
+                     // m_lapTimes), never read
 
   void Alloc();
   void Free();

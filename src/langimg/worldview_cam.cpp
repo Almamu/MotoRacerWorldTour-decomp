@@ -50,11 +50,11 @@ void WorldView::DrawSectors() {
 /* Whether v is in front of both planes, or of either. */
 int TrackCam::InZone(Vector3 *v) {
   if (m_either == 0) {
-    if (m_n0.Dot(*v) + m_d0 < 0 || m_n1.Dot(*v) + m_d1 < 0) {
+    if (m_n0.Dot(*v) + m_n0Offset < 0 || m_n1.Dot(*v) + m_n1Offset < 0) {
       return 0;
     }
   } else {
-    if (m_n0.Dot(*v) + m_d0 < 0 && m_n1.Dot(*v) + m_d1 < 0) {
+    if (m_n0.Dot(*v) + m_n0Offset < 0 && m_n1.Dot(*v) + m_n1Offset < 0) {
       return 0;
     }
   }

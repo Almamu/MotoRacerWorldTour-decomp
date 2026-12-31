@@ -241,7 +241,7 @@ struct WorldViewSector {
   short *m_indices; // 0x30: its points' indices (the mesh's)
   s8 m_pointCount;  // 0x34
   s8 m_faceCount;   // 0x35
-  u8 m_36;          // never read
+  u8 m_unused36;    // never read
   u8 m_failed;      // 0x37: bits 0 and 1: its nodes not all made, per parity
   u8 *m_faces;      // 0x38: its faces (12 or 8 bytes each, by the model)
   WorldViewSector **m_owner; // 0x3C: the sector's entry pointing at it
@@ -264,8 +264,8 @@ struct WorldView {
               // frame's times' (Frustum::SetView shortens the view by it)
   u16 m_flatHalf;
   u16 m_shadedHalf;
-  short m_62[5];  // cleared each frame, never read
-  u16 m_flatMost; // 0x6C: the most nodes in use, of each pool
+  short m_unused62[5]; // cleared each frame, never read
+  u16 m_flatMost;      // 0x6C: the most nodes in use, of each pool
   u16 m_shadedMost;
   u16 m_sectorsMost; // 0x70
 

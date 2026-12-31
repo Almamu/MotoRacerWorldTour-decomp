@@ -6,7 +6,7 @@
 // (Rumble::s_patterns) and a strength, picked each frame from the player's bike
 // (Rumble::Update) and sent to the pad's motors by a VSync callback
 // (RumbleVSync) while the race runs (Rumble::s_motorsOn). The race's module
-// holds the counters (its 0x9C: CModuleMr3's m_9C to m_A8 in mr3.h). Rumble is
+// holds the counters (CModuleMr3's m_rumble, at its 0x9C in mr3.h). Rumble is
 // a placeholder name.
 
 #include "common.h"

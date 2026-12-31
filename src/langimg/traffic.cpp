@@ -814,7 +814,7 @@ void Traffic::Reset(Race *r) {
     m_seed = 0x12345678;
     n = 0;
     m_dt = 0;
-    m_08 = 1;
+    m_unused08 = 1;
     first = r->m_entries;
     m_pattern = PATTERN_NONE;
     b = &r->m_entries[4];

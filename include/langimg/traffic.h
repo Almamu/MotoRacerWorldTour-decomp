@@ -112,7 +112,7 @@ struct Traffic {
 
   int m_dt;               // the frame's time (4.12 seconds)
   int m_seed;             // 0x04: the random seed
-  int m_08;               // only written, never read
+  int m_unused08;         // only written, never read
   int m_racerCount;       // 0x0C
   int m_pattern;          // 0x10: the pattern to spawn next (or PATTERN_NONE)
   RaceEntry *m_racers[5]; // 0x14

@@ -638,7 +638,7 @@ void BikeControls::Clear() {
   m_axisHeld = 0;
   m_steer = 0;
   m_throttle = 0;
-  m_06 = 0;
+  m_unused06 = 0;
   m_pitch = 0;
   m_seqDone = -1;
   m_horn = 0;
@@ -656,7 +656,7 @@ void BikeControls::Clear() {
     m_combos[i].m_lastPress = -1;
     m_combos[i].m_lastRelease = -1;
   }
-  m_198 = 0;
+  m_comboOutOfOrder = 0;
   m_axisEvent.cur = 0;
   NewFrame();
 }
@@ -1067,7 +1067,7 @@ void BikeControls::Combos() {
       }
       if (drop) {
         if (m_count >= 2) {
-          int f = m_198;
+          int f = m_comboOutOfOrder;
           int j = k - 1;
           int s;
 
@@ -1080,20 +1080,20 @@ void BikeControls::Combos() {
               (m_keys[k].m_releaseTime == -1 || m_keys[j].m_releaseTime == -1 ||
                m_keys[k].m_releaseTime < m_keys[j].m_releaseTime)) {
             drop = 0;
-            m_198 = f | (1 << i);
+            m_comboOutOfOrder = f | (1 << i);
           }
         }
         if (drop) {
           m_combos[i].m_entered = 0;
           m_combos[i].m_lastTime = -1;
-          m_198 &= ~(1 << i);
+          m_comboOutOfOrder &= ~(1 << i);
         }
       }
     }
     if (m_combos[i].m_entered && m_combos[i].m_lastTime < now - COMBO_TIMEOUT) {
       m_combos[i].m_entered = 0;
       m_combos[i].m_lastTime = -1;
-      m_198 &= ~(1 << i);
+      m_comboOutOfOrder &= ~(1 << i);
     }
   }
   if (best >= 0) {
@@ -1107,7 +1107,7 @@ void BikeControls::Combos() {
       m_combos[j].m_lastPress = -1;
       m_combos[j].m_lastRelease = -1;
     }
-    m_198 = 0;
+    m_comboOutOfOrder = 0;
     for (k = 0; k < KEY_RING_SIZE; k++) {
       if (m_keys[k].m_releaseTime == -1) {
         m_keys[k].m_releaseTime = now;

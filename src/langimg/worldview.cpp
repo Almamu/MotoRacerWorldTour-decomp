@@ -238,11 +238,11 @@ void WorldView::BeginFrame() {
   m_load = 0;
   m_flatHalf = 0;
   m_shadedHalf = 0;
-  m_62[0] = 0;
-  m_62[1] = 0;
-  m_62[2] = 0;
-  m_62[3] = 0;
-  m_62[4] = 0;
+  m_unused62[0] = 0;
+  m_unused62[1] = 0;
+  m_unused62[2] = 0;
+  m_unused62[3] = 0;
+  m_unused62[4] = 0;
   m_frame++;
 }
 
