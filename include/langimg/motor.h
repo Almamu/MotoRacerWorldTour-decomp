@@ -100,7 +100,7 @@ struct MotorStats {
 // derives the constants from the definition, MotorConfig::ApplySetup from the
 // setup chosen. Motor is a placeholder name.
 struct Motor {
-  int m_invCircumference; // 0x1000000 / the wheel's circumference
+  int m_invCircumference; // ONE * ONE / the wheel's circumference
   int m_speedPerRpm; // the road speed per rpm at a ratio of 1 (from the wheel's
                      // radius)
   int m_rearWheelInertia; // the rear wheel's (4/3 of m_rearRadius squared)
