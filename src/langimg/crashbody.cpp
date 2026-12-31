@@ -111,8 +111,8 @@ void CrashBody::Start(Vector3 *velocity, CollPos *ground, int touching,
       side = -ONE;
     }
     forward >>= 1;
-    rise = forward * FIXED(0.55) / 4096;
-    forward = forward * FIXED(0.8) / 4096;
+    rise = forward * FIXED(0.55) / ONE;
+    forward = forward * FIXED(0.8) / ONE;
     {
       Matrix heading = m_matrix.RotationY();
 
@@ -122,7 +122,7 @@ void CrashBody::Start(Vector3 *velocity, CollPos *ground, int touching,
       } else if (m_fall == FALL_THROWN) {
         rise = METRES_PER_SECOND(5);
         forward = METRES_PER_SECOND(4);
-        m_riderPos.vy += 0x400; // a position (tuning)
+        m_riderPos.vy += METRES(0.25); // tuning
       } else if (m_fall == FALL_SLIDE || m_fall == FALL_SLIDE_OTHER) {
         Matrix yawed, look;
         Vector3 zero;
@@ -270,9 +270,9 @@ void CrashBody::Collide(CollSurface *surface) {
         }
         push.SetDiff(placedPos, pointPos);
         steps++;
-        // until the push is under 0x19000 (tuning), at most
+        // until the push is under 25 m (tuning), at most
         // CRASH_BODY_PUSH_STEPS times
-      } while (0x19000 < push.Length() && steps < CRASH_BODY_PUSH_STEPS);
+      } while (METRES(25) < push.Length() && steps < CRASH_BODY_PUSH_STEPS);
       if (hit) {
         int depth;
 
@@ -481,7 +481,7 @@ void CrashBody::Contact() {
   int startVy;
 
   // the frame's length in 4.12 frames of 33 ms (30 a second)
-  frameStep = (frameStep << 12) / 33;
+  frameStep = (frameStep << 12) / SECONDS(0.033);
   i = 0;
   touchCount = 0;
   {
@@ -1023,7 +1023,7 @@ void CrashBody::Move() {
     register int noEdge asm("$3") = -1;
 
     if (edge == noEdge) {
-      int groundHeight = m_ground.m_face->Height(&pos, normal) + FIXED(0.2);
+      int groundHeight = m_ground.m_face->Height(&pos, normal) + METRES(0.2);
 
       *normal >>= 12;
       if (pos.vy < groundHeight) {
@@ -1097,7 +1097,7 @@ void CrashBody::Move() {
         if (hit != HIT_GROUND) {
           goto turn;
         }
-        m_riderAngles.vy += (horizSpeed << 12) / 360;
+        m_riderAngles.vy += DEGREES(horizSpeed); // a degree per m/s
       }
       if (hit == HIT_GROUND) {
         normalPush >>= 1;
