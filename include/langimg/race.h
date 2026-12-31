@@ -392,6 +392,9 @@ struct TrackPathPoint {
   // Whether pos lies between points a and b (traffic.cpp; pos by value first)
   static int Between(Vector3 pos, TrackPathPoint *a, TrackPathPoint *b);
 };
+// TrackSection::Walk's no point (found, or to stop at)
+#define TRACK_SECTION_NO_POINT -1
+
 // A section of the track (0x68 bytes; chunk_48's): its points, and the sections
 // around it
 // TrackSection::m_flags' bit: its points counted (chunk_36), tested shifted
