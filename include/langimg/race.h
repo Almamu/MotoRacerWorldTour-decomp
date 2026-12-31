@@ -915,7 +915,7 @@ struct Track {
   // A bike's gates behind and ahead, its distance and the entries around its
   // place (again: placed once more after a gate was crossed)
   void PlaceBike(int i, CModuleMr3 *w, int again);
-  // The track's walk (frustum.cpp's inlines)
+  // The track's walk (track.cpp's inlines)
   void NextPoint(int *s, int *p);
   int InGateSpan(TrackGateList *tab, int s, int p, int to);
   // Track k's picture's file name (raceslots.cpp; Data\Final\<name>.bs, in
@@ -933,7 +933,7 @@ struct TrackGate {
   u8 m_roomOther;
 
   // The plane through it across its heading: its normal into n, its distance
-  // returned (frustum.cpp's)
+  // returned (track.cpp's)
   inline int Plane(Vector3 *n);
 };
 

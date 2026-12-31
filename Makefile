@@ -354,6 +354,11 @@ langimg.uilist_CFLAGS := $(langimg_CFLAGS) -G1024
 # The frustum's file with -fconserve-space too: gFrustum a common symbol, built
 # and destroyed by GCC's static initializer and finalizer under its sentry
 # (__sngFrustum)
+langimg.cobjettext_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
+langimg.seq_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
+langimg.dashboard_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
+langimg.collision_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
+langimg.track_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 langimg.frustum_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 langimg.raceframe_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.racedraw_CFLAGS := $(langimg_CFLAGS) -G5956
@@ -438,6 +443,11 @@ langimg.raceframe_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$
 # ASPSX knew their sizes, maspsx is told; docs/decomp.md, "Linking"). Not compiler flags.
 # A file not listed reaches none.
 langimg.cobjet_SMALL := gCobjetAngleLast,gCobjetMatrixDepth,__sngCobjetAngles
+langimg.cobjettext_SMALL := gBlinkTime,__sngFrustum
+langimg.seq_SMALL := gBlinkTime,__sngFrustum
+langimg.dashboard_SMALL := gBlinkTime,__sngFrustum
+langimg.collision_SMALL := gBlinkTime,__sngFrustum
+langimg.track_SMALL := gBlinkTime,__sngFrustum
 langimg.frustum_SMALL := gBlinkTime,__sngFrustum
 langimg.particle_SMALL := _15RandomFractions.s_next,__sngRandomFractions
 # The particles' file with -fconserve-space: the random table a common symbol,
@@ -868,6 +878,11 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/cdaudio.o \
 	$(BUILD)/langimg/src/langimg/uilist.o \
 	$(BUILD)/langimg/src/langimg/cobjet.o \
+	$(BUILD)/langimg/src/langimg/cobjettext.o \
+	$(BUILD)/langimg/src/langimg/seq.o \
+	$(BUILD)/langimg/src/langimg/dashboard.o \
+	$(BUILD)/langimg/src/langimg/collision.o \
+	$(BUILD)/langimg/src/langimg/track.o \
 	$(BUILD)/langimg/src/langimg/frustum.o \
 	$(BUILD)/langimg/src/langimg/particle.o \
 	$(BUILD)/langimg/src/langimg/rider.o \

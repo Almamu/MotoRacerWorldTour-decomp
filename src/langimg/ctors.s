@@ -15,7 +15,7 @@
 
 dlabel __CTOR_LIST__
     .word _GLOBAL_.I.__5CName
-    .word _GLOBAL_.I.gBlinkTime
+    .word _GLOBAL_.I.__7Frustum
     .word _GLOBAL_.I.Reset__9Particles
     .word _GLOBAL_.I.__12ModuleRunner
     .word _GLOBAL_.I.__10CModuleMr3
@@ -36,7 +36,7 @@ dlabel __CTOR_LIST__
 enddlabel __CTOR_LIST__
 
 dlabel __DTOR_LIST__
-    .word _GLOBAL_.D.gBlinkTime
+    .word _GLOBAL_.D.__7Frustum
     .word _GLOBAL_.D.__12ModuleRunner
     .word _GLOBAL_.D.__10CModuleMr3
     .word _GLOBAL_.D.LoadSounds__4Race
