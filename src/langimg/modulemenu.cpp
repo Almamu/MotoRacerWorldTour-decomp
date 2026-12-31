@@ -721,7 +721,7 @@ int CModuleMenu::Attach(int f) {
         p->m_x = ((GameSettings *)m_scene->m_shared)->m_screenX;
         p->m_y = ((GameSettings *)m_scene->m_shared)->m_screenY;
         p->ApplySettings();
-        p->m_hook = SceneDisp;
+        p->m_hook = Scene::Disp;
         p->m_hookArg = m_scene;
         p->m_vsyncWait = 0;
         r = 1;

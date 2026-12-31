@@ -32,7 +32,7 @@
  * MatRotationSV (0x800372E8), which ends the file before) to Scene::GetKey.
  * Each family runs across the old 8 KB cuts
  * (WidgetControl::ListStep/Widget::ControlsPress, WidgetList::FocusNext/Prev,
- * Scene::Begin/Scene::SetState, Scene::BackKey/SceneDisp,
+ * Scene::Begin/Scene::SetState, Scene::BackKey/Scene::Disp,
  * Scene::GetKey/Scene::BindPages), and nothing marks a file's end before
  * CModule's vtable (chunk_23). Its other objects, for their flags: chunk_22b
  * (the records, -fno-gcse) and chunk_23. GCC 2.91.66, split addresses,
@@ -2580,13 +2580,13 @@ void Scene::BackKey(WidgetList *e) {
 // 8 (nothing reads it)
 extern const int gSceneRodataPad __attribute__((section(".rodata"))) = 0;
 
-/* The old chunk_22, from SceneDisp, to the scene's records (chunk_22b,
+/* The old chunk_22, from Scene::Disp, to the scene's records (chunk_22b,
  * -fno-gcse) (docs/matching/issue-23-langimg-chunk22.md). */
 extern int gSceneKeyTakenUnsized[] asm(
     "gSceneKeyTaken"); // gSceneKeyTaken without its size, not small data:
-                       // SceneKeyClear builds its address with lui
+                       // Scene::KeyClear builds its address with lui
 
-int SceneDisp(Scene *g) {
+int Scene::Disp(Scene *g) {
   if (g) {
     ScenePage *v;
 
@@ -2604,7 +2604,7 @@ int SceneDisp(Scene *g) {
 }
 
 /* An entry of a named list, by number. */
-int ScriptPageDLInt(void *ctx, int *sp, int) {
+int Scene::ScriptPageDLInt(void *ctx, int *sp, int) {
   Scene *g = (Scene *)ctx;
   int r = 0;
   ScenePage *v;
@@ -2627,14 +2627,14 @@ int ScriptPageDLInt(void *ctx, int *sp, int) {
   return r;
 }
 
-int ScriptIf(void *, int *sp, int) { return sp[-3] ? sp[-2] : sp[-1]; }
+int Scene::ScriptIf(void *, int *sp, int) { return sp[-3] ? sp[-2] : sp[-1]; }
 
 // Read twice, stored once: a named string, not two literals, defined after
 // its readers (with -G1024, defined before them, its 9 bytes would make it
 // small data to them and its address one la; the original's lui is apart)
 extern char gPageListName[];
 
-int ScriptChangePage(void *ctx, int *sp, int) {
+int Scene::ScriptChangePage(void *ctx, int *sp, int) {
   Scene *g = (Scene *)ctx;
   ScenePage *v;
   int f;
@@ -2665,7 +2665,7 @@ int ScriptChangePage(void *ctx, int *sp, int) {
   return 0;
 }
 
-int ScriptCondChangePage(void *ctx, int *sp, int) {
+int Scene::ScriptCondChangePage(void *ctx, int *sp, int) {
   Scene *g = (Scene *)ctx;
   ScenePage *v;
   int f;
@@ -2702,7 +2702,7 @@ int ScriptCondChangePage(void *ctx, int *sp, int) {
 
 char gPageListName[] = "PAGELIST";
 
-int ScriptGoBackPage(void *ctx, int *sp, int) {
+int Scene::ScriptGoBackPage(void *ctx, int *sp, int) {
   Scene *g = (Scene *)ctx;
   int f = g->m_flags;
   int r = sp[-1];
@@ -2714,7 +2714,7 @@ int ScriptGoBackPage(void *ctx, int *sp, int) {
   return r;
 }
 
-int ScriptEndMenu(void *ctx, int *sp, int) {
+int Scene::ScriptEndMenu(void *ctx, int *sp, int) {
   Scene *g = (Scene *)ctx;
   int r = sp[-1];
   int f = g->m_flags;
@@ -2725,7 +2725,7 @@ int ScriptEndMenu(void *ctx, int *sp, int) {
   return r;
 }
 
-int ScriptPlaySnd(void *ctx, int *sp, int) {
+int Scene::ScriptPlaySnd(void *ctx, int *sp, int) {
   Scene *g = (Scene *)ctx;
   int r = sp[-2];
 
@@ -2735,7 +2735,7 @@ int ScriptPlaySnd(void *ctx, int *sp, int) {
   return r;
 }
 
-int ScriptCondPlaySnd(void *ctx, int *sp, int) {
+int Scene::ScriptCondPlaySnd(void *ctx, int *sp, int) {
   Scene *g = (Scene *)ctx;
   int r = sp[-3];
 
@@ -2747,7 +2747,7 @@ int ScriptCondPlaySnd(void *ctx, int *sp, int) {
   return r;
 }
 
-void SceneKeyClear(Ev *ev, CModule *module, ScenePlayer *p) {
+void Scene::KeyClear(Ev *ev, CModule *module, ScenePlayer *p) {
   int i = p->m_bit;
 
   // A workaround (docs/decomp.md, "Loop-note workarounds"): the load before the
@@ -2761,7 +2761,7 @@ void SceneKeyClear(Ev *ev, CModule *module, ScenePlayer *p) {
 /* Once per player (gSceneKeyTaken): with the key 0xFF in mode 5, the view's
  * three entries' letters stepped up; in mode 0, the entries whose number
  * is the key started. */
-void SceneKeyPress(Ev *ev, CModule *module, ScenePlayer *c) {
+void Scene::KeyPress(Ev *ev, CModule *module, ScenePlayer *c) {
   ScenePlayer *cc = c;
   Scene *g = cc->m_scene;
   ScenePage *v;
@@ -2819,10 +2819,10 @@ void SceneKeyPress(Ev *ev, CModule *module, ScenePlayer *c) {
   gSceneKeyTaken[cc->m_bit - 1] = 1;
 }
 
-/* As SceneKeyPress, unless the flag 0x200 is set: the letters stepped
+/* As Scene::KeyPress, unless the flag 0x200 is set: the letters stepped
  * down, or Scene::BackKey for each entry and again for those whose number
  * (0xFE for 0xFF) is the key. */
-void SceneKeyBack(Ev *ev, CModule *module, ScenePlayer *c) {
+void Scene::KeyBack(Ev *ev, CModule *module, ScenePlayer *c) {
   Scene *g = c->m_scene;
   ScenePage *v;
   int i;
@@ -2889,7 +2889,7 @@ void SceneKeyBack(Ev *ev, CModule *module, ScenePlayer *c) {
   gSceneKeyTaken[c->m_bit - 1] = 1;
 }
 
-void SceneKeyLeft(Ev *ev, CModule *module, ScenePlayer *c) {
+void Scene::KeyLeft(Ev *ev, CModule *module, ScenePlayer *c) {
   Scene *g = c->m_scene;
   ScenePage *v;
   int f;
@@ -2934,7 +2934,7 @@ void SceneKeyLeft(Ev *ev, CModule *module, ScenePlayer *c) {
   g->SetButtonImage();
 }
 
-void SceneKeyRight(Ev *ev, CModule *module, ScenePlayer *c) {
+void Scene::KeyRight(Ev *ev, CModule *module, ScenePlayer *c) {
   Scene *g = c->m_scene;
   ScenePage *v;
   int f;
@@ -2979,7 +2979,7 @@ void SceneKeyRight(Ev *ev, CModule *module, ScenePlayer *c) {
   g->SetButtonImage();
 }
 
-void SceneKeyUp(Ev *ev, CModule *module, ScenePlayer *c) {
+void Scene::KeyUp(Ev *ev, CModule *module, ScenePlayer *c) {
   ScenePlayer *cc = c;
   Scene *g = cc->m_scene;
   ScenePage *v;
@@ -3070,7 +3070,7 @@ void SceneKeyUp(Ev *ev, CModule *module, ScenePlayer *c) {
   g->SetButtonImage();
 }
 
-void SceneKeyDown(Ev *ev, CModule *module, ScenePlayer *c) {
+void Scene::KeyDown(Ev *ev, CModule *module, ScenePlayer *c) {
   ScenePlayer *cc = c;
   Scene *g = cc->m_scene;
   ScenePage *v;
@@ -3166,24 +3166,24 @@ void Scene::KeysInit() {
   m_players[0].m_bit = 1;
   m_players[0].m_scene = this;
   m_keys[0].m_player = &m_players[0];
-  SetKey(1, 0, SceneKeyUp);
-  SetKey(2, 0, SceneKeyDown);
-  SetKey(4, 0, SceneKeyLeft);
-  SetKey(3, 0, SceneKeyRight);
-  SetKey(5, 0, SceneKeyPress);
-  SetKey(6, 0, SceneKeyBack);
-  SetKey(21, 0, SceneKeyClear);
+  SetKey(1, 0, KeyUp);
+  SetKey(2, 0, KeyDown);
+  SetKey(4, 0, KeyLeft);
+  SetKey(3, 0, KeyRight);
+  SetKey(5, 0, KeyPress);
+  SetKey(6, 0, KeyBack);
+  SetKey(21, 0, KeyClear);
   SetKey(0, 1, 0);
   m_players[1].m_bit = 2;
   m_players[1].m_scene = this;
   m_keys[1].m_player = &m_players[1];
-  SetKey(1, 1, SceneKeyUp);
-  SetKey(2, 1, SceneKeyDown);
-  SetKey(4, 1, SceneKeyLeft);
-  SetKey(3, 1, SceneKeyRight);
-  SetKey(5, 1, SceneKeyPress);
-  SetKey(6, 1, SceneKeyBack);
-  SetKey(21, 1, SceneKeyClear);
+  SetKey(1, 1, KeyUp);
+  SetKey(2, 1, KeyDown);
+  SetKey(4, 1, KeyLeft);
+  SetKey(3, 1, KeyRight);
+  SetKey(5, 1, KeyPress);
+  SetKey(6, 1, KeyBack);
+  SetKey(21, 1, KeyClear);
   SetButtonImage();
 }
 
