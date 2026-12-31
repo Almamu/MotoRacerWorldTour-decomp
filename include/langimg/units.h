@@ -33,4 +33,8 @@
 // bike.cpp, prints a time as t / 1000 seconds and t % 1000 / 10 hundredths).
 #define SECONDS(s) ((s) * 1000)
 
+// Volumes (Sfx::Play's, SndWorld::SetVolume's): 0 to 0x7F at full, as the
+// sound library's. VOLUME(100) == 0x7F (exact only for 0 and 100).
+#define VOLUME(percent) ((percent) * 0x7F / 100)
+
 #endif

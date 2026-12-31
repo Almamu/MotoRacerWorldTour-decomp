@@ -9,6 +9,7 @@
 #include "langimg/sfx.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
+#include "langimg/units.h"
 #include <string.h>
 /* The scene's script bindings and CModule, the modules' base (module.h): one
  * file of the original, ending with CModule's vtable. The game menu's module
@@ -27,78 +28,78 @@ void Scene::ResolveObjects() {
 
 // The handler named so, or 0
 inline ScriptFn *ScriptVars::FindFn(const char *name) {
-  ScriptFn *r = 0;
+  ScriptFn *found = 0;
 
   if (m_fns) {
     int i;
 
     for (i = 0; i < m_fnCount; i++) {
-      int n = strlen(m_fns[i].m_name);
+      int nameLength = strlen(m_fns[i].m_name);
 
-      if (n && !strnicmp(name, m_fns[i].m_name, n)) {
-        r = &m_fns[i];
+      if (nameLength && !strnicmp(name, m_fns[i].m_name, nameLength)) {
+        found = &m_fns[i];
         break;
       }
     }
   }
-  return r;
+  return found;
 }
 
 /* Eight of the script's handlers, found by name, given their functions and
  * the scene; then Scene::ResolveObjects, Scene::BindPages, chunk_22's
  * Scene::KeysInit and Scene::SetLayer with two of the view's values. */
 void Scene::BindScript() {
-  ScriptFn *h;
+  ScriptFn *handler;
 
-  h = m_vars.FindFn("PageDLInt");
-  h->m_fn = ScriptPageDLInt;
-  h->m_ctx = this;
-  h = m_vars.FindFn("if");
-  h->m_fn = ScriptIf;
-  h->m_ctx = this;
-  h = m_vars.FindFn("ChangePage");
-  h->m_fn = ScriptChangePage;
-  h->m_ctx = this;
-  h = m_vars.FindFn("CondChangePage");
-  h->m_fn = ScriptCondChangePage;
-  h->m_ctx = this;
-  h = m_vars.FindFn("GoBackPage");
-  h->m_fn = ScriptGoBackPage;
-  h->m_ctx = this;
-  h = m_vars.FindFn(gEndMenuName);
-  h->m_fn = ScriptEndMenu;
-  h->m_ctx = this;
-  h = m_vars.FindFn("PlaySnd");
-  h->m_fn = ScriptPlaySnd;
-  h->m_ctx = this;
-  h = m_vars.FindFn("CondPlaySnd");
-  h->m_fn = ScriptCondPlaySnd;
-  h->m_ctx = this;
+  handler = m_vars.FindFn("PageDLInt");
+  handler->m_fn = ScriptPageDLInt;
+  handler->m_ctx = this;
+  handler = m_vars.FindFn("if");
+  handler->m_fn = ScriptIf;
+  handler->m_ctx = this;
+  handler = m_vars.FindFn("ChangePage");
+  handler->m_fn = ScriptChangePage;
+  handler->m_ctx = this;
+  handler = m_vars.FindFn("CondChangePage");
+  handler->m_fn = ScriptCondChangePage;
+  handler->m_ctx = this;
+  handler = m_vars.FindFn("GoBackPage");
+  handler->m_fn = ScriptGoBackPage;
+  handler->m_ctx = this;
+  handler = m_vars.FindFn(gEndMenuName);
+  handler->m_fn = ScriptEndMenu;
+  handler->m_ctx = this;
+  handler = m_vars.FindFn("PlaySnd");
+  handler->m_fn = ScriptPlaySnd;
+  handler->m_ctx = this;
+  handler = m_vars.FindFn("CondPlaySnd");
+  handler->m_fn = ScriptCondPlaySnd;
+  handler->m_ctx = this;
   ResolveObjects();
   BindPages();
   KeysInit();
   SetLayer(m_page->m_layer, m_page->m_layerSet);
 }
 
-/* A sound from the first table by j, or from the second by i when j is -1,
- * played unless -1. */
-void Scene::PlaySound(int i, int j) {
-  int *a = m_sounds;
-  int *b;
-  int s;
+/* A widget's sound from the first table, or the event's from the second when
+ * the widget's is SOUND_OF_EVENT, played unless SOUND_NONE. */
+void Scene::PlaySound(int event, int sound) {
+  int *sounds = m_sounds;
+  int *eventSounds;
+  int id;
 
-  if (!a || !(b = m_eventSounds)) {
+  if (!sounds || !(eventSounds = m_eventSounds)) {
     return;
   }
-  if (j == -1) {
-    s = b[i];
-    if (s != -1) {
-      Sfx::Play(s, 0x7F);
+  if (sound == SOUND_OF_EVENT) {
+    id = eventSounds[event];
+    if (id != SOUND_NONE) {
+      Sfx::Play(id, VOLUME(100));
     }
-  } else if (j) {
-    s = a[j];
-    if (s != -1) {
-      Sfx::Play(s, 0x7F);
+  } else if (sound) {
+    id = sounds[sound];
+    if (id != SOUND_NONE) {
+      Sfx::Play(id, VOLUME(100));
     }
   }
 }
@@ -106,8 +107,8 @@ void Scene::PlaySound(int i, int j) {
 /* The constructor (GCC stores the vtable pointer first). */
 CModule::CModule() {
   m_frames = m_kind = m_flags = 0;
-  m_life = -1;
-  m_display = -1;
+  m_life = LIFE_FOREVER;
+  m_display = NO_DISPLAY;
   m_padHandlers = 0;
   m_padEvents = 0;
   m_f.m_firstFrame = 1;
@@ -127,32 +128,34 @@ int CModule::Start(int *args) { return 1; }
 
 void CModule::Destroy() {}
 
-/* Put on display s, if on none and it exists: DisplayOn. */
-int CModule::SetDisplay(int s) {
-  int r = 0;
+/* Put on the display, if on none and it exists (gDisplayTable has one slot):
+ * DisplayOn. */
+int CModule::SetDisplay(int display) {
+  int shown = 0;
 
-  if (m_display == -1 && s >= 0 && s < 1 && gDisplayTable.m_items[s]) {
-    m_display = s;
-    r = DisplayOn();
+  if (m_display == NO_DISPLAY && display >= 0 && display < 1 &&
+      gDisplayTable.m_items[display]) {
+    m_display = display;
+    shown = DisplayOn();
   }
-  return r;
+  return shown;
 }
 
 /* Taken off its display: DisplayOff. */
 int CModule::ClearDisplay() {
   DisplayOff();
-  m_display = -1;
+  m_display = NO_DISPLAY;
   return 1;
 }
 
 int CModule::DisplayOff() {
-  m_display = -1;
+  m_display = NO_DISPLAY;
   return 1;
 }
 
 void CModule::SetName(const char *name) {
-  strncpy(m_name, name, 0x3F);
-  m_name[0x3F] = 0;
+  strncpy(m_name, name, NAME_LENGTH - 1);
+  m_name[NAME_LENGTH - 1] = 0;
 }
 
 void CModule::SetActive(int on) { m_f.m_active = on; }
@@ -171,7 +174,7 @@ void CModule::SetVisible(int on) { m_f.m_visible = on; }
 
 int CModule::Detach() { return 1; }
 
-int CModule::Attach(int f) { return 1; }
+int CModule::Attach(int newLayout) { return 1; }
 
 int CModule::DisplayOn() { return 1; }
 

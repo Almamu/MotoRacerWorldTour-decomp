@@ -235,10 +235,10 @@ struct Pose {
   void CopyFrom(Pose *s);
   // n position or angles entries copied, or cleared (CopyFrom's;
   // scenelayer.cpp)
-  static void CopyPositions(PosePosition *d, PosePosition *s, int n);
-  static void ClearPositions(PosePosition *d, int n);
-  static void CopyAngles(PoseAngles *d, PoseAngles *s, int n);
-  static void ClearAngles(PoseAngles *d, int n);
+  static void CopyPositions(PosePosition *to, PosePosition *from, int count);
+  static void ClearPositions(PosePosition *to, int count);
+  static void CopyAngles(PoseAngles *to, PoseAngles *from, int count);
+  static void ClearAngles(PoseAngles *to, int count);
   // Its root position (entry 2), widened (racebikes.cpp)
   Vector3 RootPosition();
 
