@@ -1179,18 +1179,17 @@ order:
 | File | What | Where |
 |------|------|-------|
 | `src/langimg/worldview_draw.s` | `WorldView::DrawGT3`, `DrawGT4`, `DrawFT3`, `DrawFT4`: the world views' strip drawers (GTE) | between chunk_60b and chunk_61 (in the views' file) |
-| `src/langimg/clip_polygon_plane.s` | `ClipPolygonPlane`: a polygon clipped against a plane (GTE `intpl`, `dpcs`) | inside chunk_65 (below) |
 | `src/langimg/vlc.s`, `src/sces/vlc.s` | the VLC decoder (`VlcTableLoad`/`VlcInit`, `VlcDecode` and its parts), with its table and state | after chunk_74c; after chunk_01b |
 | `src/langimg/helpers.s` | `MulDiv64`, `SpadStackCall`, and `gSpadStackSave` | after the VLC decoder |
 
 They're assembled by GNU `as` alone (no maspsx), with `.set noreorder` and
 `.set noat`: every delay slot and load delay `nop` is written out, and the
 instructions GCC never emits (`addi`, `add`, `sub`, `neg`) are what make
-them hand-written. `ClipPolygonPlane` sits between two of chunk_65's C
-functions (`Backdrop::Matrix` and `Backdrop::DrawFace`, one file with the data
-after them), where no object of its own can go; chunk_65.cpp assembles it
-in its place with a top-level `__asm__(".include ...")`. `tools/chunks.py
-check` makes sure every `.s` in `src/` is linked or included by a source.
+them hand-written. `tools/chunks.py check` makes sure every `.s` in `src/`
+is linked or included by a source. `ClipPolygonPlane` (render.cpp), listed
+here until #1968, is C: its `div` and `mflo` six GTE moves apart are
+mulshift.h's `DIV` and `MFLO` in that order, its GTE commands libgte's `_b`
+forms and one `gte_nop`, the loads before each filling the GTE's wait.
 
 Sony's libraries' hand-written code (SNMAIN, the BIOS call stubs, ...) is
 source too, `lib/psyq/src/<library>/*.s` (docs/libraries.md, "Modules in C").
@@ -1232,7 +1231,6 @@ from growing; config/asm_count.txt holds main's.
   - `SPAD_STACK` (spadstack.h), which sets `$sp`.
   - render.cpp's `$t9` RenderState (`lui $25`): GCC never gives `$t9` to a
     local.
-  - render.cpp's `.include "clip_polygon_plane.s"`.
 - **Divides whose moves the original schedules apart:**
   - match.h's `DIVU_START`/`QUOTIENT_TO`/`REMAINDER_TO` (timer.cpp's
     TimeSplit) and mulshift.h's `DIV`/`DIVU`/`MULTU`/`MFLO`/`MFHI`

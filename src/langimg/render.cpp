@@ -62,10 +62,106 @@ void Backdrop::GetMatrix(Matrix *out) {
 }
 
 // The polygon a of n points clipped against a plane (each point's distance to
-// it in m_10's high half) into b: the new count. Hand-written assembly, in its
-// place between the file's functions (docs/source_files.md, "Hand-written
-// assembly")
-__asm__(".include \"src/langimg/clip_polygon_plane.s\"");
+// it in m_uvd.h.d, negative on the side kept) into b: the new count. a[n] is
+// written, a[0]'s copy, closing the polygon. Where an edge crosses the plane a
+// point is made on it with the GTE: t = d0 * 4096 / (d0 - d1) to 1/64 (up for
+// a negative d0), the position by INTPL towards the edge's other end, the
+// colour and the UVs by DPCS towards that end's (given as the far colour).
+// The division is issued with DIV and read with MFLO after the GTE's loads,
+// which fill its latency (a C division's mflo follows it: mulshift.h); the
+// commands are libgte's _b forms, the code before each filling the GTE's
+// two-instruction wait, and gte_nop where nothing does.
+extern "C" int ClipPolygonPlane(BackdropClipVertex *a, BackdropClipVertex *b,
+                                int n) {
+  int count = 0;
+
+  {
+    int x = a->m_x, y = a->m_y, z = a->m_z, c = a->m_color, w = a->m_uvd.w;
+    a[n].m_x = x;
+    a[n].m_y = y;
+    a[n].m_z = z;
+    a[n].m_color = c;
+    a[n].m_uvd.w = w;
+  }
+  do {
+    int d0 = a->m_uvd.h.d;
+    int d1 = a[1].m_uvd.h.d;
+
+    if (d0 < 0) {
+      int x = a->m_x, y = a->m_y, z = a->m_z, c = a->m_color, w = a->m_uvd.w;
+
+      count++;
+      b->m_x = x;
+      b->m_y = y;
+      b->m_z = z;
+      b->m_color = c;
+      b->m_uvd.w = w;
+      b++;
+    }
+    if ((d0 ^ d1) < 0) {
+      int t;
+
+      d1 = d0 - d1;
+      d0 <<= 12;
+      DIV(d0, d1);
+      {
+        int x = a[1].m_x;
+        int y = a[1].m_y;
+        int z = a[1].m_z;
+
+        GTE_LWC2(9, 0, a);
+        GTE_LWC2(10, 4, a);
+        GTE_LWC2(11, 8, a);
+        GTE_CTC2(x, 21);
+        GTE_CTC2(y, 22);
+        GTE_CTC2(z, 23);
+      }
+      MFLO(t);
+      if (d0 < 0)
+        t += 63;
+      t &= ~63;
+      GTE_MTC2(t, 8);
+      {
+        int c0 = a->m_color;
+        unsigned int c1 = a[1].m_color;
+        int r, g, bl;
+
+        gte_intpl_b();
+        r = (c1 << 4) & 0xFF0;
+        g = (c1 >> 4) & 0xFF0;
+        bl = (c1 >> 12) & 0xFF0;
+        GTE_SWC2(9, 0, b);
+        GTE_SWC2(10, 4, b);
+        GTE_SWC2(11, 8, b);
+        GTE_MTC2(c0, 6);
+        GTE_CTC2(r, 21);
+        GTE_CTC2(g, 22);
+        GTE_CTC2(bl, 23);
+      }
+      {
+        unsigned int uv = a[1].m_uvd.h.uv;
+        int w = a->m_uvd.w;
+        int v;
+
+        gte_dpcs_b();
+        v = (uv >> 4) & 0xFF0;
+        uv = (uv << 4) & 0xFF0;
+        GTE_SWC2(22, 12, b);
+        GTE_MTC2(w, 6);
+        GTE_CTC2(uv, 21);
+        GTE_CTC2(v, 22);
+        GTE_CTC2(uv, 23);
+        gte_nop();
+        count++;
+        gte_dpcs_b();
+        GTE_SWC2(22, 16, b);
+      }
+      b++;
+    }
+    a++;
+  } while (--n);
+  return count;
+}
 
 // Matched from 118 off aligned. What it took: each packet loop's loaded values
 // as block locals set once (three per group, each dying once, so local alloc

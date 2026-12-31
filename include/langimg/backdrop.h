@@ -140,8 +140,7 @@ struct Backdrop {
 };
 
 // The polygon a of n points clipped against a plane (each point's distance to
-// it in m_uvd.h.d) into b: the new count (hand-written,
-// clip_polygon_plane.s)
+// it in m_uvd.h.d) into b: the new count (render.cpp)
 extern "C" int ClipPolygonPlane(BackdropClipVertex *a, BackdropClipVertex *b,
                                 int n);
 
