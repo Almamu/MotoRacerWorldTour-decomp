@@ -57,7 +57,7 @@ build/langimg/src/langimg/cdaudio.o: langimg_MASPSXFLAGS := --space-to-bss
 # game state's, the CD reader's, the memory card's, the timer's): their data
 # .data, in link order before the libraries', their uninitialized globals
 # .bss (docs/data_map.md, ".bss").
-langimg_G0_FILES := rumble display gamestate archive memcard_sjis memcard memcard_requests timer strutil
+langimg_G0_FILES := rumble display lzss gamestate archive memcard_sjis memcard memcard_requests timer strutil
 $(foreach c,$(langimg_G0_FILES),build/langimg/src/langimg/$(c).o): langimg_MASPSXFLAGS := --space-to-bss
 $(foreach c,$(langimg_G0_FILES),$(eval langimg.$(c)_G := 0))
 
@@ -313,7 +313,8 @@ langimg.draw_colour_CFLAGS := $(langimg_CFLAGS) -fno-gcse -G1024 -fconserve-spac
 langimg.timer_CFLAGS := $(langimg_G0_CFLAGS) -fconserve-space
 # - the game state (gamestate), -fconserve-space too: gGameState built by GCC's
 #   static initializer (its members' constructors) under its sentry
-#   (__sngGameState);
+#   (__sngGameState); and lzss, its original object's head, with the same flags;
+langimg.lzss_CFLAGS := $(langimg_G0_CFLAGS) -fconserve-space
 langimg.gamestate_CFLAGS := $(langimg_G0_CFLAGS) -fconserve-space
 # - with a larger -G for cc1 (maspsx keeps -G8), so GCC takes their tables
 #   and objects for small data and each address or field is one unsplit
@@ -972,6 +973,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/main.o \
 	$(BUILD)/langimg/src/langimg/menupages.o \
 	$(BUILD)/langimg/src/langimg/cardpages.o \
+	$(BUILD)/langimg/src/langimg/lzss.o \
 	$(BUILD)/langimg/src/langimg/gamestate.o \
 	$(BUILD)/langimg/src/langimg/loading.o \
 	$(BUILD)/langimg/src/langimg/archive.o \

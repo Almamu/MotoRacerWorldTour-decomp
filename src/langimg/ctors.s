@@ -31,7 +31,7 @@ dlabel __CTOR_LIST__
     .word _GLOBAL_.I.AtPoint__11TrackCamSetP10CModuleMr3iP9RaceEntryP13TrackSections
     .word PoseInitDefaults
     .word _GLOBAL_.I.gMenuBdVitesseName
-    .word _GLOBAL_.I.MemCopyBack__FPUcT0i
+    .word _GLOBAL_.I.__13ChampProgress
     .word _GLOBAL_.I.__5Timer
 enddlabel __CTOR_LIST__
 
