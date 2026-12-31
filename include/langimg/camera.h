@@ -98,11 +98,11 @@ struct Camera {
   int m_height;     // 0x190: the view's height
 
   // chunk_51's: made (its swing's constructor, its defaults, view 3), its
-  // defaults, its motion from a table's entry src with view i's height (t1)
-  // and distance (t2), and its matrix turned to look at a point
+  // defaults, its motion from a table's entry with view's height (heights)
+  // and distance (distances), and its matrix turned to look at a point
   Camera();
   void Defaults();
-  void SetMotion(int *src, int *t1, int *t2, int i);
+  void SetMotion(int *entry, int *heights, int *distances, int view);
   void LookAt(Vector3 *at);
   // The view matrices from m_matrix, m_pos and the lens: m_inverse, m_viewRot
   // the view (the position turned as its translation, y scaled by the lens

@@ -40,10 +40,10 @@ struct VrmTexture {
   };
 
   // Drawn at (x, y) as a sprite (sprite.h; chunk_51's), at its size, or
-  // scaled by sx and sy (4.12; by their inverse when scaled), placed by align
-  // (ALIGN_*). Each returns 1
+  // scaled by scaleX and scaleY (4.12; by their inverse when scaled), placed by
+  // align (ALIGN_*). Each returns 1
   int Draw(int align, int x, int y);
-  int DrawScaled(int align, int x, int y, int sx, int sy, int scaled);
+  int DrawScaled(int align, int x, int y, int scaleX, int scaleY, int scaled);
 };
 
 #define VRM_TAG_BLKS 0x534B4C42 // a texture

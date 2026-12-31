@@ -94,17 +94,18 @@ public:
   int m_depth;           // its colour depth (16), never read
   int m_unusedSetupArg;  // DisplayBase::Setup's first (0), never read
   int m_ready; // set up (Display::Setup's result): drawn each frame (chunk_26)
-  int m_unused20;       // only cleared
-  int m_packetsSize;    // 0x24: a frame's
-  u8 *m_packets;        // 0x28: the packets' buffer (both frames' halves)
-  int m_minPacketsSize; // AllocPackets allocates only above it (0x800)
-  ScreenList m_screens; // 0x30
+  int m_unused20;    // only cleared
+  int m_packetsSize; // 0x24: a frame's
+  u8 *m_packets;     // 0x28: the packets' buffer (both frames' halves)
+  enum { MIN_PACKETS_SIZE = 0x800 }; // m_minPacketsSize
+  int m_minPacketsSize;              // AllocPackets allocates only above it
+  ScreenList m_screens;              // 0x30
 
   DisplayBase();
   virtual ~DisplayBase();
-  virtual int Setup(int a, int w, int h, int e);
+  virtual int Setup(int unused, int width, int height, int depth);
   virtual int Close();
-  virtual int Clear(RECT *r); // r unread here
+  virtual int Clear(RECT *rect); // rect unread here
   virtual int BeginFrame();
   virtual int EndFrame(); // the ordering tables' link's result
   // The frame rendered, between EndFrame and Flip (the module runner calls it
@@ -119,7 +120,7 @@ public:
   virtual int Lock();
   virtual int Unlock();
   virtual int Restore();
-  virtual int AllocPackets(int n);
+  virtual int AllocPackets(int size);
   virtual int FreePackets();
   // Screen i selected and made the one drawn to
   virtual Screen *SelectScreen(int i);
@@ -138,6 +139,11 @@ public:
 // The PlayStation's (chunk_52, 0x184 bytes)
 class Display : public DisplayBase {
 public:
+  enum {
+    BUFFER_HEIGHT = 256, // the two buffers' lines, one above the other up to it
+    VRAM_HEIGHT = 512,   // VRAM's lines (Clear)
+    LINES_PER_FRAME = 312 // PAL's horizontal blanks a vertical blank (Flip)
+  };
   DRAWENV m_draw[2]; // 0x6C: each buffer's
   DISPENV m_disp[2]; // 0x124
   int m_wait;        // 0x14C: the frames each takes
@@ -150,15 +156,15 @@ public:
   int m_unused168;   // only written, never read
   u8 m_bg[3];        // 0x16C: the background's colour
   int m_peak;        // 0x170: the most packets a frame built (bytes)
-  int (*m_hook)(void *a); // 0x174: called before drawing; 0 skips it
-  void *m_hookArg;        // 0x178
-  int m_vsyncWait;        // Display::Flip waits for m_wait frames
-  int m_clearBg;          // the background cleared (the environments' isbg)
+  int (*m_hook)(void *arg); // 0x174: called before drawing; 0 skips it
+  void *m_hookArg;          // 0x178
+  int m_vsyncWait;          // Display::Flip waits for m_wait frames
+  int m_clearBg;            // the background cleared (the environments' isbg)
 
   Display(); // its defaults (-fexceptions: see display.cpp)
   virtual ~Display();
   void Defaults();
-  virtual int Setup(int a, int w, int h, int e);
+  virtual int Setup(int unused, int width, int height, int depth);
   void ApplySettings();
   virtual int Close();
   // The callbacks (static: the system calls them)
@@ -170,13 +176,13 @@ public:
   virtual Screen *SelectScreen(int i);
   virtual int Render();
   virtual int EndFrame(); // the ordering tables' link's result
-  virtual int Clear(RECT *r);
-  virtual int AllocPackets(int n);
+  virtual int Clear(RECT *rect);
+  virtual int AllocPackets(int size);
   virtual int FreePackets();
   void SetVSyncHook(VSyncHook hook, int arg);
   virtual int Flip();
   void DrawAreas();
-  void DrawArea(int x, int y, int w, int h);
+  void DrawArea(int x, int y, int width, int height);
   // The progress gauge's ends (gProgressGauge) from its screens' layout for
   // the race module r (racepanel.cpp)
   void PlaceProgressGauge(struct CModuleMr3 *r);
@@ -194,19 +200,20 @@ public:
   int m_opening;  // 0x18: while DisplayHolder::Open runs
   int m_unused1C; // only written, never read
 
-  DisplayHolder(int x, int y, int w, int h, int kind); // and opened
+  DisplayHolder(int x, int y, int width, int height, int kind); // and opened
   int Open();
 };
 
 // The holders, one slot (gDisplayTable)
 class DisplayTable {
 public:
-  DisplayHolder *m_items[1];
+  enum { MAX_DISPLAYS = 1 };
+  DisplayHolder *m_items[MAX_DISPLAYS];
 
   DisplayTable();
   ~DisplayTable();
-  int Add(DisplayHolder *h); // its index, or -1
-  int Find(DisplayHolder *h);
+  int Add(DisplayHolder *holder); // its index, or -1
+  int Find(DisplayHolder *holder);
   Display *GetDisplay(int i);
   DisplayHolder *Get(int i);
 };

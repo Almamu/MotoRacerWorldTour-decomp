@@ -2,6 +2,9 @@
 #ifndef _LIBETC_H_
 #define _LIBETC_H_
 
+#define MODE_NTSC 0 /* SetVideoMode's */
+#define MODE_PAL 1
+
 #ifdef __cplusplus
 extern "C" {
 #endif
