@@ -3,7 +3,6 @@
 #include "langimg/backdrop.h"
 #include "langimg/envmap.h"
 #include "langimg/frame.h"
-#include "langimg/spadstack.h"
 #include "langimg/ui.h"
 #include "langimg/units.h"
 #include "langimg/vecmath.h"
@@ -299,7 +298,7 @@ void Anim::SetModel(AnimModel *model) {
       u32 matAddress = part->m_matrix;
 
       chan->m_part = part;
-      if ((matAddress >> 16) == SCRATCHPAD >> 16) {
+      if ((matAddress >> 16) == (u32)getScratchAddr(0) >> 16) {
         chan->m_mat = (Matrix *)matAddress;
       } else if (matAddress) {
         chan->m_mat = nextMat;
@@ -1080,7 +1079,7 @@ void Anim::DrawKind1(Matrix *view) {
   chanCount = m_count;
   shift = model->m_shift;
   points = model->m_points;
-  spad = (AnimScratch *)SCRATCHPAD;
+  spad = gAnimScratch;
   lastGroup = groupCount - 1;
   step = chanCount + lastGroup;
   spad->m_triCode = m_color | GPU_POLY_FT3 << GPU_CODE_SHIFT;
@@ -1177,17 +1176,17 @@ void Anim::DrawKind1(Matrix *view) {
         chanMat->SetLightTranslation();
         GTE_CFC2(flags, 3);
         flags = (flags << 16) >> 23;
-        DepthSteps((s8 *)0x1F8003D0, flags);
+        DepthSteps(gAnimScratch->m_depths.m_x, flags);
         GTE_CFC2(flags, 4);
         flags >>= 7;
-        DepthSteps((s8 *)0x1F8003D5, flags);
+        DepthSteps(gAnimScratch->m_depths.m_z, flags);
         {
           AnimPart *part = chan->m_part;
 
           triples = part->m_pointTriples;
           if (triples) {
             SVector *point = points + part->m_firstPoint;
-            int *prim = (int *)(SCRATCHPAD + part->m_firstProj);
+            int *prim = (int *)(gAnimScratch->m_proj + part->m_firstProj);
             // xyWord1 declared before zWord0: their priorities tie,
             // and the lower pseudo gets the earlier register
             int xyWord0, xyWord1, zWord0, zWord1;
@@ -1243,16 +1242,16 @@ void Anim::DrawKind1(Matrix *view) {
           int x;
 
           x = chanMat->m[2][0] >> 7;
-          DepthSteps((s8 *)0x1F8003D0, x);
+          DepthSteps(gAnimScratch->m_depths.m_x, x);
           x = chanMat->m[2][2] >> 7;
-          DepthSteps((s8 *)0x1F8003D5, x);
+          DepthSteps(gAnimScratch->m_depths.m_z, x);
         }
         group++;
       }
     faces: // the skipped channels go through the face loop's test with
            // faceCount 0
     {
-      u8 *scratch = (u8 *)SCRATCHPAD;
+      AnimScratch *scratch = gAnimScratch;
 
       for (; faceCount != 0; face++, faceCount--) {
         u8 *proj0;
@@ -1271,11 +1270,11 @@ void Anim::DrawKind1(Matrix *view) {
           int offset2 = points23 & 0xFFFF;
 
           offset3 = points23 >> 16;
-          proj0 = scratch + offset0;
+          proj0 = scratch->m_proj + offset0;
           GTE_LWC2(12, 0, proj0);
-          proj1 = scratch + offset1;
+          proj1 = scratch->m_proj + offset1;
           GTE_LWC2(13, 0, proj1);
-          proj2 = scratch + offset2;
+          proj2 = scratch->m_proj + offset2;
           GTE_LWC2(14, 0, proj2);
         }
         if (offset3 < 0) {
@@ -1314,7 +1313,7 @@ void Anim::DrawKind1(Matrix *view) {
           GTE_SWC2(13, 16, prim);
           GTE_SWC2(14, 32, prim);
           GTE_MFC2(winding, 24);
-          proj3 = scratch + offset3;
+          proj3 = scratch->m_proj + offset3;
           GTE_LWC2(13, 0, proj3);
           GTE_CMD("nclip");
           packet[1] = spad->m_quadCode;
@@ -1354,8 +1353,8 @@ void Anim::DrawKind1(Matrix *view) {
           int depth, slot;
           // From scratch, here: loop.c hoists them after 0x09000000
           // and keeps them the adds' first operands
-          s8 *depthsX = (s8 *)(scratch + 0x3D0);
-          s8 *depthsZ = (s8 *)(scratch + 0x3D5);
+          s8 *depthsX = scratch->m_depths.m_x;
+          s8 *depthsZ = scratch->m_depths.m_z;
 
           // The tables' sums into depth (the original's $a3), then slot
           // twice: the subtraction's own register, then the mask
@@ -1390,11 +1389,12 @@ void Anim::DrawKind1(Matrix *view) {
  * step since group D21): the last of it was the depth sum's mfc2 without the
  * do { } while (0) it had been in. */
 /* The scratchpad's words in the loops, read and written through a pointer
- * argument. As *(int *)0x1F8003DC the address is forced into a register when
- * the RTL is made, and -fmove-all-movables hoists it; through a variable
- * (spad + 0x3DC) the variable takes a saved register. Inlined, the argument
- * is replaced by the constant itself and the address stays a constant (lui
- * and lw, or sw through $at), as the original's. */
+ * argument. Read or written as gAnimScratch's fields, some of the addresses
+ * are forced into registers when the RTL is made, and -fmove-all-movables
+ * hoists them (half of them can be: the bytes change with the rest); through
+ * a variable (an AnimScratch pointer) the variable takes a saved register.
+ * Inlined, the argument is replaced by the constant itself and the address
+ * stays a constant (lui and lw, or sw through $at), as the original's. */
 static inline int LoadWord(int *packet) { return *packet; }
 static inline int LoadHalf(short *packet) { return *packet; }
 static inline u16 LoadHalfU(u16 *packet) { return *packet; }
@@ -1411,7 +1411,7 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
   u_long *ot;
   int drawn;
   int clutAdd;
-  u8 *spad;
+  u8 *proj; // the points projected (the scratchpad's m_proj)
   AnimFaceGroup *group;
   int step;
   int shift, unitScale, scale, size, farScale, lensZsf3, bias, rootZ, rootOtz,
@@ -1426,7 +1426,7 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
   int otBase; // the division's constant, then the packet table (as
               // Anim::DrawKind1)
 
-  spad = (u8 *)SCRATCHPAD;
+  proj = gAnimScratch->m_proj;
   GTE_CFC2(savedZsf3, 29);
   GTE_CFC2(savedZsf4, 30);
   GTE_CTC2(0, 27);
@@ -1441,20 +1441,22 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
   GTE_CTC2(view->t[0], 13);
   GTE_CTC2(view->t[1], 14);
   GTE_CTC2(view->t[2], 15);
-  *(int *)0x1F8003F0 = m_color | GPU_POLY_FT3 << GPU_CODE_SHIFT;
-  *(int *)0x1F8003F4 = m_color | GPU_POLY_FT4 << GPU_CODE_SHIFT;
-  *(int *)0x1F8003F8 = ((m_color & 0xFEFEFE) >> 1) |
-                       (GPU_POLY_FT3 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT;
-  *(int *)0x1F8003FC = ((m_color & 0xFEFEFE) >> 1) |
-                       (GPU_POLY_FT4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT;
-  *(short *)0x1F8003EE = gEnvMap.m_texture->m_tpage + 0x20;
-  *(short *)0x1F8003EC = gEnvMap.m_texture->m_clut;
-  *(short *)0x1F8003E8 = gEnvMap.m_uv.t[0];
-  *(short *)0x1F8003EA = gEnvMap.m_uv.t[1];
+  gAnimScratch->m_triCode = m_color | GPU_POLY_FT3 << GPU_CODE_SHIFT;
+  gAnimScratch->m_quadCode = m_color | GPU_POLY_FT4 << GPU_CODE_SHIFT;
+  gAnimScratch->m_triCodeSemi =
+      ((m_color & 0xFEFEFE) >> 1) | (GPU_POLY_FT3 | GPU_SEMI_TRANS)
+                                        << GPU_CODE_SHIFT;
+  gAnimScratch->m_quadCodeSemi =
+      ((m_color & 0xFEFEFE) >> 1) | (GPU_POLY_FT4 | GPU_SEMI_TRANS)
+                                        << GPU_CODE_SHIFT;
+  gAnimScratch->m_envTpage = gEnvMap.m_texture->m_tpage + 0x20;
+  gAnimScratch->m_envClut = gEnvMap.m_texture->m_clut;
+  gAnimScratch->m_envOffset[0] = gEnvMap.m_uv.t[0];
+  gAnimScratch->m_envOffset[1] = gEnvMap.m_uv.t[1];
   // The UV rows as the GTE's control words (two halves each), loaded below
-  *(int *)0x1F8003DC = *(int *)&gEnvMap.m_uv.m[0][0];
-  *(int *)0x1F8003E0 = *(int *)&gEnvMap.m_uv.m[0][2];
-  *(int *)0x1F8003E4 = *(int *)&gEnvMap.m_uv.m[1][1];
+  gAnimScratch->m_envRows[0] = *(int *)&gEnvMap.m_uv.m[0][0];
+  gAnimScratch->m_envRows[1] = *(int *)&gEnvMap.m_uv.m[0][2];
+  gAnimScratch->m_envRows[2] = *(int *)&gEnvMap.m_uv.m[1][1];
   GTE_MTC2(-1, 6);
   order = m_model->m_order;
   groupCount = m_model->m_groupCount;
@@ -1563,9 +1565,9 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
         GTE_CTC2(view->t[2], 15);
         chanMat->SetLightRotation();
         chanMat->SetLightTranslation();
-        GTE_CTC2(LoadWord((int *)0x1F8003DC), 16);
-        GTE_CTC2(LoadWord((int *)0x1F8003E0), 17);
-        GTE_CTC2(LoadWord((int *)0x1F8003E4), 18);
+        GTE_CTC2(LoadWord(&gAnimScratch->m_envRows[0]), 16);
+        GTE_CTC2(LoadWord(&gAnimScratch->m_envRows[1]), 17);
+        GTE_CTC2(LoadWord(&gAnimScratch->m_envRows[2]), 18);
         GTE_CTC2(0, 19);
         GTE_CTC2(0, 20);
         {
@@ -1584,8 +1586,8 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
           GTE_MTC2(x, 9);
           GTE_MTC2(y, 10);
           GTE_MTC2(z, 11);
-          StoreHalf((short *)0x1F8003D0, envU);
-          StoreHalf((short *)0x1F8003D6, envV);
+          StoreHalf(&gAnimScratch->m_envUV[0][0], envU);
+          StoreHalf(&gAnimScratch->m_envUV[1][0], envV);
           GTE_MVMVA_B(1, 2, 3, 3, 0);
           x = chanMat->m[0][2];
           y = chanMat->m[1][2];
@@ -1595,26 +1597,26 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
           GTE_MTC2(x, 9);
           GTE_MTC2(y, 10);
           GTE_MTC2(z, 11);
-          StoreHalf((short *)0x1F8003D2, envU);
-          StoreHalf((short *)0x1F8003D8, envV);
+          StoreHalf(&gAnimScratch->m_envUV[0][1], envU);
+          StoreHalf(&gAnimScratch->m_envUV[1][1], envV);
           GTE_MVMVA_B(1, 2, 3, 3, 0);
           GTE_MFC2(envU, 9);
           GTE_MFC2(envV, 10);
-          StoreHalf((short *)0x1F8003D4, envU);
-          StoreHalf((short *)0x1F8003DA, envV);
+          StoreHalf(&gAnimScratch->m_envUV[0][2], envU);
+          StoreHalf(&gAnimScratch->m_envUV[1][2], envV);
         }
-        GTE_CTC2(LoadWord((int *)0x1F8003D0), 16);
-        GTE_CTC2(LoadWord((int *)0x1F8003D4), 17);
-        GTE_CTC2(LoadWord((int *)0x1F8003D8), 18);
-        GTE_CTC2(LoadHalfU((u16 *)0x1F8003E8), 13);
-        GTE_CTC2(LoadHalfU((u16 *)0x1F8003EA), 14);
+        GTE_CTC2(LoadWord(&gAnimScratch->m_envUVWords[0]), 16);
+        GTE_CTC2(LoadWord(&gAnimScratch->m_envUVWords[1]), 17);
+        GTE_CTC2(LoadWord(&gAnimScratch->m_envUVWords[2]), 18);
+        GTE_CTC2(LoadHalfU(&gAnimScratch->m_envOffset[0]), 13);
+        GTE_CTC2(LoadHalfU(&gAnimScratch->m_envOffset[1]), 14);
         GTE_CTC2(0, 15);
         GTE_CFC2(flags, 3);
         flags = (flags << 16) >> 23;
-        DepthSteps((s8 *)0x1F8003D0, flags);
+        DepthSteps(gAnimScratch->m_depths.m_x, flags);
         GTE_CFC2(flags, 4);
         flags >>= 7;
-        DepthSteps((s8 *)0x1F8003D5, flags);
+        DepthSteps(gAnimScratch->m_depths.m_z, flags);
         count = chan->m_part->m_pointCount;
         if (count) {
           u32 *normal = normals + chan->m_part->m_firstPoint;
@@ -1622,7 +1624,7 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
           // The offset first and the step back a statement of its own after the
           // loads: the original's addu $a1, $a0, $t8 and addiu $a1 after the
           // lwc2s (group D60)
-          SVector *dest = (SVector *)(chan->m_part->m_firstProj + (int)spad);
+          SVector *dest = (SVector *)(chan->m_part->m_firstProj + (int)proj);
           u32 mask;
 
           GTE_LWC2(0, 0, point);
@@ -1672,23 +1674,23 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
           int x;
 
           x = chanMat->m[2][0] >> 7;
-          DepthSteps((s8 *)0x1F8003D0, x);
+          DepthSteps(gAnimScratch->m_depths.m_x, x);
           x = chanMat->m[2][2] >> 7;
-          DepthSteps((s8 *)0x1F8003D5, x);
+          DepthSteps(gAnimScratch->m_depths.m_z, x);
         }
         group++;
       }
     faces: // the skipped channels go through the face loop's test with
            // faceCount 0
     {
-      u8 *scratch = (u8 *)SCRATCHPAD;
+      u8 *scratch = gAnimScratch->m_proj;
 
       for (; faceCount != 0; face++, faceCount--) {
         // The triangle's tag first: loop.c hoists it before the tables, between
         // their halves as the original (group D60)
         u_long triTag = 7 << GPU_TAG_LEN_SHIFT;
-        s8 *depthsX = (s8 *)0x1F8003D0;
-        s8 *depthsZ = (s8 *)0x1F8003D5;
+        s8 *depthsX = gAnimScratch->m_depths.m_x;
+        s8 *depthsZ = gAnimScratch->m_depths.m_z;
         u32 points01 = face->m_p01;
         int points23 = face->m_p23;
         int offset0 = points01 & 0xFFFF;
@@ -1723,8 +1725,8 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
           if (twice) {
             texPrim = packet + 8;
           }
-          packet[1] = LoadWord((int *)0x1F8003F8);
-          texPrim[1] = LoadWord((int *)0x1F8003F0);
+          packet[1] = LoadWord(&gAnimScratch->m_triCodeSemi);
+          texPrim[1] = LoadWord(&gAnimScratch->m_triCode);
           GTE_MFC2(winding, 24);
           if (winding <= 0) {
             continue;
@@ -1751,8 +1753,8 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
             ((short *)packet)[14] = color2;
           }
           {
-            int envClut = LoadHalf((short *)0x1F8003EC);
-            int envTpage = LoadHalf((short *)0x1F8003EE);
+            int envClut = LoadHalf(&gAnimScratch->m_envClut);
+            int envTpage = LoadHalf(&gAnimScratch->m_envTpage);
 
             ((short *)packet)[7] = envClut;
             ((short *)packet)[11] = envTpage;
@@ -1788,8 +1790,8 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
           proj3 = (SVector *)(scratch + offset3);
           GTE_LWC2(13, 0, proj3);
           GTE_CMD("nclip");
-          packet[1] = LoadWord((int *)0x1F8003FC);
-          texPrim[1] = LoadWord((int *)0x1F8003F4);
+          packet[1] = LoadWord(&gAnimScratch->m_quadCodeSemi);
+          texPrim[1] = LoadWord(&gAnimScratch->m_quadCode);
           if (winding <= 0) {
             int quadWinding;
 
@@ -1821,8 +1823,8 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
           GTE_SWC2(13, 24, envPrim);
           GTE_SWC2(13, 24, texPrim);
           {
-            int envClut = LoadHalf((short *)0x1F8003EC);
-            int envTpage = LoadHalf((short *)0x1F8003EE);
+            int envClut = LoadHalf(&gAnimScratch->m_envClut);
+            int envTpage = LoadHalf(&gAnimScratch->m_envTpage);
 
             ((short *)packet)[7] = envClut;
             ((short *)packet)[11] = envTpage;
