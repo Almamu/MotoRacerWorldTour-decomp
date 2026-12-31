@@ -108,10 +108,10 @@ int InputDigitalEvents(int port, InputHandler *handler, void *context,
   held = *buttons;
   port &= 0xF;
   event.port = port;
-  event.cur = held;
+  event.held = held;
   event.pressed = held & (previous ^ held);
   event.released = previous & (previous ^ held);
-  event.old = previous;
+  event.heldBefore = previous;
   if (buttons != 0) {
     if (!test) {
       callbacks = handler->digital;
@@ -125,7 +125,7 @@ int InputDigitalEvents(int port, InputHandler *handler, void *context,
         if (callbacks[i] != 0) {
           if (held & gInputButtonBits[i]) {
             if (previous & gInputButtonBits[i]) {
-              event.val = INPUT_HELD;
+              event.value = INPUT_HELD;
               callbacks[i](&event, context, handler->user);
               handled = 1;
               if (gInputStopAtFirst) {
@@ -133,7 +133,7 @@ int InputDigitalEvents(int port, InputHandler *handler, void *context,
               }
             } else {
               gInputDigitalHeld[port] |= gInputButtonBits[i];
-              event.val = INPUT_PRESSED;
+              event.value = INPUT_PRESSED;
               callbacks[i](&event, context, handler->user);
               handled = 1;
               if (gInputStopAtFirst) {
@@ -142,7 +142,7 @@ int InputDigitalEvents(int port, InputHandler *handler, void *context,
             }
           } else if (previous & gInputButtonBits[i]) {
             gInputDigitalHeld[port] &= ~gInputButtonBits[i];
-            event.val = INPUT_RELEASED;
+            event.value = INPUT_RELEASED;
             callbacks[i](&event, context, handler->user);
             handled = 1;
             if (gInputStopAtFirst) {

@@ -13,14 +13,14 @@ void InputDigitalRelease(int port, InputHandler *handler, void *context) {
   i = 0;
   port &= 0xF;
   previous = gInputDigitalHeld[port];
-  event.cur = 0;
+  event.held = 0;
   event.pressed = 0;
   event.released = previous;
-  event.old = previous;
+  event.heldBefore = previous;
   do {
     if (handler->digital[i] != 0 &&
         (gInputDigitalHeld[port] & gInputButtonBits[i])) {
-      event.val = INPUT_RELEASED;
+      event.value = INPUT_RELEASED;
       gInputDigitalHeld[port] &= ~gInputButtonBits[i];
       handler->digital[i](&event, context, handler->user);
     }
@@ -41,10 +41,10 @@ int InputAnalogEvents(int port, InputHandler *handler, void *context,
   previous = gInputAnalogHeld[port];
   port &= 0xF;
   analog = InputReadAnalog(port);
-  event.cur = analog->buttons;
+  event.held = analog->buttons;
   event.pressed = analog->buttons & (analog->buttons ^ previous);
   event.released = previous & (analog->buttons ^ previous);
-  event.old = previous;
+  event.heldBefore = previous;
   event.port = port;
   if (analog != 0) {
     if (!test) {
@@ -60,7 +60,7 @@ int InputAnalogEvents(int port, InputHandler *handler, void *context,
         if (callbacks[i] != 0) {
           if (analog->buttons & gInputButtonBits[i]) {
             if (previous & gInputButtonBits[i]) {
-              event.val = INPUT_HELD;
+              event.value = INPUT_HELD;
               callbacks[i](&event, context, handler->user);
               handled = 1;
               if (gInputStopAtFirst) {
@@ -68,7 +68,7 @@ int InputAnalogEvents(int port, InputHandler *handler, void *context,
               }
             } else {
               gInputAnalogHeld[port] |= gInputButtonBits[i];
-              event.val = INPUT_PRESSED;
+              event.value = INPUT_PRESSED;
               callbacks[i](&event, context, handler->user);
               handled = 1;
               if (gInputStopAtFirst) {
@@ -77,7 +77,7 @@ int InputAnalogEvents(int port, InputHandler *handler, void *context,
             }
           } else if (previous & gInputButtonBits[i]) {
             gInputAnalogHeld[port] &= ~gInputButtonBits[i];
-            event.val = INPUT_RELEASED;
+            event.value = INPUT_RELEASED;
             callbacks[i](&event, context, handler->user);
             handled = 1;
             if (gInputStopAtFirst) {
@@ -93,19 +93,19 @@ int InputAnalogEvents(int port, InputHandler *handler, void *context,
     }
     if (!test) {
       if (handler->axis[INPUT_AXIS_LEFT_X] != 0) {
-        event.val = analog->leftX;
+        event.value = analog->leftX;
         handler->axis[INPUT_AXIS_LEFT_X](&event, context, handler->user);
       }
       if (handler->axis[INPUT_AXIS_LEFT_Y] != 0) {
-        event.val = analog->leftY;
+        event.value = analog->leftY;
         handler->axis[INPUT_AXIS_LEFT_Y](&event, context, handler->user);
       }
       if (handler->axis[INPUT_AXIS_RIGHT_X] != 0) {
-        event.val = analog->rightX;
+        event.value = analog->rightX;
         handler->axis[INPUT_AXIS_RIGHT_X](&event, context, handler->user);
       }
       if (handler->axis[INPUT_AXIS_RIGHT_Y] != 0) {
-        event.val = analog->rightY;
+        event.value = analog->rightY;
         handler->axis[INPUT_AXIS_RIGHT_Y](&event, context, handler->user);
       }
     }

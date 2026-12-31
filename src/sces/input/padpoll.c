@@ -37,7 +37,7 @@ int InputPoll(void *portHandlers, void *context) {
             gInputPads.type[i] = INPUT_TYPE_NONE;
           }
           gInputPads.ready[i] = 0;
-          event.val = gInputPads.type[i];
+          event.value = gInputPads.type[i];
           handlers[i].typeChanged(&event, context, handlers[i].user);
         }
         gInputToldTypes.type[i] = gInputPads.type[i];

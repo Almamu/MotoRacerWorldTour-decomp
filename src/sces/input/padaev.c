@@ -17,10 +17,10 @@ int InputAnalogEvents(int port, InputHandler *handler, void *context) {
   previous = gInputAnalogHeld[port];
   port &= 0xF;
   analog = InputReadAnalog(port);
-  event.cur = analog->buttons;
+  event.held = analog->buttons;
   event.pressed = analog->buttons & (previous ^ analog->buttons);
   event.released = previous & (previous ^ analog->buttons);
-  event.old = previous;
+  event.heldBefore = previous;
   event.port = port;
   callbacks = handler->analog;
   if (analog != 0) {
@@ -33,14 +33,14 @@ int InputAnalogEvents(int port, InputHandler *handler, void *context) {
       if (callbacks[i] != 0) {
         if (analog->buttons & gInputButtonBits[i]) {
           if (previous & gInputButtonBits[i]) {
-            event.val = INPUT_HELD;
+            event.value = INPUT_HELD;
             callbacks[i](&event, context, handler->user);
             handled = 1;
             if (gInputStopAtFirst) {
               goto end;
             }
           } else {
-            event.val = INPUT_PRESSED;
+            event.value = INPUT_PRESSED;
             gInputAnalogHeld[port] |= gInputButtonBits[i];
             callbacks[i](&event, context, handler->user);
             handled = 1;
@@ -49,7 +49,7 @@ int InputAnalogEvents(int port, InputHandler *handler, void *context) {
             }
           }
         } else if (previous & gInputButtonBits[i]) {
-          event.val = INPUT_RELEASED;
+          event.value = INPUT_RELEASED;
           gInputAnalogHeld[port] &= ~gInputButtonBits[i];
           callbacks[i](&event, context, handler->user);
           handled = 1;
@@ -62,19 +62,19 @@ int InputAnalogEvents(int port, InputHandler *handler, void *context) {
       }
     }
     if (handler->axis[INPUT_AXIS_LEFT_X] != 0) {
-      event.val = analog->leftX;
+      event.value = analog->leftX;
       handler->axis[INPUT_AXIS_LEFT_X](&event, context, handler->user);
     }
     if (handler->axis[INPUT_AXIS_LEFT_Y] != 0) {
-      event.val = analog->leftY;
+      event.value = analog->leftY;
       handler->axis[INPUT_AXIS_LEFT_Y](&event, context, handler->user);
     }
     if (handler->axis[INPUT_AXIS_RIGHT_X] != 0) {
-      event.val = analog->rightX;
+      event.value = analog->rightX;
       handler->axis[INPUT_AXIS_RIGHT_X](&event, context, handler->user);
     }
     if (handler->axis[INPUT_AXIS_RIGHT_Y] != 0) {
-      event.val = analog->rightY;
+      event.value = analog->rightY;
       handler->axis[INPUT_AXIS_RIGHT_Y](&event, context, handler->user);
     }
   } else {

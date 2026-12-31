@@ -1101,7 +1101,7 @@ void Scene::KeyPress(Ev *ev, CModule *module, ScenePlayer *player) {
     return;
   }
   flags = scene->m_flags;
-  value = ev->val;
+  value = ev->value;
   if (flags & Scene::FLAG_WAIT_RELEASE) {
     if (value) {
       return;
@@ -1158,7 +1158,7 @@ void Scene::KeyBack(Ev *ev, CModule *module, ScenePlayer *player) {
   }
   i = 0;
   flags = scene->m_flags;
-  value = ev->val;
+  value = ev->value;
   if (flags & Scene::FLAG_NO_BACK) {
     return;
   }
@@ -1224,7 +1224,7 @@ void Scene::KeyLeft(Ev *ev, CModule *module, ScenePlayer *player) {
     page = scene->m_page;
   }
   flags = scene->m_flags;
-  value = ev->val;
+  value = ev->value;
   if (flags & Scene::FLAG_WAIT_RELEASE) {
     if (value) {
       return;
@@ -1269,7 +1269,7 @@ void Scene::KeyRight(Ev *ev, CModule *module, ScenePlayer *player) {
     page = scene->m_page;
   }
   flags = scene->m_flags;
-  value = ev->val;
+  value = ev->value;
   if (flags & Scene::FLAG_WAIT_RELEASE) {
     if (value) {
       return;
@@ -1316,7 +1316,7 @@ void Scene::KeyUp(Ev *ev, CModule *module, ScenePlayer *player) {
     page = scene->m_page;
   }
   flags = scene->m_flags;
-  value = ev->val;
+  value = ev->value;
   if (flags & Scene::FLAG_WAIT_RELEASE) {
     if (value) {
       return;
@@ -1407,7 +1407,7 @@ void Scene::KeyDown(Ev *ev, CModule *module, ScenePlayer *player) {
     page = scene->m_page;
   }
   flags = scene->m_flags;
-  value = ev->val;
+  value = ev->value;
   if (flags & Scene::FLAG_WAIT_RELEASE) {
     if (value) {
       return;

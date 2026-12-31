@@ -13,13 +13,13 @@ void InputDigitalRelease(int port, InputHandler *handler, void *context) {
   i = 0;
   port &= 0xF;
   callbacks = handler->digital;
-  event.cur = 0;
+  event.held = 0;
   event.pressed = 0;
   event.released = gInputDigitalHeld[port];
-  event.old = gInputDigitalHeld[port];
+  event.heldBefore = gInputDigitalHeld[port];
   do {
     if (callbacks[i] != 0 && (gInputDigitalHeld[port] & gInputButtonBits[i])) {
-      event.val = INPUT_RELEASED;
+      event.value = INPUT_RELEASED;
       gInputDigitalHeld[port] &= ~gInputButtonBits[i];
       callbacks[i](&event, context, handler->user);
     }

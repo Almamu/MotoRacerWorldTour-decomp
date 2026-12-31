@@ -708,7 +708,7 @@ void StartPage::CheatKey(Ev *ev, CModule *module, ScenePlayer *player) {
 
   page = scene->View();
   settings = (GameSettings *)scene->m_shared;
-  cheat = KeySeq::Feed(ev->cur, gCheatSeqs, gCheatSeqCount, -1);
+  cheat = KeySeq::Feed(ev->held, gCheatSeqs, gCheatSeqCount, -1);
   if (cheat != -1) {
     switch (cheat) {
     case GameState::CHEAT_ALL_TRACKS: {

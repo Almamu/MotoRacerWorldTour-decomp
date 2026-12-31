@@ -13,14 +13,14 @@ void InputAnalogRelease(int port, InputHandler *handler, void *context) {
   i = 0;
   port &= 0xF;
   previous = gInputAnalogHeld[port];
-  event.cur = 0;
+  event.held = 0;
   event.pressed = 0;
   event.released = previous;
-  event.old = previous;
+  event.heldBefore = previous;
   do {
     if (handler->analog[i] != 0 &&
         (gInputAnalogHeld[port] & gInputButtonBits[i])) {
-      event.val = INPUT_RELEASED;
+      event.value = INPUT_RELEASED;
       gInputAnalogHeld[port] &= ~gInputButtonBits[i];
       handler->analog[i](&event, context, handler->user);
     }
@@ -28,7 +28,7 @@ void InputAnalogRelease(int port, InputHandler *handler, void *context) {
     /* one past the analog callbacks: the first axis', whose button (past
      * gInputButtonBits, a multitap port's 0) is never held */
   } while (i < INPUT_ANALOG_KEYS + 1);
-  event.val = INPUT_RELEASED;
+  event.value = INPUT_RELEASED;
   if (handler->axis[INPUT_AXIS_LEFT_X] != 0) {
     handler->axis[INPUT_AXIS_LEFT_X](&event, context, handler->user);
   }

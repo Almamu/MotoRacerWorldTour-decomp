@@ -53,7 +53,7 @@ void CModuleGameMenu::OptionKey(Ev *ev, CModule *module, ScenePlayer *player) {
   Scene *scene = player->m_scene;
   int i;
 
-  if (!ev->val) {
+  if (!ev->value) {
     GameMenuVars *vars = &((GameMenuVarBuf *)scene->m_varBuf)->m_menu;
     ScenePage *page;
 
