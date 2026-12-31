@@ -205,5 +205,5 @@ int CModule::Frame() {
 int CModule::Draw() { return 1; }
 
 /* GCC writes CModule's vtable at the end of the file's data: the original
-   file ends here. From GameMenuOptionKey on, the game menu's functions are
-   another file's: chunk_24. */
+   file ends here. From CModuleGameMenu::OptionKey on, the game menu's functions
+   are another file's: chunk_24. */

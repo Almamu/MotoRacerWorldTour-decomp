@@ -162,6 +162,8 @@ struct CModuleKeep : CModule {
 // The scene a module shows (chunks 19-23's, made from a file: its items,
 // views and scripts: scene.h)
 struct Scene;
+struct Ev;          // input.h
+struct ScenePlayer; // scene.h
 // The race's module (mr3.h)
 struct CModuleMr3;
 
@@ -319,6 +321,14 @@ struct CModuleGameMenu : CModuleKeep {
   void OpenMenu(const char *name, int idx, int unused);
   void ShowCaption(const char *name, int x, int y, int e, int force, int g);
   void FillResultPages(struct Race *r);
+  // The in-game options' scene bindings (gOptionBindings, menupages.cpp)
+  // made, and freed
+  static void BindingsInit(void);
+  static void BindingsFree(void);
+  // Its key 12 handler (a SceneKeyFn: scene.h), and qsort's comparison of two
+  // riders' total times (FillResultPages)
+  static void OptionKey(Ev *ev, CModule *module, ScenePlayer *p);
+  static int CompareTotals(const void *a, const void *b);
 };
 
 // The menu's module (CModuleMenu, 0xD4 bytes, kind 0x11: chunks 26-27)
@@ -359,6 +369,10 @@ struct CModuleMenu : CModuleKeep {
   void Quit();
   int Attach(int f);
   int Detach();
+  // The main menus' scene bindings (gMenuBindings, menupages.cpp) made, and
+  // freed
+  static void BindingsInit(void);
+  static void BindingsFree(void);
 };
 
 // The two globals CModuleKeep keeps copies of (m_levelRoot3, m_levelRoot4) with
@@ -394,12 +408,6 @@ struct MenuEntry {
   int m_colour; // its colour
   EntryData *m_data;
 };
-
-// The game menu's key 12 handler (a SceneKeyFn: scene.h)
-struct Ev;
-struct ScenePlayer;
-void GameMenuOptionKey(Ev *ev, CModule *module, ScenePlayer *p);
-int GameMenuCompareTotals(const void *a, const void *b);
 
 // Empty (chunk_74); ModuleRunner::Frame calls it with 0 at the frame's end
 void FrameEndHook(int a);
