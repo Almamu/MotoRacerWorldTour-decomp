@@ -14,7 +14,7 @@
 .section .rodata, "a"
 
 dlabel __CTOR_LIST__
-    .word _GLOBAL_.I.__5CName
+    .word _GLOBAL_.I.__6Cobjet
     .word _GLOBAL_.I.__7Frustum
     .word _GLOBAL_.I.Reset__9Particles
     .word _GLOBAL_.I.__12ModuleRunner

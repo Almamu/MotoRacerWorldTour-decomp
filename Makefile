@@ -455,6 +455,7 @@ langimg.raceframe_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$
 # The externs each file of the game reaches through $gp (maspsx's --small-externs:
 # ASPSX knew their sizes, maspsx is told; docs/decomp.md, "Linking"). Not compiler flags.
 # A file not listed reaches none.
+langimg.cname_SMALL := gCobjetAngleLast,gCobjetMatrixDepth,__sngCobjetAngles
 langimg.cobjet_SMALL := gCobjetAngleLast,gCobjetMatrixDepth,__sngCobjetAngles
 langimg.cobjettext_SMALL := gBlinkTime,__sngFrustum
 langimg.seq_SMALL := gBlinkTime,__sngFrustum
@@ -586,6 +587,7 @@ langimg.modulerunner_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
 # symbol, built by GCC's static initializer under their sentry (__sngCobjetAngles);
 # and -G1024 to cc1 (maspsx keeps -G8): the cache's tables and the matrix stack
 # (up to 1024 bytes) small data, an entry's address one la as the original's
+langimg.cname_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
 langimg.cobjet_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
 # The race's slots file with -fconserve-space: gMr3ModuleSlots a common symbol,
 # built by GCC's static initializer under its sentry (__sngMr3ModuleSlots), and
@@ -910,6 +912,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/ctors.o \
 	$(BUILD)/langimg/src/langimg/cdaudio.o \
 	$(BUILD)/langimg/src/langimg/uilist.o \
+	$(BUILD)/langimg/src/langimg/cname.o \
 	$(BUILD)/langimg/src/langimg/cobjet.o \
 	$(BUILD)/langimg/src/langimg/cobjettext.o \
 	$(BUILD)/langimg/src/langimg/seq.o \

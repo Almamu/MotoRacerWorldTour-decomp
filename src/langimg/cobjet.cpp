@@ -16,44 +16,20 @@
 #include <stdarg.h>
 #include <string.h>
 
-/* The Cobjet file (docs/source_files.md): CName, Cobjet, the angle cache and
+/* The Cobjet file (docs/source_files.md): Cobjet, the angle cache and
  * the matrix stack, to GCC's static initializer and
- * Matrix::Rotation, its deferred inline. Once three objects for their flags
+ * Matrix::Rotation, its deferred inline (CName, the original object's head, is
+ * cname.cpp). The angle cache (CobjetAngles), the models' drawing
+ * (CobjetModel) and the list of objects (CobjetList) sit between Cobjet's
+ * methods and stay here: Cobjet's vtable ends the file's data, the angle
+ * cache's and stack's tables are read on both sides, and the copy of
+ * Matrix::Rotation at the end is called by Cobjet's SetRotation* (any part but
+ * the last would get a copy of its own). Once three objects for their flags
  * (the old chunk_02a and 02b, chunk_02c's CobjetAngles::Cache, chunk_02d and
  * chunk_03's head); one with the game's flags, the angle cache's and matrix
  * stack's tables reached through their small declarations (cobjet.h) where the
  * original builds an entry's address with one la
  * (docs/matching/issue-3-langimg-chunk02.md). */
-
-CName::CName() { m_str = 0; }
-
-CName::~CName() {
-  if (m_str) {
-    delete m_str;
-    m_str = 0;
-  }
-}
-
-void CName::Set(const char *str) {
-  if (str) {
-    if (m_str) {
-      delete m_str;
-      m_str = 0;
-    }
-    int len = strlen(str) + 1;
-    m_str = new char[len];
-    strncpy(m_str, str, len);
-    m_str[len - 1] = 0;
-  }
-}
-
-char *CName::Get() { return m_str; }
-
-int CName::Equals(const char *str, int len, int unused) {
-  return strnicmp(str, m_str, len) == 0;
-}
-
-CNamed::CNamed() { m_flags = 0; }
 
 Cobjet::Cobjet() { Init(); }
 
@@ -1175,6 +1151,9 @@ int CobjetList::FindParentIndex(Cobjet *child, int *first) {
   return slot;
 }
 
+/* Cobjet's subclasses' constructors (and the interface's destructor;
+ * cobjetmotion.h), between the list's methods where the original has them: a
+ * file of their own would cut the list's code in two. */
 /* CobjetCameraMotion's constructor: no target. */
 CobjetCameraMotion::CobjetCameraMotion() { m_target = -1; }
 
