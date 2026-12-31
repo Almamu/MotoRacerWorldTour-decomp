@@ -1531,7 +1531,7 @@ int DbLoad(void) {
   t[9] = &gTrackList;
   t[10] = &gDefaultRecords;
   DbFileName();
-  return SdfLoad(gDbFileName, p, 11, 0, 0, 0, 0) != 0;
+  return Sdf::Load(gDbFileName, p, 11, 0, 0, 0, 0) != 0;
 }
 
 /* This chunk's .data (0x800C9CD8), its two files': the sound preview's

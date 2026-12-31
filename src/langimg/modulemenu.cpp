@@ -317,10 +317,10 @@ int CModuleMenu::Start(int *a) {
     // literals aren't merged)
     if (m_fresh) {
       LANGUAGE_SPRINTF(name, "data\\final\\Menu_%d.Sdf");
-      m_script = (void *)SdfLoad(name, out, 15, syms, 10, 0, 0);
+      m_script = (void *)Sdf::Load(name, out, 15, syms, 10, 0, 0);
     } else {
       LANGUAGE_SPRINTF(name, "data\\final\\EndM_%d.Sdf");
-      m_script = (void *)SdfLoad(name, out, 15, syms, 10, 0, 0);
+      m_script = (void *)Sdf::Load(name, out, 15, syms, 10, 0, 0);
     }
   }
   gTexts = *(Texts **)m_texts;
@@ -580,7 +580,7 @@ void CModuleMenu::Destroy() {
   gLevelRoot4 = m_levelRoot4;
   if (m_endCine) {
     printf("Go End Cine\n");
-    DxrRun("data\\cineendr.dxr");
+    Dxr::Run("data\\cineendr.dxr");
     Track::DrawRecords(1);
     m_endCine = 0;
   }

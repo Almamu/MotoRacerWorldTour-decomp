@@ -16,7 +16,7 @@
 void FrameEndHook(int a) {}
 
 /* Relocates: each offset's word gets the base added. */
-int SdfRelocate(u8 *base, int *offs, int n) {
+int Sdf::Relocate(u8 *base, int *offs, int n) {
   int i;
 
   for (i = 0; i < n; i++) {
@@ -28,8 +28,8 @@ int SdfRelocate(u8 *base, int *offs, int n) {
 /* A module loaded and linked: its exports given out, its relocations done,
  * its imports looked up by name, and its entry points given out; 0 when any
  * of it fails. */
-int SdfLoad(const char *name, void **out, int n, SdfClass *syms, int nsyms,
-            SdfExport *exps, int unused) {
+int Sdf::Load(const char *name, void **out, int n, SdfClass *syms, int nsyms,
+              SdfExport *exps, int unused) {
   int ok = 0;
   u8 *base = 0;
   int *p;
@@ -67,7 +67,7 @@ int SdfLoad(const char *name, void **out, int n, SdfClass *syms, int nsyms,
     }
   }
   if (ok) {
-    SdfRelocate(base, rel, nrel);
+    Relocate(base, rel, nrel);
     for (i = 0; i < nimp; i++) {
       int found = 0;
       int k = *(int *)(base + imp[i]);

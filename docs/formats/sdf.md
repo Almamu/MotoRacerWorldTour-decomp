@@ -54,7 +54,7 @@ the game (seen in the emulator after appending a 3-byte string);
 
 ### Loading (game code, `0x800A5530`)
 
-`SdfLoad(name, root_out[], n_roots, class_registry[], n_registry, export_slots[], ...)`
+`Sdf::Load(name, root_out[], n_roots, class_registry[], n_registry, export_slots[], ...)`
 at 0x800A5530 in `data\LANGIMG.DAT`:
 
 1. Load the file and check the magic `SDF0`.

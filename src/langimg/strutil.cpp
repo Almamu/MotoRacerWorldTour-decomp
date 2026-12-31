@@ -384,39 +384,39 @@ u32 Crc32(const void *src, int n, u32 crc) {
 }
 
 /* Relocates code: each entry an offset and its kind (DXR_RELOC_*), up to
- * DXR_RELOC_END. */
-void DxrRelocate(u8 *base, u32 *r) {
+ * Dxr::RELOC_END. */
+void Dxr::Relocate(u8 *base, u32 *r) {
   u32 e = *r;
   u32 t;
 
-  if (e == (u32)DXR_RELOC_END) {
+  if (e == (u32)RELOC_END) {
     return;
   }
   do {
-    u8 *p = base + (e & ~DXR_RELOC_KINDS);
+    u8 *p = base + (e & ~RELOC_KINDS);
 
     r++;
-    switch (e & DXR_RELOC_KINDS) {
-    case DXR_RELOC_WORD:
+    switch (e & RELOC_KINDS) {
+    case RELOC_WORD:
       *(u32 *)p += (u32)base;
       break;
-    case DXR_RELOC_HI16:
+    case RELOC_HI16:
       *(u16 *)p = ((u32)base + *r++ + 0x8000) >> 16;
       break;
-    case DXR_RELOC_LO16:
+    case RELOC_LO16:
       *(u16 *)p += (u32)base;
       break;
-    case DXR_RELOC_JUMP:
+    case RELOC_JUMP:
       *(u32 *)p += ((u32)base << 4) >> 6;
       break;
     }
     t = *r;
     e = t;
-  } while (t != (u32)DXR_RELOC_END);
+  } while (t != (u32)RELOC_END);
 }
 
 /* Loads an overlay, relocates it and runs it, then resets the system. */
-void DxrRun(const char *name) {
+void Dxr::Run(const char *name) {
   u32 *ov;
   u8 *code;
   Display *g;
@@ -425,7 +425,7 @@ void DxrRun(const char *name) {
   ov = (u32 *)Archive::LoadFile(name, 0, 0);
   code = (u8 *)(ov + 2);
   g = gDisplay;
-  DxrRelocate(code, (u32 *)(code + (ov[0] >> 2 << 2)));
+  Relocate(code, (u32 *)(code + (ov[0] >> 2 << 2)));
   CdDaEnd();
   SfxQuit();
   InputStop();
@@ -481,7 +481,7 @@ int SpeedInUnits(int x) {
  * -1. */
 // (s[i] indexed: the loop pass keeps a pointer to each field, as the
 // original; c reused for the advanced step)
-int KeySeqFeed(int key, KeySeq *s, int n, int unused) {
+int KeySeq::Feed(int key, KeySeq *s, int n, int unused) {
   int r = -1;
   int best = 0;
   int i;
