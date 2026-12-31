@@ -272,7 +272,8 @@ struct RaceEntry {
   void ClearState();
   void SetTeam(int k); // its team (gTeams's), or -1 for none
   void UpdateCockpit();
-  void SetPath(RacePath *p); // its path from the start
+  void SetPath(RacePath *p);      // its path from the start
+  void PlaceShadows(MotoBase *d); // both shadows at d's position
   // An entry's bike pushed from at by push, other the bike it hit (chunk_38)
   void Bump(Vector3 *at, Vector3 *push, MotoBase *other);
   // An entry's crash and its events (chunk_38, the old chunk_40): its crash's
@@ -311,6 +312,13 @@ struct RaceEntry {
   // Its kind (m_bits.m_kind) shifted out of the word: the bit-field's read
   // schedules otherwise
   int Kind() { return (m_flags << 26) >> 27; }
+  // The same read as the bit-field, through a local (CModuleMr3::BikeDraw's
+  // registers need the inline's copy)
+  int KindField() {
+    int k = m_bits.m_kind;
+
+    return k;
+  }
   // Its bike as the AI's (m_bike is its base)
   MotoAi *AiBike() { return (MotoAi *)m_bike; }
   // And as a rider's (the cameras read it so)

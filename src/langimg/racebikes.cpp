@@ -1829,12 +1829,12 @@ void RaceEntry::Restart() {
   m_trick = FIRST_TRICK_TRACK;
 }
 
-// Both cameras placed at a model's position
-static inline void PlaceShadows(RaceEntry *o, MotoBase *d) {
+// Both shadows placed at a model's position
+inline void RaceEntry::PlaceShadows(MotoBase *d) {
   Vector3 v = ((Cobjet *)d)->m_pos;
 
-  o->m_shadows.Place(&v);
-  o->m_riderShadow.Place(&v);
+  m_shadows.Place(&v);
+  m_riderShadow.Place(&v);
 }
 
 /* A bike's state reset: its sound stopped, its controls cleared, its cameras
@@ -1869,7 +1869,7 @@ void RaceEntry::Reset() {
   m_trickSfx = 0;
   m_trickPoints = 0;
   if (m_bike) {
-    PlaceShadows(this, m_bike);
+    PlaceShadows(m_bike);
   }
   m_riderShadowOn = 0;
   m_smoke = -1;
@@ -2147,12 +2147,6 @@ void AnimSolveChains(CModuleMr3 *race, Anim *o, int f) {
   gAnimIkStage = 2;
 }
 
-static inline int EntryKind(RaceEntry *b) {
-  int k = b->m_bits.m_kind;
-
-  return k;
-}
-
 // a - b, all six loads first
 static inline Vector3 *VecDiff(Vector3 *d, Vector3 *a, Vector3 *b) {
   long ax = a->vx;
@@ -2184,7 +2178,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Camera *eye, Camera *prev,
   gAnimDrawByKind[1] = m_replaying ? &Anim::DrawKind1Lit : &Anim::DrawKind1;
   f = b->m_grid & 7;
   n = b->m_number;
-  kind = EntryKind(b);
+  kind = b->KindField();
   lod = 0;
   if (kind == 3) {
     Race *r;
@@ -2218,7 +2212,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Camera *eye, Camera *prev,
     }
     d.RotateGte((Vector3 *)out.t);
     ((Vector3 *)out.t)->MulFix(0x100);
-    if (EntryKind(b) == 1) {
+    if (b->KindField() == RaceEntry::KIND_PLAYER) {
       if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
         mode = 2;
       } else {

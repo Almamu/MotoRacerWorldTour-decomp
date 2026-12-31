@@ -19,11 +19,6 @@
 /* The track's visibility sections (trackvis.h) and the crash body (crashbody.h)
  * (docs/matching/issue-18-langimg-chunk17.md). */
 
-// A racer's bike
-static inline CobjetMotoHumain *RacerBike(RaceEntry *e) {
-  return (CobjetMotoHumain *)e->m_bike;
-}
-
 /* A map's cell at a world cell's place; its row is unpacked into the
  * scratchpad (its number at 0x1F800000, the cells from 0x1F800004). */
 int TrackVisSectionCell(TrackVisSection *m, WorldCell *c) {
@@ -152,8 +147,8 @@ void CrashBody::Start(Vector3 *velocity, CollPos *ground, int touch,
   m_ownerGround = ground;
   m_owner = bike;
   m_startPos.Set(bike->m_bike->m_pos);
-  m_startAngles = RacerBike(m_owner)->m_angles;
-  m_matrix = *RacerBike(m_owner)->m_matp;
+  m_startAngles = m_owner->RiderBike()->m_angles;
+  m_matrix = *m_owner->RiderBike()->m_matp;
   m_unusedC0 = 0;
   m_startY = m_matrix.t[1];
   m_moveVelocity.Set(m_velocity);

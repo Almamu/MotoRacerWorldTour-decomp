@@ -20,11 +20,6 @@
 /* The overheat light's frames (cockpit.h), the file's data (0x800C4D78) */
 int gCockpitBlink = 0;
 
-// A racer's bike, the cockpit's
-static inline CobjetMotoHumain *CockpitBike(RaceEntry *e) {
-  return (CobjetMotoHumain *)e->m_bike;
-}
-
 void Cockpit::Reset(RaceEntry *r) {
   if (m_on) {
     m_model.m_draw = gAnimDrawByKind[m_model.m_model->m_kind];
@@ -40,7 +35,7 @@ void Cockpit::Update(RaceEntry *r) {
 
   if (m_on) {
     s8 *str = (s8 *)gRacePanel->m_speed;
-    CobjetMotoHumain *b = CockpitBike(r);
+    CobjetMotoHumain *b = r->RiderBike();
     int k;
     RaceEntry *me;
     CobjetMotoHumain *m;
@@ -53,7 +48,7 @@ void Cockpit::Update(RaceEntry *r) {
     }
     m_units->SetFrame(gGameState.m_settings.m_speedUnits == 0);
     me = RaceGetEntry(gRace->m_race, gRace->m_playerEntry[0]);
-    m = CockpitBike(me);
+    m = me->RiderBike();
     m_heatGauge->SetFrame(m->m_heat * HEAT_STEPS / 4097);
     c = (gCockpitBlink + 1) & 7;
     gCockpitBlink = c;
@@ -75,7 +70,7 @@ void Cockpit::Update(RaceEntry *r) {
       q2.FromAxis(&m_revAxis, (b->m_revsShown * m_revGain) << 4 >> 16);
       q2.ToMatrix(&m_mats[1]);
     }
-    kind = CockpitBike(me)->m_gearShown;
+    kind = me->RiderBike()->m_gearShown;
     if (b->m_braking) {
       PoseTo(&m_poses[POSE_BRAKE]);
       m_shiftSteps = 0;
@@ -165,7 +160,7 @@ static inline void CockpitOffset(Cockpit *v, Matrix *out, Vector3 *t,
 
 void Cockpit::PlaceCamera(RaceEntry *r, Camera *c) {
   if (m_on) {
-    CobjetMotoHumain *b = CockpitBike(r);
+    CobjetMotoHumain *b = r->RiderBike();
     SVECTOR a;
     Matrix r1, out;
 
@@ -207,13 +202,13 @@ void Cockpit::Draw(RaceEntry *r, Camera *e) {
 
       a->m_clutAdd = k & 7;
     }
-    r1 = *CockpitBike(r)->m_matp;
+    r1 = *r->RiderBike()->m_matp;
     r1.RotationYXZ(&m_angles);
     {
       Matrix *po = &out;
 
       {
-        Matrix *sm = CockpitBike(r)->m_matp;
+        Matrix *sm = r->RiderBike()->m_matp;
         long x = sm->t[0], y = sm->t[1], z = sm->t[2];
 
         p.vx = x;
@@ -276,7 +271,7 @@ void Cockpit::Draw(RaceEntry *r, Camera *e) {
     // The model's colour by the ground, stored in each arm (jump2 merges the
     // stores at the join, ahead of the table's address)
     if ((unsigned int)(gRace->m_race->m_trackKind - Race::TRACK_SPEED) < 2) {
-      int k = (CockpitBike(r))->RearSurface() & 7;
+      int k = (r->RiderBike())->RearSurface() & 7;
 
       switch (k) {
       case 7:
@@ -320,14 +315,14 @@ void Cockpit::Draw(RaceEntry *r, Camera *e) {
 /* What the view looks at, from its bike's state. */
 void Cockpit::ResetPose(RaceEntry *r) {
   if (m_on) {
-    CobjetMotoHumain *b = CockpitBike(r);
+    CobjetMotoHumain *b = r->RiderBike();
     int one;
 
     m_barAngle = b->BarTurn();
     one = 0x1000;
     m_blendT = one;
     m_shiftSteps = 0;
-    m_gear = CockpitBike(r)->m_gearShown;
+    m_gear = r->RiderBike()->m_gearShown;
     if (b->m_braking) {
       m_to = &m_poses[POSE_BRAKE];
     } else {
