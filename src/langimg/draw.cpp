@@ -31,6 +31,10 @@ inline void Matrix::ViewOf(Matrix *matrix, Matrix *out) {
   matrix->MulGte(out);
 }
 
+/* Guests at the head of the models' drawing: the camera's GTE matrix
+ * (Camera's other methods are camera.cpp's) and a mesh quad drawn, where the
+ * original has them; camera.cpp is another object. */
+
 /* The GTE's matrix: the camera's, or matrix's through it; the translation
  * scaled (1.0 is 0x100000). */
 void Camera::SetGteMatrix(Matrix *matrix, int scale) {
@@ -1745,6 +1749,8 @@ void Model::Draw(Matrix *matrix) {
   SetSp(savedSp);
 }
 
+/* A guest: ModelMesh's (mesh.cpp, another object), among the models'
+ * drawing, where the original has it. */
 void ModelMesh::DrawFT4Faces(Matrix *matrix, int scale) {
   int savedZsf3, savedZsf4, farScaled, numerator;
 

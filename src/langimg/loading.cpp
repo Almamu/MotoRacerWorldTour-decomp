@@ -29,6 +29,9 @@ struct PolyG3Words {
   u32 m_colour2;
   u32 m_xy2;
 };
+/* A guest: GameState's, the head of the loading screen's object. It can't
+ * join gamestate.cpp, the object before: GCC ends that one's code with its
+ * static initializer, after which nothing of the file can come. */
 void GameState::ClearRaceFlags(u32 *flags) { *flags = 0; }
 
 /* The loading spinner: LOADING_SPINNER_SEGMENTS triangles out from
@@ -160,6 +163,9 @@ int Game::Init(void) {
 
 void Game::StartHook(void) {}
 
+/* A guest: the VRAM bank's table filled (Vrm's other methods are vrm.cpp's,
+ * another object), at this object's end with the table, Vrm::s_table, in
+ * its .sbss, where the original has them. */
 void Vrm::FillTable(void) {
   int i = 0;
   void **out = s_table;

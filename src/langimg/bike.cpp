@@ -4046,6 +4046,11 @@ static inline int DeadZone(int speed) {
                                       : speed;
 }
 
+/* A guest: RaceEntry's (raceentry.cpp), between CobjetMotoHumain's methods,
+ * where the original has it: the bike's methods on both sides share its
+ * vtable and the copy of Matrix::Rotation that ends the file, so the file
+ * can't be cut here. */
+
 /* A landing's speed gained or lost (m/s in 4.12, below 0 lost), shown on the
  * bike's screen as "+n" in green or "-n" in red, in the units chosen, when it's
  * big enough (not in freestyle or trial), for the bike's race entry (its index
