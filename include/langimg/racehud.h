@@ -15,6 +15,9 @@
 
 // The gap's time for each player (0x64 bytes): where it slides from and to,
 // its text (TimeSplit's, with colour codes) and an image beside it
+#define RACEGAP_SHOW_MS 3100 // how long a time is shown (m_timer)
+#define RACEGAP_SLIDE_MS 300 // its slides in and out
+
 struct RaceGap {
   s8 m_font[2];    // the font's index (gRaceFont0 on)
   s8 m_placed[2];  // set once placed (CModuleMr3::Draw places it until then)
@@ -27,11 +30,11 @@ struct RaceGap {
   short m_timer[2];       // 0x58: the slide's countdown (ms); < 0: hidden
   VrmTexture *m_image[2]; // 0x5C: its texture, or 0
 
-  void Place(int i, int k, Screen *w, int flags);
-  void SetTime(int i, int v, int c);
-  void Slide(int i);
-  void Draw(int i);
-  void Clear(int i);
+  void Place(int player, int image, Screen *box, int flags);
+  void SetTime(int player, int time, int symbol);
+  void Slide(int player);
+  void Draw(int player);
+  void Clear(int player);
 
   // The level's, or 0 (an SDF object, bound by RaceSlots::Load)
   static RaceGap *Get() { return s_instance; }
@@ -43,6 +46,9 @@ private:
 
 // The tricks' messages for each player (0x8C bytes): a message slid in, held
 // and out again, with an image and how far the trick is through as five stars
+#define TRICKMSG_SLIDE_MS 300 // a message's slides in and out
+#define TRICKMSG_STARS 5      // the progress's stars
+
 struct TrickMsg {
   // A message's state (m_state)
   enum {
@@ -72,15 +78,15 @@ struct TrickMsg {
   int m_state[2];         // 0x7C: STATE_*
   VrmTexture *m_image[2]; // 0x84: its texture, or 0
 
-  void Place(int i, int k, Screen *w, int flags, int c);
-  void Clear(int i);
-  void TrickProgress(int i, RaceEntry *b);
-  void Update(int i, RaceEntry *b);
-  void SetTimer(int i, int t);
-  void Show(int i, int k);
-  void SetState(int i, int a, int t, int v);
+  void Place(int player, int image, Screen *box, int flags, int below);
+  void Clear(int player);
+  void TrickProgress(int player, RaceEntry *entry);
+  void Update(int player, RaceEntry *entry);
+  void SetTimer(int player, int length);
+  void Show(int player, int trick);
+  void SetState(int player, int state, int length, int value);
   // The third argument, which chunk_33 passes (its entry), isn't read
-  int Draw(int i, RaceEntry *unused);
+  int Draw(int player, RaceEntry *unused);
 
   // The level's, or 0 (an SDF object, bound by RaceSlots::Load)
   static TrickMsg *Get() { return s_instance; }
