@@ -16,10 +16,10 @@
  * global has an initialiser: GCC writes those without one after the rest,
  * in the order they were first declared (boot.h's, not the address order).
  * The words nothing reads are named by their address. */
-Archive *gArchive = 0;
+Archive *Archive::s_main = 0;
 int D_8019D484 = 0;
 int D_8019D488 = 1;
-void (**gCdReadHook)(void *buf) = 0;
+void (**Cd::s_readHook)(void *buf) = 0;
 /* A lower-casing table (A-Z and 0xC1-0xDA): nothing reads it. */
 u8 D_8019D490[256] = {
     0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B,
@@ -112,16 +112,16 @@ int gInterlaced = 0;
 void *gOtBuf = 0;
 void *gPrimBuf = 0;
 int gOtSize = 0;
-int gCdReading = 0;
+int Cd::s_reading = 0;
 
 /* The game's CD audio's CdDaReadToc (lib/cdaudio), empty in this build; the
- * caller (CdStart) tests what it returns: whatever $v0 holds, as the original
+ * caller (Cd::Start) tests what it returns: whatever $v0 holds, as the original
  * has no return statement (the file is built with -Wno-return-type). */
 int CdDaReadToc(void) {}
 
-/* Empty in this build; the caller (CdStart) tests what it returns (no return
+/* Empty in this build; the caller (Cd::Start) tests what it returns (no return
  * statement either). */
-int CdReadVolume(void) {}
+int Cd::ReadVolume(void) {}
 
 /* The game's CD audio's CdDaStart (lib/cdaudio, its argument the error
  * callback), empty in this build. */
@@ -190,7 +190,7 @@ void LzssDecompress(u8 *src, u8 *dst) {
 /* Reads a file of MR3.DAT into dest, or into a new block when dest is 0, and
  * undoes LZSS. The packed data is read to the end of the buffer (moved there
  * first when dest is given) and decompressed towards its start. */
-u8 *LoadFile(const char *name, u8 *dest, u32 *sizeOut) {
+u8 *Archive::LoadFile(const char *name, u8 *dest, u32 *sizeOut) {
   int allocated;
   ArchiveEntry *e;
   u32 size;
@@ -200,7 +200,7 @@ u8 *LoadFile(const char *name, u8 *dest, u32 *sizeOut) {
   u8 *d, *s, *to;
   u32 n;
 
-  e = gArchive->FindEntry(name);
+  e = s_main->FindEntry(name);
   allocated = 0;
   size = e->size;
   if (dest == 0) {
@@ -209,7 +209,7 @@ u8 *LoadFile(const char *name, u8 *dest, u32 *sizeOut) {
     buf = (u8 *)malloc(avail);
     dest = (u8 *)((u32)(buf + avail - size - 0x800) & ~3);
   }
-  gArchive->LoadEntry(name, dest, 0);
+  s_main->LoadEntry(name, dest, 0);
   if (*(u32 *)dest == LZSS_MAGIC) {
     if (allocated) {
       size = ((u32 *)dest)[1];
@@ -244,10 +244,10 @@ u8 *LoadFile(const char *name, u8 *dest, u32 *sizeOut) {
 }
 
 /* Reads size bytes at loc into dest (allocated when 0), at double speed,
- * retrying twice on a disc error. Mode 2 reads an archive's header: its
+ * retrying twice on a disc error. READ_ARCHIVE reads an archive's header: its
  * first sector gives the entry table's size, which is what gets read. Then
- * the hook gCdReadHook, if set, sees the data. */
-void *CdReadSectors(int mode, CdlLOC *loc, u32 size, void *dest) {
+ * the hook s_readHook, if set, sees the data. */
+void *Cd::ReadSectors(int mode, CdlLOC *loc, u32 size, void *dest) {
   u_char param[8];
   CdlLOC pos;
   int allocated = 0;
@@ -259,7 +259,7 @@ void *CdReadSectors(int mode, CdlLOC *loc, u32 size, void *dest) {
   u32 esize;
 
   pos = *loc;
-  gCdReading = 1;
+  s_reading = 1;
   VSync(0);
   sectors = (size + 0x7FF) >> 11;
   if (dest == 0) {
@@ -291,7 +291,7 @@ retry:
       if (CdGetSector(p, 0x200) != r) {
         goto error;
       }
-      if (mode == CD_READ_ARCHIVE && p == dest) {
+      if (mode == READ_ARCHIVE && p == dest) {
         esize = 0;
         if (dest) {
           esize = ((Archive *)dest)->entrySize;
@@ -311,14 +311,14 @@ retry:
     }
   }
   CdControlB(CdlPause, 0, 0);
-  if (gCdReadHook) {
-    (*gCdReadHook)(dest);
+  if (s_readHook) {
+    (*s_readHook)(dest);
   }
   if (allocated) {
     dest = (void *)realloc(dest, size);
   }
 end:
-  gCdReading = 0;
+  s_reading = 0;
   VSync(0);
   return dest;
 }
@@ -397,7 +397,7 @@ end:
 
 /* Reads an archive's header sector and turns each entry's byte offset into
  * a CdlLOC. */
-Archive *OpenArchive(char *path, void *dest) {
+Archive *Archive::Open(char *path, void *dest) {
   CdlFILE file;
   CdlFILE *fp = &file;
   Archive *arc = 0;
@@ -407,17 +407,17 @@ Archive *OpenArchive(char *path, void *dest) {
   u32 i;
   ArchiveEntry *e;
 
-  gCdReading = 1;
+  Cd::s_reading = 1;
   VSync(0);
   tries = 2;
   do {
     found = CdSearchFile(fp, path);
     tries--;
   } while (found == 0 && tries != 0);
-  gCdReading = 0;
+  Cd::s_reading = 0;
   VSync(0);
   if (found) {
-    arc = (Archive *)CdReadSectors(CD_READ_ARCHIVE, &file.pos, 0x800, dest);
+    arc = (Archive *)Cd::ReadSectors(Cd::READ_ARCHIVE, &file.pos, 0x800, dest);
     esize = 0;
     e = arc->entries;
     if (arc) {
@@ -450,7 +450,7 @@ void *Archive::LoadEntry(const char *name, void *dest, u32 *size) {
   if (e) {
     allocated = dest == 0;
   retry:
-    dest = CdReadSectors(CD_READ_DATA, (CdlLOC *)&e->loc, e->size, dest);
+    dest = Cd::ReadSectors(Cd::READ_DATA, (CdlLOC *)&e->loc, e->size, dest);
     if (e->crc != Crc32((u8 *)dest, e->size, 0)) {
       if (retries) {
         if (allocated) {
@@ -469,11 +469,11 @@ void *Archive::LoadEntry(const char *name, void *dest, u32 *size) {
   return dest;
 }
 
-int CdStart(int arg) {
+int Cd::Start(int arg) {
   CdInit();
   CdSetDebug(0);
   CdDaStart(arg);
-  if (CdReadVolume() == 0) {
+  if (ReadVolume() == 0) {
     return -1;
   }
   if (CdDaReadToc() == 0) {

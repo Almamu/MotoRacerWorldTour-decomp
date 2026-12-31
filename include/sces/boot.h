@@ -63,6 +63,33 @@ struct Archive {
   /* An entry read into dest (allocated when 0), read again once if its CRC
    * is wrong; its size to *size */
   void *LoadEntry(const char *name, void *dest, u32 *size);
+
+  static Archive *s_main; /* MR3.DAT */
+  /* An archive's header read from the CD (dest, or allocated), its entries'
+   * offsets made CdlLOCs */
+  static Archive *Open(char *path, void *dest);
+  /* A file of the main archive read and undone of its LZSS, into dest (or a
+   * new block); its size to *sizeOut */
+  static u8 *LoadFile(const char *name, u8 *dest, u32 *sizeOut);
+};
+
+/* The CD reader (system.cpp) */
+class Cd {
+public:
+  /* ReadSectors' mode: ARCHIVE reads an archive's header, sized by its first
+   * sector */
+  enum { READ_DATA, READ_ARCHIVE = 2 };
+
+  static int s_reading;                  /* a CD read is going on */
+  static void (**s_readHook)(void *buf); /* a hook on what ReadSectors reads */
+
+  static void *ReadSectors(int mode, CdlLOC *loc, u32 size, void *dest);
+  /* The CD started: CdInit, then steps that are empty in this build: the
+   * game's CdStart (chunk_72d) calls its CD audio's CdDaStart and CdDaReadToc
+   * (lib/cdaudio) there, and its CdReadVolume. The boot's empty ones are
+   * named for the game's, at the same places */
+  static int Start(int arg);
+  static int ReadVolume(void); /* empty */
 };
 
 /* The language choice (Startup): the pad layer passes it to the language
@@ -137,27 +164,13 @@ extern u8 gTitleBs[];
 /* MR3.DAT and the CD (system.cpp): the archive's entries found by their
  * names' CRC-32, read, and undone of their LZSS. */
 extern u32 Crc32Table[256];
-extern Archive *gArchive;               /* MR3.DAT */
-extern int gCdReading;                  /* a CD read is going on */
-extern void (**gCdReadHook)(void *buf); /* a hook on what CdReadSectors reads */
 u32 Crc32(u8 *p, s32 len, u32 crc);
 char *StrUpper(char *s);
-Archive *OpenArchive(char *path, void *dest);
-u8 *LoadFile(const char *name, u8 *dest, u32 *sizeOut);
-/* CdReadSectors' mode: CD_READ_ARCHIVE reads an archive's header, sized by
- * its first sector */
-enum { CD_READ_DATA, CD_READ_ARCHIVE = 2 };
-void *CdReadSectors(int mode, CdlLOC *loc, u32 size, void *dest);
 /* LZSS data unpacked (from after its header: LZSS_MAGIC, the unpacked size) */
 enum { LZSS_MAGIC = 0x53535A4C }; /* "LZSS" */
 void LzssDecompress(u8 *src, u8 *dest);
-/* The CD started: CdInit, then steps that are empty in this build: the
- * game's CdStart (chunk_72d) calls its CD audio's CdDaStart and CdDaReadToc
- * (lib/cdaudio) there, and its CdReadVolume. The boot's empty ones are named
- * for the game's, at the same places in CdStart */
-int CdStart(int arg);
+/* The game's CD audio's (lib/cdaudio), empty here: Cd::Start calls them */
 int CdDaReadToc(void);   /* empty */
-int CdReadVolume(void);  /* empty */
 void CdDaStart(int arg); /* empty */
 
 /* The sound (system.cpp): libsnd, the reverb and the menu's sound bank. */

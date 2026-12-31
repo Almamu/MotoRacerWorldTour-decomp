@@ -781,9 +781,9 @@ void Startup(void) {
   u32 size;
   int count = 1000;
 
-  CdStart(0);
-  gArchive = OpenArchive("\\MR3.DAT;1", (void *)0x80010008);
-  LoadFile("data\\LANGIMG.DAT", (u8 *)0x800117F0, &size);
+  Cd::Start(0);
+  Archive::s_main = Archive::Open("\\MR3.DAT;1", (void *)0x80010008);
+  Archive::LoadFile("data\\LANGIMG.DAT", (u8 *)0x800117F0, &size);
   gPictureBuf.DecodePicture((BsPicture *)(gLanguageBs + 4), 1, 0, 0);
   rect.x = 0;
   rect.y = 0;
