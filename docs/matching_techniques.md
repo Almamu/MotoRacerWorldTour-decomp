@@ -125,9 +125,9 @@ with a real base class whose destructor has GCC's mangled name (an asm
 label on the destructor loses the cleanup): `Display` on `DisplayBase`,
 both real classes since #1471; `__throw` and `terminate` are the game's
 own empty functions (strutil.cpp). The regions' table (three words each, ended by -1, -1)
-is the 8 words at the start of the game's `.text` (`src/langimg/text_table.s`,
-hand-written relative to `Display::Display`; the object's `.gcc_except_table` is
-removed from the object, the Makefile's `OBJ_REMOVE`).
+is the 8 words at the start of the game's `.text`: the object's own
+`.gcc_except_table`, renamed `.text.startup` (the Makefile's `OBJ_OBJCOPY`),
+which `ld`'s script puts before every object's `.text`.
 GCC also writes DWARF frame info for every function at the end of `.data`,
 which the game doesn't have: `maspsx_plus.py --no-frame-info` drops it.
 With `-fexceptions` no other function of chunk_51 changed, so the whole

@@ -377,7 +377,7 @@ def mflo_delay(lines):
 # The DWARF frame info -fexceptions makes GCC write at the end of .data
 # (_GLOBAL_.F.<first function>: a CIE and an FDE per function), up to the
 # .extern lines or the end. The game has none; its one exception table is
-# kept apart (text_table).
+# linked apart (the start of .text, the Makefile's OBJ_OBJCOPY).
 FRAME_INFO = re.compile(
     r"^\s*\.data\n\s*\.align\s+2\n\s*\.globl\s+_GLOBAL_\.F\.\S+\n.*?(?=^\s*\.extern\s|\Z)",
     re.M | re.S,

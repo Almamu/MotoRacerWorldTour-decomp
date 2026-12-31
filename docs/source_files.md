@@ -404,8 +404,7 @@ The boot executable is GCC 2.91.66 throughout, with one set of flags (`-O2 -G0 -
 ## What's left disassembled
 
 The game's code and data are source: C and C++, and the hand-written assembly
-(docs/decomp.md, "Hand-written assembly"): `text_table.s` (the eight words at
-the start of `.text`, chunk_52's exception regions), `ctors.s` (the
+(docs/decomp.md, "Hand-written assembly"): `ctors.s` (the
 constructor and destructor lists; both executables), `worldview_draw.s` (the
 four strip drawers), `clip_polygon_plane.s`, `vlc.s` (the VLC decoder, with
 its data; both executables) and `helpers.s` (`MulDiv64`, `SpadStackCall`).
