@@ -17,6 +17,9 @@ struct TrackVisGrid {
   u16 m_width;   // a row's length
   short *m_rows; // each row's offset in the runs
   u8 *m_runs;    // the runs: a count, then each a length and 0 or 0xFF
+
+  // A row unpacked into out (crashbody.cpp): runs of 0 or 0xFF, or all 0
+  void UnpackRow(int row, u8 *out);
 };
 
 // A section, one of a list: its range of the track's progress
@@ -27,6 +30,10 @@ struct TrackVisSection {
   short m_from;   // the range
   short m_to;
   TrackVisGrid m_grid;
+
+  // The grid's cell at a world cell's place, its row unpacked into the
+  // scratchpad when not there yet (crashbody.cpp)
+  int Cell(WorldCell *c);
 };
 
 // Two players' lists of sections, one player's current
@@ -40,9 +47,6 @@ struct TrackVis {
   void Follow(int v);
   int Cell(WorldCell *c); // the map's cell at a world cell's place
 };
-
-int TrackVisSectionCell(TrackVisSection *m, WorldCell *c);
-void TrackVisUnpackRow(TrackVisGrid *r, int row, u8 *out);
 
 extern TrackVis *gTrackVis;
 

@@ -332,7 +332,7 @@ original files, which didn't always declare a global the same way: one
 read it through `$gp`, another as a plain global. When one chunk needs the
 same global both ways (it's one of the chunk's `--small-externs` for most
 functions, but one reads it with `lui`/`lw`), the functions that read it the
-other way are another file: trackmap.cpp (`TrackMapDraw` reads `gPacketNext`
+other way are another file: trackmap.cpp (`TrackMap::Draw` reads `gPacketNext`
 with `lui`, screenlist.cpp's ordering tables with `$gp`), split from
 screenlist.cpp in #1617, where it was a second name, `gPacketNext_far`.
 raceslots' `gBikeSuffix_far` was the only way that file read `gBikeSuffix`:
@@ -443,7 +443,7 @@ global rather than one object (the angle cache,
 `SceneSoundsSetup`, the HUD's context and progress gauge: `HudContextSet`,
 `ProgressGaugePlace`, `CModuleMr3::ProgressGaugeDraw`, each on a global of words read
 through `$gp`); functions whose object isn't the first argument
-(`CobjetScreenPosition`, `TrackPointsAround`). Constructors that stay plain
+(`CobjetScreenPosition`, `TrackPathPoint::Between`). Constructors that stay plain
 `Init` methods or plain functions: where the original stores a vtable field
 before a member's set-up (`Rumble`, `ModelMesh`), where a
 destructor doesn't store the vtable pointer as GCC's would (the ones that
@@ -669,7 +669,7 @@ the game's own classes (MotoBase, MotoAi):
   `gTimer.m_now.m_t >> 9` (was the word `gTimerNowWord`, shifted).
   racecamera's probe offsets are one table of 3-byte `ProbeOffset`s read as
   `gCamProbeOffsets[i].x`, `.y`, `.z` (#1617: the second names `D_800C66ED`,
-  `D_800C66EE`, the const asm-label aliases and CollProbeFloor's four
+  `D_800C66EE`, the const asm-label aliases and CamCollider::ProbeFloor's four
   `KEEP_LIVE_G`s gone). The original defined the table, and the race kinds'
   flags `gTrackWallProbes` after it, `const`: the reads are unchanging, so sched2
   moves the second loop's byte loads over the stores, and at the file's

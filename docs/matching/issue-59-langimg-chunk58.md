@@ -21,7 +21,7 @@ One file, `src/langimg/chunk_58.cpp`, 0x80085258-0x80087468.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, five
-small globals, `-fmove-all-movables` (for `TrackMapDraw`'s loop
+small globals, `-fmove-all-movables` (for `TrackMap::Draw`'s loop
 constants; the matched functions build the same with it).
 
 ## Notes
@@ -59,7 +59,7 @@ constants; the matched functions build the same with it).
 
 ## Group C, more
 
-- `TrackMapDraw` (the map: a dot for each racer in the race, coloured
+- `TrackMap::Draw` (the map: a dot for each racer in the race, coloured
   by its kind and place, a draw mode, then the map's textured quad) is
   written and parked, 15 off. Its loop keeps five constants in saved
   registers, which needs `-fmove-all-movables`; the image's three fields
@@ -85,8 +85,8 @@ constants; the matched functions build the same with it).
 | `Mr3Pic::Draw` | matches | a model drawn flat in a box, with two lines of text (group D47) |
 | `DashboardStaticInit` | matches | globals reset |
 | `Texts::Get` | matches | a buffer's word |
-| `TrackMapInit` | matches | a point and two values set |
-| `TrackMapDraw` | matches | the map drawn |
+| `TrackMap::Init` | matches | a point and two values set |
+| `TrackMap::Draw` | matches | the map drawn |
 | `WorkBuf::WorkBuf` | matches | a buffer's constructor |
 | `WorkBuf::~WorkBuf` | matches | a buffer's destructor |
 | `WorkBuf::Free` | matches | a buffer's memory freed if it's its own |
@@ -132,7 +132,7 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5, wave 4
 
-- `TrackMapDraw` (the map drawn) matches, from 15 off. The draw mode
+- `TrackMap::Draw` (the map drawn) matches, from 15 off. The draw mode
   packet and the map quad are linked with `ADD_PRIM_E` (the statement
   expression) instead of `ADD_PRIM` (the `do { } while (0)`), and the draw
   mode packet's bump is `gPacketNext += 8;`. The original then copies the

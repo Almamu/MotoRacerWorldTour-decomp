@@ -202,8 +202,8 @@ int TrackSections::WalkToNext(short *sec, short *pt, Vector3 *pos, int *dist,
   return r;
 }
 
-int TrackFindPointBehind(void *o, int deep, TrackSection **pe, int *pi,
-                         Vector3 *x, int *pr, int *pflag) {
+int TrackSections::FindPointBehind(int deep, TrackSection **pe, int *pi,
+                                   Vector3 *x, int *pr, int *pflag) {
   int found = 0;
   int last = 0;
   TrackSection *e = *pe;
@@ -231,7 +231,7 @@ int TrackFindPointBehind(void *o, int deep, TrackSection **pe, int *pi,
         TrackSection *p = e->m_prev;
         int n = p->m_pointCount - 1;
 
-        if (TrackFindPointBehind(o, 0, &p, &n, x, pr, pflag)) {
+        if (FindPointBehind(0, &p, &n, x, pr, pflag)) {
           e = p;
           found = 1;
           *pi = n;
@@ -255,7 +255,7 @@ int TrackFindPointBehind(void *o, int deep, TrackSection **pe, int *pi,
       int n = 0;
       int save = *pr;
 
-      if (TrackFindPointBehind(o, 0, &p, &n, x, pr, pflag)) {
+      if (FindPointBehind(0, &p, &n, x, pr, pflag)) {
         e = p;
         *pi = n;
       } else {
@@ -284,7 +284,7 @@ static inline Vector3 *SetVec(Vector3 *v, int x, int y, int z) {
 /* Whether p lies between two sections a and b: in front of a's start and behind
  * b's, and inside the planes through their front and back points, upright along
  * the sections. */
-int TrackPointsAround(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
+int TrackPathPoint::Between(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
   Vector3 f1, b1, f2, b2;
   Vector3 d1, d2, n1, n2;
   int r = 0;

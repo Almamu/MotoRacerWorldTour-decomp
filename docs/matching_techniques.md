@@ -961,7 +961,7 @@ their sized tables are small data to it too, one `la` each, and
 are (#1816).
 The sign of it can be a delay slot: with split addresses the filler puts a
 `lui` from the branch target in a `bnez` slot, which one `la` can't fill.
-**Case:** chunk_48's `TrackPointsAround` sets two planes' normals to two
+**Case:** chunk_48's `TrackPathPoint::Between` sets two planes' normals to two
 statics' addresses after their guards (`if (!g) g = 1;`, a local static
 with an empty constructor); split, the second guard's slot took
 `lui %hi(gTrackAroundNormal1)`. `extern int gTrackAroundNormal1, gTrackAroundNormal2;` (`(Vec48
@@ -1048,7 +1048,7 @@ ELF, and each one's address form (one register, adjacent `lui` and lo: an
 `NON_MATCHING=1` object. Nine externs of 8 bytes or less were still
 declared `[]`. Sized one at a time, none of them helped:
 chunk_18's `gFallRows[5]` (`CrashBody::Move`, 134 to 136 aligned),
-chunk_31's `gCamProbeOffsets[1]` (`CollProbeFloor`, 4 unchanged), chunk_27's
+chunk_31's `gCamProbeOffsets[1]` (`CamCollider::ProbeFloor`, 4 unchanged), chunk_27's
 `D_800C59F0[8]` (`CModuleMenu::Start`, 2 to 4), chunk_28's `gCobjetClassName[8]`
 (`RaceSlots::Load`, 4 to 6), and chunk_24's `gGameMenuEndMenuName`, `gGameMenuIntFormat`,
 `gGameMenuNameParenFormat`, `gGameMenuTwoStrFormat` and `gGameMenuParenFormat` (`CModuleGameMenu::FillResultPages`:
@@ -1853,7 +1853,7 @@ that sched1 put last in a block can't move back over the spill stores
 reload put before it. `true_dependence` returns 0 first for a read whose
 `mem` is unchanging (`/u` in the dumps): an element of an array declared
 `const` (the decl's `mem` has the flag and the indexed `mem` keeps it),
-not a read through a pointer to `const`. chunk_31's `CollProbeFloor` reads
+not a read through a pointer to `const`. chunk_31's `CamCollider::ProbeFloor` reads
 the race kind's flag before its first loop; sched1 moves the `lb` last in
 the block (priority 2 from the `gGameTrack` load before it), then the
 loop's hoisted addresses are spilled through `$t6` ahead of it. With
@@ -2042,7 +2042,7 @@ which it hadn't done with `o` not `const` (7).
 Group D27 tried it again on the 24 parked functions then 60 aligned or
 closer (each pointer parameter alone and every pair): nothing moved
 closer. Only chunk_48's `TrackSections::WalkToNext` (17 to 18-19 with `pt`, `dist`
-or both) and chunk_31's `CollProbeFloor` (4 to 6 with `c`) moved, both
+or both) and chunk_31's `CamCollider::ProbeFloor` (4 to 6 with `c`) moved, both
 the wrong way.
 
 **`beqz` out with an empty slot, then `j` back with a store in its slot:
@@ -2969,7 +2969,7 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   it; `i++; b++;` at the end of a `while` matched, where `for (...; i++)`
   put the counter last.
 
-- **A `goto` into the branch after the loop.** chunk_48's `TrackFindPointBehind`
+- **A `goto` into the branch after the loop.** chunk_48's `TrackSections::FindPointBehind`
   leaves its loop for the branch below when a value is negative, without
   the test after the loop: `if (r < 0) goto back; ... } while (t >= 0 &&
   ...); if (t < 0) { back: ...`. A `break` needed a copy into `t`.
@@ -3418,7 +3418,7 @@ loads come from is still unknown.
 `KEEP_LIVE` takes its operand `"r"`, so for a pointer set to a symbol
 (`p = D_800C66EE;`, a pseudo whose value reload can rematerialise)
 reload loads the symbol again for the asm: two extra instructions
-(chunk_31's `CollProbeFloor`, `lui`/`addiu $t6` at the asm). The same
+(chunk_31's `CamCollider::ProbeFloor`, `lui`/`addiu $t6` at the asm). The same
 empty volatile asm with `"g"` (`__asm__ volatile("" : : "g"(pz));`)
 accepts the symbol itself: no instruction, and the pointer still counts
 as used after the loop, so loop.c makes a giv of its own for the first
@@ -4466,7 +4466,7 @@ D71d).
   from there, `(&D_800D5E69)[i - 4]`, they give the original's pointers,
   starting at the symbol and stepped down (`Race::SetupSeatBikes`).
 - **Addresses of locals in pointer variables.** chunk_31's
-  `CollSlide` passes four local vectors' addresses to calls. The
+  `CamCollider::Slide` passes four local vectors' addresses to calls. The
   original keeps them in saved registers, set before the calls that need
   them; `Vec31 *pn = &n;` (and `pa`, `pb` set together before the dot
   product's call) matched. The permuter found it.
@@ -5497,14 +5497,14 @@ takes three spill registers: GCC's reload then rotates through `$t6`-`$t9`
 for every spilled pseudo of the function. An original that reloads all
 its spills through `$t6` alone has no block move left; copy field by
 field (`VecCopyL`) and every reload moves to `$t6` (chunk_31's
-`CollProbeFloor`, 20 spill slots). The same function's copies of vectors
+`CamCollider::ProbeFloor`, 20 spill slots). The same function's copies of vectors
 whose loads go to `$v0`-`$a3` are inlines, those through `$t2`-`$t5`
 plain assignments: chunk_38's `RaceEntry::Bump` has both, and matched with
 each written as the original's registers say.
 
 An array of objects whose class has a constructor and a destructor on
 the stack gives GCC's loops: the constructor called counting down to -1,
-the destructor (with 2) from the end down: chunk_31's `CollProbeFloor`,
+the destructor (with 2) from the end down: chunk_31's `CamCollider::ProbeFloor`,
 an array of `CollPos`, whose constructor and destructor are real
 (collision.h). Before they were, a stand-in class took the constructor's
 name by an asm label, but a destructor with one is dropped from the cleanup
@@ -5514,7 +5514,7 @@ that name the function's address.
 A test of a constant (`addiu $t6, $zero, 1; beqz $t6`) in the middle of
 a function is a local set to it once and never changed: CSE doesn't fold
 it across the loop before, and reload rematerialises the constant into
-its spill register (`one = 1; ... if (one)`, chunk_31's `CollProbeFloor`).
+its spill register (`one = 1; ... if (one)`, chunk_31's `CamCollider::ProbeFloor`).
 
 Saved registers holding stack addresses through a loop, in a given
 prologue order, can be pointer locals set before the loop rather than
@@ -5551,7 +5551,7 @@ function's loops. With the array indexed directly, the address went
 through a temporary (`lui $v1; addiu $fp, $v1`). One pointer per column
 of a 3-byte table (`px = gCamProbeOffsets; py = D_800C66ED; pz = D_800C66EE;`)
 came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
-`CollProbeFloor`).
+`CamCollider::ProbeFloor`).
 
 ### Types
 
@@ -5899,7 +5899,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   before the permuter. The sign can be a value computed before the
   call: a call's `v0` set is a register born there, so local alloc
   can't give `v0` to a value whose widened life reaches the call
-  (`tools/localalloc_trace.py`). chunk_31's `CollProbeFloor` stores a
+  (`tools/localalloc_trace.py`). chunk_31's `CamCollider::ProbeFloor` stores a
   vector just before `VecSubTo`, the last word in `$v0` in the
   original; with `VecSubTo` returning its pointer that word's tried
   range ran into the call and it took `$a3`, pushing the word before it
@@ -8014,7 +8014,7 @@ compiled with the chunks' own cc1plus flags:
   Outside loops it matters too: chunk_71's `MenuWorldEndDraw` links its one
   packet with `ADD_PRIM_E` (with `ADD_PRIM` the link's two temporaries
   took `$a0` and `$v1`, the original's `$a1` and `$a0`).
-  chunk_58's `TrackMapDraw` (15 off to matching) needed it at two of its
+  chunk_58's `TrackMap::Draw` (15 off to matching) needed it at two of its
   six links, the draw mode packet's and the map quad's, with the first
   bump written `gPacketNext += 8;` rather than `gPacketNext = (u8 *)(p +
   1);`: the original then keeps a copy of the packet pointer for the link
@@ -8212,7 +8212,7 @@ two (or two merged into one).
   the same register; `one = 0x1000;` used for both matched, with the
   branch's test also in a local (`z = !b->m_149;`). The scratchpad's
   address works the same way: `u8 *cells = (u8 *)0x1F800004;` kept in a
-  saved register, `cells[-4]` for the byte before (`TrackVisSectionCell`).
+  saved register, `cells[-4]` for the byte before (`TrackVisSection::Cell`).
 - **The order of statements shows in relocations.** Two increments of gp
   globals the other way round give the same instructions with swapped
   `%gp_rel` relocations: `try_func` passes, `make` fails. Map the
@@ -9326,7 +9326,7 @@ it, as the original's (found by the permuter; issue #1589).
 | `OPAQUE(x)` | An empty `asm` that reads and writes `x`: GCC no longer knows what it holds. | chunk_55's `Font::TextWidth`: the string's copy out of `$a1` at the entry (Register allocation, "A parameter copied out of its register at entry"); chunk_52's `Model::DrawSprite`: an insn of its own between two neighbours ("An insn between two neighbours"). |
 | `CLOBBER_REG(r)` | An empty `asm` that clobbers register `r`: GCC forgets what it held. | chunk_65's subdivisions: the original moves a parameter's copy into `$a3` (`$a2`) again for a call, where GCC sees the argument register still holds it and drops the move. chunk_43's `MotoAi::Lean` (group D20d): a global pseudo that prefers `$a0` (it is shifted from a byte loaded into `$a0`) takes `$a0` where the original's takes `$v1`; `CLOBBER_REG("$4")` while it is live makes `$a0` conflict with it, and it takes `$v1`. chunk_34's `CModuleMr3::RaceOver` (group D34b): the race pointer, kept from `$a0` the same way, takes the original's `$t0` ("A global pseudo kept off a register"). |
 | `KEEP_LIVE(x)` | An empty volatile `asm` that reads `x`: no instruction, `x` stays live up to it. | chunk_43's `MotoAi::PickLane` (group D28): the lane index read again after its `<< 2`, so local alloc doesn't tie the two (Register allocation, "A local tied to what it's computed into"). |
-| `KEEP_LIVE_G(x)` | `KEEP_LIVE` with a `"g"` operand: reload may give the asm `x`'s stack slot, or for a pseudo set once to a symbol the symbol itself, so it never loads `x` for it: no instruction where `KEEP_LIVE` costs a `lui`/`addiu`. | chunk_31's `CollProbeFloor` (group D60): the four table pointers kept live past the second loop, so loop.c builds both loops' givs from them and reload rematerialises them through `$t6` ("Keeping a constant pointer live without a load"). |
+| `KEEP_LIVE_G(x)` | `KEEP_LIVE` with a `"g"` operand: reload may give the asm `x`'s stack slot, or for a pseudo set once to a symbol the symbol itself, so it never loads `x` for it: no instruction where `KEEP_LIVE` costs a `lui`/`addiu`. | chunk_31's `CamCollider::ProbeFloor` (group D60): the four table pointers kept live past the second loop, so loop.c builds both loops' givs from them and reload rematerialises them through `$t6` ("Keeping a constant pointer live without a load"). |
 
 ### The GTE and other inline assembly
 

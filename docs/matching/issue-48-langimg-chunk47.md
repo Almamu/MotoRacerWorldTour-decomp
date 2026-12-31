@@ -107,13 +107,13 @@ permuter found the re-read.
 ## Seventh wave, group 4
 
 - **`TrackSection::Walk`** (a walk along a list's points, forward or back, to
-  the one a position is level with, with `TrackPointsAround` agreeing when
+  the one a position is level with, with `TrackPathPoint::Between` agreeing when
   asked) written and parked, 243 off. m2c can't structure it, so it's
   written with gotos in the original's block order. Each walk's entry
   tests (`done`, `r != -1`) are repeated at its bottom before an
   unconditional `j` back to the index test, the shape of a loop whose exit
   test isn't duplicated. Points about the C:
-  - The two `TrackPointsAround` tests at the start are one `||` expression.
+  - The two `TrackPathPoint::Between` tests at the start are one `||` expression.
     That's what gives the two copies of the position at 0x18 and 0x28,
     and the frame of 0x60: the first copy's slot is still in use for the
     second.

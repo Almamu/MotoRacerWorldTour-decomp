@@ -15,23 +15,23 @@
 
 char *Texts::Get(int id) { return m_byId[id]; }
 
-void TrackMapInit(TrackMap *c, int a, int b) {
-  c->m_x = a;
-  c->m_y = b;
-  c->m_dot = (VrmTexture *)gVrmTable[33];
-  c->m_image = (VrmTexture *)gVrmTable[34];
+void TrackMap::Init(int a, int b) {
+  m_x = a;
+  m_y = b;
+  m_dot = (VrmTexture *)gVrmTable[33];
+  m_image = (VrmTexture *)gVrmTable[34];
 }
 
 /* The draw mode packet and the map's quad are linked with ADD_PRIM (not in
  * a do { } while (0)), the first followed by
  * gPacketNext += 8: the original keeps a copy of the packet pointer for the
  * link and bumps another. */
-void TrackMapDraw(TrackMap *m) {
+void TrackMap::Draw() {
   Race *r = gRace->m_race;
 
   if (r->m_settings->m_discipline != RaceSettings::DISCIPLINE_TRIAL &&
       r->m_settings->m_discipline != RaceSettings::DISCIPLINE_FREESTYLE) {
-    if (m->m_dot) {
+    if (m_dot) {
       int *pl = r->m_placeOf;
       int i = 0;
       RaceEntry *b = r->m_entries;
@@ -43,8 +43,8 @@ void TrackMapDraw(TrackMap *m) {
           u_long *p;
 
           Vector3 v = b->m_bike->m_pos >> 12;
-          m->m_mat.Rotate(&v, &w);
-          w += *((Vector3 *)m->m_mat.t);
+          m_mat.Rotate(&v, &w);
+          w += *((Vector3 *)m_mat.t);
           col = TrackMap::DOT_COLOUR;
           if ((int)(b->m_flags << 26) >> 27 == RaceEntry::KIND_PLAYER) {
             col = TrackMap::PLAYER_DOT_COLOUR;
@@ -54,9 +54,9 @@ void TrackMapDraw(TrackMap *m) {
           p = (u_long *)gPacketNext;
           p[0] = 0x4000000;
           p[1] = col | 0x64000000;
-          p[2] = XY(m->m_x + w.vx - 3, m->m_y + w.vy - 3);
+          p[2] = XY(m_x + w.vx - 3, m_y + w.vy - 3);
           {
-            VrmTexture *im = m->m_dot;
+            VrmTexture *im = m_dot;
             int u = im->m_u0;
             int t = im->m_v0;
             int c = im->m_clut;
@@ -72,35 +72,35 @@ void TrackMapDraw(TrackMap *m) {
         DR_TPAGE *p = (DR_TPAGE *)gPacketNext;
 
         p->tag = 0x1000000;
-        p->code[0] = (m->m_dot->m_tpage & 0x1FF) |
+        p->code[0] = (m_dot->m_tpage & 0x1FF) |
                      (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
         ADD_PRIM(gOt + 1, gPacketNext);
         gPacketNext += sizeof(DR_TPAGE);
       }
     }
-    if (m->m_image) {
+    if (m_image) {
       PacketFT4 *p = (PacketFT4 *)gPacketNext;
 
       p->tag = 0x9000000;
       p->rgbc = 0x2EFFFFFF;
-      p->x0 = m->m_x;
-      p->y0 = m->m_y;
-      p->x1 = m->m_x + TrackMap::WIDTH;
-      p->y1 = m->m_y;
-      p->x2 = m->m_x;
-      p->y2 = m->m_y + TrackMap::HEIGHT;
-      p->x3 = m->m_x + TrackMap::WIDTH;
-      p->y3 = m->m_y + TrackMap::HEIGHT;
-      p->uv0.b.u = m->m_image->m_u0;
-      p->uv0.b.v = m->m_image->m_v0;
-      p->uv1.b.u = m->m_image->m_u0 + TrackMap::WIDTH;
-      p->uv1.b.v = m->m_image->m_v0;
-      p->uv2.b.u = m->m_image->m_u0;
-      p->uv2.b.v = m->m_image->m_v0 + TrackMap::HEIGHT;
-      p->uv3.b.u = m->m_image->m_u0 + TrackMap::WIDTH;
-      p->uv3.b.v = m->m_image->m_v0 + TrackMap::HEIGHT;
-      p->uv1.h.attr = m->m_image->m_tpage;
-      p->uv0.h.attr = m->m_image->m_clut;
+      p->x0 = m_x;
+      p->y0 = m_y;
+      p->x1 = m_x + TrackMap::WIDTH;
+      p->y1 = m_y;
+      p->x2 = m_x;
+      p->y2 = m_y + TrackMap::HEIGHT;
+      p->x3 = m_x + TrackMap::WIDTH;
+      p->y3 = m_y + TrackMap::HEIGHT;
+      p->uv0.b.u = m_image->m_u0;
+      p->uv0.b.v = m_image->m_v0;
+      p->uv1.b.u = m_image->m_u0 + TrackMap::WIDTH;
+      p->uv1.b.v = m_image->m_v0;
+      p->uv2.b.u = m_image->m_u0;
+      p->uv2.b.v = m_image->m_v0 + TrackMap::HEIGHT;
+      p->uv3.b.u = m_image->m_u0 + TrackMap::WIDTH;
+      p->uv3.b.v = m_image->m_v0 + TrackMap::HEIGHT;
+      p->uv1.h.attr = m_image->m_tpage;
+      p->uv0.h.attr = m_image->m_clut;
       ADD_PRIM(gOt + 1, gPacketNext);
       gPacketNext += sizeof(PacketFT4);
     }

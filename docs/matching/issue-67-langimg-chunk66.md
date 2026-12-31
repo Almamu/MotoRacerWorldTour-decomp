@@ -12,7 +12,7 @@ object of settings with a "placed" flag; planes stored as a normal and a
 ## The settings
 
 GCC 2.91.66 (`BitStream::AtEnd`'s registers came out right only with it),
-`-G8`, split addresses (`VecFromAngle` builds the sine table's address
+`-G8`, split addresses (`CollEdge::Direction` builds the sine table's address
 with `lui`/`addiu`), divisions without checks, five small globals
 (`langimg.chunk_66_*`).
 

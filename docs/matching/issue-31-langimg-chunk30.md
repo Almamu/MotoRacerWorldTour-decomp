@@ -117,7 +117,7 @@ camera's height (`m_158`, 0 to 0x1000) by the bike's slope and speed,
 puts the eye behind and above the bike's heading, turns it about the bike
 by the camera's angle (`m_144` plus the spring at 0x160, an `AnimChan`
 eased by `Ease::Step`), and keeps it out of the scenery
-(`CameraKeepClear`, which returns whether it moved it). What mattered:
+(`CamCollider::KeepClear`, which returns whether it moved it). What mattered:
 
 - Copies into the camera's fields go through `VecCopyL30` (the three
   loads, then the first store at the field's offset and the other two

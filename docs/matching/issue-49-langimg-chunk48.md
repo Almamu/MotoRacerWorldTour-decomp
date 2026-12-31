@@ -7,9 +7,9 @@ in the race, objects of 0xCC bytes with a matrix at 0x14, a random seed
 at 4):
 - a section by index, or 0 (`TrackSections::SectionAt`);
 - a point found along the sections from a position, going back or on
-  to the neighbouring section (`TrackFindPointBehind`, recursive), and three
+  to the neighbouring section (`TrackSections::FindPointBehind`, recursive), and three
   more functions on the sections (`TrackSections::WalkTo`, `TrackSections::WalkToNext`,
-  `TrackPointsAround`, still asm);
+  `TrackPathPoint::Between`, still asm);
 - a group set up: its bikes in the race listed, its objects reset
   (`Traffic::Reset`); an object reset to its defaults, 0xCD filled, its
   matrix the identity (`TrafficCar::Reset`); its four entries' flags cleared
@@ -31,7 +31,7 @@ globals `gTrackAroundGuard1` and `gTrackAroundGuard2`.
 
 ## Notes
 
-- **A `goto` into the other branch.** `TrackFindPointBehind`'s loop leaves
+- **A `goto` into the other branch.** `TrackSections::FindPointBehind`'s loop leaves
   straight for the "went back" branch when the distance is negative, and
   otherwise tests the value it re-read at the bottom: `if (r < 0) goto
   back; ... t = *pr; } while (t >= 0 && ...); if (t < 0) { back: ...`.
@@ -61,7 +61,7 @@ globals `gTrackAroundGuard1` and `gTrackAroundGuard2`.
   - `Traffic::Spawn` (a group's objects spawned): two pointers in
     swapped saved registers (57 off then, 9 after the seventh wave).
 - **Still asm.** `TrackSections::WalkTo` (143 instructions), `TrackSections::WalkToNext`
-  (189), `TrackPointsAround` (148), `TrafficCar::Update` (654), `TrafficCar::Start`
+  (189), `TrackPathPoint::Between` (148), `TrafficCar::Update` (654), `TrafficCar::Start`
   (177) and `Traffic::Update` (198), not tried.
 - **`Traffic::Update` (fifth pass)** matched as written, with the bikes'
   definition test written `d->m_10C <= gTrafficLaneSpeed` (the original keeps 1
@@ -78,8 +78,8 @@ globals `gTrackAroundGuard1` and `gTrackAroundGuard2`.
 | `TrackSections::SectionAt` | matches | a section by index |
 | `TrackSections::WalkTo` | asm | 143 instructions |
 | `TrackSections::WalkToNext` | matches | the nearest point in the sections ahead or behind (group D28c: `r` and `ends` declared after the first call) |
-| `TrackFindPointBehind` | matches | a point found along the sections |
-| `TrackPointsAround` | matches | the planes through two sections (wave 5) |
+| `TrackSections::FindPointBehind` | matches | a point found along the sections |
+| `TrackPathPoint::Between` | matches | the planes through two sections (wave 5) |
 | `TrafficCar::Reset` | matches | an object reset (group 4, wave 4n: the identity row by row) |
 | `TrafficCar::Update` | matches | an object each frame: its run timed, flags, speed, place and matrix (group D49: `m.t` pinned to `$s2`, the first sine negated in place, the second rotation's sine and cosine locals of their own) |
 | `TrafficCar::Spawn` | matches | an object placed from its kind's tables |
@@ -112,7 +112,7 @@ globals `gTrackAroundGuard1` and `gTrackAroundGuard2`.
 
 ## Fifth wave, group 4
 
-- **`TrackPointsAround`** (whether a point lies between two sections: in
+- **`TrackPathPoint::Between`** (whether a point lies between two sections: in
   front of the first and behind the second, then inside the planes through
   their front and back points, upright along them) matches. Its argument is
   a `Vec48` by value (`a0` to `a2` stored to the argument slots). Some

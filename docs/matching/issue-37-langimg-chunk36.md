@@ -81,7 +81,7 @@ globals `gRaceMusicPicked`, `gMr3IntroDone` and `gReplayCaptionEntry`.
 ## Large functions
 
 - `CModuleMr3::EntryFollowTrack` (357 instructions) matches: a bike in the race found on
-  the track again (chunk_48's `TrackSections::SectionAt` and `TrackFindPointBehind` from its
+  the track again (chunk_48's `TrackSections::SectionAt` and `TrackSections::FindPointBehind` from its
   model's position), its wrong-way bit set from the points it moved
   through (`TrackSection::IsBehind`, a fifth and four fifths of the sections), its
   slot handled (`CModuleMr3::WrongWay`), and its distance from the start line at

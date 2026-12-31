@@ -121,9 +121,12 @@ struct TrackMap {
   Matrix m_mat;        // 0x04: the track to the map
   VrmTexture *m_dot;   // 0x24: the racers' dot
   VrmTexture *m_image; // 0x28: the map
+
+  // Placed at x, y, its textures from gVrmTable; drawn: the map, and a dot for
+  // each racer in the race (trackmap.cpp)
+  void Init(int x, int y);
+  void Draw();
 };
-void TrackMapInit(TrackMap *m, int x, int y);
-void TrackMapDraw(TrackMap *m); // the map, and a dot for each racer in the race
 
 // The race's script (the module's m_script, one of the race file's roots;
 // chunk_32): the steps the race's end goes through, each of a kind and a length

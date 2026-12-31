@@ -472,7 +472,7 @@ int TrackSection::IsBehind(TrackSection *key) {
 
 /* A walk from point pt of section l to the point p is level with: *dist its
  * distance from the point reached, step the direction (back when negative), f
- * whether TrackPointsAround must agree, end the point before pt (then the
+ * whether TrackPathPoint::Between must agree, end the point before pt (then the
  * walks' previous point), lo a point not to pass (then -1). Written in the
  * original's block order with gotos; each walk is a for (;;) whose -1 is
  * hoisted into a saved register by -fmove-all-movables. */
@@ -492,8 +492,8 @@ int TrackSection::Walk(int pt, Vector3 *p, int *dist, int step, int f,
   }
   *dist = cur->Ahead(p);
   if (f) {
-    int ok = (*dist < 0 && step > 0 && TrackPointsAround(*p, end, cur)) ||
-             (*dist >= 0 && step < 0 && TrackPointsAround(*p, cur, end));
+    int ok = (*dist < 0 && step > 0 && TrackPathPoint::Between(*p, end, cur)) ||
+             (*dist >= 0 && step < 0 && TrackPathPoint::Between(*p, cur, end));
 
     if (ok) {
       goto found;
@@ -528,7 +528,7 @@ int TrackSection::Walk(int pt, Vector3 *p, int *dist, int step, int f,
       end = cur;
       cur = Point(j);
       *dist = e = cur->Ahead(p);
-      if (e >= 0 && (!f || TrackPointsAround(*p, cur, end))) {
+      if (e >= 0 && (!f || TrackPathPoint::Between(*p, cur, end))) {
         r = j;
       }
     }
@@ -606,7 +606,7 @@ b_found:
         r = m_pointCount - 1;
         goto c_next;
       }
-    } else if (!f || TrackPointsAround(*p, end, cur)) {
+    } else if (!f || TrackPathPoint::Between(*p, end, cur)) {
       r = i - 1;
       goto c_next;
     }
@@ -654,7 +654,7 @@ ahead:
         r = m_pointCount - 1;
         goto d_next;
       }
-    } else if (!f || TrackPointsAround(*p, end, cur)) {
+    } else if (!f || TrackPathPoint::Between(*p, end, cur)) {
       r = i - 1;
       goto d_next;
     }
@@ -690,7 +690,7 @@ back:
     }
     cur = Point(i);
     d = cur->Ahead(p);
-    if (d < 0 && (!f || TrackPointsAround(*p, cur, end))) {
+    if (d < 0 && (!f || TrackPathPoint::Between(*p, cur, end))) {
       r = i + 1;
       *dist = d;
       goto e_next;
