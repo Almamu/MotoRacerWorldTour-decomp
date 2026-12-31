@@ -47,14 +47,6 @@ int MotoAi::s_slowLineScale;
 
 /* Was chunk_41's tail (docs/matching/issue-42-langimg-chunk41.md) */
 
-// A vector turned by m, and moved: one call each, so their address arguments
-// are rebuilt at each call (MotoBase::PlaceColl)
-static inline void RotateVec(Matrix *m, Vector3 *w, Vector3 *v) {
-  m->Rotate(w, v);
-}
-
-static inline void AddVec(Vector3 *v, Vector3 *t) { *v += *t; }
-
 /* The constructor: the base's, the vtable, eight elements with empty
  * constructors, its fields. */
 MotoAi::MotoAi() {
@@ -84,15 +76,6 @@ MotoAi::MotoAi() {
 
 MotoAi::~MotoAi() {}
 
-// A rotation matrix from three angles, its translation cleared
-static inline void RotationNoTrans(Matrix *m, SVector *a, int x, int y, int z) {
-  a->Set(x, y, z);
-  m->Rotation(a);
-  m->t[2] = 0;
-  m->t[1] = 0;
-  m->t[0] = 0;
-}
-
 // File-static, as SlopeAngle and WithBarAngle: MotoAi's vtable is this file's,
 // and GCC 2.91 writes an inline method of it out of line here (a copy the
 // original doesn't have)
@@ -110,12 +93,15 @@ static inline void RotFromAngles(MotoAi *o) {
   o->m_pitch = p->vx;
   o->m_yaw = p->vy;
   o->m_lean = p->vz;
-  RotationNoTrans(&m3, &a, 0, o->m_yaw, 0);
-  RotationNoTrans(&m4, &b, -o->m_pitch, 0, 0);
+  a.Set(0, o->m_yaw, 0);
+  m3.RotationNoTrans(&a);
+  b.Set(-o->m_pitch, 0, 0);
+  m4.RotationNoTrans(&b);
   m3.Mul(&m4, &m2);
   ((Vector3 *)m4.t)->RotateGte((Vector3 *)m2.t);
   *(m2.Trans()) += *((Vector3 *)m3.t);
-  RotationNoTrans(&m5, &c, 0, 0, -o->m_lean);
+  c.Set(0, 0, -o->m_lean);
+  m5.RotationNoTrans(&c);
   m2.Mul(&m5, &m1);
   ((Vector3 *)m5.t)->RotateGte((Vector3 *)m1.t);
   *((Vector3 *)m1.t) += *(m2.Trans());
@@ -888,20 +874,6 @@ static inline int SlopeAngle(MotoAi *m) {
   return gAcosTable[i];
 }
 
-// r turned about z by the angle whose sine and cosine are sn and cs (the 0x1000
-// stored through r, as the original)
-static inline void SetRotZ(Matrix *r, int sn, int cs) {
-  r->m[2][2] = 0x1000;
-  r->m[2][0] = 0;
-  r->m[0][2] = 0;
-  r->m[2][1] = 0;
-  r->m[1][2] = 0;
-  r->m[1][1] = cs;
-  r->m[0][0] = cs;
-  r->m[0][1] = -sn;
-  r->m[1][0] = sn;
-}
-
 // The destinations used once (pb, pc, pd below) set in pointers before the call
 // ahead of theirs: written in the call, loop.c puts the address (a pseudo used
 // once) back into its use and it is rebuilt with addiu; with a call between, it
@@ -1227,7 +1199,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
           i = (-m->m_lean * 3 / 4) & 0xFFF;
           cs = rcossin_tbl[i][1];
           sn = rcossin_tbl[i][0];
-          SetRotZ(&r, sn, cs);
+          r.SetRotationZ(cs, sn);
           out.Compose(&m->m_rot, &r);
           m->m_rot = out;
         }
@@ -1417,31 +1389,6 @@ void MotoAi::Copy(MotoAi *s, CModuleMr3 *g) {
   m_unused318.Zero();
 }
 
-// r turned about y (the 0x1000 stored through r)
-static inline void SetRotY(Matrix *r, int l) {
-  int c = rcossin_tbl[l & 0xFFF][1];
-  int s = rcossin_tbl[l & 0xFFF][0];
-
-  r->t[2] = 0;
-  r->t[1] = 0;
-  r->t[0] = 0;
-  r->m[1][1] = 0x1000;
-  r->m[1][0] = 0;
-  r->m[0][1] = 0;
-  r->m[2][1] = 0;
-  r->m[1][2] = 0;
-  r->m[0][2] = s;
-  r->m[2][2] = c;
-  r->m[0][0] = c;
-  r->m[2][0] = -s;
-}
-
-static inline void MulTransform(Matrix *r, Matrix *a, Matrix *out) {
-  r->Mul(a, out);
-  ((Vector3 *)&a->t)->RotateGte((Vector3 *)&out->t);
-  *((Vector3 *)&out->t) += *((Vector3 *)&r->t);
-}
-
 /* Each bike of the run from this one: its lean from its turn, its drawn matrix
  * and position, its parts' angles, and whether it's slower than its section
  * allows. */
@@ -1498,8 +1445,11 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
         if (m->m_raceState != RaceSettings::DISCIPLINE_SUPERCROSS && l) {
           Matrix r, out;
 
-          SetRotY(&r, l);
-          MulTransform(&r, &m->m_rot, &out);
+          r.t[2] = 0;
+          r.t[1] = 0;
+          r.t[0] = 0;
+          r.SetRotationY(l);
+          out.Compose(&r, &m->m_rot);
           m->m_driftRot = out;
         } else {
           m->m_driftRot = m->m_rot;
@@ -1954,30 +1904,6 @@ void MotoAi::PickLane(MotoAi *m, Track *c) {
 // Matched in group D88 from D80c's 52 aligned; the shapes each pass found are
 // in docs/matching (issue-44-langimg-chunk43.md, groups D14 to D88).
 
-// A product and its translation's rotation, as an inline: the matrices'
-// addresses passed in are substituted at each use, so each call gets them fresh
-// (the original's), not one pseudo per address that CSE merges and loop.c
-// hoists
-static inline void MulRotateTrans(Matrix *r, Matrix *a, Matrix *out) {
-  r->Mul(a, out);
-  ((Vector3 *)&a->t)->RotateGte((Vector3 *)&out->t);
-}
-// w turned by f and moved by ft (D80b): x passed bare, so both calls get &x
-// fresh, as the original's, while the caller's px for the next two calls is
-// hoisted (the original's 0xFC)
-static inline void TransformBy(Matrix *f, Vector3 *w, Vector3 *x, Vector3 *ft) {
-  f->Rotate(w, x);
-  *x += *ft;
-}
-// qt plus r's translation, r's taken inside: the original's fresh r.t (D80b)
-static inline void AddTrans(Vector3 *qt, Matrix *r) {
-  *qt += *((Vector3 *)r->t);
-}
-// A rotation through a one-call inline (D80b, D80c): its matrix's address is
-// substituted, so each call gets it fresh, as the original's, and loop.c hoists
-// only the original's six addresses
-static inline void RotationFrom(Matrix *r, SVector *e) { r->Rotation(e); }
-
 /* Each bike of the run from this one: the floor under it and its wheels, its
  * state on the ground, its height from the race's height map, a hit wall's
  * push, and its wheels' points from its turned matrix. */
@@ -2143,9 +2069,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
             e1.vy = y;
             e1.vz = 0;
           }
-          RotationFrom(&r, &e1);
-          // t[2] stored first, as the original's (D88)
-          r.t[0] = r.t[1] = r.t[2] = 0;
+          r.RotationNoTrans(&e1);
           {
             int x = m->m_pitch;
 
@@ -2153,10 +2077,9 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
           }
           e2.vy = 0;
           e2.vz = 0;
-          RotationFrom(&t, &e2);
-          t.t[0] = t.t[1] = t.t[2] = 0;
-          MulRotateTrans(&r, &t, &q);
-          AddTrans(q.Trans(), &r);
+          t.RotationNoTrans(&e2);
+          q.ComposeLinear(&r, &t);
+          *q.Trans() += *r.Trans();
           {
             int z = m->m_lean;
 
@@ -2164,9 +2087,8 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
             e3.vy = 0;
             e3.vz = -z;
           }
-          RotationFrom(&s, &e3);
-          s.t[0] = s.t[1] = s.t[2] = 0;
-          MulRotateTrans(&q, &s, &f);
+          s.RotationNoTrans(&e3);
+          f.ComposeLinear(&q, &s);
           // f.t through the accessor at both of its VecAdds, no variable
           // (D80c): loop.c hoists and matches the two (the original's 0x3C
           // spilled at 0xF8, its pseudo made after q.t's, so its slot is after
@@ -2185,7 +2107,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
           w.vx = 0;
           w.vy = 0;
           pw->vz = 0xCF5;
-          TransformBy(&f, &w, &x, f.Trans());
+          f.Apply(&w, f.Trans(), &x);
           px = &x;
           w.SetDiff(m->m_pos, *px);
           // Both copies load x, y, z before their stores (D88), the original's

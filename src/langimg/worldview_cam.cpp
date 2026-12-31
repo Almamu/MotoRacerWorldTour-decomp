@@ -127,21 +127,6 @@ inline void Matrix::SetRotationX(int c, int s) {
   m[2][1] = s;
 }
 
-inline void Matrix::SetRotationZ(int a) {
-  int cs = rcossin_tbl[a & 0xFFF][1];
-  int sn = rcossin_tbl[a & 0xFFF][0];
-
-  m[2][2] = 0x1000;
-  m[2][0] = 0;
-  m[0][2] = 0;
-  m[2][1] = 0;
-  m[1][2] = 0;
-  m[1][1] = cs;
-  m[0][0] = cs;
-  m[0][1] = -sn;
-  m[1][0] = sn;
-}
-
 // The camera turned by r: its matrix and translation
 inline void Camera::Turn(Matrix *r) {
   Matrix t;

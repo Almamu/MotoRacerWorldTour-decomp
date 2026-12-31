@@ -76,11 +76,34 @@ struct Matrix : MATRIX {
     p[7] = x7;
   }
 
+  // Its rotation from a's angles, the translation cleared
+  void RotationNoTrans(SVector *a) {
+    Rotation(a);
+    t[2] = 0;
+    t[1] = 0;
+    t[0] = 0;
+  }
+
+  // racecamera.cpp's: a turn about y by y; this times half a turn about y
+  // (r) into out, moved by tr; (0x3000, 0, 0) turned and moved by it
+  inline void YawRotation(int y);
+  inline void HalfTurn(long *tr, Matrix *out, Matrix *r);
+  inline void ForwardPoint(Vector3 *out);
+  // traffic.cpp's: this times r (through m, translation included) put back
+  // in this, m's translation returned or given as mt
+  inline long *PostMultiply(Matrix *r, Matrix *m);
+  inline void PostMultiply(Matrix *r, Matrix *m, long *mt);
+
   // A turn about y alone, from r's heading (its third column, flat) made
   // unit length; stored by columns, the translation cleared z first
   inline void YawFrom(const Matrix &r);
   // a times b, the translation b's turned by a plus a's
   inline void Compose(Matrix *a, Matrix *b);
+  // a times b, b's translation turned by a but not moved by a's
+  void ComposeLinear(Matrix *a, Matrix *b) {
+    a->Mul(b, this);
+    ((Vector3 *)b->t)->RotateGte((Vector3 *)t);
+  }
   // A rotation from r's angles (Matrix::RotationXYZ's): an inline the game
   // calls, its body in vecmath_late.h, after its callers (a copy in each file)
   inline void Rotation(SVector *r);
@@ -88,11 +111,25 @@ struct Matrix : MATRIX {
   inline void Apply(Vector3 *v, Vector3 *out);
   inline void Apply(Vector3 *v, Vector3 *tr, Vector3 *out);
   // Turns about one axis, the rest the identity's: about x from the cosine
-  // and sine, about y and z by an angle (y in vecmath.h; x and z
+  // and sine, about y and z by an angle (y and z in vecmath.h; x
   // worldview_cam.cpp's)
   inline void SetRotationX(int c, int s);
   inline void SetRotationY(int a);
   inline void SetRotationZ(int a);
+  // About y and z from the cosine and sine too (y traffic.cpp's, its
+  // translation cleared)
+  inline void SetRotationY(int c, int s);
+  void SetRotationZ(int c, int s) {
+    m[2][2] = 0x1000;
+    m[2][0] = 0;
+    m[0][2] = 0;
+    m[2][1] = 0;
+    m[1][2] = 0;
+    m[1][1] = c;
+    m[0][0] = c;
+    m[0][1] = -s;
+    m[1][0] = s;
+  }
   // Its second row and translation scaled by l's m_yScale (camera.h)
   inline void ScaleRowY(CameraLens *l);
   // The camera's matrix (this) times m into s, m's translation through it

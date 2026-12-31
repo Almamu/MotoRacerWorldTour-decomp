@@ -127,6 +127,12 @@ struct Camera {
   void TurnByPlayerAngles(Matrix *in, Matrix *o1, Matrix *out);
   void YawPitchView(Matrix *yawTurn, Matrix *out);
   void Turn(Matrix *r);
+  // racecamera.cpp's: the eye (m_offset turned by m, moved by t) aimed from
+  // v into e; m_matrix the transpose of r, no translation; m_pos moved by
+  // (0, 0x1000, 0) turned by m and moved by t
+  inline void EyeFrom(Matrix *m, Vector3 *t, Vector3 *v, Vector3 *e);
+  inline void MatrixFromRotation(Matrix *r);
+  inline void AddEyeOffset(Matrix *m, Vector3 *t);
   // chunk_52a's: the GTE's matrix, the view's (gViewMatrix) or m's through it
   // (m 0: the view's), the translation scaled (1.0 is 0x100000)
   static void SetGteMatrix(Matrix *m, int scale);

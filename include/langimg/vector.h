@@ -19,6 +19,13 @@ struct Vector3 {
   // (x, y, z) as a new vector: a temporary built in place (a constructor
   // would give the classes holding vectors constructors of their own)
   static inline Vector3 Make(int x, int y, int z);
+  // Set, returning it (traffic.cpp's cross products with the up vector)
+  Vector3 *SetTo(int x, int y, int z) {
+    vx = x;
+    vy = y;
+    vz = z;
+    return this;
+  }
   // A copy of s, its three fields read first
   void Set(const Vector3 &s) {
     int x = s.vx;

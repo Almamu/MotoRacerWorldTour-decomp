@@ -91,6 +91,7 @@ struct TrafficCar {
   void Start(int script, int unused, int n, TrafficCar **prev, Traffic *g,
              Track *t);
   void Hide();
+  inline int EnterLane(); // the next lane taken (STEP_TO_NEXT_LANE)
   void Brake(int unused);
 
   // The scripts (traffic.cpp's .data), by SCRIPT_*: their lane (from the

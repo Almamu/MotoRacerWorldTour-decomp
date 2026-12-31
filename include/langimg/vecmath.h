@@ -103,9 +103,26 @@ inline void Matrix::SetRotationY(int a) {
   m[2][0] = -sn;
 }
 
+inline void Matrix::SetRotationZ(int a) {
+  int cs = rcossin_tbl[a & 0xFFF][1];
+  int sn = rcossin_tbl[a & 0xFFF][0];
+
+  m[2][2] = 0x1000;
+  m[2][0] = 0;
+  m[0][2] = 0;
+  m[2][1] = 0;
+  m[1][2] = 0;
+  m[1][1] = cs;
+  m[0][0] = cs;
+  m[0][1] = -sn;
+  m[1][0] = sn;
+}
+
+// (the translation through Trans(), formed after the call: racecamera.cpp's eye
+// block, D80b)
 inline void Matrix::Apply(Vector3 *v, Vector3 *out) {
   this->Rotate(v, out);
-  *out += *(Vector3 *)t;
+  *out += *Trans();
 }
 
 inline void Matrix::Apply(Vector3 *v, Vector3 *tr, Vector3 *out) {
