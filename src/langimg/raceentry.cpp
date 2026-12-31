@@ -1,22 +1,13 @@
-#include "common.h"
 #include "langimg/bike.h"
 #include "langimg/cockpit.h"
-#include "langimg/display.h"
-#include "langimg/frustum.h"
-#include "langimg/gamestate.h"
-#include "langimg/motobase.h"
-#include "langimg/mr3.h"
-#include "langimg/screen.h"
-#include "langimg/vecmath.h"
-#include "mulshift.h"
-#include <libgte.h>
-#include <memory.h>
-#include <stdio.h>
-#include <stdlib.h>
+#include "langimg/racehud.h"
+#include "langimg/racepanel.h"
+#include "langimg/sfx.h"
 
 /* A race entry's cockpit, mode, team, box and path (RaceEntry), after the
  * race's file (race.cpp), and the file's data at its end
- * (docs/matching/issue-32-langimg-chunk31.md). */
+ * (docs/matching/issue-32-langimg-chunk31.md); then its checkpoints, respawn
+ * and penalties, which start the next object in the original (racedraw's). */
 
 extern short gBoxCornerChannels[8]; // the channels at the box's corners
 
@@ -172,6 +163,148 @@ void RaceEntry::SetPath(RacePath *path) {
   m_path = path;
   m_penalties = 0;
   m_penaltyOn = 1;
+}
+
+/* The checkpoints, the respawn and the penalties: the head of the race's
+ * drawing object in the original (racedraw.o), the code right after this
+ * file's, with no data of its own. */
+int RaceEntry::Checkpoints(CModuleMr3 *o) {
+  int passed = PassCheckpoint(o);
+  int done = 0;
+
+  if (passed) {
+    m_checkpoint += passed;
+    passed = m_checkpoint;
+    if (m_bestCheckpoint < passed) {
+      m_bestCheckpoint = passed;
+      ReachCheckpoint(passed, o);
+    }
+    if (PathDone()) {
+      done = 1;
+    }
+  }
+  return done;
+}
+
+int RaceEntry::PathDone() {
+  if (!m_path) {
+    return 0;
+  }
+  return m_checkpoint >= m_path->m_count - 1;
+}
+
+void RaceEntry::ReachCheckpoint(int n, CModuleMr3 *o) {
+  Race *race = o->m_race;
+
+  if (!(race->m_mode & Race::MODES_TWO_PLAYERS) && m_path) {
+    race->m_timeLimit =
+        m_path->m_points[n].m_timeLimits[gGameState.m_difficulty];
+    Sfx::Play(Sfx::SOUND_CHECKPOINT, SFX_VOLUME_MAX);
+  }
+}
+
+int RaceEntry::PassCheckpoint(CModuleMr3 *o) {
+  int passed;
+  RacePath *path = m_path;
+  Vector3 pos;
+
+  if (!path) {
+    return 0;
+  }
+  passed = 0;
+  pos = m_bike->m_pos;
+  if (m_checkpoint + 1 < path->m_count) {
+    RacePathPoint *point = &path->m_points[m_checkpoint];
+    Vector3 next = point[1].m_pos;
+    Vector3 cur = point->m_pos;
+    int ok;
+
+    // past the next point's line across the way to it (in x and z), within
+    // 0x4000 of it, and not on surface 6 (the one Respawn puts it back from)
+    // but at the last point
+    Vector3 way = next - cur;
+    way.vy = 0;
+    Vector3 past = pos - next;
+    past.vy = 0;
+    ok = past.Dot(way) > 0;
+    if (ok) {
+      if (past.LengthSq() > 0x4000 * 0x4000) {
+        ok = 0;
+      }
+      if (ok) {
+        if (m_bike->m_frontColl->m_face->m_surface ==
+                CollFace::SURFACE_SHADED &&
+            m_checkpoint < m_path->m_count - 2) {
+          ok = 0;
+        }
+        if (ok) {
+          m_startPos.Copy(next);
+          passed = 1;
+          if (m_checkpoint < m_path->m_count - 1) {
+            m_startAngles = point[1].m_angles;
+          }
+          // track 11's fourth point faces the second player the other way
+          if (gGameState.m_track == 11 && m_checkpoint == 3 &&
+              m_playerIndex == 1 && gRace &&
+              (gRace->m_race->m_mode & Race::MODES_TWO_PLAYERS)) {
+            m_startAngles.vy = 0;
+          }
+        }
+      }
+    }
+  }
+  return passed;
+}
+
+void RaceEntry::Respawn() {
+  CobjetMotoHumain *bike = (CobjetMotoHumain *)m_bike;
+
+  if (bike && bike->m_onRunEnd && bike->m_runEndArmed && !PathDone()) {
+    // too long on it, or stopped on it
+    if (bike->m_runEndTime > SECONDS(2.2) ||
+        (bike->m_runEndTime > SECONDS(0.5) && !bike->m_moveSpeed)) {
+      bike->PlaceAt(&m_startPos, &m_startAngles);
+      if (!m_checkpoint) {
+        bike->m_runEndArmed = 0;
+      }
+      m_penaltyOn = 1;
+    }
+  }
+}
+
+void RaceEntry::Penalty(int x) {
+  if (gRace->m_race->m_settings->m_discipline ==
+      RaceSettings::DISCIPLINE_TRIAL) {
+    int on = m_penaltyOn;
+    int was = on;
+
+    // off the zone past 0xF00, in it again under 0x100
+    if (x > 0xF00) {
+      on = 0;
+    } else if (x < 0x100) {
+      on = 1;
+    }
+    if (on && !was) {
+      m_penalties++;
+      gRace->m_race->m_lapTimes[m_playerIndex][0] += SECONDS(5);
+      if (m_index != -1) {
+        HudLayout *layout;
+
+        RacePanel::Get()->SetLap(m_index, m_penalties, 0);
+        layout = gRace->PlayerHudLayout(m_index);
+        if (layout) {
+          HudLabel *label = layout->Get(2, 1); // the penalties'
+
+          if (label) {
+            label->m_timing.mask = 1;
+            label->m_timing.timer = SECONDS(1);
+            label->m_timing.c1 = 0;
+          }
+        }
+      }
+    }
+    m_penaltyOn = on;
+  }
 }
 
 /* The end of the file's .data (0x800C6724): the channels at the box's corners,

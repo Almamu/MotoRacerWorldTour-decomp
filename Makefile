@@ -366,6 +366,7 @@ langimg.collision_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 langimg.track_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 langimg.frustum_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 langimg.raceframe_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.mr3script_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.racedraw_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.raceclock_CFLAGS := $(langimg_CFLAGS) -G5956
 # (racecamera with -fconserve-space too: its .sbss words commons)
@@ -485,6 +486,7 @@ langimg.modulemenu_CFLAGS := -fmove-all-movables -G5956 -Wno-unused
 langimg.modulemr3_SMALL := gMenuStopBuffer,gBikeSuffix,__sngWorldViews,__sn_10CModuleMr3.s_recordingPath,__sn_10CModuleMr3.s_ghostReplay
 langimg.raceslots_SMALL := __sngWorldViews,__sn_10CModuleMr3.s_recordingPath,__sn_10CModuleMr3.s_ghostReplay,gMr3RaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsCourseKind,__sngMr3ModuleSlots,gMr3ModuleSlots,gCamViewHeights,gCameraViewDistances,gCameraReserved
 langimg.racecamera_SMALL := gMr3RaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsCourseKind,__sngMr3ModuleSlots,gMr3ModuleSlots,gCamViewHeights,gCameraViewDistances
+langimg.mr3script_SMALL := gCheatBitsCounter,gStartLights
 langimg.racedraw_SMALL := gCheatBitsCounter,gStartLights
 langimg.raceframe_SMALL := _10CModuleMr3.s_slipstreamImage0,_10CModuleMr3.s_slipstreamImage1,_10CModuleMr3.s_slipstreamImage2,_10CModuleMr3.s_slipstreamImage3
 langimg.racestep_SMALL := gSkidSounds,gReplayCaptionEntry
@@ -942,6 +944,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/racecamera.o \
 	$(BUILD)/langimg/src/langimg/race.o \
 	$(BUILD)/langimg/src/langimg/raceentry.o \
+	$(BUILD)/langimg/src/langimg/mr3script.o \
 	$(BUILD)/langimg/src/langimg/racedraw.o \
 	$(BUILD)/langimg/src/langimg/raceframe.o \
 	$(BUILD)/langimg/src/langimg/raceclock.o \
