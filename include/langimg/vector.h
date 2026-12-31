@@ -104,9 +104,22 @@ struct Vector3 {
   void SetPerpY(const Vector3 &s) { new (this) Vector3(s.PerpY()); }
 
   // The math library's operations on one vector (chunks 67-68)
-  void SetLength(int s);            // to a length of 1 << s
-  void SetExactLength(int sh);      // SetLength through ExactLength
-  int ExactLength();                // the 64-bit square's root
+  void SetLength(int s);       // to a length of 1 << s
+  void SetExactLength(int sh); // SetLength through ExactLength
+  int ExactLength();           // the 64-bit square's root
+  // bike.cpp's (chunk_09's head), in fixed point with shift fraction bits:
+  // turned to the side by a (b fraction bits) and renormalized; turned about y
+  // and about its side by up to 0.3 (each angle clamped, its own fraction
+  // bits; c, cs unused); the cross product with b's y; its y set on the plane
+  // through 0 with normal n (4.12, or 26 fraction bits); scaled to len
+  void TurnSide(int shift, int a, int b);
+  void TurnLimited(int shift, int a, int as, int b, int bs, int c, int cs);
+  int CrossYShift(Vector3 *b, int s);
+  void PlaneY(Vector3 n);
+  void PlaneY26(Vector3 n);
+  void ScaleToLength(int len, int shift);
+  // Shifted so its largest component has 22 significant bits (render_world.cpp)
+  void ShiftTo22Bits();
   u32 LengthSq();                   // or 0xFFFFFFFF past 32 bits
   u32 LengthSq(int n);              // the square shifted right by n
   Vector3 &MulShift(int k, int sh); // times k, shifted right by sh

@@ -19,7 +19,7 @@ checks, no small globals (`langimg.chunk_09_*`).
 loads the shift, 12, into a register for each: GCC would keep one copy
 of the constant for both. It loads it again only when the `asm` is
 `volatile` (CSE forgets what it knew at a volatile `asm`). chunk_08's
-functions match either way, and its `PlaneY26` matched once the
+functions match either way, and its `Vector3::PlaneY26` matched once the
 macro was volatile.
 
 ## Two nops between a division and a multiply

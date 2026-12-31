@@ -106,7 +106,7 @@ char *Mr3LevelFileName(int i, int x, int f) {
 extern int D_800C5E0C, D_800CBDB8, gMr3BufferSizes;
 struct HudUnits;
 extern HudUnits *gHudUnits; // racepanel.cpp's
-void func_800200E4(void);
+void OnTexturesLoaded(void);
 
 /* The level file's data, then the loader's: its literals (the classes' names)
  * follow it in .data. */
@@ -130,7 +130,7 @@ int RaceSlots::Load() {
 
   VrmLoad(Mr3VrmFileName(gGameState.m_track, gGameState.m_mode,
                          gGameState.m_twoPlayers));
-  func_800200E4();
+  OnTexturesLoaded();
   RaceLoadSounds();
   Mr3LevelFileName(gGameState.m_track, gGameState.m_mode,
                    gGameState.m_twoPlayers);

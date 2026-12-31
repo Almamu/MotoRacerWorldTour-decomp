@@ -485,16 +485,16 @@ void RenderVertex::DrawEdges(int n) {
 // Each component shifted in place in both branches: the branches' identical
 // stores are cross-jumped into one tail, as the original's. With the shifted
 // values in locals and stored once after the if, x and z took other registers.
-void VecShiftTo22Bits(Vector3 *v) {
+void Vector3::ShiftTo22Bits() {
   int n;
   int t;
 
-  GTE_LZC(n, v->vx);
-  GTE_LZC(t, v->vy);
+  GTE_LZC(n, vx);
+  GTE_LZC(t, vy);
   if (t < n) {
     n = t;
   }
-  GTE_LZC(t, v->vz);
+  GTE_LZC(t, vz);
   if (t < n) {
     n = t;
   }
@@ -503,13 +503,13 @@ void VecShiftTo22Bits(Vector3 *v) {
     n -= 10;
     if (n < 0) {
       n = -n;
-      v->vx <<= n;
-      v->vy <<= n;
-      v->vz <<= n;
+      vx <<= n;
+      vy <<= n;
+      vz <<= n;
     } else if (n > 0) {
-      v->vx >>= n;
-      v->vy >>= n;
-      v->vz >>= n;
+      vx >>= n;
+      vy >>= n;
+      vz >>= n;
     }
   }
 }
@@ -520,9 +520,9 @@ void VecShiftTo22Bits(Vector3 *v) {
 
 /* Whether the face a, b, c faces the camera (WorldDrawObjects' test where a
  * point is off the screen and NCLIP can't tell): its normal (the cross product
- * of two edges, each normalised by VecShiftTo22Bits) through the rotation,
- * against a's position through the rotation and translation scaled by the
- * state's 0x24 (the light matrix holds it for the product): 1 when their
+ * of two edges, each normalised by Vector3::ShiftTo22Bits) through the
+ * rotation, against a's position through the rotation and translation scaled by
+ * the state's 0x24 (the light matrix holds it for the product): 1 when their
  * product is below 1. */
 int RndFaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c) {
   register RenderState *g asm("$25");
@@ -554,8 +554,8 @@ int RndFaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c) {
   e2.vx = c->vx - a->vx;
   e2.vy = c->vy - a->vy;
   e2.vz = c->vz - a->vz;
-  VecShiftTo22Bits(&e1);
-  VecShiftTo22Bits(&e2);
+  e1.ShiftTo22Bits();
+  e2.ShiftTo22Bits();
   GTE_MFC2(x, 9);
   q[0] = x;
   GTE_MFC2(y, 10);
@@ -582,7 +582,7 @@ int RndFaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c) {
   n.vy = t;
   GTE_MFC2(t, 27);
   n.vz = t;
-  VecShiftTo22Bits(&n);
+  n.ShiftTo22Bits();
   GTE_LWC2(9, 0, &n.vx);
   GTE_LWC2(10, 0, &n.vy);
   GTE_LWC2(11, 0, &n.vz);

@@ -95,7 +95,7 @@ other functions are the same with it or without).
     four vertices; field by field, or as a struct copy, didn't give it
     (37 off).
 - **Still asm.** `RenderVertex::MidVertex`, `RenderVertex::ProjectVertex`, `RenderVertex::DrawQuad` and
-  `VecShiftTo22Bits` are GTE code spimdisasm marks hand-written, and look
+  `Vector3::ShiftTo22Bits` are GTE code spimdisasm marks hand-written, and look
   it: `RenderVertex::DrawQuad` saves its registers in an order GCC doesn't use
   (it does: group H1),
   `RenderVertex::ProjectVertex` ends with a `nop` in the `jr $ra`'s delay slot where
@@ -122,7 +122,7 @@ other functions are the same with it or without).
 | `WorldDrawObjects` | matched | the course drawn through the renderer (group 5u) |
 | `RenderVertex::DrawEdge` | matches | an edge drawn as a quadrangle (wave 3) |
 | `RenderVertex::DrawEdges` | matches | a polygon's edges drawn |
-| `VecShiftTo22Bits` | matches | a vector normalised to 22 bits (wave 3) |
+| `Vector3::ShiftTo22Bits` | matches | a vector normalised to 22 bits (wave 3) |
 
 ## Group 5
 
@@ -170,7 +170,7 @@ The four functions marked hand-written are C around single GTE instructions
   before the position's stores (GCC can't move them over stores through
   another `Vtx65 *`) and the barrier at the end; the halves' registers
   differ (`$v0`/`$a3` for x and y where the original has `$v1`/`$a2`).
-- `VecShiftTo22Bits` (a vector shifted, all three components alike, so the
+- `Vector3::ShiftTo22Bits` (a vector shifted, all three components alike, so the
   largest has 10 leading zero bits, through `GTE_LZC`) is parked, 12 off:
   the count goes through `$t0` where the original has `$a3`, and x and z
   are shifted into other registers.
@@ -205,13 +205,13 @@ neither schedules across nor fills delay slots across (`include/match.h`):
 
 The same barrier at the top or the end of the other parked functions
 (`Backdrop::DrawTris`, `Backdrop::DrawQuads`, `Backdrop::SetView`, `RenderVertex::MidVertex`,
-`RenderVertex::DrawEdge`, `VecShiftTo22Bits`, `RenderVertex::DrawQuad`) changed nothing or made
+`RenderVertex::DrawEdge`, `Vector3::ShiftTo22Bits`, `RenderVertex::DrawQuad`) changed nothing or made
 them worse. These functions all read the state through `$t9`; the barrier
 may stand for however the original got at it.
 
 ## Group 5, wave 3
 
-- `VecShiftTo22Bits` (a vector shifted so its largest component has 10 leading
+- `Vector3::ShiftTo22Bits` (a vector shifted so its largest component has 10 leading
   zero bits) matches, from 12 off. Each component is shifted in place in both
   branches (`v->x <<= n; ...` and `v->x >>= n; ...`); the two branches' stores
   are the same instructions, and jump optimization's cross-jumping merges them

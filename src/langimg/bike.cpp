@@ -42,23 +42,23 @@ Vector3 Vector3::PerpY() const return out {
   out.vz = -vx;
 }
 
-void VecTurnSide(Vector3 *v, int shift, int a, int b) {
-  Vector3 t = v->PerpY();
+void Vector3::TurnSide(int shift, int a, int b) {
+  Vector3 t = PerpY();
   int one;
 
   one = 1 << shift;
-  VecScaleToLength(&t, one, shift);
+  t.ScaleToLength(one, shift);
   t.MulShift(a << (shift - b), shift);
-  *v += t;
-  VecScaleToLength(v, one, shift);
+  *this += t;
+  ScaleToLength(one, shift);
 }
 
 /* Turns v by up to 0.3 (as 4.12) about y and about its side, each angle
  * clamped and with its own fraction bits; v renormalized if it turned.
  * The first angle is also kept in b, which the test reads. The bike passes
  * a third angle and its fraction bits (c, cs), unused. */
-void VecTurnLimited(Vector3 *v, int shift, int a, int as, int b, int bs, int c,
-                    int cs) {
+void Vector3::TurnLimited(int shift, int a, int as, int b, int bs, int c,
+                          int cs) {
   int la = 0x4CC;
   int lb;
   int still;
@@ -92,68 +92,68 @@ void VecTurnLimited(Vector3 *v, int shift, int a, int as, int b, int bs, int c,
   }
   still = 1;
   if (b) {
-    Vector3 t = v->PerpY();
+    Vector3 t = PerpY();
 
-    VecScaleToLength(&t, 1 << shift, shift);
+    t.ScaleToLength(1 << shift, shift);
     t.MulShift(cb << (shift - bs), shift);
-    *v += t;
+    *this += t;
     still = 0;
   }
   if (ca) {
-    Vector3 t = v->PerpY();
-    Vector3 u = t.CrossShiftCall(*v, shift);
+    Vector3 t = PerpY();
+    Vector3 u = t.CrossShiftCall(*this, shift);
 
-    VecScaleToLength(&u, 1 << shift, shift);
+    u.ScaleToLength(1 << shift, shift);
     u.MulShift(ca << (shift - as), shift);
-    *v += u;
+    *this += u;
     still = 0;
   }
   if (!still) {
-    VecScaleToLength(v, 1 << shift, shift);
+    ScaleToLength(1 << shift, shift);
   }
 }
 
 /* The cross product's y, in fixed point with s fraction bits. */
-int VecCrossYShift(Vector3 *a, Vector3 *b, int s) {
-  return MULSHIFT(a->vz, b->vx, s) - MULSHIFT(a->vx, b->vz, s);
+int Vector3::CrossYShift(Vector3 *b, int s) {
+  return MULSHIFT(vz, b->vx, s) - MULSHIFT(vx, b->vz, s);
 }
 
 /* v's y on the plane through 0 with normal n, 4.12. */
-void PlaneY(Vector3 *v, Vector3 n) {
+void Vector3::PlaneY(Vector3 n) {
   int y = 0;
 
   if (n.vy) {
-    int a = MULSHIFT(v->vx, n.vx, 12);
+    int a = MULSHIFT(vx, n.vx, 12);
 
-    y = a + MULSHIFT(v->vz, n.vz, 12);
+    y = a + MULSHIFT(vz, n.vz, 12);
     y = -((y << 12) / n.vy);
   }
-  v->vy = y;
+  vy = y;
 }
 
-/* As PlaneY, with 26 fraction bits. */
-void PlaneY26(Vector3 *v, Vector3 n) {
+/* As Vector3::PlaneY, with 26 fraction bits. */
+void Vector3::PlaneY26(Vector3 n) {
   int y = 0;
 
   if (n.vy) {
-    int a = MULSHIFT(v->vx, n.vx, 26);
+    int a = MULSHIFT(vx, n.vx, 26);
 
-    y = a + MULSHIFT(v->vz, n.vz, 26);
+    y = a + MULSHIFT(vz, n.vz, 26);
     y = -MathShlDiv(y, 26, n.vy);
   }
-  v->vy = y;
+  vy = y;
 }
 
 /* v scaled to the length len. */
-void VecScaleToLength(Vector3 *v, int len, int shift) {
-  int l = v->ExactLength();
+void Vector3::ScaleToLength(int len, int shift) {
+  int l = ExactLength();
 
   if (l) {
     int f = MathShlDiv(len, shift, l);
 
-    v->vx = MULSHIFT(v->vx, f, shift);
-    v->vy = MULSHIFT(v->vy, f, shift);
-    v->vz = MULSHIFT(v->vz, f, shift);
+    vx = MULSHIFT(vx, f, shift);
+    vy = MULSHIFT(vy, f, shift);
+    vz = MULSHIFT(vz, f, shift);
   }
 }
 
@@ -873,7 +873,7 @@ void CobjetMotoHumain::UpdateAngles() {
       } else {
         r = 0x4CC;
       }
-      VecTurnLimited(&m_heading, 26, r, 12, d, 16, -m_lean + m_lastLean, 12);
+      m_heading.TurnLimited(26, r, 12, d, 16, -m_lean + m_lastLean, 12);
     }
     m_forward.Set(m_heading);
     if (ad > 0x200) {
@@ -1377,7 +1377,7 @@ void CobjetMotoHumain::ImpactSpin(Vector3 *dir, int turn) {
         s = -400;
       }
     }
-    if (dir && VecCrossYShift(&m_heading, &m_velocity, 26) > 0) {
+    if (dir && m_heading.CrossYShift(&m_velocity, 26) > 0) {
       s = -s;
     }
     if (ABS(m_spin) < ABS(s)) {
@@ -2607,8 +2607,8 @@ void CobjetMotoHumain::DriveStep(int x, int y) {
           u.Set(z);
         }
         u <<= 14;
-        PlaneY26(&n, u);
-        VecScaleToLength(&n, m_drive, 26);
+        n.PlaneY26(u);
+        n.ScaleToLength(m_drive, 26);
         m_force += n;
       }
     }
@@ -2751,13 +2751,13 @@ void CobjetMotoHumain::SimpleDrive(int x, int y) {
     n.Copy(m_frontNormal);
   }
   dir >>= 14;
-  PlaneY(&dir, n);
+  dir.PlaneY(n);
   {
     int r = MULSHIFT(m_speed / (m_topSpeed / 4096), 0xCCC, 12);
     int g;
 
     m_drive = g = MULSHIFT(f, 0x1000 - r, 12);
-    VecScaleToLength(&dir, g, 12);
+    dir.ScaleToLength(g, 12);
   }
   m_force += dir;
 }
@@ -3048,9 +3048,9 @@ void CobjetMotoHumain::TurnMove(Vector3 *v) {
       a = MULSHIFT(a, l, 20);
       w = *v;
       if (a) {
-        VecScaleToLength(&t, a, 26);
+        t.ScaleToLength(a, 26);
         w += t;
-        VecScaleToLength(&w, abs(l), 23);
+        w.ScaleToLength(abs(l), 23);
       }
       v->Set(w);
     }
@@ -3899,13 +3899,13 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
         }
         if (m_nextState->m_frontDown) {
           m_velocity.Set(h);
-          VecScaleToLength(&m_velocity, 0x10000, 24);
+          m_velocity.ScaleToLength(0x10000, 24);
         } else {
           m_velocity.Set(h);
         }
         UpdateSpeed();
         if (m_speed < 0x800) {
-          VecScaleToLength(&m_velocity, 0x10000, 24);
+          m_velocity.ScaleToLength(0x10000, 24);
           UpdateSpeed();
         }
       }
@@ -4205,7 +4205,7 @@ int CobjetMotoHumain::FollowGround(Vector3 *v, Vector3 n, int k, int f) {
         l = v->ExactLength();
         big = l ? (f || l > len + 0x2000) : 0;
         if (big) {
-          VecScaleToLength(v, len, 24);
+          v->ScaleToLength(len, 24);
           if (m_speed > 0x5000) {
             int t = d >> 5;
 
@@ -4262,7 +4262,7 @@ int CobjetMotoHumain::FollowGround1(Vector3 *v, Vector3 n) {
     if (d) {
       v->vy += d;
       if (v->ExactLength() > 0x20000) {
-        VecScaleToLength(v, len, 25);
+        v->ScaleToLength(len, 25);
       }
       r = 1;
     }
@@ -4754,7 +4754,7 @@ void CobjetMotoHumain::UpdateSpeed() {
   if ((m_lastState->m_onGround || m_state->m_onGround) &&
       m_topSpeed < m_speed) {
     m_speed = m_topSpeed;
-    VecScaleToLength(v, abs(m_topSpeed << 5), 24);
+    v->ScaleToLength(abs(m_topSpeed << 5), 24);
   }
   if (m_speed) {
     m_fwdSpeedValid = 0;
@@ -4787,7 +4787,7 @@ int CobjetMotoHumain::ForwardSpeed(MotoState *m) {
     } else if (m->m_frontDown) {
       n.Set(m_frontNormal);
     }
-    PlaneY(&h, n);
+    h.PlaneY(n);
     h.SetExactLength(12);
   }
   m_fwdSpeed = d = m_velocity.Dot(h, 12) >> 5;
@@ -4807,7 +4807,7 @@ void CobjetMotoHumain::SetForwardSpeed(int v) { m_fwdSpeed = v; }
 void CobjetMotoHumain::SteerHeading() {
   m_steerHeading.Set(m_heading);
   if ((u32)((u8)m_motorKind - 1) < 2 && m_steerAngle) {
-    VecTurnSide(&m_steerHeading, 26, m_steerAngle, 12);
+    m_steerHeading.TurnSide(26, m_steerAngle, 12);
   }
 }
 
@@ -4918,7 +4918,7 @@ void CobjetMotoHumain::VelocityStep() {
         m_speed = 0;
       }
     }
-    VecScaleToLength(v, abs(m_speed << 5), 24);
+    v->ScaleToLength(abs(m_speed << 5), 24);
   } else {
     int da, dc, on;
     Vector3 *pt;
@@ -5006,7 +5006,7 @@ void CobjetMotoHumain::VelocityStep() {
         t = n;
         t.MulShift(m, 26);
         pa += t;
-        VecScaleToLength(&pa, abs(da), 26);
+        pa.ScaleToLength(abs(da), 26);
       }
     }
     pn.Set(n);
@@ -5019,7 +5019,7 @@ void CobjetMotoHumain::VelocityStep() {
         t.SetNeg(a);
         t.MulShift(m, 26);
         pn += t;
-        VecScaleToLength(&pn, abs(dn), 26);
+        pn.ScaleToLength(abs(dn), 26);
       }
     }
     pt = &t;
@@ -5079,7 +5079,7 @@ void CobjetMotoHumain::AccelPitch() {
 /* After the file's data: a word nothing reads, then CobjetMotoHumain's vtable
  * (GCC's) (0x800C4D5C), whose constructor and destructor are chunk_09's:
  * chunk_09 to chunk_14 look like one file, its vtable at the end. */
-int D_800C4D5C = 0;
+int gBikeUnusedWord = 0;
 
 /* The old chunk_15 (docs/source_files.md) */
 
@@ -5444,7 +5444,7 @@ void CobjetMotoHumain::LimitStep() {
       l = m_step.ExactLength();
 
       Vector3 e = d;
-      VecScaleToLength(&e, l >> 3, 0x11);
+      e.ScaleToLength(l >> 3, 0x11);
       m_nextState->m_pos.Set(m_state->m_pos + e);
     }
   }
@@ -6017,7 +6017,7 @@ void CobjetMotoHumain::Turn() {
           *s; // &p50 and &p70 in registers before the calls, as the original's
 
       v = m_velocity;
-      VecScaleToLength(&v, 0x4000000, 17);
+      v.ScaleToLength(0x4000000, 17);
       if (m_highsideFrame == 0) {
         m_steer = -m_steer;
         p50.SetPerpY(m_velocity);
@@ -6071,13 +6071,13 @@ void CobjetMotoHumain::Turn() {
       if ((m_spin < 0 && m_steer > 0) || (m_spin > 0 && m_steer < 0)) {
         m_steer = 0;
       } else if (abs(force) >= 0x418A) {
-        VecTurnSide(&m_turnDir, 26, force * 4, 26);
+        m_turnDir.TurnSide(26, force * 4, 26);
         m_turnDir.vy = 0;
         m_turnDir.SetExactLength(26);
       }
     } else if (abs(force) >= 0x418A) {
       u = &m_turnDir;
-      VecTurnSide(u, 26, force * 4, 26);
+      u->TurnSide(26, force * 4, 26);
       m_turnDir.vy = 0;
       u->SetExactLength(26);
     }
