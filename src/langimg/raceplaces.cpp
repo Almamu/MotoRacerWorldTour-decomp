@@ -610,8 +610,7 @@ extern const int gRacePlacesRodataPad __attribute__((section(".rodata"))) = 0;
 
 // CModuleMr3::s_motoXItem's eight bytes, copied as a block (PlaceOnGrid)
 struct ItemNameCopy {
-  int m_00; // no use as a field (only its place in the struct)
-  int m_04; // no use as a field (only its place in the struct)
+  int m_words[2]; // "n_motoX" and its terminator, a word at a time
 };
 
 void CModuleMr3::StoreEntryOrder() {

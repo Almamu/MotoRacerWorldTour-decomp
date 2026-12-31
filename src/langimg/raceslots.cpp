@@ -46,18 +46,21 @@ extern RaceSlots gMr3ModuleSlots;
 // addiu together), as the original's
 extern char *gTrackShortNames[2];
 // A track's memory budget (gTrackMemBudgets, one per track, this file's data):
-// a scale's four weights for each of its kinds (the screen's layout, m_38), and
-// its sizes. Only this file reads it, so the type stays here.
+// by the screen's layout (m_layout), how many of each of a view's pooled items
+// to allow and the fixed part, the scale WorldView::Setup's pools are sized on.
+// Only this file reads it, so the type stays here.
 struct TrackMemBudget {
-  u8 m_00[8];
-  // By the layout (m_38): how many of each item, costing 0x3C, 0x48, 0x7C and
-  // 0x92 bytes (TrackMemBudget::Scale's z), and the fixed part (x 281/256 x 2)
-  short m_08[4];
-  short m_10[4]; // (m_08's)
-  short m_18[4]; // (m_08's)
-  short m_20[4]; // (m_08's)
-  int m_28[4];   // the fixed part
-  int m_38;      // the kind
+  // A fifth column by layout (0x26C0 or 0x264C; 0 where the layout is unused);
+  // nothing reads it
+  short m_unreadCounts[4];
+  // By the layout: how many of each item, costing 0x3C, 0x48, 0x7C and 0x92
+  // bytes (TrackMemBudget::Scale's z), and the fixed part (x 281/256 x 2)
+  short m_flatCounts[4];   // the flat pieces (WorldView::m_flat)
+  short m_shadedCounts[4]; // the shaded pieces (WorldView::m_shaded)
+  short m_spareCounts[4];  // a fourth pool's, which WorldView::Setup ignores
+  short m_sectorCounts[4]; // the sectors (WorldView::m_sectors)
+  int m_fixedSizes[4];     // the fixed part
+  int m_layout;            // the screen's layout (Start sets it)
 
   // Its size (the kind's weighted sum and its fixed part), and x placed on its
   // scale in steps of y (z: an item's cost)
@@ -66,7 +69,7 @@ struct TrackMemBudget {
   // The budget's figures and its display (inlines, below)
   int Base();
   int Length();
-  int ThirdWeightScaled(int k);
+  int SpareCountScaled(int k);
   void Show(int n, CModuleMr3 *g, WorldView *v, int f);
 };
 
@@ -88,10 +91,10 @@ extern char gMemUsedFormat[];
 
 // The four values of a screen, then a sound set from them
 inline void TrackMemBudget::Show(int n, CModuleMr3 *g, WorldView *v, int f) {
-  int a = Scale(n, m_20[m_38], 0x92);
-  int b = Scale(n, m_08[m_38], 0x3C);
-  int c = Scale(n, m_10[m_38], 0x48);
-  int d = Scale(n, m_18[m_38], 0x7C);
+  int a = Scale(n, m_sectorCounts[m_layout], 0x92);
+  int b = Scale(n, m_flatCounts[m_layout], 0x3C);
+  int c = Scale(n, m_shadedCounts[m_layout], 0x48);
+  int d = Scale(n, m_spareCounts[m_layout], 0x7C);
 
   v->Setup(g->m_world->m_blockCount, a, b, c, d, g->m_world->m_mesh,
            g->m_world->m_blocks, f);
@@ -188,7 +191,7 @@ int RaceSlots::Load() {
     delete o11;
     void *vars[51] = {
         &a->m_objects,      &a->m_models,      &a->m_anims,
-        &a->m_7C,           &a->m_80,          &a->m_coll,
+        &a->m_levelRoot3,   &a->m_levelRoot4,  &a->m_coll,
         &a->m_world,        &a->m_seqs,        &a->m_animList,
         &a->m_lods,         &a->m_cockpit,     &gLevelRoot11,
         &gSkidMarks,        &gSceneSounds,     &gVrmTableHashes,
@@ -200,7 +203,7 @@ int RaceSlots::Load() {
         &a->m_traffic,      &a->m_aiTunings,   &a->m_motors,
         &a->m_unusedRoot33, &a->m_startAngles, &a->m_stepSeqsOn,
         &a->m_chars,        &a->m_script,      &a->m_map,
-        &b->m_models,       &b->m_7C,          &b->m_scene,
+        &b->m_models,       &b->m_levelRoot3,  &b->m_scene,
         &b->m_anims,        &b->m_bikeSprites, &a->m_unusedRoot44,
         &a->m_replayWords,  &a->m_demo,        &gMr3BufferSizes,
         &gTrackVis,         &a->m_pics,        &a->m_restarts,
@@ -236,10 +239,10 @@ int RaceSlots::Start() {
   int n, s;
   int m = 16;
 
-  e->m_38 = gDisplayTable.GetDisplay(*m_args[0])->m_screens.m_layout;
+  e->m_layout = gDisplayTable.GetDisplay(*m_args[0])->m_screens.m_layout;
   n = HeapLargestFree() - m;
   s = g->m_world->m_blockCount << 2;
-  if (e->m_38) {
+  if (e->m_layout) {
     s = g->m_world->m_blockCount << 3;
   }
   {
@@ -251,7 +254,7 @@ int RaceSlots::Start() {
   n -= s;
   e->Show(n, g, &gWorldViews[0], 0);
   gRndSplitLength = 80;
-  if (e->m_38) {
+  if (e->m_layout) {
     e->Show(n, g, &gWorldViews[1], 1);
     gRndSplitLength = 190;
   }
@@ -543,24 +546,24 @@ int RaceStart(void) {
 
 // clang-format off
 TrackMemBudget gTrackMemBudgets[18] = {
-    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {424, 1, 800, 800}, {186, 1, 400, 400}, {0, 0, 0, 0}, {23, 1, 70, 70}, {104312, 1, 90036, 99984}, 1},
-    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1462, 1, 462, 480}, {268, 1, 145, 122}, {0, 0, 0, 0}, {238, 1, 63, 70}, {70744, 1, 85096, 64096}, 1},
-    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1400, 1, 800, 800}, {1200, 1, 400, 400}, {0, 0, 0, 0}, {186, 1, 80, 80}, {85000, 1, 95000, 95000}, 1},
-    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1164, 1, 800, 800}, {364, 1, 400, 400}, {0, 0, 0, 0}, {46, 1, 80, 80}, {84940, 1, 95000, 95000}, 1},
-    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1544, 1, 1141, 1234}, {274, 1, 183, 438}, {0, 0, 0, 0}, {256, 1, 63, 92}, {67808, 1, 71276, 78328}, 1},
-    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {996, 1, 292, 669}, {876, 1, 282, 461}, {0, 0, 0, 0}, {293, 1, 84, 143}, {71800, 1, 90036, 90036}, 1},
-    {{0xC0, 0x26, 0x00, 0x00, 0xC0, 0x26, 0xC0, 0x26}, {1754, 0, 1141, 447}, {274, 0, 183, 84}, {0, 0, 0, 0}, {331, 0, 63, 54}, {67808, 0, 71276, 47320}, 1},
-    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1500, 1, 654, 584}, {850, 1, 26, 25}, {0, 0, 0, 0}, {262, 1, 61, 33}, {95000, 1, 81872, 79028}, 1},
-    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1473, 1, 812, 1026}, {359, 1, 150, 178}, {0, 0, 0, 0}, {136, 1, 57, 61}, {61428, 1, 94228, 94328}, 1},
-    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1462, 1, 1141, 1234}, {242, 1, 183, 178}, {0, 0, 0, 0}, {126, 1, 63, 70}, {55796, 1, 71276, 66436}, 1},
-    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1756, 1, 1253, 1234}, {505, 1, 183, 142}, {0, 0, 0, 0}, {100, 1, 63, 70}, {77164, 1, 71276, 59320}, 1},
-    {{0xC0, 0x26, 0x00, 0x00, 0xC0, 0x26, 0xC0, 0x26}, {594, 0, 340, 378}, {1262, 0, 827, 916}, {0, 0, 0, 0}, {200, 1, 110, 100}, {94800, 1, 129368, 100000}, 1},
-    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1000, 1, 861, 820}, {863, 1, 827, 650}, {0, 0, 0, 0}, {200, 1, 120, 120}, {90500, 1, 129368, 100000}, 1},
-    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {3746, 1, 750, 750}, {770, 1, 568, 462}, {0, 0, 0, 0}, {601, 1, 156, 111}, {74196, 1, 85000, 85000}, 1},
-    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {976, 1, 354, 354}, {110, 1, 52, 52}, {0, 0, 0, 0}, {117, 1, 32, 32}, {62060, 1, 73536, 73536}, 1},
-    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1800, 1, 800, 800}, {244, 1, 400, 400}, {0, 0, 0, 0}, {262, 1, 70, 70}, {70000, 1, 85000, 85000}, 1},
-    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1650, 1, 736, 1000}, {0, 1, 133, 168}, {0, 0, 0, 0}, {441, 1, 130, 248}, {53000, 1, 51308, 41608}, 1},
-    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1650, 1, 736, 983}, {180, 1, 133, 166}, {0, 0, 0, 0}, {290, 1, 130, 167}, {60000, 1, 51308, 41608}, 1},
+    {{0x26C0, 0x264C, 0x26C0, 0x26C0}, {424, 1, 800, 800}, {186, 1, 400, 400}, {0, 0, 0, 0}, {23, 1, 70, 70}, {104312, 1, 90036, 99984}, 1},
+    {{0x26C0, 0x264C, 0x26C0, 0x26C0}, {1462, 1, 462, 480}, {268, 1, 145, 122}, {0, 0, 0, 0}, {238, 1, 63, 70}, {70744, 1, 85096, 64096}, 1},
+    {{0x26C0, 0x264C, 0x26C0, 0x26C0}, {1400, 1, 800, 800}, {1200, 1, 400, 400}, {0, 0, 0, 0}, {186, 1, 80, 80}, {85000, 1, 95000, 95000}, 1},
+    {{0x26C0, 0x264C, 0x26C0, 0x26C0}, {1164, 1, 800, 800}, {364, 1, 400, 400}, {0, 0, 0, 0}, {46, 1, 80, 80}, {84940, 1, 95000, 95000}, 1},
+    {{0x26C0, 0x264C, 0x26C0, 0x26C0}, {1544, 1, 1141, 1234}, {274, 1, 183, 438}, {0, 0, 0, 0}, {256, 1, 63, 92}, {67808, 1, 71276, 78328}, 1},
+    {{0x26C0, 0x264C, 0x26C0, 0x26C0}, {996, 1, 292, 669}, {876, 1, 282, 461}, {0, 0, 0, 0}, {293, 1, 84, 143}, {71800, 1, 90036, 90036}, 1},
+    {{0x26C0, 0x0, 0x26C0, 0x26C0}, {1754, 0, 1141, 447}, {274, 0, 183, 84}, {0, 0, 0, 0}, {331, 0, 63, 54}, {67808, 0, 71276, 47320}, 1},
+    {{0x26C0, 0x264C, 0x26C0, 0x26C0}, {1500, 1, 654, 584}, {850, 1, 26, 25}, {0, 0, 0, 0}, {262, 1, 61, 33}, {95000, 1, 81872, 79028}, 1},
+    {{0x26C0, 0x264C, 0x26C0, 0x26C0}, {1473, 1, 812, 1026}, {359, 1, 150, 178}, {0, 0, 0, 0}, {136, 1, 57, 61}, {61428, 1, 94228, 94328}, 1},
+    {{0x26C0, 0x264C, 0x26C0, 0x26C0}, {1462, 1, 1141, 1234}, {242, 1, 183, 178}, {0, 0, 0, 0}, {126, 1, 63, 70}, {55796, 1, 71276, 66436}, 1},
+    {{0x26C0, 0x264C, 0x26C0, 0x26C0}, {1756, 1, 1253, 1234}, {505, 1, 183, 142}, {0, 0, 0, 0}, {100, 1, 63, 70}, {77164, 1, 71276, 59320}, 1},
+    {{0x26C0, 0x0, 0x26C0, 0x26C0}, {594, 0, 340, 378}, {1262, 0, 827, 916}, {0, 0, 0, 0}, {200, 1, 110, 100}, {94800, 1, 129368, 100000}, 1},
+    {{0x26C0, 0x264C, 0x26C0, 0x26C0}, {1000, 1, 861, 820}, {863, 1, 827, 650}, {0, 0, 0, 0}, {200, 1, 120, 120}, {90500, 1, 129368, 100000}, 1},
+    {{0x26C0, 0x264C, 0x26C0, 0x26C0}, {3746, 1, 750, 750}, {770, 1, 568, 462}, {0, 0, 0, 0}, {601, 1, 156, 111}, {74196, 1, 85000, 85000}, 1},
+    {{0x26C0, 0x264C, 0x26C0, 0x26C0}, {976, 1, 354, 354}, {110, 1, 52, 52}, {0, 0, 0, 0}, {117, 1, 32, 32}, {62060, 1, 73536, 73536}, 1},
+    {{0x26C0, 0x264C, 0x26C0, 0x26C0}, {1800, 1, 800, 800}, {244, 1, 400, 400}, {0, 0, 0, 0}, {262, 1, 70, 70}, {70000, 1, 85000, 85000}, 1},
+    {{0x26C0, 0x264C, 0x26C0, 0x26C0}, {1650, 1, 736, 1000}, {0, 1, 133, 168}, {0, 0, 0, 0}, {441, 1, 130, 248}, {53000, 1, 51308, 41608}, 1},
+    {{0x26C0, 0x264C, 0x26C0, 0x26C0}, {1650, 1, 736, 983}, {180, 1, 133, 166}, {0, 0, 0, 0}, {290, 1, 130, 167}, {60000, 1, 51308, 41608}, 1},
 };
 // clang-format on
 char gMemUsedFormat[] = "Mem. Used: %d ko\n";
@@ -834,18 +837,22 @@ void TrackRecordsDraw(int a) {
 }
 
 // The scale's start: its size times 281/256, doubled
-inline int TrackMemBudget::Base() { return m_28[m_38] * 281 / 256 * 2; }
+inline int TrackMemBudget::Base() {
+  return m_fixedSizes[m_layout] * 281 / 256 * 2;
+}
 
-// A kind's third weight times 31 (an inline of its own: the original reads it
+// A layout's spare count times 31 (an inline of its own: the original reads it
 // through a copy of the column's address)
-inline int TrackMemBudget::ThirdWeightScaled(int k) { return m_18[k] * 31; }
+inline int TrackMemBudget::SpareCountScaled(int k) {
+  return m_spareCounts[k] * 31;
+}
 
 // Its length: the kind's weighted sum (doubled past the first kind), plus the
 // start
 inline int TrackMemBudget::Length() {
-  int k = m_38;
-  int t =
-      (m_08[k] * 15 + ThirdWeightScaled(k)) * 4 + m_10[k] * 72 + m_20[k] * 146;
+  int k = m_layout;
+  int t = (m_flatCounts[k] * 15 + SpareCountScaled(k)) * 4 +
+          m_shadedCounts[k] * 72 + m_sectorCounts[k] * 146;
   int b = Base();
 
   return (k ? t * 2 : t) + b;

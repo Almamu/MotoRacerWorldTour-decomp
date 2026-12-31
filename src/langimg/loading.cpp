@@ -23,11 +23,11 @@
 // A three-point Gouraud line (LINE_G3) as words
 struct LineG3Words {
   u32 m_tag;
-  u32 m_c0;
+  u32 m_colour0;
   u32 m_xy0;
-  u32 m_c1;
+  u32 m_colour1;
   u32 m_xy1;
-  u32 m_c2;
+  u32 m_colour2;
   u32 m_xy2;
 };
 void GameInitHook(void);
@@ -42,9 +42,9 @@ void LoadingSpinnerDraw(void) {
   int a, r;
 
   p.m_tag = 0x06000000;
-  l->m_c0 = 0x30007F7F;
-  l->m_c1 = 0x7F;
-  l->m_c2 = 0x7F;
+  l->m_colour0 = 0x30007F7F;
+  l->m_colour1 = 0x7F;
+  l->m_colour2 = 0x7F;
   l->m_xy0 = 0x01A901CC;
   r = 16 - gSpinnerSize;
   for (a = 0; a < 0x1000;) {

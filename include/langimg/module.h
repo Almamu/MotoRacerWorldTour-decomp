@@ -140,8 +140,11 @@ struct CModuleKeep : CModule {
   struct CanimTable *m_anims;  // gCobjetAnims's (canim.h)
   CobjetList *m_objects;       // its objects (gFarScaledObjects while it runs)
   struct ModelTable *m_models; // gModels' (cobjet.h)
-  int m_7C;                    // gLevelRoot3's
-  int m_80;                    // gLevelRoot4's
+  // gLevelRoot3's and gLevelRoot4's: the level file's roots 3 and 4 (in a
+  // race's file 16 zero bytes, then the level's folder path twice and a table
+  // of short points), which nothing reads
+  int m_levelRoot3;
+  int m_levelRoot4;
 
   // Each but Create and Start first puts its five globals back
   int Create(int *args); // they're cleared, then CModule::Create
@@ -358,8 +361,8 @@ struct CModuleMenu : CModuleKeep {
   int Detach();
 };
 
-// The two globals CModuleKeep keeps copies of (m_7C, m_80) with no other user
-// known (chunk_68b defines them)
+// The two globals CModuleKeep keeps copies of (m_levelRoot3, m_levelRoot4) with
+// no other user known (chunk_68b defines them)
 extern int gLevelRoot3, gLevelRoot4;
 
 // The game menu's own (chunk_24): the entries of its scene's pages, found by

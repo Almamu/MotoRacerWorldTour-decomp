@@ -13,34 +13,6 @@
 /* The game's code built with GCC 2.91.66
  * (docs/matching/issue-9-langimg-chunk08.md). */
 
-// What a pose's angles (anim.h's Pose::m_angles) point at, for
-// RiderState::AnimFromInput: its entries (PoseAngles), 10 bits each, the one at
-// 0x28 read unsigned
-struct PoseAngleBits {
-  u8 m_00[0xC];
-  int m_0C : 10; // its x
-  int m_0C_y : 10;
-  int m_0C_z : 10; // bits 20 to 29
-  int m_0C_hi : 2;
-  u8 m_10[0x18];
-  unsigned m_28_lo : 10;
-  unsigned m_28_y : 10; // 0x28, bits 10 to 19
-  unsigned m_28_z : 10; // bits 20 to 29
-  unsigned m_28_hi : 2;
-};
-
-// What its positions (m_positions) point at: the entries (PosePosition)
-struct PosePositions {
-  u8 m_00[0x18];
-  short m_18, m_1A, m_1C; // the fourth PosePosition's x, y, z, read and set as
-                          // one point
-};
-
-// A joint's position, as three shorts
-struct ShortVec {
-  short vx, vy, vz;
-};
-
 static inline void SetRotY(Matrix *m, int a) {
   int cs = rcossin_tbl[a & 0xFFF][1];
   int sn = rcossin_tbl[a & 0xFFF][0];
@@ -56,24 +28,24 @@ static inline void SetRotY(Matrix *m, int a) {
   m->m[2][0] = -sn;
 }
 
-static inline void ShortVecToVec(Vector3 *d, ShortVec *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
+static inline void PositionToVec(Vector3 *d, PosePosition *s) {
+  int x = s->m_x;
+  int y = s->m_y;
+  int z = s->m_z;
 
   d->vx = x;
   d->vy = y;
   d->vz = z;
 }
 
-static inline void ShortVecCopy(ShortVec *d, SVECTOR *s) {
+static inline void PositionSet(PosePosition *d, SVECTOR *s) {
   int x = s->vx;
   int y = s->vy;
   int z = s->vz;
 
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
+  d->m_x = x;
+  d->m_y = y;
+  d->m_z = z;
 }
 
 inline void CobjetMotoHumain::FloorNormalTurned(Vector3 *v, Matrix *m,
@@ -96,7 +68,7 @@ static inline void PlaceJoint(RaceEntry *o, CobjetMotoHumain *in, Vector3 *a,
   Vector3 *t;
   Matrix *pm;
 
-  ShortVecToVec(a, (ShortVec *)&((PosePositions *)o->m_pose.m_positions)->m_18);
+  PositionToVec(a, &o->m_pose.m_positions[3]);
   SVecSet(s1, 0, in->m_angles.vy, in->m_angles.vz);
   SVecSet(s2, in->m_angles.vx, in->m_angles.vy, in->m_angles.vz);
   m1->Rotation(s1);
@@ -113,7 +85,7 @@ static inline void PlaceJoint(RaceEntry *o, CobjetMotoHumain *in, Vector3 *a,
   pm->Rotate(bb, cc);
   *cc += *((Vector3 *)m2->t);
   PosFromVec(sv, cc);
-  ShortVecCopy((ShortVec *)&((PosePositions *)o->m_pose.m_positions)->m_18, sv);
+  PositionSet(&o->m_pose.m_positions[3], sv);
 }
 
 /* The rider's animation while riding: the lean's channel (0xA0) follows
@@ -390,13 +362,13 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
     } else if (x8 > 22) {
       x8 = (x8 - 22) / 2 + 22;
     }
-    ((PoseAngleBits *)o->m_pose.m_angles)->m_0C = x8;
+    o->m_pose.m_angles[3].m_x = x8;
   } else if (m_leanWeight < 0) {
     x8 = m_leanWeight / 8 >> 2;
     if (flag && x8 < -20) {
       x8 = -20;
     }
-    ((PoseAngleBits *)o->m_pose.m_angles)->m_0C = x8;
+    o->m_pose.m_angles[3].m_x = x8;
   }
   if (flag) {
     if (m_leanWeight > 0x800) {
@@ -442,13 +414,13 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
   x10 = m_twist;
   y10 = x10 < -0x555 ? -0x555 : x10 > 0x555 ? 0x555 : x10;
   m_twist = y10;
-  ((PoseAngleBits *)o->m_pose.m_angles)->m_0C_z += -y10 >> 2;
+  o->m_pose.m_angles[3].m_z += -y10 >> 2;
   m_lastSteer = steer;
   {
-    PosePositions *q = (PosePositions *)o->m_pose.m_positions;
-    int px = q->m_18;
-    int py = dy2 + q->m_1A;
-    int pz = q->m_1C;
+    PosePosition *q = o->m_pose.m_positions;
+    int px = q[3].m_x;
+    int py = dy2 + q[3].m_y;
+    int pz = q[3].m_z;
 
     if (m_jointMaxX < px) {
       px = m_jointMaxX;
@@ -472,9 +444,9 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
     if (pz < m_jointMinZ) {
       pz = m_jointMinZ;
     }
-    ((PosePositions *)o->m_pose.m_positions)->m_18 = px;
-    ((PosePositions *)o->m_pose.m_positions)->m_1A = py;
-    ((PosePositions *)o->m_pose.m_positions)->m_1C = pz;
+    o->m_pose.m_positions[3].m_x = px;
+    o->m_pose.m_positions[3].m_y = py;
+    o->m_pose.m_positions[3].m_z = pz;
   }
   as = abs(speed);
   hold = 0;
@@ -578,7 +550,7 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
       Matrix m2;
       Vector3 cc;
 
-      ((PoseAngleBits *)o->m_pose.m_angles)->m_0C -= lean >> 2;
+      o->m_pose.m_angles[3].m_x -= lean >> 2;
       PlaceJoint(o, in, &a, &s1, &s2, &bb, &sv, &m1, &m2, &cc);
     }
   } else if (o->m_flagBytes[1] != 1) {
@@ -634,7 +606,7 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
   int dt;
   int v;
   Pose *anim;
-  PosePositions *q;
+  PosePosition *q;
   int x, y, zz;
   Pose *r1;
   Pose *r2;
@@ -706,19 +678,19 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
   v = abs(v);
   o->m_pose.Blend4(v, w, anim, r1, r2, anim);
   o->m_curPose = &o->m_pose;
-  ((PoseAngleBits *)o->m_pose.m_angles)->m_28_z = st / 12;
-  ((PoseAngleBits *)o->m_pose.m_angles)->m_28_y = st / 10;
-  q = (PosePositions *)o->m_pose.m_positions;
-  x = q->m_18;
-  y = q->m_1A;
-  zz = q->m_1C;
+  o->m_pose.m_angles[10].m_z = st / 12;
+  o->m_pose.m_angles[10].m_y = st / 10;
+  q = o->m_pose.m_positions;
+  x = q[3].m_x;
+  y = q[3].m_y;
+  zz = q[3].m_z;
   x += d.vx;
   y += d.vy;
   zz += d.vz;
   if (lean > 0) {
-    ((PoseAngleBits *)o->m_pose.m_angles)->m_0C -= lean * m_leanTurnPos >> 14;
+    o->m_pose.m_angles[3].m_x -= lean * m_leanTurnPos >> 14;
   } else {
-    ((PoseAngleBits *)o->m_pose.m_angles)->m_0C -= lean * m_leanTurnNeg >> 14;
+    o->m_pose.m_angles[3].m_x -= lean * m_leanTurnNeg >> 14;
     y -= lean * m_leanShiftY >> 10;
     zz -= lean * m_leanShiftZ >> 10;
   }
@@ -740,9 +712,9 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
   if (zz < m_jointMinZ) {
     zz = m_jointMinZ;
   }
-  ((PosePositions *)o->m_pose.m_positions)->m_18 = x;
-  ((PosePositions *)o->m_pose.m_positions)->m_1A = y;
-  ((PosePositions *)o->m_pose.m_positions)->m_1C = zz;
+  o->m_pose.m_positions[3].m_x = x;
+  o->m_pose.m_positions[3].m_y = y;
+  o->m_pose.m_positions[3].m_z = zz;
   if (speed < 0x1000 && !in->m_throttleHeld) {
     m_movingChan.m_target = 0;
     m_movingChan.m_rate = 0x4CC;

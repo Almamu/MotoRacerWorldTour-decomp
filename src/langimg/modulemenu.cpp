@@ -304,10 +304,10 @@ int CModuleMenu::Start(int *a) {
   Load(1);
   SfxLoadMenu();
   m_camera = new Camera;
-  void *out[15] = {&m_scene,     &m_models,     &m_anims,        &m_7C,
-                   &m_80,        &m_unreadRoot, &m_motors,       &gMotosPage,
-                   &gMotos2Page, &gLoadPage,    &gSavePage,      &gConfigPage,
-                   &gStandPage,  &m_texts,      &gVrmTableHashes};
+  void *out[15] = {&m_scene,      &m_models,     &m_anims,        &m_levelRoot3,
+                   &m_levelRoot4, &m_unreadRoot, &m_motors,       &gMotosPage,
+                   &gMotos2Page,  &gLoadPage,    &gSavePage,      &gConfigPage,
+                   &gStandPage,   &m_texts,      &gVrmTableHashes};
   {
     char name[0x20];
 
@@ -406,8 +406,8 @@ int CModuleMenu::Start(int *a) {
   gCobjetAnims = m_anims;
   gFarScaledObjects = m_objects;
   gModels = m_models;
-  gLevelRoot3 = m_7C;
-  gLevelRoot4 = m_80;
+  gLevelRoot3 = m_levelRoot3;
+  gLevelRoot4 = m_levelRoot4;
   Load(2);
   gTexts = *(Texts **)m_texts;
   ShowRaceResult();
@@ -560,8 +560,8 @@ void CModuleMenu::Destroy() {
   }
   m_models = 0;
   m_anims = 0;
-  m_7C = 0;
-  m_80 = 0;
+  m_levelRoot3 = 0;
+  m_levelRoot4 = 0;
   m_scene = 0;
   gGameState.m_showRecords = 1;
   if (m_fresh) {
@@ -576,8 +576,8 @@ void CModuleMenu::Destroy() {
   gCobjetAnims = m_anims;
   gFarScaledObjects = m_objects;
   gModels = m_models;
-  gLevelRoot3 = m_7C;
-  gLevelRoot4 = m_80;
+  gLevelRoot3 = m_levelRoot3;
+  gLevelRoot4 = m_levelRoot4;
   if (m_endCine) {
     printf("Go End Cine\n");
     DxrRun("data\\cineendr.dxr");

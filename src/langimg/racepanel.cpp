@@ -24,9 +24,11 @@
 /* Tables, a character grid, a list's lookups
  * (docs/matching/issue-57-langimg-chunk56.md) */
 
-// The SDF's units table: each units' text from 0x08
+// The SDF's units table (root 20): a title and each units' text
 struct HudUnits {
-  int m_00[2];
+  int m_unused00; // a word the PC tool left (no pointer: each track's file
+                  // has another value); nothing reads it
+  char *m_title;  // "Best speed"; nothing reads it
   int m_units[2]; // 0x08: by gGameState.m_settings.m_speedUnits
 };
 extern HudUnits *gHudUnits;

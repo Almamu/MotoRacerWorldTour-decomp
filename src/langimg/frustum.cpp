@@ -2471,7 +2471,8 @@ void Frustum::SetView(int a, int b, int c, int d) {
 // half, and the frustum's values it needs
 struct TriSpan {
   int m_h;
-  int m_04[4]; // no use as a field (only its place in the struct)
+  int m_unused04[4]; // never set or read (its place keeps m_z at 0x14, as the
+                     // original's frame)
   int m_z;
   int m_up;
   int m_nx;
@@ -2970,12 +2971,14 @@ int Frustum::ScanTriangles(WorldCell **a, WorldCell **b, WorldCell **c, int *pa,
  * the half ends mid-row (s->m_up). */
 
 // Where a walk of a row's runs is
+// (the row's fields copied at a WorldRow's offsets, m_n, m_base and m_runs,
+// the walk's in the row's unused bytes)
 struct RunCursor {
-  u8 m_00; // no use as a field (only its place in the struct)
+  u8 m_unused00; // never set or read (WorldRow's m_pad00)
   u8 m_n;
   u8 m_i;
   u8 m_left;
-  u8 m_04; // no use as a field (only its place in the struct)
+  u8 m_unused04; // never set or read
   s8 m_run;
   u16 m_base;
   s8 *m_runs;
