@@ -37,7 +37,7 @@ int CModuleMr3::EndUpdate() {
       for (player = PLAYER_COUNT - 1; player >= 0; player--) {
         Record *found = 0;
         Record *record = run->m_record->m_best;
-        int left = RecordTable::BEST_COUNT;
+        int left = RECORD_TABLE_BEST_COUNT;
 
         while (record->m_racer != player) {
           if (!--left) {
@@ -69,8 +69,8 @@ int CModuleMr3::EndUpdate() {
           step->m_kind <= Mr3ScriptStep::KIND_AUTOPILOT) {
         step->m_left = -1;
       } else if (step->m_kind == Mr3ScriptStep::KIND_WAIT_HUD) {
-        gHudVisibleList->RemoveId(HUD_END_TEXT);
-        gHudVisibleList->RemoveId(HUD_END_TEXT + 1);
+        gHudVisibleList->RemoveId(MR3_HUD_END_TEXT);
+        gHudVisibleList->RemoveId(MR3_HUD_END_TEXT + 1);
       }
     }
     scriptBusy = m_script->Update(this);

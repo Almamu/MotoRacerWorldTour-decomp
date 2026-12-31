@@ -206,7 +206,7 @@ struct Mr3ScriptStep {
     KIND_WAIT_OVER, // m_length ms, then until the race is over
     KIND_WAIT_SEQS, // until the sequences have ended
     KIND_WAIT_HUD   // until the HUD's end texts are gone
-                    // (CModuleMr3::HUD_END_TEXT)
+                    // (MR3_HUD_END_TEXT)
   };
 
   int m_kind; // KIND_*
@@ -286,12 +286,16 @@ struct Mr3Restarts {
   RacePath *m_paths;
 };
 
+// The HUD's id of the first player's end text (CModuleMr3::ShowFinish's
+// message; each player's this plus the player)
+#define MR3_HUD_END_TEXT 3
+
 struct CModuleMr3 : CModuleKeep {
   // How many players a race has (the per-player arrays: m_cameras, m_camMode)
   enum { PLAYER_COUNT = 2 };
-  // The HUD's id of the first player's end text (CModuleMr3::ShowFinish's
-  // message; each player's this plus the player)
-  enum { HUD_END_TEXT = 3 };
+  // A player's row of screens (ScreenList): its panel's, feed's, HUD's, an
+  // unused one's and its view's, from the row's first (Attach)
+  enum { ROW_PANEL, ROW_FEED = 2, ROW_HUD, ROW_UNUSED = 6, ROW_VIEW };
   // The players' cameras' modes (m_camMode; CModuleMr3::CameraUpdate)
 
   enum {
@@ -454,7 +458,7 @@ struct CModuleMr3 : CModuleKeep {
   // destructs them
   int DisplayOn();
   int DisplayOff();
-  int Attach(int f);
+  int Attach(int chooseLayout);
   int Detach();
   void Stop();
   void Destroy();
@@ -682,7 +686,7 @@ struct CModuleMr3 : CModuleKeep {
   // unread) and its VRM file's (modulemr3.cpp; Data\Final\<name><suffix>.Vrm,
   // in gTextWork: the same arguments, only the number read)
   static char *LevelFileName(int i, int mode, int twoPlayers);
-  static char *VrmFileName(int i, int mode, int twoPlayers);
+  static char *VrmFileName(int track, int mode, int twoPlayers);
   // The game's options into the players' pad handlers (their configurations)
   // and vibration, and the ports polled (one or two players); this unread
   // (racebikes.cpp)

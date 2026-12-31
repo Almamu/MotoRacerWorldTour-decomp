@@ -712,7 +712,7 @@ void CModuleGameMenu::ShowResults(Race *race) {
           numberEntry->m_flagsWord |= Cobjet::FLAG_SHOWN;
         }
       }
-      for (i = 0; i < RecordTable::BEST_COUNT; i++) {
+      for (i = 0; i < RECORD_TABLE_BEST_COUNT; i++) {
         record = &records->m_best[i];
         named = record->m_racer != -1;
         sprintf(buf, "f_%d (1)", i + 1);
@@ -1040,7 +1040,7 @@ void CModuleGameMenu::FillTop5(Race *race, ScenePage *page) {
   int i;
   MenuEntry *entry;
 
-  for (i = 0; i < RecordTable::BEST_COUNT; i++) {
+  for (i = 0; i < RECORD_TABLE_BEST_COUNT; i++) {
     if (value && *value != -1) {
       sprintf(buf, "f_name%d (1)", i + 1);
       entry = (MenuEntry *)page->m_objects->Find(buf, -1);
