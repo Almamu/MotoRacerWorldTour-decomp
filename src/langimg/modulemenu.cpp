@@ -476,7 +476,7 @@ int CModuleMenu::Start(int *args) {
   m_scene->m_eventSounds[8] = SCENE_SOUND_NONE;
   gGameState.m_settings.m_sound.Apply();
   Card::s_slots = new CardSlot;
-  InputSetPortCount(2); // the two pads
+  Input::SetPortCount(2); // the two pads
   if (restarted) {
     if (gGameState.m_settings.m_restartMenu == GameSettings::RESTART_DEMO) {
       goto end;
@@ -568,7 +568,7 @@ void CModuleMenu::Destroy() {
     delete world;
     WorldPage::s_instance = 0;
   }
-  InputReleaseAll(m_padHandlers, this);
+  InputEvents::ReleaseAll(m_padHandlers, this);
   if (gMenuStopBuffer) {
     delete[] gMenuStopBuffer;
     gMenuStopBuffer = 0;
@@ -650,7 +650,7 @@ int CModuleMenu::Frame() {
   }
   switch (state) {
   case Scene::STATE_OPEN_DONE:
-    InputReleaseAll(m_padHandlers, this);
+    InputEvents::ReleaseAll(m_padHandlers, this);
     m_scene->KeysInit();
     m_scene->m_state = Scene::STATE_OPENED;
     break;

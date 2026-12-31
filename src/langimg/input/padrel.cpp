@@ -5,31 +5,31 @@
 
 #include "input.h"
 
-void InputDigitalRelease(int port, InputHandler *handler, void *context) {
+void InputEvents::ReleaseDigital(int port, InputHandler *handler,
+                                 void *context) {
   Ev event;
   unsigned int i;
   unsigned short previous;
 
   i = 0;
   port &= 0xF;
-  previous = gInputDigitalHeld[port];
+  previous = s_digitalHeld[port];
   event.held = 0;
   event.pressed = 0;
   event.released = previous;
   event.heldBefore = previous;
   do {
-    if (handler->digital[i] != 0 &&
-        (gInputDigitalHeld[port] & gInputButtonBits[i])) {
+    if (handler->digital[i] != 0 && (s_digitalHeld[port] & s_buttonBits[i])) {
       event.value = INPUT_RELEASED;
-      gInputDigitalHeld[port] &= ~gInputButtonBits[i];
+      s_digitalHeld[port] &= ~s_buttonBits[i];
       handler->digital[i](&event, context, handler->user);
     }
     i++;
   } while (i < INPUT_DIGITAL_KEYS);
 }
 
-int InputAnalogEvents(int port, InputHandler *handler, void *context,
-                      int test) {
+int InputEvents::Analog(int port, InputHandler *handler, void *context,
+                        int test) {
   Ev event;
   int handled;
   unsigned int i;
@@ -38,9 +38,9 @@ int InputAnalogEvents(int port, InputHandler *handler, void *context,
   InputAnalog *analog;
 
   handled = 0;
-  previous = gInputAnalogHeld[port];
+  previous = s_analogHeld[port];
   port &= 0xF;
-  analog = InputReadAnalog(port);
+  analog = InputSticks::Read(port);
   event.held = analog->buttons;
   event.pressed = analog->buttons & (analog->buttons ^ previous);
   event.released = previous & (analog->buttons ^ previous);
@@ -54,40 +54,40 @@ int InputAnalogEvents(int port, InputHandler *handler, void *context,
       }
     }
     /* one past the analog callbacks: the first axis', whose button (past
-     * gInputButtonBits, a multitap port's 0) is never held */
+     * s_buttonBits, a multitap port's 0) is never held */
     for (i = 0; i < INPUT_ANALOG_KEYS + 1; i++) {
       if (!test) {
         if (callbacks[i] != 0) {
-          if (analog->buttons & gInputButtonBits[i]) {
-            if (previous & gInputButtonBits[i]) {
+          if (analog->buttons & s_buttonBits[i]) {
+            if (previous & s_buttonBits[i]) {
               event.value = INPUT_HELD;
               callbacks[i](&event, context, handler->user);
               handled = 1;
-              if (gInputStopAtFirst) {
+              if (s_stopAtFirst) {
                 goto end;
               }
             } else {
-              gInputAnalogHeld[port] |= gInputButtonBits[i];
+              s_analogHeld[port] |= s_buttonBits[i];
               event.value = INPUT_PRESSED;
               callbacks[i](&event, context, handler->user);
               handled = 1;
-              if (gInputStopAtFirst) {
+              if (s_stopAtFirst) {
                 goto end;
               }
             }
-          } else if (previous & gInputButtonBits[i]) {
-            gInputAnalogHeld[port] &= ~gInputButtonBits[i];
+          } else if (previous & s_buttonBits[i]) {
+            s_analogHeld[port] &= ~s_buttonBits[i];
             event.value = INPUT_RELEASED;
             callbacks[i](&event, context, handler->user);
             handled = 1;
-            if (gInputStopAtFirst) {
+            if (s_stopAtFirst) {
               goto end;
             }
           }
         } else {
-          gInputAnalogHeld[port] |= gInputButtonBits[i] & analog->buttons;
+          s_analogHeld[port] |= s_buttonBits[i] & analog->buttons;
         }
-      } else if (analog->buttons & gInputButtonBits[i]) {
+      } else if (analog->buttons & s_buttonBits[i]) {
         handled = 1;
       }
     }
@@ -110,7 +110,7 @@ int InputAnalogEvents(int port, InputHandler *handler, void *context,
       }
     }
   } else {
-    gInputLastPads = InputCheckPort(port);
+    s_lastPads = Input::CheckPort(port);
   }
 end:
   return handled;

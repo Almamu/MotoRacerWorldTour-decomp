@@ -1,11 +1,11 @@
 /* The boot executable's copy of the developers' pad layer
  * (docs/source_files.md, "The pad layer"): the analog buttons' and axes' events
- * to a handler's callbacks (the game's InputAnalogEvents, without its test
+ * to a handler's callbacks (the game's InputEvents::Analog, without its test
  * flag).  GCC 2.8.1, as the Makefile says. */
 
 #include "input.h"
 
-int InputAnalogEvents(int port, InputHandler *handler, void *context) {
+int InputEvents::Analog(int port, InputHandler *handler, void *context) {
   Ev event;
   int handled;
   unsigned int i;
@@ -14,9 +14,9 @@ int InputAnalogEvents(int port, InputHandler *handler, void *context) {
   InputAnalog *analog;
 
   handled = 0;
-  previous = gInputAnalogHeld[port];
+  previous = s_analogHeld[port];
   port &= 0xF;
-  analog = InputReadAnalog(port);
+  analog = InputSticks::Read(port);
   event.held = analog->buttons;
   event.pressed = analog->buttons & (previous ^ analog->buttons);
   event.released = previous & (previous ^ analog->buttons);
@@ -28,37 +28,37 @@ int InputAnalogEvents(int port, InputHandler *handler, void *context) {
       handler->analogChanged(&event, context, handler->user);
     }
     /* one past the analog callbacks: the first axis', whose button (past
-     * gInputButtonBits, a multitap port's 0) is never held */
+     * s_buttonBits, a multitap port's 0) is never held */
     for (i = 0; i < INPUT_ANALOG_KEYS + 1; i++) {
       if (callbacks[i] != 0) {
-        if (analog->buttons & gInputButtonBits[i]) {
-          if (previous & gInputButtonBits[i]) {
+        if (analog->buttons & s_buttonBits[i]) {
+          if (previous & s_buttonBits[i]) {
             event.value = INPUT_HELD;
             callbacks[i](&event, context, handler->user);
             handled = 1;
-            if (gInputStopAtFirst) {
+            if (s_stopAtFirst) {
               goto end;
             }
           } else {
             event.value = INPUT_PRESSED;
-            gInputAnalogHeld[port] |= gInputButtonBits[i];
+            s_analogHeld[port] |= s_buttonBits[i];
             callbacks[i](&event, context, handler->user);
             handled = 1;
-            if (gInputStopAtFirst) {
+            if (s_stopAtFirst) {
               goto end;
             }
           }
-        } else if (previous & gInputButtonBits[i]) {
+        } else if (previous & s_buttonBits[i]) {
           event.value = INPUT_RELEASED;
-          gInputAnalogHeld[port] &= ~gInputButtonBits[i];
+          s_analogHeld[port] &= ~s_buttonBits[i];
           callbacks[i](&event, context, handler->user);
           handled = 1;
-          if (gInputStopAtFirst) {
+          if (s_stopAtFirst) {
             goto end;
           }
         }
       } else {
-        gInputAnalogHeld[port] |= gInputButtonBits[i] & analog->buttons;
+        s_analogHeld[port] |= s_buttonBits[i] & analog->buttons;
       }
     }
     if (handler->axis[INPUT_AXIS_LEFT_X] != 0) {
@@ -78,7 +78,7 @@ int InputAnalogEvents(int port, InputHandler *handler, void *context) {
       handler->axis[INPUT_AXIS_RIGHT_Y](&event, context, handler->user);
     }
   } else {
-    gInputLastPads = InputCheckPort(port);
+    s_lastPads = Input::CheckPort(port);
   }
 end:
   return handled;

@@ -812,7 +812,7 @@ void StartPage::Handle(Scene *scene) {
   }
   twoPlayers = page->FindWidget("B2");
   list = page->GroupList(1, 0);
-  padCount = InputCountPads();
+  padCount = Input::CountPads();
   if (padCount != 2) {
     ((WidgetWord *)twoPlayers)->m_state = 0;
     ((WidgetWord *)twoPlayers)->m_greyed = 1;

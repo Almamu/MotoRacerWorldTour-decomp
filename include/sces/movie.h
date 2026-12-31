@@ -118,14 +118,6 @@ private:
   static void StopCallbacks(void);
   static void FadeOut(void);
 };
-#ifdef __cplusplus
-extern "C" {
-#endif
-int InputBothButtons(
-    void); /* returns the pad bits (the movie loop ignores them) */
-#ifdef __cplusplus
-}
-#endif
 
 void strKickCD(CdlLOC *loc, int mode);
 void strSync(DECENV *dec, int mode);

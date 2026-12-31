@@ -344,14 +344,15 @@ int ModuleRunner::RunMessages() {
 extern u8 gModuleUnread; // cleared every frame, read nowhere
 
 /* A frame of the named objects: those of the list whose time is up taken out;
- * for every object (m_list) its value at 0x64 from InputPoll while bit 2
- * is set; bit 3 moved to the highest-numbered (0x5C) with bit 4; each other
- * object with bit 3 tested against each one (InputNoneHeld), bit 2 then copied
- * from bit 5 and every bit 4 cleared, the object's bit 2 handled
- * (InputReleaseAll) and cleared; the virtual call at 5 of those with bit 0 (bit
- * 7 cleared); then the display (gDisplayTable's holder 0's) given the objects
- * from the list's last. The flags' tests are signed 1-bit fields compared with
- * 0 (sll, bgez); written as truth values, GCC tests them with andi. */
+ * for every object (m_list) its value at 0x64 from InputEvents::Poll while bit
+ * 2 is set; bit 3 moved to the highest-numbered (0x5C) with bit 4; each other
+ * object with bit 3 tested against each one (InputEvents::NoneHeld), bit 2 then
+ * copied from bit 5 and every bit 4 cleared, the object's bit 2 handled
+ * (InputEvents::ReleaseAll) and cleared; the virtual call at 5 of those with
+ * bit 0 (bit 7 cleared); then the display (gDisplayTable's holder 0's) given
+ * the objects from the list's last. The flags' tests are signed 1-bit fields
+ * compared with 0 (sll, bgez); written as truth values, GCC tests them with
+ * andi. */
 int ModuleRunner::Frame() {
   int i;
   ModuleNode *node;
@@ -392,7 +393,8 @@ int ModuleRunner::Frame() {
       if (module) {
         gModuleAdding = module;
         if (module->m_f.m_input < 0 && module->m_padHandlers) {
-          module->m_padEvents = InputPoll(module->m_padHandlers, module);
+          module->m_padEvents =
+              InputEvents::Poll(module->m_padHandlers, module);
         } else {
           module->m_padEvents = 0;
         }
@@ -428,7 +430,7 @@ int ModuleRunner::Frame() {
           CModule *otherModule = other ? other->m_obj : 0;
 
           if (otherModule != module && otherModule->m_f.m_inputLatest < 0) {
-            if (InputNoneHeld()) {
+            if (InputEvents::NoneHeld()) {
               ModuleNode *drawNode;
 
               otherModule->m_f.m_input = otherModule->m_f.m_inputOn;
@@ -439,7 +441,7 @@ int ModuleRunner::Frame() {
               gMr3ModuleRunner.m_nextId = 0;
             }
             if (module->m_f.m_input < 0) {
-              InputReleaseAll(module->m_padHandlers, module);
+              InputEvents::ReleaseAll(module->m_padHandlers, module);
               module->m_f.m_input = 0;
             }
           }

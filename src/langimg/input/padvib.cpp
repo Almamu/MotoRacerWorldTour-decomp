@@ -5,22 +5,22 @@
 #include "input.h"
 #include <libpad.h>
 
-void InputSetRumbleModes(int flags) { gInputRumbleModes = flags; }
+void InputRumble::SetModes(int flags) { s_modes = flags; }
 
-int InputCanRumble(int port) {
+int InputRumble::Can(int port) {
   PadBuf *bufs;
   PadBuf *buf;
   int handled;
 
-  bufs = gInputBufs;
+  bufs = Input::s_bufs;
   buf = &bufs[port];
 
   handled = 0;
   if (buf->status == 0) {
-    if (PadInfoMode(gInputPorts.port[port], InfoModeCurExID, 0) != 0) {
-      handled = gInputRumbleModes & INPUT_RUMBLE_ACTUATORS;
+    if (PadInfoMode(Input::s_ports.port[port], InfoModeCurExID, 0) != 0) {
+      handled = s_modes & INPUT_RUMBLE_ACTUATORS;
     } else if ((buf->type >> INPUT_TYPE_SHIFT) == INPUT_TYPE_ANALOG) {
-      if (gInputRumbleModes & INPUT_RUMBLE_ANALOG) {
+      if (s_modes & INPUT_RUMBLE_ANALOG) {
         handled = 1;
       }
     }
@@ -28,31 +28,31 @@ int InputCanRumble(int port) {
   return handled;
 }
 
-int InputRumble(int port, int level) {
+int InputRumble::Set(int port, int level) {
   PadBuf *bufs;
   PadBuf *buf;
 
-  if (gInputStarted == 0) {
+  if (Input::s_started == 0) {
     return 0;
   }
-  bufs = gInputBufs;
+  bufs = Input::s_bufs;
   buf = &bufs[port];
   if (buf->status != 0) {
     return 0;
   }
-  if (PadInfoMode(gInputPorts.port[port], InfoModeCurExID, 0) != 0) {
-    if (gInputRumbleModes & INPUT_RUMBLE_ACTUATORS) {
-      gInputMotors[port].both = level;
+  if (PadInfoMode(Input::s_ports.port[port], InfoModeCurExID, 0) != 0) {
+    if (s_modes & INPUT_RUMBLE_ACTUATORS) {
+      Input::s_motors[port].both = level;
     }
     return 1;
   }
   if ((buf->type >> INPUT_TYPE_SHIFT) == INPUT_TYPE_ANALOG) {
-    if (gInputRumbleModes & INPUT_RUMBLE_ANALOG) {
+    if (s_modes & INPUT_RUMBLE_ANALOG) {
       /* the analog pad's motors: its first 0x40, its second on or off */
-      gInputMotors[port].both = ((level & 1) << 8) | 0x40;
+      Input::s_motors[port].both = ((level & 1) << 8) | 0x40;
     }
     return 1;
   }
-  gInputMotors[port].both = 0;
+  Input::s_motors[port].both = 0;
   return 0;
 }

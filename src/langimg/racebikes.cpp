@@ -631,7 +631,7 @@ void CModuleMr3::ApplyOptions() {
                ((GameState *)gGameStatePtr)->m_settings.m_padLayouts[3])
                ->m_analog;
     }
-    InputSetPortCount(2);
+    Input::SetPortCount(2);
   } else {
     if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[1] != -1) {
       memset(&gMr3PadHandlers[1].m_digital, 0, sizeof(PadDigitalHandlers));
@@ -639,7 +639,7 @@ void CModuleMr3::ApplyOptions() {
     if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[3] != -1) {
       memset(&gMr3PadHandlers[1].m_analog, 0, sizeof(PadAnalogHandlers));
     }
-    InputSetPortCount(1);
+    Input::SetPortCount(1);
   }
 }
 

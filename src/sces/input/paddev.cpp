@@ -1,11 +1,11 @@
 /* The boot executable's copy of the developers' pad layer
  * (docs/source_files.md, "The pad layer"): the digital buttons' events to a
- * handler's callbacks (the game's InputDigitalEvents, without its test flag).
+ * handler's callbacks (the game's InputEvents::Digital, without its test flag).
  *  GCC 2.8.1, as the Makefile says. */
 
 #include "input.h"
 
-int InputDigitalEvents(int port, InputHandler *handler, void *context) {
+int InputEvents::Digital(int port, InputHandler *handler, void *context) {
   Ev event;
   int handled;
   unsigned int i;
@@ -15,8 +15,8 @@ int InputDigitalEvents(int port, InputHandler *handler, void *context) {
   unsigned short *buttons;
 
   handled = 0;
-  previous = gInputDigitalHeld[port];
-  buttons = InputButtons(port, 1);
+  previous = s_digitalHeld[port];
+  buttons = InputButtons::Read(port, 1);
   port &= 0xF;
   held = *buttons;
   event.port = port;
@@ -31,38 +31,38 @@ int InputDigitalEvents(int port, InputHandler *handler, void *context) {
     }
     for (i = 0; i < INPUT_DIGITAL_KEYS; i++) {
       if (callbacks[i] != 0) {
-        if (held & gInputButtonBits[i]) {
-          if (previous & gInputButtonBits[i]) {
+        if (held & s_buttonBits[i]) {
+          if (previous & s_buttonBits[i]) {
             event.value = INPUT_HELD;
             callbacks[i](&event, context, handler->user);
             handled = 1;
-            if (gInputStopAtFirst) {
+            if (s_stopAtFirst) {
               break;
             }
           } else {
             event.value = INPUT_PRESSED;
-            gInputDigitalHeld[port] |= gInputButtonBits[i];
+            s_digitalHeld[port] |= s_buttonBits[i];
             callbacks[i](&event, context, handler->user);
             handled = 1;
-            if (gInputStopAtFirst) {
+            if (s_stopAtFirst) {
               break;
             }
           }
-        } else if (previous & gInputButtonBits[i]) {
+        } else if (previous & s_buttonBits[i]) {
           event.value = INPUT_RELEASED;
-          gInputDigitalHeld[port] &= ~gInputButtonBits[i];
+          s_digitalHeld[port] &= ~s_buttonBits[i];
           callbacks[i](&event, context, handler->user);
           handled = 1;
-          if (gInputStopAtFirst) {
+          if (s_stopAtFirst) {
             break;
           }
         }
       } else {
-        gInputDigitalHeld[port] |= held & gInputButtonBits[i];
+        s_digitalHeld[port] |= held & s_buttonBits[i];
       }
     }
   } else {
-    gInputLastPads = InputCheckPort(port);
+    s_lastPads = Input::CheckPort(port);
   }
   return handled;
 }

@@ -43,7 +43,8 @@ struct CModuleMr3;
 struct CModuleFlags {
   int m_active : 1;  // bit 0: its Frame called each frame
   int m_visible : 1; // bit 1: drawn (its Draw)
-  int m_input : 1; // m_padEvents read from m_padHandlers (InputPoll) while set
+  int m_input
+      : 1; // m_padEvents read from m_padHandlers (InputEvents::Poll) while set
   // The input passed on (chunk_26): CModule::TakeInput asks for it
   // (m_inputAsked, m_inputOn) and numbers the module; the latest asker (the
   // highest m_id) is m_inputLatest, and once no button is held its m_input
@@ -99,8 +100,8 @@ struct CModule {
   int m_display; // 0x18: the display it's on, or MODULE_NO_DISPLAY
   char m_name[MODULE_NAME_LENGTH]; // 0x1C
   int m_id; // 0x5C: numbered by CModule::TakeInput (the runner's m_nextId)
-  void *m_padHandlers; // 0x60: its pad handlers (InputPoll)
-  int m_padEvents;     // the events InputPoll returned this frame
+  void *m_padHandlers; // 0x60: its pad handlers (InputEvents::Poll)
+  int m_padEvents;     // the events InputEvents::Poll returned this frame
 
   // Made and started, given the message's argument (ModuleMsg's m_arg: the
   // display first, then what the kind takes, Mr3RaceArgs for the race): a

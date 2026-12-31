@@ -158,7 +158,7 @@ build/langimg/%/libc2/strlen.o build/sces/%/libc2/strlen.o \
 # layer"), built by the modules' rule below with one of the executables'
 # compilers (tools/gcc-<MODULE_GCC>, its cc1 given MODULE_CFLAGS, then
 # maspsx): the boot executable's GCC 2.91.66, -G0 and signed char.
-INPUT_MODULES := $(foreach t,langimg sces,$(patsubst %.c,build/$(t)/%.o,$(wildcard src/$(t)/input/*.c src/common/input/*.c)))
+INPUT_MODULES := $(foreach t,langimg sces,$(patsubst %.cpp,build/$(t)/%.o,$(wildcard src/$(t)/input/*.cpp src/common/input/*.cpp)))
 $(INPUT_MODULES): MODULE_GCC := 2.91.66-psx
 $(INPUT_MODULES): MODULE_CFLAGS := -G0 -fsigned-char
 # The heap (InitHeap, malloc, free, ...; no SDK release has it) with GCC 2.8.1's
@@ -1242,8 +1242,9 @@ debug:
 # (INPUT_MODULES, above).
 psyq_objects = $(filter $(BUILD)/$(1)/lib/psyq/% $(BUILD)/$(1)/src/$(1)/input/% $(BUILD)/$(1)/src/common/input/%,$($(1)_OBJECTS))
 LIB_MODULES_S := $(foreach t,$(TARGETS),$(foreach o,$(call psyq_objects,$(t)),$(if $(wildcard $(o:$(BUILD)/$(t)/%.o=%.s)),$(o))))
-LIB_MODULES_C := $(filter-out $(LIB_MODULES_S),$(foreach t,$(TARGETS),$(call psyq_objects,$(t))))
-LIB_MODULES := $(LIB_MODULES_C) $(LIB_MODULES_S)
+LIB_MODULES_CPP := $(foreach t,$(TARGETS),$(foreach o,$(call psyq_objects,$(t)),$(if $(wildcard $(o:$(BUILD)/$(t)/%.o=%.cpp)),$(o))))
+LIB_MODULES_C := $(filter-out $(LIB_MODULES_S) $(LIB_MODULES_CPP),$(foreach t,$(TARGETS),$(call psyq_objects,$(t))))
+LIB_MODULES := $(LIB_MODULES_C) $(LIB_MODULES_CPP) $(LIB_MODULES_S)
 SRC_OBJECTS := $(foreach t,$(TARGETS),$(patsubst %,$(BUILD)/$(t)/%.o,$(basename $(wildcard src/$(t)/*.c src/$(t)/*.cpp)))) $(LIB_MODULES)
 objects: $(SRC_OBJECTS)
 
@@ -1361,6 +1362,16 @@ define module_rules
 $(filter $(BUILD)/$(1)/%,$(LIB_MODULES_C)): $(BUILD)/$(1)/%.o: %.c $(PSYQ_CC1) $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
 	$$(if $$(MODULE_GCC),$$(call gcc_dir,$$(MODULE_GCC))/cpp $(CPPFLAGS) $($(1)_DEFINES) $$(call gcc_minor,$$(MODULE_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(MODULE_GCC))/cc1 $(CC1FLAGS) $$(MODULE_CFLAGS) | $(MASPSX) $(MASPSXFLAGS) -G0 | $(AS) $(ASFLAGS) -o $$@,$(PSYQ_CPP) $(CPPFLAGS) $($(1)_DEFINES) -D__GNUC_MINOR__=7 -DVERSION=$$(PSYQ_VERSION) -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) $$(if $$(MODULE_MASPSX),| $(MASPSX) $$(MODULE_MASPSX) -G0 | $(AS) $(ASFLAGS) -o $$@,$$(if $$(filter $(PSYQ_CC1) $(PSYQ_CC1_PRE),$$(or $$(MODULE_CC1),$(PSYQ_CC1))),| cat - lib/psyq/pad16.s) | $(PSYQ_AS) -EL -G 0 $$(if $$(PSYQ_TEXT_PAD),--defsym psyq_text_pad=$$(PSYQ_TEXT_PAD)) -I include -o $$@))
+	$(OBJCOPY) -R .mdebug --set-section-alignment .rdata=4 $$@
+	$(ALIGN4) $$@
+	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
+
+# The ones in C++ (the pad layer): MODULE_GCC's cpp and cc1plus, maspsx
+# with --space-to-bss (cc1plus writes an uninitialized global as .space in
+# .data; the original's are .bss).
+$(filter $(BUILD)/$(1)/%,$(LIB_MODULES_CPP)): $(BUILD)/$(1)/%.o: %.cpp $(FLAGS_STAMP)
+	@mkdir -p $$(dir $$@)
+	$$(call gcc_dir,$$(MODULE_GCC))/cpp $(CPPFLAGS) $($(1)_DEFINES) $$(call gcc_minor,$$(MODULE_GCC)) -MD $$(@:.o=.d) -lang-c++ -D__cplusplus -D__GNUG__=2 -D_LANGUAGE_C_PLUS_PLUS $$< | $$(call gcc_dir,$$(MODULE_GCC))/cc1plus $(CC1FLAGS) $(CXXFLAGS) $$(MODULE_CFLAGS) | $(MASPSX) $(MASPSXFLAGS) --space-to-bss -G0 | $(AS) $(ASFLAGS) -o $$@
 	$(OBJCOPY) -R .mdebug --set-section-alignment .rdata=4 $$@
 	$(ALIGN4) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)

@@ -363,7 +363,7 @@ void CModuleGameMenu::Destroy() {
 }
 
 void CModuleGameMenu::Stop() {
-  InputReleaseAll(m_padHandlers, this);
+  InputEvents::ReleaseAll(m_padHandlers, this);
   BindingsFree();
   FreeScene();
   if (gFontTable) {
@@ -511,7 +511,7 @@ int CModuleGameMenu::Frame() {
     break;
   }
   case Scene::STATE_OPEN_DONE:
-    InputReleaseAll(m_padHandlers, this);
+    InputEvents::ReleaseAll(m_padHandlers, this);
     m_scene->KeysInit();
     m_scene->m_state = Scene::STATE_OPENED;
     if (m_keysCleared) {

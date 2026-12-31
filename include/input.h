@@ -1,5 +1,5 @@
 /* The developers' pad and memory card layer (src/<target>/input/,
- * docs/source_files.md, "The pad layer"): the game's own C, linked among
+ * docs/source_files.md, "The pad layer"): the game's own C++, linked among
  * Sony's libraries. It starts the pads (and in the game the memory cards),
  * reads each port's buffer and controller type, scales the analog sticks and
  * hands every button's press and release to a handler's callbacks. Both
@@ -165,115 +165,155 @@ typedef struct {
   int leftY;
 } InputAnalog;
 
-/* The layer's data: the first object's (pad.c in the game, padinfo.c in the
- * boot executable), then the second's (padana.c; the boot executable's is one
- * object) */
-extern int gInputStarted;                /* InputStart ran */
-extern int gInputStartMultitap;          /* InputStart's argument, kept */
-extern int gInputStopAtFirst;            /* stop at the first callback */
-extern unsigned char gInputActAlign[];   /* the actuators' alignment */
-extern int gInputButtonBits[];           /* each callback's button */
-extern int gInputMultitapPorts[];        /* a multitap's slots (unused) */
-extern InputPorts gInputDefaultPorts;    /* the ports' numbers */
-extern int gInputPortModes[INPUT_PORTS]; /* each port's controller mode */
-extern int gInputMainModes[INPUT_PORTS]; /* a main mode to set, or -1 */
-extern int gInputReady;                  /* InputInit found the controllers */
-extern unsigned short gInputDigitalHeld[INPUT_PORTS]; /* buttons held */
-extern unsigned short gInputAnalogHeld[INPUT_PORTS];  /* on analog pads */
-extern unsigned char gInputPollMask; /* the ports polled, a bit each */
-extern int gInputModes;              /* INPUT_MODE_*: the types taken */
-extern InputHandler *gInputHandlers; /* the handlers last polled */
-extern int gInputRumbleModes;        /* INPUT_RUMBLE_*: those that vibrate */
-/* The uninitialized ones in the order of their objects' .bss: GCC writes a
- * file's in the order they're first declared (the words nothing reads among
- * them). The boot executable's one object has InputButtons' result before
- * the sticks' tables, the game's second object after them. */
-extern PadBuf gInputBufs[INPUT_PORTS]; /* PadInitDirect's buffers */
-extern PadBuf *gInputPortBufs;         /* the ports' buffers (gInputBufs) */
-extern InputPads gInputPads;           /* the controllers found */
-extern InputMotors gInputMotors[INPUT_PORTS];
-extern int gInputMotorsExtra;
-extern InputPorts gInputPorts; /* the ports' numbers, InputStart's copy */
-extern int gInputPortCount;    /* the ports in use */
-extern int gInputPortCountExtra;
-extern InputPads gInputToldTypes; /* the types the handlers were last told */
-#ifdef TARGET_SCES
-extern unsigned short gInputButtonsRead; /* InputButtons' result */
-extern unsigned short gInputButtonsExtra[3];
-#endif
-extern int gInputDeadZone[INPUT_PORTS][INPUT_AXES];
-extern int gInputScale[INPUT_PORTS][INPUT_AXES];
-extern InputAnalog gInputAnalogState; /* InputReadAnalog's result */
-extern int gInputAnalogExtra;
-extern int gInputCentre[INPUT_PORTS][INPUT_AXES];
-extern InputPads *gInputLastPads; /* a port's type looked at again */
-extern void *gInputContext;       /* the handlers' context */
-#ifndef TARGET_SCES
-extern unsigned short gInputButtonsRead; /* InputButtons' result */
-extern unsigned short gInputButtonsExtra[3];
-#endif
+/* The layer's classes, all static (there's one set of pads): the handlers'
+ * events (InputEvents), the analog sticks (InputSticks), the buttons read
+ * (InputButtons), the layer and its ports (Input) and the vibration
+ * (InputRumble).
+ *
+ * Their data is the original's: the initialized members' .data in the order
+ * they're defined (pad.cpp and padana.cpp in the game, padinfo.cpp in the
+ * boot executable), the uninitialized ones' .bss in the reverse of the order
+ * they're declared here (cc1plus writes them so). So the classes with .bss
+ * are declared in the reverse of its order, and each one's uninitialized
+ * members from its last: InputEvents' (the last in the boot executable's
+ * .bss, and in the game's second object's, padana.cpp), InputSticks',
+ * InputButtons' (in the game defined by padtypes.cpp, whose .bss follows
+ * padana's), Input's (the first; the game's first object's). A word nothing
+ * reads is a member of its own. */
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+/* The handlers' events: each port's buttons' presses and releases to its
+ * handler's callbacks, and the frame's poll */
+class InputEvents {
+public:
+  /* .data */
+  static int s_stopAtFirst;  /* stop at the first callback */
+  static int s_buttonBits[]; /* each callback's button */
+  static unsigned short s_digitalHeld[INPUT_PORTS]; /* buttons held */
+  static unsigned short s_analogHeld[INPUT_PORTS];  /* on analog pads */
+  static unsigned char s_pollMask; /* the ports polled, a bit each */
+  static InputHandler *s_handlers; /* the handlers last polled */
+  /* .bss, from the last */
+  static void *s_context;       /* the handlers' context */
+  static InputPads *s_lastPads; /* a port's types looked at again */
 
-/* Starting and stopping: the pads (and the game's memory cards) with ports
- * ports in use, multitap 0 (anything else isn't taken) */
-int InputStart(int multitap, int ports);
-int InputInit(int multitap, int ports);
-int InputStop(void);
-/* The controllers found and counted, a port's checked again, its mode, its
- * main mode set (analog or not, INPUT_MAIN_MODE_TRIES tries) and its buffer
- * when a controller answered there */
-InputPads *InputFindPads(void);
-InputPads *InputCheckPort(int port);
-int InputCountPads(void);
-int InputPortMode(int port);
-int InputSetMainMode(int port, int mode);
-PadBuf *InputPortBuf(int port);
-/* The sticks' scale, centre and dead zone, for every port (INPUT_AXIS_*'s
- * order) */
-int InputSetAnalogScale(int leftX, int leftY, int rightX, int rightY);
-int InputSetAnalogCentre(int leftX, int leftY, int rightX, int rightY);
-int InputSetDeadZone(int leftX, int leftY, int rightX, int rightY);
-/* A port's buttons (a digital pad's only when digital), its analog state */
-unsigned short *InputButtons(int port, int digital);
-InputAnalog *InputReadAnalog(int port);
-/* The handlers' events: a port's digital or analog buttons to its handler's
- * callbacks (test: only whether one is held), all of them released, every
- * port's released when the handlers change, and the frame's poll */
+  /* A port's digital or analog buttons to its handler's callbacks (test:
+   * only whether one is held); whether one was */
 #ifdef TARGET_SCES
-int InputDigitalEvents(int port, InputHandler *handler, void *context);
-int InputAnalogEvents(int port, InputHandler *handler, void *context);
+  static int Digital(int port, InputHandler *handler, void *context);
+  static int Analog(int port, InputHandler *handler, void *context);
 #else
-int InputDigitalEvents(int port, InputHandler *handler, void *context,
-                       int test);
-int InputAnalogEvents(int port, InputHandler *handler, void *context, int test);
+  static int Digital(int port, InputHandler *handler, void *context, int test);
+  static int Analog(int port, InputHandler *handler, void *context, int test);
 #endif
-void InputDigitalRelease(int port, InputHandler *handler, void *context);
-void InputAnalogRelease(int port, InputHandler *handler, void *context);
-/* (handlers: an InputHandler per port; the game's modules pass tables of
- * their own types with its layout) */
-void InputReleaseAll(void *handlers, void *context);
-int InputPoll(void *handlers, void *context);
-/* Whether no button is held on any port */
-int InputNoneHeld(void);
-/* The modes taken and the ports used */
-void InputSetModes(int flags);
-int InputSetPortCount(int ports);
-/* Which controllers vibrate, whether a port's can, and its motors' levels
- * (InputMotors::both) */
-void InputSetRumbleModes(int flags);
-int InputCanRumble(int port);
-int InputRumble(int port, int level);
-/* The boot executable's: stopping at the first callback, both ports'
- * buttons (port 1's in the high half), and InputStop once InputInit ran */
-void InputSetStopAtFirst(int stop);
-int InputBothButtons(void);
-int InputQuit(void);
+  /* All of a port's digital or analog buttons released to its handler */
+  static void ReleaseDigital(int port, InputHandler *handler, void *context);
+  static void ReleaseAnalog(int port, InputHandler *handler, void *context);
+  /* Every port's buttons released, when the handlers change (handlers: an
+   * InputHandler per port; the game's modules pass tables of their own types
+   * with its layout) */
+  static void ReleaseAll(void *handlers, void *context);
+  /* The frame's poll: a change of handlers, each port's change of type, its
+   * actuators once it's ready, and its buttons' events; whether a callback
+   * ran */
+  static int Poll(void *handlers, void *context);
+  /* Whether no button is held on any port */
+  static int NoneHeld(void);
+  /* The boot executable's: stopping at the first callback */
+  static void SetStopAtFirst(int stop);
+};
 
-#ifdef __cplusplus
-}
-#endif
+/* The analog sticks: each port's axes' centre, dead zone and scale (the axes
+ * in INPUT_AXIS_*'s order), and a port's state read with them */
+class InputSticks {
+public:
+  /* .bss, from the last */
+  static int s_centre[INPUT_PORTS][INPUT_AXES];
+  static int s_stateSpare;    /* unread */
+  static InputAnalog s_state; /* Read's result */
+  static int s_scale[INPUT_PORTS][INPUT_AXES];
+  static int s_deadZone[INPUT_PORTS][INPUT_AXES];
+
+  /* For every port in use; 1 */
+  static int SetScale(int leftX, int leftY, int rightX, int rightY);
+  static int SetCentre(int leftX, int leftY, int rightX, int rightY);
+  static int SetDeadZone(int leftX, int leftY, int rightX, int rightY);
+  /* An analog pad's buttons and axes, or 0 */
+  static InputAnalog *Read(int port);
+};
+
+/* A port's buttons, read from its buffer (a set bit for a held button) */
+class InputButtons {
+public:
+  /* .bss, from the last: words nothing reads, then Read's result */
+  static int s_spareWord;
+  static unsigned short s_spare;
+  static unsigned short s_buttons;
+
+  /* A port's buttons (a digital pad's only when digital), or 0 */
+  static unsigned short *Read(int port, int digital);
+  /* The boot executable's: both ports' (port 1's in the high half) */
+  static int ReadBoth(void);
+};
+
+/* The layer and its ports: starting and stopping the pads (and the game's
+ * memory cards), the ports' buffers, the controllers found and their modes */
+class Input {
+public:
+  /* .data */
+  static int s_started;                /* Start ran */
+  static int s_multitap;               /* Start's argument, kept */
+  static int s_multitapPorts[];        /* a multitap's slots (unread) */
+  static InputPorts s_defaultPorts;    /* the ports' numbers */
+  static int s_portSpare[];            /* unread */
+  static int s_portModes[INPUT_PORTS]; /* each port's controller mode */
+  static int s_mainModes[INPUT_PORTS]; /* a main mode to set, or -1 */
+  static int s_ready;                  /* Init found the controllers */
+  static int s_modes;                  /* INPUT_MODE_*: the types taken */
+  /* .bss, from the last */
+  static InputPads s_toldTypes; /* the types the handlers were last told */
+  static int s_portCountSpare;  /* unread */
+  static int s_portCount;       /* the ports in use */
+  static InputPorts s_ports;    /* the ports' numbers, Start's copy */
+  static int s_motorsSpare;     /* unread */
+  /* each port's motors' levels: the actuators' data Start gives PadSetAct,
+   * InputRumble::Set sets */
+  static InputMotors s_motors[INPUT_PORTS];
+  static InputPads s_pads;           /* the controllers found */
+  static PadBuf *s_portBufs;         /* the ports' buffers (s_bufs) */
+  static PadBuf s_bufs[INPUT_PORTS]; /* PadInitDirect's buffers */
+
+  /* Starting and stopping: the pads (and the game's memory cards) with ports
+   * ports in use, multitap 0 (anything else isn't taken); Init takes the
+   * controllers found too, the boot executable's Quit stops once Init ran */
+  static int Start(int multitap, int ports);
+  static int Init(int multitap, int ports);
+  static int Stop(void);
+  static int Quit(void);
+  /* The controllers found and counted, a port's checked again */
+  static InputPads *FindPads(void);
+  static InputPads *CheckPort(int port);
+  static int CountPads(void);
+  /* A port's mode, its main mode set (analog or not, INPUT_MAIN_MODE_TRIES
+   * tries) and its buffer when a controller answered there */
+  static int PortMode(int port);
+  static int SetMainMode(int port, int mode);
+  static PadBuf *PortBuffer(int port);
+  /* The modes taken and the ports used */
+  static void SetModes(int flags);
+  static int SetPortCount(int ports);
+};
+
+/* The vibration: which controllers vibrate, whether a port's can, and its
+ * motors' levels (InputMotors::both) */
+class InputRumble {
+public:
+  /* .data */
+  static unsigned char s_actAlign[]; /* the actuators' alignment */
+  static int s_modes;                /* INPUT_RUMBLE_*: those that vibrate */
+
+  static void SetModes(int flags);
+  static int Can(int port);
+  static int Set(int port, int level);
+};
 
 #endif
