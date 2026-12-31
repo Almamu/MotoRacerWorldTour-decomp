@@ -5,8 +5,8 @@
 // counts, files read and written a sector at a time with a running sum,
 // saves with their header (title in Shift-JIS, icon), the directory, and a
 // slot's requests run by a state machine (Card::Update) a step at a time.
-// The globals are read split (their addresses taken apart), so they're
-// declared as arrays of unknown size and used as [0].
+// The driver is class Card (static methods and members): its words are read
+// split (each through its own address), so they're arrays used as [0].
 
 #include "common.h"
 
@@ -130,63 +130,79 @@ struct CardSlot {
                    // is loaded
 };
 
-// memcard_requests.cpp's uninitialized globals, in the order of its .bss (GCC
-// writes them in the order of their first declarations, these):
-// - the file read a sector at a time (Card::FileRead), written
-// (Card::FileWrite)
-//   and read in one go (Card::FileReadAll), and the directory read's
-//   (Card::DirRead), each with its file, position, bytes left, tries, events,
-//   buffer and the sum so far (gCardSum, Crc32's)
-extern int gCardRdFd[], gCardRdPos[], gCardRdLeft[], gCardRdTries[],
-    gCardRdEvents[];
-extern u8 *gCardRdBuf[];
-extern int gCardRdStart[];
-extern int gCardWrFd[], gCardWrPos[], gCardWrLeft[], gCardWrTries[],
-    gCardWrCheck[], gCardWrEvents[];
-extern u8 *gCardWrSrc[];
-extern int gCardWrStart[];
-extern int gCardAllFd[], gCardAllSize[], gCardAllTries[], gCardAllEvents[];
-extern u8 *gCardAllBuf[];
-extern int gCardDirIndex[];
-extern char gCardDirPath[];
-extern int gCardDirCount[];
-extern CardIcon *gCardIcon[]; // the saves' icon
-extern int gCardChan[];       // the channel of the last event
-// - the card's events: the software's (SwCARD) and the hardware's (HwCARD),
-//   each I/O done, error, time-out and new card; the last one's kind (0 to 3,
-//   -1 when none) and the events counted by kind
-extern int gCardHwEvTimeout[], gCardSwEvTimeout[], gCardHwEvIoe[],
-    gCardSwEvIoe[], gCardHwEvNewCard[], gCardSwEvNewCard[];
-extern char *gCardTitle[];   // the saves' title's start
-extern int gCardInfoTries[]; // _card_info's polls left
-extern volatile int gCardSwResult[];
-extern CardSlot *gCardSlots; // the slots (allocated by chunk_27)
-extern volatile int gCardSwCounts[];
-extern int gCardHwEvError[];
-extern u32 gCardSum[];
-extern int gCardSwEvError[];
-extern int gCardInfoWait[]; // set (to 30) as a card is read, never read
-extern volatile int gCardHwResult[];
-extern volatile int gCardHwCounts[];
-extern char *gCardPrefix[]; // the game's files' prefix
-
-extern int gCardNames[];      // the cards' ports (printed bu%02x)
-extern int gCardGameOnly[];   // list only the game's files
-extern int gCardPollFrames[]; // frames since the card's status was asked
-
 // A range of characters with Shift-JIS glyphs: its first glyph, its first
 // character
 struct SjisRange {
   u16 m_glyph;
   u16 m_char;
 };
-extern SjisRange gSjisRanges[];
-extern u16 gSjisPunct[]; // the punctuation's glyphs
 
 // The memory card driver: the BIOS's card events, the files read and written
 // on a card, its directory, and the slots' requests (on gCardSlots)
 class Card {
 public:
+  // The driver's state, memcard_requests.cpp's .data then its .bss. GCC 2.91
+  // writes a class's static members in the reverse of their declarations, so
+  // they're declared here last first; the words are read split (each through
+  // its own address), as arrays used as [0]
+  static char *s_prefix[2];          // the game's files' prefix
+  static volatile int s_hwCounts[4]; // the hardware's events counted by kind
+  static volatile int s_hwResult[2]; // the hardware's last event (EVENT_*)
+  static int s_infoWait[1]; // set (to 30) as a card is read, never read
+  static int s_swEvError[1];
+  static u32 s_sum[1]; // the sum so far (Crc32's) of a file read or written
+  static int s_hwEvError[1];
+  static volatile int s_swCounts[4]; // the software's events counted by kind
+  static CardSlot *s_slots;          // the slots (allocated by chunk_27)
+  static volatile int s_swResult[1]; // the software's last event (EVENT_*)
+  static int s_infoTries[1];         // _card_info's polls left
+  static char *s_title[1];           // the saves' title's start
+  // The card's events: the software's (SwCARD) and the hardware's (HwCARD),
+  // each I/O done, error, time-out and new card
+  static int s_swEvNewCard[1];
+  static int s_hwEvNewCard[1];
+  static int s_swEvIoe[1];
+  static int s_hwEvIoe[1];
+  static int s_swEvTimeout[1];
+  static int s_hwEvTimeout[1];
+  static int s_chan[1];       // the channel of the last event
+  static CardIcon *s_icon[1]; // the saves' icon
+  // The directory read's (DirRead): the file whose header is read, the path
+  // and the files
+  static int s_dirCount[1];
+  static char s_dirPath[8];
+  static int s_dirIndex[2];
+  // The file read in one go (FileReadAll), written (FileWrite) and read a
+  // sector at a time (FileRead): each with its file, position, bytes left,
+  // tries, events, buffer
+  static u8 *s_allBuf[1];
+  static int s_allEvents[1];
+  static int s_allTries[1];
+  static int s_allSize[1];
+  static int s_allFd[1];
+  static int s_writeStart[1];
+  static u8 *s_writeSrc[1];
+  static int s_writeEvents[1];
+  static int s_writeCheck[1];
+  static int s_writeTries[1];
+  static int s_writeLeft[1];
+  static int s_writePos[1];
+  static int s_writeFd[1];
+  static int s_readStart[1];
+  static u8 *s_readBuf[1];
+  static int s_readEvents[1];
+  static int s_readTries[1];
+  static int s_readLeft[1];
+  static int s_readPos[1];
+  static int s_readFd[1];
+  // .data
+  static int s_pollFrames[1];       // frames since the card's status was asked
+  static int s_lastError[1];        // the last error
+  static u16 s_sjisPunct[52];       // the punctuation's Shift-JIS glyphs
+  static SjisRange s_sjisRanges[3]; // the characters with Shift-JIS glyphs
+  static int s_ports[8];            // the cards' ports (printed bu%02x)
+  static int s_gameOnly[1];         // list only the game's files
+
   // The events' handlers (opened by EventsOpen)
   static void SwOnIoe(void);
   static void SwOnError(void);
@@ -222,6 +238,11 @@ public:
   // no files
   static int DirRead(int n, int *out, int mode);
 
+private:
+  // The directory read's polls: more headers to read
+  static int DirMore(void);
+
+public:
   // The slots: set up, and the requests put on an idle one; Card::Update runs
   // a slot's request a step at a time
   static int Init(void);

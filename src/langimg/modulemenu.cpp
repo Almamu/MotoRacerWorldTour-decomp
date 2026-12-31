@@ -443,7 +443,7 @@ int CModuleMenu::Start(int *a) {
   m_scene->m_eventSounds[7] = -1;
   m_scene->m_eventSounds[8] = -1;
   SoundSettingsApply(&gGameState.m_settings.m_sound);
-  gCardSlots = new CardSlot;
+  Card::s_slots = new CardSlot;
   InputSetPortCount(2);
   if (dbg) {
     if (gGameState.m_settings.m_restartMenu == 10) {
@@ -532,9 +532,9 @@ void CModuleMenu::Destroy() {
     __builtin_vec_delete(gMenuStopBuffer);
     gMenuStopBuffer = 0;
   }
-  if (gCardSlots) {
-    delete gCardSlots;
-    gCardSlots = 0;
+  if (Card::s_slots) {
+    delete Card::s_slots;
+    Card::s_slots = 0;
   }
   if (m_camera) {
     __builtin_delete(m_camera);

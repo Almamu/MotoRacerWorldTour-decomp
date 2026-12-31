@@ -32,9 +32,9 @@ int Card::CharToSjis(int ch) {
   }
   if (punct != 0) {
     // The cast keeps punct + 0x1F one add (without it, ch - 0x1F - punct).
-    r = gSjisPunct[ch - (short)(punct + 0x1F)];
+    r = s_sjisPunct[ch - (short)(punct + 0x1F)];
   } else {
-    r = gSjisRanges[range].m_glyph + ch - gSjisRanges[range].m_char;
+    r = s_sjisRanges[range].m_glyph + ch - s_sjisRanges[range].m_char;
   }
   return r;
 }

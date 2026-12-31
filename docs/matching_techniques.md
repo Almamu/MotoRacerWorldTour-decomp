@@ -1387,8 +1387,8 @@ the top block took the original's place.
   the load's delay, as above; written after, they came before the load.
 - **A stored value read back for the next store.** chunk_72's
   `Card::FileWrite` stores a block count and 33 times it to two split
-  globals, the `lui`s in the order of the stores: `gCardWrLeft[0] = (size +
-  0x7F8) / 0x7FC; gCardWrEvents[0] = gCardWrLeft[0] * 33;` gave it (GCC still
+  globals, the `lui`s in the order of the stores: `Card::s_writeLeft[0] = (size +
+  0x7F8) / 0x7FC; Card::s_writeEvents[0] = Card::s_writeLeft[0] * 33;` gave it (GCC still
   multiplies the register); through a local, the two `lui`s swapped.
 - **A copy set after the early return.** chunk_67's square root copies its
   argument to shift it: `if ((u32)x < 2) return x; v = x; r = 0; ...`;
@@ -4395,8 +4395,8 @@ D71d).
 - **A global stored through a pointer, for its `%hi` before the call.**
   The card reads store `open`'s result to a global whose `%hi` the original
   builds before the call (in the delay slot of the call before) and keeps
-  in a saved register for the later reads: `int *fd = gCardRdFd; ... if
-  ((*fd = open(path, 0xC001)) >= 0)` gives it; `if ((gCardRdFd[0] =
+  in a saved register for the later reads: `int *fd = Card::s_readFd; ... if
+  ((*fd = open(path, 0xC001)) >= 0)` gives it; `if ((Card::s_readFd[0] =
   open(...)) >= 0)` built it after the call (chunk_72's `Card::FileRead`,
   `Card::FileWrite`, chunk_73's `Card::FileReadAll`; 3 off to 0).
 - **A string's address before a call.** chunk_70's `MenuStartDraw` keeps
@@ -8771,7 +8771,7 @@ two (or two merged into one).
   branch; a variable that CSE keeps as the class's first register
   (used again in the other arm) keeps the copy but in the block before
   the test. In a statement expression, `register int i asm("$3") =
-  gCardDirIndex[0]; register int v asm("$2") = gCardDirCount[0];
+  Card::s_dirIndex[0]; register int v asm("$2") = Card::s_dirCount[0];
   OPAQUE(v); i != v;`, the copy stays, and with both pinned sched1 keeps
   the source order (the index's load first; as a pseudo set once it is
   boosted to just above the branch and the copy comes out first). Each
@@ -10107,15 +10107,15 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   file's `.align 3` did. chunk_73 uses it now: `Card::Update`'s three
   tables, each 4 bytes off one way or the other with `--jtbl-align=2`.
 - **A base pointer kept across field stores: read it through a cast.** An
-  array element (`gCardSlots[0]`, a global array of struct pointers) is a
+  array element (`Card::s_slots[0]`, a global array of struct pointers) is a
   `MEM_IN_STRUCT_P` load to GCC 2.91, so any store to a field through a
   varying address may alias it and it's loaded again after each. Read
-  through a cast (`(*(Card73 **)gCardSlots)[n]`), the same load is a
+  through a cast (`(*(Card73 **)Card::s_slots)[n]`), the same load is a
   scalar at a fixed address, which such a store can't change, so the base
   stays in its register. Same address, same symbol: CSE shares the `%hi`
   and the loads with the array form (an `__asm__` alias of the symbol gets
   a `lui` of its own). chunk_73's `Card::Update`, from 4 instructions long
-  to matching in two states. (#1731: `gCardSlots` was a scalar pointer all
+  to matching in two states. (#1731: `Card::s_slots` was a scalar pointer all
   along, 4 bytes, the word after it the next array's alignment to 8:
   declared so, every reader and chunk_27's allocation match without the
   casts or a second name.)
