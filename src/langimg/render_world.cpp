@@ -1,5 +1,6 @@
 #include "langimg/mr3.h"
 #include "langimg/render.h"
+#include "langimg/spadstack.h"
 #include "langimg/strutil.h"
 #include "langimg/ui.h"
 #include "match.h"
@@ -722,7 +723,7 @@ void World::Draw() {
     GTE_CTC2(transDoubled1, 6);
     GTE_CTC2(transDoubled2, 7);
   }
-  savedSp = SetSp(0x1F8003F0);
+  savedSp = SetSp(SPAD_STACK_TOP_WORLD);
   World::DrawObjects();
   SetSp(savedSp);
   GTE_CTC2(rot0, 0);

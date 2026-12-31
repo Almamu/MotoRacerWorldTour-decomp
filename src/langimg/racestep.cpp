@@ -669,7 +669,7 @@ void CModuleMr3::BikeEffects() {
 int CModuleMr3::BikesFrame() {
   int player = m_race->m_humanEntries[0];
 
-  SPAD_STACK(0x1F8003F8);
+  SPAD_STACK(SPAD_STACK_TOP);
   m_track->Update((CModuleMr3 *)this);
   SPAD_STACK_END();
   {
@@ -691,7 +691,7 @@ int CModuleMr3::BikesFrame() {
   if (!(m_race->m_mode & (Race::MODES_STUNTS | Race::MODE_TRAINING))) {
     UpdatePlaces();
   }
-  SPAD_STACK(0x1F8003F8);
+  SPAD_STACK(SPAD_STACK_TOP);
   AiFrame();
   SPAD_STACK_END();
   {
@@ -700,7 +700,7 @@ int CModuleMr3::BikesFrame() {
 
     for (i = 0, entry = m_race->m_entries; i < RACE_MAX_ENTRIES; entry++, i++) {
       if (entry->Racing() && !entry->m_crashing) {
-        SPAD_STACK(0x1F8003F8);
+        SPAD_STACK(SPAD_STACK_TOP);
         RaceEntryStep(entry);
         SPAD_STACK_END();
       }
@@ -767,7 +767,7 @@ int CModuleMr3::BikesFrame() {
 
     for (i = 0, entry = m_race->m_entries; i < RACE_MAX_ENTRIES; entry++, i++) {
       if (entry->Racing()) {
-        SPAD_STACK(0x1F8003F8);
+        SPAD_STACK(SPAD_STACK_TOP);
         entry->Animate(m_lods->m_poses);
         SPAD_STACK_END();
         if (i == player && !m_replaying) {
@@ -815,13 +815,13 @@ int CModuleMr3::BikesFrame() {
         if (entry->m_crashStart && i == player && !m_replaying) {
           m_replayInput->AddEvent(ReplayInput::EVENT_CRASH, 0);
         }
-        SPAD_STACK(0x1F8003F8);
+        SPAD_STACK(SPAD_STACK_TOP);
         entry->CrashStep(m_coll);
         SPAD_STACK_END();
       }
     }
   }
-  SPAD_STACK(0x1F8003F8);
+  SPAD_STACK(SPAD_STACK_TOP);
   BikeEffects();
   SPAD_STACK_END();
   {
@@ -830,13 +830,13 @@ int CModuleMr3::BikesFrame() {
 
     for (i = 0, entry = m_race->m_entries; i < RACE_MAX_ENTRIES; entry++, i++) {
       if (entry->Racing()) {
-        SPAD_STACK(0x1F8003F8);
+        SPAD_STACK(SPAD_STACK_TOP);
         entry->UpdateCockpit();
         SPAD_STACK_END();
       }
     }
   }
-  SPAD_STACK(0x1F8003F8);
+  SPAD_STACK(SPAD_STACK_TOP);
   Collide();
   SPAD_STACK_END();
   {
