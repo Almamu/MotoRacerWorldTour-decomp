@@ -1229,22 +1229,21 @@ int Traffic::IsClear(int lo, int hi, Track *t, int m, int racers,
 }
 
 // Point j of section sec into v, and its direction (scaled by line k's offset)
-// into d, added to v (motoai.cpp's LanePoint)
-static inline void PointAndDir(TrackGateList *sec, int j, Vector3 *v,
-                               Vector3 *d, int k) {
+// into d, added to v (TrackGateList::LanePoint)
+inline void TrackGateList::PointAndDir(int j, Vector3 *v, Vector3 *d, int k) {
   {
-    int x = sec->m_gates[j].m_pos.vx;
-    int y = sec->m_gates[j].m_pos.vy;
-    int z = sec->m_gates[j].m_pos.vz;
+    int x = m_gates[j].m_pos.vx;
+    int y = m_gates[j].m_pos.vy;
+    int z = m_gates[j].m_pos.vz;
 
     v->vx = x;
     v->vy = y;
     v->vz = z;
   }
-  d->vx = rcossin_tbl[(sec->m_gates[j].m_heading - 0x400) & 0xFFF][1];
+  d->vx = rcossin_tbl[(m_gates[j].m_heading - 0x400) & 0xFFF][1];
   d->vy = 0;
-  d->vz = rcossin_tbl[(sec->m_gates[j].m_heading - 0x400) & 0xFFF][0];
-  *d *= sec->m_lines[k][j].m_offset << 9;
+  d->vz = rcossin_tbl[(m_gates[j].m_heading - 0x400) & 0xFFF][0];
+  *d *= m_lines[k][j].m_offset << 9;
   *d >>= 12;
   *v += *d;
 }
@@ -1268,7 +1267,7 @@ void Traffic::MakeWay(RaceEntry *w, Track *t) {
     int len;
     int i;
 
-    PointAndDir(&t->m_lists[l->m_sec1], l->m_pt1, &v, &d, e->m_lane);
+    t->m_lists[l->m_sec1].PointAndDir(l->m_pt1, &v, &d, e->m_lane);
     pd = &d;
     pd->SetDiff(v, *((Vector3 *)pos));
     len = pd->Length();
@@ -1276,7 +1275,7 @@ void Traffic::MakeWay(RaceEntry *w, Track *t) {
       if (i == e->m_lane) {
         continue;
       }
-      PointAndDir(&t->m_lists[l->m_sec1], l->m_pt1, &v, &d, m_firstLane + i);
+      t->m_lists[l->m_sec1].PointAndDir(l->m_pt1, &v, &d, m_firstLane + i);
       {
         // Its own pointer, set once in the loop: hoisted into pd's $s0 while
         // the direction's &d stay sp + 0x38 (pd itself set here, set twice,

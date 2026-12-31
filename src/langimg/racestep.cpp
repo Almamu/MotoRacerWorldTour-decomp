@@ -25,8 +25,7 @@
  * (docs/matching/issue-36-langimg-chunk35.md). */
 
 // A bike back at the start, with racer n's times cleared
-static inline void RestartRacer(CModuleMr3 *o, RaceEntry *b, TrackSections *t,
-                                int n) {
+inline void CModuleMr3::RestartRacer(RaceEntry *b, TrackSections *t, int n) {
   int j;
 
   b->SetMode(RaceEntry::MODE_RUNNING);
@@ -37,7 +36,7 @@ static inline void RestartRacer(CModuleMr3 *o, RaceEntry *b, TrackSections *t,
   b->m_lap = 0;
   b->m_time = 0;
   for (j = 0; j < 8; j++) {
-    u32 *tt = o->m_race->m_lapTimes[n];
+    u32 *tt = m_race->m_lapTimes[n];
 
     tt[j] = (u32)-1;
   }
@@ -46,7 +45,7 @@ static inline void RestartRacer(CModuleMr3 *o, RaceEntry *b, TrackSections *t,
     // adds j * 8 to the race and then the row's base (0x1E8 / 0x1A8). Through
     // m_1A8[n][j] GCC adds the base first; written as one sum, CSE folds the
     // base into the stores' offsets.
-    RaceSplit *q = (RaceSplit *)(j * 8 + (int)o->m_race);
+    RaceSplit *q = (RaceSplit *)(j * 8 + (int)m_race);
 
     q = ((Race *)q)->m_splits[n];
     q->m_time = -1;
@@ -72,7 +71,7 @@ void CModuleMr3::LapRestart(int k, RaceEntry *b) {
     b->m_pointsRun = 0;
     c->m_toLine = 0;
     c->m_pointsRun = 0;
-    RestartRacer(this, c, t, 1);
+    RestartRacer(c, t, 1);
     c->m_pt = m_race->m_sections.m_gates[0].m_pt;
     c->m_sec = m_race->m_sections.m_gates[0].m_sec;
     c->m_startTrack = -1;
@@ -99,7 +98,7 @@ void CModuleMr3::LapRestart(int k, RaceEntry *b) {
       }
     }
   }
-  RestartRacer(this, b, t, 0);
+  RestartRacer(b, t, 0);
 }
 
 /* A gate passed: its time and lap stored, then, with f, the gap to the racer

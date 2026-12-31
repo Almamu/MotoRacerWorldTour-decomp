@@ -412,13 +412,12 @@ int MotoAi::LineSpeed(int i, int j, int k, int s, int max, Track *t) {
 }
 
 // A point of a section moved sideways to its lane
-static inline void LanePoint(TrackGateList *r, int i, int k, Vector3 *out,
-                             Vector3 *d) {
-  out->Set(r->m_gates[i].m_pos);
-  d->vx = rcossin_tbl[(r->m_gates[i].m_heading - 0x400) & 0xFFF][1];
+inline void TrackGateList::LanePoint(int i, int k, Vector3 *out, Vector3 *d) {
+  out->Set(m_gates[i].m_pos);
+  d->vx = rcossin_tbl[(m_gates[i].m_heading - 0x400) & 0xFFF][1];
   d->vy = 0;
-  d->vz = rcossin_tbl[(r->m_gates[i].m_heading - 0x400) & 0xFFF][0];
-  *d *= r->m_lines[k][i].m_offset << 9;
+  d->vz = rcossin_tbl[(m_gates[i].m_heading - 0x400) & 0xFFF][0];
+  *d *= m_lines[k][i].m_offset << 9;
   *d >>= 12;
   *out += *d;
 }
@@ -440,9 +439,9 @@ void MotoAi::Slope(int *out, Track *t) {
       *out = 0;
       return;
     }
-    LanePoint(&t->m_lists[m_racePos.m_sec1], i, m_racePos.m_lane, &p, &d);
-    LanePoint(&t->m_lists[m_racePos.m_sec2], m_racePos.m_pt2, m_racePos.m_lane,
-              &q, &d);
+    t->m_lists[m_racePos.m_sec1].LanePoint(i, m_racePos.m_lane, &p, &d);
+    t->m_lists[m_racePos.m_sec2].LanePoint(m_racePos.m_pt2, m_racePos.m_lane,
+                                           &q, &d);
     k = (h1 - h0) * ((h0 + h1) >> 1);
     d.SetDiff(q, p);
     k /= d.Length();
@@ -616,11 +615,11 @@ void MotoAi::Speeds(MotoAi *m, int mask, Track *t) {
 // in a register of its own, set to 0 with s. secs[*s] read with no pointer to
 // it: the address is then s * 20 + secs, as the original's (&secs[*s] gives
 // secs first)
-static inline void NextGate(TrackGateList *secs, int *s, int *pt) {
-  if (++*pt >= secs[*s].m_count) {
+inline void TrackGateList::NextGate(int *s, int *pt) {
+  if (++*pt >= this[*s].m_count) {
     *pt = 0;
     if (*s) {
-      *pt = secs[*s].m_rejoin;
+      *pt = this[*s].m_rejoin;
       *s = 0;
     }
   }
@@ -631,9 +630,9 @@ static inline void NextGate(TrackGateList *secs, int *s, int *pt) {
 // integers with the offset first: &secs[*s] through a pointer gives secs + s *
 // 20 (addu $v0, $a2, $v0), the original's is s * 20 + secs (addu $v0, $v0,
 // $a2), shared by the count's and the rejoin's loads
-static inline void NextGateFrom(TrackGateList *secs, int *s, int *pt, int q) {
+inline void TrackGateList::NextGateFrom(int *s, int *pt, int q) {
   TrackGateList *e =
-      (TrackGateList *)(*s * (int)sizeof(TrackGateList) + (int)secs);
+      (TrackGateList *)(*s * (int)sizeof(TrackGateList) + (int)this);
 
   *pt = q + 1;
   if (*pt >= e->m_count) {
@@ -744,10 +743,10 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
         d.SetDiff(a, b);
         d.Length();
         secs = t->m_lists;
-        NextGate(secs, &s, &pt);
+        secs->NextGate(&s, &pt);
         if (m->m_raceState == RaceSettings::DISCIPLINE_SUPERCROSS) {
-          NextGate(secs, &s, &pt);
-          NextGate(secs, &s, &pt);
+          secs->NextGate(&s, &pt);
+          secs->NextGate(&s, &pt);
         }
         if (m->m_jump) {
           // The point's copy carried round the loop, set before the first test
@@ -760,14 +759,14 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
 
           if (!(secs[s].m_lines[lane][pt].m_flags & 0x80)) {
             do {
-              NextGateFrom(t->m_lists, &s, &pt, q);
+              t->m_lists->NextGateFrom(&s, &pt, q);
               q = pt;
             } while (!(t->m_lists[s].m_lines[lane][pt].m_flags & 0x80));
           }
         }
         sn = s;
         pn = pt;
-        NextGate(secs, &sn, &pn);
+        secs->NextGate(&sn, &pn);
         b.Set(secs[s].m_gates[pt].m_pos);
         c.Set(t->m_lists[sn].m_gates[pn].m_pos);
         c -= b;

@@ -2076,7 +2076,7 @@ sets `i` (a wrap to 0), PRE keeps the test's `i << 2` in a pseudo for
 the next `x[i]` after the join and inserts `i << 2` (folded to 0) on the
 path that set it (`-dG`: "copying expression N to reg"), where the
 original computes `i * 20` again. With the increment, test and wrap in
-an inline taking the index and point by address (`TrackNextPoint(t, &ns,
+an inline taking the index and point by address (`t->NextPoint(&ns,
 &np)`), the shift isn't carried. chunk_05's `Track::LinePos` (20 to 16
 aligned, then 2) and `Track::Seek` (84 to 46, then 32), group D16.
 
@@ -4727,7 +4727,7 @@ D71d).
 - **One term of a sum through an inline.** When the original copies an
   address from register to register between loads of the same array row
   (`addu $v1, $a3, $zero`, then `lh ..($v1)`), one of the loads is in a
-  small inline taking the object and the index: chunk_29's `BudgetLength` reads
+  small inline taking the object and the index: chunk_29's `TrackMemBudget::Length` reads
   `m_18[k] * 31` through `ThirdWeightScaled(o, k)`, written second in its sum, and
   matched both its callers. Which term and where decides the copies; try
   each.
@@ -8282,7 +8282,7 @@ two (or two merged into one).
   when every insn has the same priority (luid order). Through an inline
   that takes the statement's value as an argument and returns it, the
   call's moves come out before the value's insn. chunk_53's
-  `ModelDrawCells` (group D18): `p = CullBeginFor(&gFrustumSmall, -1,
+  `ModelDrawCells` (group D18): `p = gFrustumSmall.CullBegin(-1,
   o->m_10);`, plus register variables for the returned pointer and the
   object's copy, which the inline's extra pseudo otherwise moves (2
   aligned to a match).

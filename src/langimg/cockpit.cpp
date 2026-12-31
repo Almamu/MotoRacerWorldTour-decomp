@@ -146,13 +146,12 @@ static inline void CockpitTurn(int ang, Matrix *r1, Matrix *m2, Matrix *out) {
 }
 
 // The camera's offset turned by a matrix, moved by t and added to its position
-static inline void CockpitOffset(Cockpit *v, Matrix *out, Vector3 *t,
-                                 Vector3 *pos) {
+inline void Cockpit::Offset(Matrix *out, Vector3 *t, Vector3 *pos) {
   Vector3 res, w;
 
   w.vx = 0;
-  w.vy = v->m_eyeY;
-  w.vz = v->m_eyeZ;
+  w.vy = m_eyeY;
+  w.vz = m_eyeZ;
   out->Rotate(&w, &res);
   res += *t;
   *pos += res;
@@ -178,7 +177,7 @@ void Cockpit::PlaceCamera(RaceEntry *r, Camera *c) {
     c->m_pos.Set(b->m_pos);
     out.RotationYXZ(&m_angles);
     out.t[0] = out.t[1] = out.t[2] = 0;
-    CockpitOffset(this, &out, out.Trans(), &c->m_pos);
+    Offset(&out, out.Trans(), &c->m_pos);
   }
 }
 

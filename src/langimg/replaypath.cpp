@@ -180,12 +180,12 @@ void ReplayPath::ReadFrame(ReplayPathFrame *f) {
 // $s5, which the prologue saves, as the original's frame. As a pseudo it took
 // $v1 (or $a2), the histories' words shifted a register and the stores came out
 // in another order. ReplayHist::FromValue, inlined
-static inline void PushValue(ReplayHist *h, Vector3 *v) {
-  h->m_last.Set(h->m_value);
-  h->m_lastDiff.Set(h->m_diff);
-  h->m_value.Set(*v);
-  h->m_diff.Set(h->m_value - h->m_last);
-  h->m_diff2.Set(h->m_diff - h->m_lastDiff);
+inline void ReplayHist::PushValue(Vector3 *v) {
+  m_last.Set(m_value);
+  m_lastDiff.Set(m_diff);
+  m_value.Set(*v);
+  m_diff.Set(m_value - m_last);
+  m_diff2.Set(m_diff - m_lastDiff);
 }
 void ReplayPath::Record(int dt, Vector3 pos, SVECTOR ang) {
   ReplayPathFrame f;
@@ -207,7 +207,7 @@ void ReplayPath::Record(int dt, Vector3 pos, SVECTOR ang) {
     a.vx >>= 4;
     a.vy >>= 4;
     a.vz >>= 4;
-    PushValue(&m_posHist, &p);
+    m_posHist.PushValue(&p);
     {
       Vector3 t;
 
@@ -243,22 +243,22 @@ static inline void KeepLastFrame(ReplayPath *o, Vector3 *pv, Vector3 *cv) {
 }
 
 // ReplayHist::FromDiff (a history pushed, the sums from the newest change)
-static inline void PushDiff(ReplayHist *h, Vector3 *v) {
-  h->m_last.Set(h->m_value);
-  h->m_lastDiff.Set(h->m_diff);
-  h->m_diff2.Set(*v);
-  h->m_diff.Set(h->m_diff2 + h->m_lastDiff);
-  h->m_value.Set(h->m_diff + h->m_last);
+inline void ReplayHist::PushDiff(Vector3 *v) {
+  m_last.Set(m_value);
+  m_lastDiff.Set(m_diff);
+  m_diff2.Set(*v);
+  m_diff.Set(m_diff2 + m_lastDiff);
+  m_value.Set(m_diff + m_last);
 }
 
 // The angle pushed through its history as a long vector
-static inline void PushAngleDiff(ReplayHist *h, SVECTOR *a) {
+inline void ReplayHist::PushAngleDiff(SVECTOR *a) {
   Vector3 t;
 
   t.vx = a->vx;
   t.vy = a->vy;
   t.vz = a->vz;
-  h->FromDiff(&t);
+  FromDiff(&t);
 }
 
 // The angle history's newest as the angle
@@ -305,8 +305,8 @@ int ReplayPath::Play(int dt, Vector3 *pos, SVECTOR *ang) {
 
       KeepLastFrame(this, &m_last.m_pos, &m_frame.m_pos);
       ReadFrame(&m_frame);
-      PushDiff(&m_posHist, &m_frame.m_pos);
-      PushAngleDiff(&m_angHist, &m_frame.m_angles);
+      m_posHist.PushDiff(&m_frame.m_pos);
+      m_angHist.PushAngleDiff(&m_frame.m_angles);
       m_frame.m_pos.Set(m_posHist.m_value);
       AngleOfHist(&m_frame.m_angles, &m_angHist);
       m_frame.m_pos.MulFix(0x51EB8);

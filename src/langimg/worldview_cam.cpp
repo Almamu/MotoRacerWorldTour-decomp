@@ -158,26 +158,26 @@ static inline void MatSetRotZ(Matrix *m, int a) {
 }
 
 // The camera turned by r: its matrix and translation
-static inline void TurnCamera(Camera *c, Matrix *r) {
+inline void Camera::Turn(Matrix *r) {
   Matrix t;
 
-  r->Mul(&c->m_matrix, &t);
-  ((Vector3 *)c->m_matrix.t)->RotateGte((Vector3 *)t.t);
+  r->Mul(&m_matrix, &t);
+  ((Vector3 *)m_matrix.t)->RotateGte((Vector3 *)t.t);
   *((Vector3 *)t.t) += *((Vector3 *)r->t);
-  c->m_matrix = t;
+  m_matrix = t;
 }
 
 // For TrackCam::Update: the lean d of the way through the zone's turn, the
 // turn's span, and the turn at a sine along it. As inlines GCC gives the
 // original's registers; written in place, 19 off.
-static inline int LeanAt(TrackCam *o, int d, int span) {
-  return (o->m_rollMax - o->m_rollMin) * d / span;
+inline int TrackCam::LeanAt(int d, int span) {
+  return (m_rollMax - m_rollMin) * d / span;
 }
 
-static inline int YawSpan(TrackCam *o) { return o->m_yawMax - o->m_yawMin; }
+inline int TrackCam::YawSpan() { return m_yawMax - m_yawMin; }
 
-static inline int YawAt(TrackCam *o, int span, int s) {
-  return o->m_yawMin + (span * (s + 0x1000) >> 13);
+inline int TrackCam::YawAt(int span, int s) {
+  return m_yawMin + (span * (s + 0x1000) >> 13);
 }
 
 // The camera along its path (Group 5, wave 6;
@@ -295,24 +295,23 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
     d.vy += 0x1000;
     d -= c->m_pos;
     d.Normalize();
-    span = YawSpan(this);
+    span = YawSpan();
     len = MathSqrt(d.vx * d.vx + d.vz * d.vz);
     if (len) {
       int ang, y;
 
-      ang =
-          YawAt(this, span, rcossin_tbl[(s_sinceChange * m_swing) & 0xFFF][0]);
+      ang = YawAt(span, rcossin_tbl[(s_sinceChange * m_swing) & 0xFFF][0]);
       m_yaw = ang & 0xFFF;
       MatSetRotY(&c->m_matrix, ang & 0xFFF);
       MatSetRotX(&r, len, d.vy);
-      TurnCamera(c, &r);
+      c->Turn(&r);
       if (!span) {
         y = m_rollMax;
       } else {
-        y = LeanAt(this, ang - m_yawMin, span) + m_rollMin;
+        y = LeanAt(ang - m_yawMin, span) + m_rollMin;
       }
       MatSetRotZ(&r, y);
-      TurnCamera(c, &r);
+      c->Turn(&r);
     }
     break;
   }

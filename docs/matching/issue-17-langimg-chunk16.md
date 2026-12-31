@@ -46,7 +46,7 @@ globals.
   `SVECTOR r, a; MatAngles(m, &a); r = a;`, declared in that order for
   the slots (declared `a, r`, 13 off).
 - **A struct copied member by member.** The link at 0x1B4 (0x6C bytes) is
-  copied with one statement per member (`LinkCopy`): words with `lw`/`sw`
+  copied with one statement per member (`RacePos::CopyFrom`): words with `lw`/`sw`
   alternating, its two vectors with all three loads first (`VecCopyL`);
   as struct assignments the vectors used `$t0`-`$t2` at fixed offsets.
   chunk_43's `MotoAi::Copy` copies the same link.

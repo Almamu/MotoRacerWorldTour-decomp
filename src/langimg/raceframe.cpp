@@ -455,9 +455,9 @@ char *RaceModeName(int i) {
   return "ERROR";
 }
 
-static inline int Mr3MessageAdd(CModuleMr3 *o, u32 i, const char *a, int b,
-                                int img, int c, int d) {
-  return o->m_feeds[i]->Add(a, b, img, c, 0, 300, d);
+inline int CModuleMr3::FeedAdd(u32 i, const char *a, int b, int img, int c,
+                               int d) {
+  return m_feeds[i]->Add(a, b, img, c, 0, 300, d);
 }
 int CModuleMr3::Message(const char *a, int b, u32 i, int k, int c, int d) {
   int r = -1;
@@ -476,7 +476,7 @@ int CModuleMr3::Message(const char *a, int b, u32 i, int k, int c, int d) {
     // The feed's line by reference (passed as s_messageLines[r], GCC
     // builds m_feeds[i]'s address first)
     int &line = s_messageLines[r];
-    r = Mr3MessageAdd(this, i, a, b, line, c, d);
+    r = FeedAdd(i, a, b, line, c, d);
   }
   return r;
 }
@@ -854,6 +854,6 @@ int CModuleMr3::EndCrashes() {
   return 1;
 }
 
-/* After the file's strings: the panel images Mr3MessageAdd is given, by
+/* After the file's strings: the panel images CModuleMr3::FeedAdd is given, by
  * kind (0x800C6804) */
 int CModuleMr3::s_messageLines[5] = {0x10, 0x13, 0x12, 0x11, 0x14};
