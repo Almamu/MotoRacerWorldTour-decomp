@@ -63,6 +63,17 @@ struct CrashBody {
     FALL_SLIDE, // sliding sideways, the bike rolled one way (m_angles.vz > 0)
     FALL_SLIDE_OTHER // or the other
   };
+  // What a point or the rider met (Collide's and Move's; m_hit is set to it)
+  enum {
+    HIT_NONE,
+    HIT_EDGE,  // an edge of its ground's face (CollPos::Move's)
+    HIT_GROUND // the ground under it: a landing
+  };
+  enum {
+    MAX_POINTS = 20, // the points Contact gathers
+    PUSH_STEPS = 50, // Collide's moves of a point onto its ground
+    PUSH_PASSES = 3  // and its passes over the points
+  };
 
   CrashPoint *m_points;  // its points
   s8 m_count;            // how many
@@ -116,8 +127,8 @@ struct CrashBody {
   u8 m_groundFrames;     // frames on the ground (to 0xFF)
 
   // Set up on its bike (the bike's velocity given isn't read)
-  void Start(Vector3 *velocity, CollPos *ground, int touch, RaceEntry *owner,
-             SVector *rot);
+  void Start(Vector3 *velocity, CollPos *ground, int touching, RaceEntry *owner,
+             SVector *spin);
   void Step(CollSurface *surface);
   // Its matrix (the first 0x20 bytes) copied out, to the bike's model's
   void GetMatrix(Matrix *out);
@@ -130,15 +141,18 @@ struct CrashBody {
 
 private:
   // crashbody.cpp's inlines (Move's and Contact's steps, described there)
-  void SpinRotation(Matrix *r);
-  void TurnBySpin(Matrix *r, Vector3 *d, Vector3 *rc, Vector3 *dv);
-  void SpinMatrix(Matrix *d);
-  void KickSpin(Quaternion *q, Matrix *m);
-  void PivotApply(Matrix *r, Matrix *n, Vector3 *t);
-  void AddRiderFrame(Vector3 *nt, Vector3 *mt);
-  void FallStep(Vector3 *sp, Vector3 **pb);
-  void AimRider(Vector3 *pos, Vector3 *e, Vector3 *a, SVector *u, Vector3 *b,
-                Vector3 *c, Vector3 *d, Pose *r, Matrix *m, Vector3 *pe);
+  void SpinRotation(Matrix *rot);
+  void TurnBySpin(Matrix *rot, Vector3 *shift, Vector3 *turned,
+                  Vector3 *shiftRef);
+  void SpinMatrix(Matrix *out);
+  void KickSpin(Quaternion *kick, Matrix *kickMatrix);
+  void PivotApply(Matrix *rot, Matrix *product, Vector3 *trans);
+  void AddRiderFrame(Vector3 *productTrans, Vector3 *riderTrans);
+  void FallStep(Vector3 *velocity, Vector3 **deltaRef);
+  void AimRider(Vector3 *pos, Vector3 *aim, Vector3 *joint3Pos,
+                SVector *joint2Angles, Vector3 *joint2Pos, Vector3 *part3Pos,
+                Vector3 *part2Pos, Pose *pose, Matrix *jointMatrix,
+                Vector3 *riderPos);
 };
 
 // The rider's fall animation (RaceEntry::m_riderTracks' track) by the kind of
