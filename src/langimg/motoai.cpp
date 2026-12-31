@@ -19,8 +19,8 @@
 /* The game's code built with GCC 2.91.66: the AI's bike, motobase.h's MotoAi,
  * on chunk_41's MotoBase (docs/source_files.md). One original file: chunk_41's
  * tail (from the constructor, 0x80064340), the old chunk_42 and chunk_43 and
- * chunk_44's head, to this file's copy of MatRotationSV (an inline, written at
- * the end of the file; chunk_41 ends with its own). Its data is the class's
+ * chunk_44's head, to this file's copy of Matrix::Rotation (an inline, written
+ * at the end of the file; chunk_41 ends with its own). Its data is the class's
  * vtable (0x800C7684), its .sbss the class's static members
  * (0x800CB428-0x800CB478). */
 
@@ -664,7 +664,7 @@ static inline void Decay(long &v, const long &d) {
 // tests and its bound worked on in place; big declared after pf (its spill
 // slot, 0x84, goes by pseudo number); the copy of the first gate into d on &d;
 // sn = s and pn = pt after &secs[s] is taken (else CSE makes sn the head and
-// PRE shares s << 2); sn's offset read before s's in the lane's height; VecShr
+// PRE shares s << 2); sn's offset read before s's in the lane's height; >>=
 // in each arm of p164's block
 /* Each AI bike of the run from this one steered along its lane of the track:
  * towards the points ahead, its speed from their records, kept off the track's
@@ -1932,7 +1932,7 @@ void MotoAi::PickLane(MotoAi *bike, Track *track) {
            own != bike->m_entry);
 }
 
-// VecAddTo as a void function (D88): declared returning its pointer, the call
+// The sums by value, no pointer returned (D88): one returning its pointer
 // sets $v0, which keeps x, w's first copy's pointer out of $v0 in local alloc
 // (the original's $v0)
 
@@ -2124,11 +2124,11 @@ void MotoAi::Ground(MotoAi *bike, CollSurface *surface, CModuleMr3 *module) {
           }
           s.RotationNoTrans(&e3);
           f.ComposeLinear(&q, &s);
-          // f.t through the accessor at both of its VecAdds, no variable
+          // f.t through the accessor at both of its +=, no variable
           // (D80c): loop.c hoists and matches the two (the original's 0x3C
           // spilled at 0xF8, its pseudo made after q.t's, so its slot is after
           // q.t's 0xF4), and the Vector3::RotateGte's f.t before them stays
-          // fresh. The first wheel's cell = 0 here, in VecAdd's delay slot
+          // fresh. The first wheel's cell = 0 here, in the += call's delay slot
           // ($s3)
           cell = 0;
           *(f.Trans()) += *(q.Trans());

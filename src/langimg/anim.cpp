@@ -14,7 +14,7 @@
 
 /* The animations' poses and drawing: one file (docs/source_files.md), the old
  * chunk_62, chunk_63 and chunk_64's head, to the deferred inlines
- * MatRotationSV (0x800928CC) and SVector::FromVector that end it. Its data,
+ * Matrix::Rotation (0x800928CC) and SVector::FromVector that end it. Its data,
  * gAnimDrawByKind, names chunk_62's and chunk_63's drawing functions. Built
  * with GCC 2.91.66, -G8, split addresses, -fmove-all-movables
  * (docs/matching/issue-63-langimg-chunk62.md, issue-64-langimg-chunk63.md,
@@ -884,8 +884,8 @@ inline void Matrix::SetLightTranslation() {
 
 /* gAnimDrawByKind[0]: a kind 0 model drawn in its flat colour (chunk_63's
  * Anim::DrawKind1 and Anim::DrawKind1Lit draw kind 1, flat and lit; chunk_38
- * calls Anim::DrawKind1 DrawShadow, picked when its m_304 is set, but nothing
- * in the drawing itself says shadow): the Z scale factors from
+ * calls Anim::DrawKind1 for CModuleMr3::DrawShadows, picked when its m_304 is
+ * set, but nothing in the drawing itself says shadow): the Z scale factors from
  * the model's size and depth, an ordering table of its own linked into the
  * main one, then each channel's faces projected three points at a time with
  * the light matrix times the channel's matrix (the points its other faces
@@ -1505,7 +1505,7 @@ static inline void DepthSteps(s8 *t, int x) {
 }
 
 /* gAnimDrawByKind[1]: a kind 1 model in its flat colour (chunk_38's
- * DrawShadow): the channels' faces and the model's grouped faces
+ * CModuleMr3::DrawShadows): the channels' faces and the model's grouped faces
  * projected with the light matrix times each channel's matrix as the
  * rotation, into an ordering table of their own linked into the main one at
  * the model's depth.

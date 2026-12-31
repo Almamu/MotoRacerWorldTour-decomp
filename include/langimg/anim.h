@@ -85,11 +85,12 @@ struct AnimModel {
   u8 m_unused10[4];
   SVector *m_points; // its points
   u8 m_unused18[4];
-  short m_shift;     // its points' shift
-  short m_viewScale; // the view's translation is scaled by it (VecMulFix; the
-                     // cockpit divides it by 4 as it shifts the points by 2)
-  int m_size;        // its size
-  s8 *m_order;       // the channels, in drawing order
+  short m_shift; // its points' shift
+  // The view's translation is scaled by it (Vector3::MulFix; the cockpit
+  // divides it by 4 as it shifts the points by 2)
+  short m_viewScale;
+  int m_size;  // its size
+  s8 *m_order; // the channels, in drawing order
   AnimPart **m_parts;
   u8 m_unused2C[0x14];
   u16 m_faceCount; // how many faces of its own

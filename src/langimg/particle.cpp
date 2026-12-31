@@ -353,10 +353,10 @@ inline void Vector3::SetRandomSpread(short k) {
 // d = a + b through a sum of its own (Particles::Emit's speed, group D50:
 // through the inline the call builds &q in a0; written in the loop's body, CSE
 // gives it and the second sum's &q one pseudo, which loop hoists into a saved
-// register). VecAddTo called as void (Particles::Emit, group D102): its unused
-// result no longer sets $v0, so dt's sign (sra 31), which dies in the call's
-// delay slot, can take $v0 as the original's (local alloc stretches a life an
-// insn past its end)
+// register). The sum by value (Particles::Emit, group D102): with no pointer
+// returned, the call no longer sets $v0, so dt's sign (sra 31), which dies in
+// the call's delay slot, can take $v0 as the original's (local alloc stretches
+// a life an insn past its end)
 inline void Vector3::SetSumOf(Vector3 *a, Vector3 *b) {
 
   Vector3 q = *a + *b;

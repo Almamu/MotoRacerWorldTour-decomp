@@ -536,8 +536,8 @@ inline void Matrix::YawRotation(int yaw) {
 }
 
 // The matrix turned by half a turn about y into out (through
-// MatRotationSV (0x8004FE58), the half turn in turn), its translation added to
-// trans
+// Matrix::Rotation (0x8004FE58), the half turn in turn), its translation added
+// to trans
 inline void Matrix::HalfTurn(long *trans, Matrix *out, Matrix *turn) {
   turn->YawRotation(DEGREES(180));
   turn->t[0] = turn->t[1] = turn->t[2] = 0;
@@ -665,9 +665,9 @@ inline void Matrix::ForwardPoint(Vector3 *out) {
 // built fresh at each call; the stack slots from 0x90 up the original's
 // (ForwardPoint's inline frame, the kind arms' behind first, an unused SVector
 // after swingTurn); pointer locals for the addresses the original keeps in
-// saved registers, set in its order; the m_placed block's do around VecMulToK
-// dropped, so the copy before it is scheduled into its arguments. Group D80 (81
-// -> 76 aligned): the two clamps' tails kept apart (KEEP_LIVE), as the
+// saved registers, set in its order; the m_placed block's do around the k * v
+// product dropped, so the copy before it is scheduled into its arguments. Group
+// D80 (81 -> 76 aligned): the two clamps' tails kept apart (KEEP_LIVE), as the
 // original's. Group D71c (85 -> 81 aligned): the chain's non-kind-0 arms share
 // one load of camera->m_slopeDist (a goto past it from the kind 0 arms), and
 // sharedScreen's 0 set ahead of the m_placed block. Group D71 (238 -> 163
@@ -675,13 +675,13 @@ inline void Matrix::ForwardPoint(Vector3 *out) {
 // clearPush $s3, accel $s4, i/distance/eyePos $s6, lookOffset $s7, entry $fp,
 // chase spilled): the camera pointers one pseudo each over both blocks, and
 // block-local pointers where the original's addresses sit in saved registers
-// ahead of a call. Group D71b (163
-// -> 93): the frame's last spill (sharedScreen) and the constant 3's $s3. Group
-// D71b, second pass (93 -> 85): sharedScreen's store in the original's place.
-// Group D41 (257 -> 238 aligned): the matrix's translation read into three
-// locals at its offsets (the original's lw $t0, 0x1C($v0)), not through
-// Vector3::Set's pointer; that pseudo in $t0 moves every reload register of the
-// function up by one, as the original's.
+// ahead of a call. Group D71b (163 -> 93): the frame's last spill
+// (sharedScreen) and the constant 3's $s3. Group D71b, second pass (93 -> 85):
+// sharedScreen's store in the original's place. Group D41 (257 -> 238 aligned):
+// the matrix's translation read into three locals at its offsets (the
+// original's lw $t0, 0x1C($v0)), not through Vector3::Set's pointer; that
+// pseudo in $t0 moves every reload register of the function up by one, as the
+// original's.
 
 /* The camera that rides on the bike: its height eased by the bike's speed and
  * slope, the eye behind and above the bike's heading, turned about the bike
@@ -1197,7 +1197,7 @@ inline void Camera::TurnByAngles(Matrix *in, Matrix *o1, Matrix *out) {
 // ahead and eye at 0x80/0x90 (declared after yawView's block, which frees its
 // slot) and turned, step, moved above them; headingY's block reuses turned's.
 // The vector copies are Vector3::Set's three loads (a struct copy goes through
-// $t registers), and the second turn's Matrix::Rotate/VecAdd are written out
+// $t registers), and the second turn's Matrix::Rotate and += are written out
 // (through Matrix::Apply, headingY.Trans() was computed before the call and
 // kept in a saved register). 111 to 6 aligned with the workaround on &step
 // below. Group D26b: matches with o declared CModuleMr3 *const (the tail's copy
@@ -1244,7 +1244,7 @@ void CModuleMr3::CameraChase(int i) {
         out.Apply(&camera->m_offset, out.Trans(), &turned);
         new (eyeOut) Vector3(turned + *bikeAt);
         // &step through a pointer set before the copy: the original computes it
-        // before VecSubTo (8 to 6 aligned).
+        // before the difference (8 to 6 aligned).
         Vector3 *stepOut = &step;
 
         camera->m_pos.Set(eye);
@@ -1482,8 +1482,8 @@ int *gCameraViewDistances;
 int gCameraViewUnusedInt;
 int gCameraReserved[26];
 
-/* chunk_31's head, to MatRotationSV (0x8004FE58), this file's deferred inline
- * (docs/source_files.md) */
+/* chunk_31's head, to Matrix::Rotation (0x8004FE58), this file's deferred
+ * inline (docs/source_files.md) */
 
 /* A bike's state, the race's bikes (docs/matching/issue-32-langimg-chunk31.md)
  */
@@ -1574,13 +1574,12 @@ TrackList *TrackList::s_instance = 0;
  * side one hit a wall (pos moved to the nearest, normal its plane). What makes
  * it match: the tables const (the race kind's flag and the second loop's
  * offsets are unchanging reads, which sched2 lifts over the spill stores and
- * over candidate's and found's), VecSubTo declared void (its v0 set no longer
- * blocks candidate.vz's register), the walkers' array a class with its
- * constructor and destructor (the loops are GCC's), the copies field by field
- * (a block move takes $t7-$t9 as spill registers, the original reloads
- * everything through $t6), the constant 1 tested (a pseudo that reload
- * rematerialises), separate counters for the loops, minDist and found declared
- * in the second's block. */
+ * over candidate's and found's), the difference by value (no $v0 set to block
+ * candidate.vz's register), the walkers' array a class with its constructor and
+ * destructor (the loops are GCC's), the copies field by field (a block move
+ * takes $t7-$t9 as spill registers, the original reloads everything through
+ * $t6), the constant 1 tested (a pseudo that reload rematerialises), separate
+ * counters for the loops, minDist and found declared in the second's block. */
 int CamCollider::ProbeFloor(Vector3 *pos, CollPos *walker, Vector3 *normal) {
   int hit[CAM_COLLIDER_PROBE_COUNT];
   P31 probes[CAM_COLLIDER_PROBE_COUNT];

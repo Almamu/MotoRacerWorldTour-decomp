@@ -59,7 +59,7 @@ int gCardIconFrame[72] = {
     0x20451315, 0x51315402, 0x22045131, 0x13154022, 0x22204513, 0x31540222,
 };
 // clang-format on
-// The three demos' tracks and lengths (ms), by gGameDemoIndex
+// The three demos' tracks and lengths (ms), by gGameState.m_demoIndex
 int gDemoTracks[MENU_DEMO_COUNT] = {6, 0, 5};
 int gDemoTimes[MENU_DEMO_COUNT] = {SECONDS(60), SECONDS(60), SECONDS(60)};
 

@@ -18,8 +18,8 @@
 
 /* The Cobjet file (docs/source_files.md): CName, Cobjet, the angle cache and
  * the matrix stack, to GCC's static initializer and
- * MatRotationSV, its deferred inline. Once three objects for their flags (the
- * old chunk_02a and 02b, chunk_02c's CobjetAngles::Cache, chunk_02d and
+ * Matrix::Rotation, its deferred inline. Once three objects for their flags
+ * (the old chunk_02a and 02b, chunk_02c's CobjetAngles::Cache, chunk_02d and
  * chunk_03's head); one with the game's flags, the angle cache's and matrix
  * stack's tables reached through their small declarations (cobjet.h) where the
  * original builds an entry's address with one la
@@ -285,7 +285,7 @@ void Cobjet::SetRotationZYX(SVector *rot, Vector3 *pos) {
   }
 }
 
-// The old chunk_02b ends here. MatRotationSV's body after its callers: they
+// The old chunk_02b ends here. Matrix::Rotation's body after its callers: they
 // call it (its copy ends the file, as a deferred inline), and the classes
 // defined after it (cobjetmotion.h) have their synthesized destructors
 // written before that copy, as the original's

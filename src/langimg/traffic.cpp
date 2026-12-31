@@ -344,7 +344,7 @@ void TrafficCar::Update(Traffic *pool, Track *track) {
       // &rot passed to each product, so each inline's rot->t is its own
       // expression and computed at each rotation, as the original (one pointer
       // for both: GCSE kept rot.t in a saved register, one too many for
-      // mat.t's); mat.t in a register from the first VecAdd on, as the
+      // mat.t's); mat.t in a register from the first += on, as the
       // original's $s2 (group D46, 26 to 24 aligned with cosine read first
       // below)
       rot.SetRotationY(cosine, sine);

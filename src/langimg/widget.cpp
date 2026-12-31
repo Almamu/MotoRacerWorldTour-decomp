@@ -6,7 +6,7 @@
  * presses, focus and selection (Widget), its texts and sliders (WidgetText,
  * WidgetStepper) and the lists of them (WidgetList), GCC 2.91.66, -G1024,
  * split addresses, -fmove-all-movables -fwritable-strings (the scene's flags):
- * the first of the scene's files, after MatRotationSV (0x800372E8), which
+ * the first of the scene's files, after Matrix::Rotation (0x800372E8), which
  * ends the file before; then the pages' (scenepage.cpp) and the scene's
  * (scene.cpp) (docs/source_files.md,
  * docs/matching/issue-19-langimg-chunk18.md).

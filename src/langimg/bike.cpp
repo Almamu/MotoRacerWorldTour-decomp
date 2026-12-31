@@ -27,7 +27,7 @@
 
 /* The bike file (docs/source_files.md), GCC 2.91.66, -G5956, split addresses,
  * -fmove-all-movables -fwritable-strings: CobjetMotoHumain, from its
- * constructor (after the motor's file, motor.cpp) to MatRotationSV
+ * constructor (after the motor's file, motor.cpp) to Matrix::Rotation
  * (0x80033D1C), its deferred inline: the old chunk_09 to chunk_12, chunk_12b,
  * and chunk_12c to chunk_17's head (docs/matching/issue-10-langimg-chunk09.md).
  */
@@ -5634,8 +5634,8 @@ inline void RacePos::CopyFrom(RacePos *s) {
  * the motor read through m_motor at every use, its m_turnGripSpeed read again
  * for the blend's divisor (gripSpeedDivisor), turnDir set in each arm's body
  * (so PRE keeps the join's own), &turned/&headingSide in pointers before
- * VecMulToK, the FLAG_DIRT_TURN test in a block local, and the spin arm's
- * pointer through turnDir behind OPAQUE. */
+ * the k * v product, the FLAG_DIRT_TURN test in a block local, and the spin
+ * arm's pointer through turnDir behind OPAQUE. */
 
 /* The bike's velocity blended toward its heading and slowed, then the
  * values at 0x39C, m_yawStep, m_yaw and 0xCC set from the speed, the slide
@@ -6387,8 +6387,8 @@ void CobjetMotoHumain::PlaceFrom(CobjetMotoHumain *other) {
   m_justPlaced = 1;
 }
 
-/* chunk_17's head, to MatRotationSV (0x80033D1C), this file's deferred inline
- * (docs/source_files.md) */
+/* chunk_17's head, to Matrix::Rotation (0x80033D1C), this file's deferred
+ * inline (docs/source_files.md) */
 
 /* The bike's object updated from its physics (bike.h;
  * docs/matching/issue-18-langimg-chunk17.md). */

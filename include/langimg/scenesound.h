@@ -9,8 +9,8 @@
 // with their values spread at random, and stepped each frame through its
 // attack, hold, release and repeats, its volume and pitch from its distance
 // to the listener. SceneSounds, SceneSoundSet and SceneSoundList are
-// placeholder names (their functions methods; SceneSoundsSetup, SceneSoundsStop
-// and SceneSoundsFreeIn, on the array of two sets, stay plain).
+// placeholder names (SceneSounds::Setup, Stop and FreeIn work on the array of
+// two sets).
 
 #include "common.h"
 #include "langimg/camera.h"

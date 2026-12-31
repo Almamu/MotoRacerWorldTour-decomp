@@ -9,7 +9,7 @@
 #include "langimg/svector.h"
 #include "langimg/vector.h"
 
-/* A bike's base class (chunk_41, from its constructor to MatRotationSV
+/* A bike's base class (chunk_41, from its constructor to Matrix::Rotation
  * (0x80064310); docs/source_files.md), MotoBase being a placeholder name: the
  * game's class table names only CobjetMotoHumain (bike.h), one of the two
  * classes on it. The other is the AI's bike, MotoAi (chunk_42's class, kind 2

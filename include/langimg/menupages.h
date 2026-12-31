@@ -21,18 +21,18 @@
 // _CurALUnSelect): CurSelectTrack, OldSelectTrack, ... (tools/menu_script.py);
 // a twenty-first, TempCond, follows, then the shared ones (the GameSettings)
 struct MenuVars {
-  int m_curSelectTrack; // the track (STAND, set from gGameTrack)
+  int m_curSelectTrack; // the track (STAND, set from gGameState.m_track)
   int m_oldSelectTrack;
   int m_goMotos2Mode; // MOTOS compares it with its page's m_titleModels (its
                       // close sets the copy's to 1)
   int m_nMotos; // STAND: the setup bank (by the track's class); MOTOS sets it
                 // too
-  int m_nMotosType; // STAND: gGameBike plus twice the bank; MOTOS: a count it
-                    // multiplies by
-  int m_yesNo;      // the in-game menu's: set, the race is run again
-                    // (CModuleMenu::Frame)
-  int m_padLayouts[2];    // 0x18 (Joy1, Joy2): CONFIGURATION: the players'
-                          // buttons' layouts being chosen
+  int m_nMotosType;    // STAND: gGameState.m_bike plus twice the bank; MOTOS: a
+                       // count it multiplies by
+  int m_yesNo;         // the in-game menu's: set, the race is run again
+                       // (CModuleMenu::Frame)
+  int m_padLayouts[2]; // 0x18 (Joy1, Joy2): CONFIGURATION: the players'
+                       // buttons' layouts being chosen
   int m_vitesseCouple[8]; // 0x20: the gearing's ("vitesse": gear)
   int m_powerCurve;
   int m_tiresType;      // the second setup's tyres
@@ -75,8 +75,8 @@ struct StandPage {
     MEASURE_RANGE           // the range's
   };
 
-  Motor *m_motors;    // by setup bank, bike and (gGameP1Bike) the series
-  Motor *m_motor;     // the player's (set as STAND opens)
+  Motor *m_motors; // by setup bank, bike and (gGameState.m_p1Bike) the series
+  Motor *m_motor;  // the player's (set as STAND opens)
   MotorSetup m_setup; // the player's setup, as the page opened
   union {
     short m_bank;

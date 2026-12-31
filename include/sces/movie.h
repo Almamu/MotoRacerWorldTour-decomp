@@ -44,7 +44,7 @@ typedef struct {
   u_short frames; /* the low half of a u32 */
 } DPSHEADER;
 
-/* An entry of the movie table gMovieTable (24 bytes) */
+/* An entry of the movie table Movie::s_table (24 bytes) */
 typedef struct {
   char name[0x10]; /* in CINE\, without ";1" */
   int unk10;       /* 1: no CD audio fade at the end */

@@ -2449,7 +2449,7 @@ inline Vector3 Pose::RootPosition() return root {
  * sign extension), the shape's position copied field by field, the translation
  * set through an inline taking the matrix (offsets from it in $s0), and the
  * timeline's address in a local before the first call. No do { } while (0)
- * around VecAdd: its loop note made the copy's first insn a barrier, so the
+ * around the +=: its loop note made the copy's first insn a barrier, so the
  * load of riderPos.vx couldn't take &p->m_328's addiu into its delay slot.
  * The vectors are block-local: the first block's pos and oldRoot share slot 0,
  * each built in place without its address in a register. */

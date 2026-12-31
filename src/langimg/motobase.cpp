@@ -12,8 +12,8 @@
 /* The game's code built with GCC 2.91.66: a bike's model object's base class,
  * the class CobjetMotoHumain derives from (docs/source_files.md). One original
  * file: the old chunk_38's tail and chunk_41's head, from the constructor
- * (0x80062E40) to this file's copy of MatRotationSV (an inline, written at the
- * end of the file). Its data is the three tables of speeds and the class's
+ * (0x80062E40) to this file's copy of Matrix::Rotation (an inline, written at
+ * the end of the file). Its data is the three tables of speeds and the class's
  * vtable (0x800C7644-0x800C7684). */
 
 extern short gRevsSpeedTables[6]; // three tables of speeds, by kind

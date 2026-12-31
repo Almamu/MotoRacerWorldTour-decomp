@@ -254,7 +254,7 @@ struct GameMenuKeys {
 struct GameMenuVars {
   int m_restart;       // the race restarted
   int m_restartReplay; // (no button of the game sets it)
-  int m_retry;         // restarted, the retries counted (gGameRetries)
+  int m_retry;         // restarted, the retries counted (gGameState.m_retries)
   int m_resume;        // the race resumed
   int m_exit;          // quit to the menus
   int m_retire;        // quit, the race given up
@@ -268,7 +268,8 @@ struct GameMenuVars {
   int m_test;         // while set, the others aren't acted on
 };
 // The pause menu's variables' buffer (Scene::m_varBuf): two words, its own,
-// then the shared ones (the sound's settings, copied from gGameSound)
+// then the shared ones (the sound's settings, copied from
+// gGameState.m_settings.m_sound)
 struct GameMenuVarBuf {
   int m_pad00[2]; // the scene's two words: nothing reads them through this
   GameMenuVars m_menu;
@@ -306,7 +307,7 @@ struct CModuleGameMenu : CModuleKeep {
   s8 m_captionFill;    // the caption's page to fill: 1 each frame, -1 once
   int *m_bikeSprites;  // the bikes' sprites, by bike (the results' pages)
   int m_captionArg;    // the caption's argument (an entry, the laps, a gap)
-  int m_settings;      // the scene's shared word (gGameSettingsSmall's copy)
+  int m_settings;      // the scene's shared word (the settings' language)
   int m_captionTime;   // the caption's time left (ms), or -1
   int m_captionShown;  // when the last caption was shown, or -1
   int m_captionSprite; // the caption's page shows the player's bike's sprite

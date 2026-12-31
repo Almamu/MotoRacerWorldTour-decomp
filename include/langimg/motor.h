@@ -76,8 +76,8 @@ struct MotorConfig {
 
 // A run's measures (0x3C bytes; Motor::RunStats): the times to two speeds and
 // two distances, the time spent between two speeds, and the top speed. Speeds
-// are in the units chosen (gSpeedUnits) except the ones measured (m/s, 4.12),
-// distances in m, times in ms.
+// are in the units chosen (gGameState.m_settings.m_speedUnits) except the ones
+// measured (m/s, 4.12), distances in m, times in ms.
 struct MotorStats {
   int m_speed1;     // a speed
   int m_speed1Time; // the time to it

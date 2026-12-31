@@ -1542,14 +1542,14 @@ void Scene::SetButtonImage() {
 // registers (21 off); left: the first loop's counter and flag zeroed in the
 // other order, and the links' registers (the original's asm outputs come after
 // the pointer and the mode in local alloc's order). Group 2i: p's assignment
-// before SetDM22 in a do { } while (0): 21 to 19. Group 2m: the second scan's
-// flag a variable of its own (found2): the first loop's flag and counter are
-// zeroed in the original's order; and the draw mode packet (an inline before)
-// written out (p[6] = tag, p += 6, p[1] = mode),
-// the pointer kept in one register as the original: 17 off, no opcode out of
-// place. Left: the links' registers and the draw mode packet's pointer ($a1
-// where the original has $v0). Group 3ai: matched with the mode packet written
-// as chunk_44's HudFeed::Draw (matched) writes it.
+// before the draw mode packet's inline in a do { } while (0): 21 to 19. Group
+// 2m: the second scan's flag a variable of its own (found2): the first loop's
+// flag and counter are zeroed in the original's order; and the draw mode packet
+// (an inline before) written out (p[6] = tag, p += 6, p[1] = mode), the pointer
+// kept in one register as the original: 17 off, no opcode out of place. Left:
+// the links' registers and the draw mode packet's pointer ($a1 where the
+// original has $v0). Group 3ai: matched with the mode packet written as
+// chunk_44's HudFeed::Draw (matched) writes it.
 void Scene::DrawButtons() {
   int mode = m_state;
 
