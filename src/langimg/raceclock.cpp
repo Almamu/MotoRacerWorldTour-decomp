@@ -158,7 +158,7 @@ void CModuleMr3::RaceOver() {
   int allOut; // the players' entries are all out
 
   if ((m_race->m_mode & Race::MODE_TIME_ATTACK) && s_ghostReplay.m_written) {
-    m_race->EntryAt(m_race->m_kind3Entries[0])->m_time =
+    m_race->EntryAt(m_race->m_ghostEntries[0])->m_time =
         s_ghostReplay.m_raceTime;
   }
   if (!(m_race->m_mode & (Race::MODES_STUNTS | Race::MODE_TRAINING))) {

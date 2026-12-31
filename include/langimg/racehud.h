@@ -104,6 +104,8 @@ struct TrickName {
   short m_sfx;    // the sound played with it (Sfx::Play)
   int m_unused08; // nothing reads or writes it as a field
 };
+// The tricks (gTrickMessages, gTrickMessageCount)
+#define TRICK_MESSAGE_COUNT 24
 extern TrickName gTrickMessages[];
 
 // A label's frames, by the player: its texts in a row (a frame's characters

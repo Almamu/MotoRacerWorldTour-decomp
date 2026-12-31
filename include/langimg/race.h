@@ -110,6 +110,18 @@ struct RaceInfo {
                   // (MotoAi::Reset), 5-6 kind 0, where the rider does tricks
                   // (RaceEntry::Animate)
 };
+// RaceInfo::m_category: the dirt bikes' from 1, the road bikes' these two
+// from RACE_CATEGORY_ROAD (MotoAi::Reset); what each one is isn't known
+#define RACE_CATEGORY_ROAD 5
+#define RACE_CATEGORY_ROAD_COUNT 2
+
+// The rider's parts (gRiderPartIds, the channels Anim::SetAnglesListed sets)
+#define RACE_ENTRY_RIDER_PARTS 24
+// RiderState::SetNeighbourTurn's turn while a neighbour is near (plus or
+// minus, by RaceEntry::m_neighbourTurnPositive)
+#define RACE_ENTRY_NEIGHBOUR_TURN 0x320
+// The bits of RaceEntry::m_hits TakeHit looks at
+#define RACE_ENTRY_HIT_BITS 8
 
 // RaceEntry::m_pointsRun before it's known (racing.cpp sets it then)
 #define RACE_ENTRY_POINTS_RUN_UNKNOWN (-0x7FFF)
@@ -130,7 +142,26 @@ struct RaceEntry {
     TRACK_BEATEN,          // a player's entry arrived third or worse
     TRACK_WAITING, // a player's entry still on the grid 4 s before the start
                    // (CModuleMr3::StartIdle)
-    FIRST_TRICK_TRACK
+    FIRST_TRICK_TRACK,
+    TRACK_NONE = -1
+  };
+  // The rider thrown off (m_crashing): falling, then each of its fall's
+  // tracks (CrashBody's m_nextTracks) once it's landed
+  enum {
+    CRASHING_NEXT_TRACKS = -3, // the next ones play
+    CRASHING_FIRST_TRACK,      // the first of them plays
+    CRASHING_LANDED,           // the tracks are chosen (CrashBody::Step)
+    CRASHING_NONE,
+    CRASHING_FALLING
+  };
+  // The chains to solve (m_chains; CModuleMr3::SolveChains): a bit per
+  // two-bone chain, by its first channel (which limb each is isn't known)
+  enum {
+    CHAIN_CHANNEL_11 = 0x1,
+    CHAIN_CHANNEL_13 = 0x2,
+    CHAIN_CHANNEL_4 = 0x4,
+    CHAIN_CHANNEL_6 = 0x8,
+    CHAINS_ALL = 0xF // riding
   };
   // Its kind (m_bits.m_kind; a Seat's m_kind too)
   enum {
@@ -167,7 +198,8 @@ struct RaceEntry {
     CRASH_THROWN,      // thrown off
     CRASH_BACK_WHEEL,  // landed on the back wheel
     CRASH_FRONT_WHEEL, // and on the front
-    CRASH_NONE
+    CRASH_NONE,
+    CRASH_STARTED = 2 // the fall started (RaceEntry::Animate clears it after)
   };
 
   union {
@@ -238,7 +270,7 @@ struct RaceEntry {
                    // (chunk_38 starts it)
   s8 m_crashStart; // the crash starts this frame (CobjetMotoHumain::Crash,
                    // MotoAi::Crash)
-  s8 m_crashing;   // the rider is thrown off (m_crash); -1 to -3 getting up
+  s8 m_crashing;   // the rider is thrown off (m_crash): CRASHING_*
   s8 m_crashDone;  // the crash ended: put back on the track next frame
   u8 m_unused18B;  // only cleared (RaceEntry::ClearState), never read
   u8 m_pad18C[4];
@@ -272,8 +304,8 @@ struct RaceEntry {
   short m_trickPoints; // the trick's points, added to m_pointsToAdd
   u32 m_landTime;      // the last time it was on the ground
   u32 m_trickTime;     // when the trick was asked for (in the air), or 0
-  s8 m_chains;         // the chains to solve (CModuleMr3::BikeDraw's
-               // CModuleMr3::SolveChains): the track's sound byte, 0xF riding
+  s8 m_chains;         // the chains to solve (CHAIN_*; CModuleMr3::BikeDraw's
+               // CModuleMr3::SolveChains): the track's sound byte, or all
   s8 m_trick; // its trick's rider track (FIRST_TRICK_TRACK + the trick)
   // how many rider tracks it has (the tricks' are from FIRST_TRICK_TRACK on:
   // a trick asked for must be below it; none, no fall tracks either); nothing
@@ -284,8 +316,8 @@ struct RaceEntry {
   int m_hits;          // bits waiting (RaceEntry::AddHit, RaceEntry::TakeHit)
   RiderState m_rider;  // 0x3EC: the rider's pose state (rider.h)
   int m_neighbourTime; // when its neighbour last changed
-  // RiderState::SetNeighbourTurn's turn is +0x320 when set, else -0x320 (only
-  // ever set to 0)
+  // RiderState::SetNeighbourTurn's turn is RACE_ENTRY_NEIGHBOUR_TURN when set,
+  // else minus it (only ever set to 0)
   int m_neighbourTurnPositive;
   int m_smoke;      // its smoke
   int m_skidWidth;  // its skid marks' width (SkidMarks::Start, Add); only read
@@ -666,14 +698,14 @@ struct Race {
   // and when the HUD showed it (500 ms later), -1 not yet (chunk_32)
   int m_topSpeedTime[RACE_MAX_PLAYERS];
   int m_topSpeedShown[RACE_MAX_PLAYERS];
-  // The entries by their kind (Race::MakeBikes): the players' (kind 1), the
-  // AI's (2) and kind 3's (placed where the player's of the same index is:
+  // The entries by their kind (Race::MakeBikes): the players' (KIND_PLAYER),
+  // the AI's and the ghosts' (placed where the player's of the same index is:
   // CModuleMr3::ResetEntry; chunk_37 reads more), and how many of each
   s8 m_humanEntries[RACE_MAX_PLAYERS];
   s8 m_aiEntries[RACE_MAX_ENTRIES];
-  s8 m_kind3Entries[1];
+  s8 m_ghostEntries[1];
   int m_humanCount;
-  int m_kind3Count;
+  int m_ghostCount;
   int m_aiCount;
   // AI entries alone keep the race going (CModuleMr3::RacingUpdate); only
   // read, so 0

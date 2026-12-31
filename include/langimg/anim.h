@@ -152,7 +152,14 @@ typedef void (Anim::*AnimDraw)(Matrix *view);
 // An animation: its channels, posing a model
 struct Anim {
   s8 m_count; // how many channels
-  u16 m_mask; // the channels' mask (chunk_38 sets the pass being drawn)
+  // The pass drawn (m_mask): the parts whose faces' flags have all its bits
+  enum {
+    PASS_ALL,      // in one pass
+    PASS_BIKE = 1, // m_twoPass's first: the bike
+    PASS_RIDER = 2 // its second: the rider thrown off, by its own matrix
+  };
+
+  u16 m_mask; // the channels' mask (PASS_*: chunk_38 sets the pass drawn)
   AnimModel *m_model;
   AnimChannel *m_chans;
   Matrix *m_mats;    // the channels' matrices

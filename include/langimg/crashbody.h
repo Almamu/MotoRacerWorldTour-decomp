@@ -155,6 +155,11 @@ private:
                 Vector3 *riderPos);
 };
 
+// The kinds of fall (CrashBody::FALL_*: gFallRows' rows) and the end of a row's
+// list of tracks
+#define CRASH_FALL_KINDS 6
+#define CRASH_TRACKS_END (-1)
+
 // The rider's fall animation (RaceEntry::m_riderTracks' track) by the kind of
 // fall (chunk_38's data)
 extern s8 gCrashFallTrack[];

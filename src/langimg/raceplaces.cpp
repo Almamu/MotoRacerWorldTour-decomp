@@ -503,7 +503,7 @@ void CModuleMr3::RaceReset() {
       // the ghosts on their players' places
       count = m_race->CountKind(RaceEntry::KIND_GHOST);
       for (i = 0; i < count; i++) {
-        int k = m_race->m_kind3Entries[i];
+        int k = m_race->m_ghostEntries[i];
 
         ResetEntry(m_race->EntryAt(k), k, gridOf[m_race->m_humanEntries[i]]);
       }
@@ -768,7 +768,7 @@ void CModuleMr3::KeepGhost() {
     if (race->m_humanEntries[0] >= 0) {
       player = &race->m_entries[race->m_humanEntries[0]];
     }
-    ghostPlace = race->m_placeOf[race->m_kind3Entries[0]];
+    ghostPlace = race->m_placeOf[race->m_ghostEntries[0]];
     if (player->m_flagBytes[1] == RaceEntry::MODE_ARRIVED) {
       if (!s_ghostReplay.m_written || s_ghostReplay.HasRoom() ||
           ghostPlace > 0) {
@@ -783,16 +783,16 @@ void CModuleMr3::ShowGhost() {
   RaceEntry *b;
 
   if (m_race->m_mode & Race::MODES_GHOST) {
-    // the ghosts (m_kind3Entries' one) in the race (m_bits.m_racing) while
+    // the ghosts (m_ghostEntries' one) in the race (m_bits.m_racing) while
     // there's a run to replay
     if (s_ghostReplay.m_written) {
       for (i = 0; i < 1; i++) {
-        b = m_race->EntryAt(m_race->m_kind3Entries[i]);
+        b = m_race->EntryAt(m_race->m_ghostEntries[i]);
         b->m_flags |= 0x40;
       }
     } else {
       for (i = 0; i < 1; i++) {
-        b = m_race->EntryAt(m_race->m_kind3Entries[i]);
+        b = m_race->EntryAt(m_race->m_ghostEntries[i]);
         b->m_flags &= ~0x40;
       }
     }
