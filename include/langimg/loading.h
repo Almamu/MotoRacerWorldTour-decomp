@@ -52,7 +52,7 @@ public:
   static int Setup(void);
   // Empty: main calls it after Init and Setup, before its loop
   static void StartHook(void);
-  // Empty (vecmath.cpp): Init calls it first
+  // Empty (script.cpp): Init calls it first
   static void InitHook(void);
   // Empty (sdf.cpp); ModuleRunner::Frame calls it with 0 at the frame's end
   static void FrameEndHook(int unused);

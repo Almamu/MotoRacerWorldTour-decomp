@@ -189,7 +189,7 @@ struct Matrix : MATRIX {
   static Matrix LookAlong(Matrix *s); // along s's third column, y up
   SVector *AnglesYXZ(SVector *r);     // its angles, as Ry Rx Rz
   // A rotation about y from its direction (x and z of its third column;
-  // vecmath.cpp)
+  // matrix.cpp)
   Matrix RotationY();
   SVector *AnglesXYZ(SVector *r); // as Rx Ry Rz (through y's cosine)
   Matrix *MulGte(Matrix *out);    // the GTE's rotation times this
