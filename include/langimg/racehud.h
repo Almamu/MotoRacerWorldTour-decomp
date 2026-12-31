@@ -2,10 +2,11 @@
 #define LANGIMG_RACEHUD_H
 
 // chunk_57's parts of the race HUD, two players' each: the time gap to the
-// racer ahead or behind (gRaceGap), the tricks' messages (gTrickMsg), both
-// objects of the level's SDF; the layouts of labels picked by the race's mode
-// and kind (gHudLayouts, chunk_56's HudLayoutList::Find) and what they're drawn
-// for (gHudContext). RaceGap and TrickMsg are placeholder names.
+// racer ahead or behind (RaceGap::Get()), the tricks' messages
+// (TrickMsg::Get()), both objects of the level's SDF; the layouts of labels
+// picked by the race's mode and kind (gHudLayouts, chunk_56's
+// HudLayoutList::Find) and what they're drawn for (gHudContext). RaceGap and
+// TrickMsg are placeholder names.
 
 #include "common.h"
 #include "langimg/race.h"
@@ -34,6 +35,13 @@ struct RaceGap {
   void Slide(int i);
   void Draw(int i);
   void Clear(int i);
+
+  // The level's, or 0 (an SDF object, bound by RaceSlots::Load)
+  static RaceGap *Get() { return s_instance; }
+
+private:
+  friend struct RaceSlots;
+  static RaceGap *s_instance;
 };
 
 // The tricks' messages for each player (0x8C bytes): a message slid in, held
@@ -76,6 +84,13 @@ struct TrickMsg {
   void SetState(int i, int a, int t, int v);
   // The third argument, which chunk_33 passes (its entry), isn't read
   int Draw(int i, RaceEntry *unused);
+
+  // The level's, or 0 (an SDF object, bound by RaceSlots::Load)
+  static TrickMsg *Get() { return s_instance; }
+
+private:
+  friend struct RaceSlots;
+  static TrickMsg *s_instance;
 };
 
 // A trick's message (12 bytes, gTrickMessages's 24, chunk_38's data; chunk_57
@@ -216,8 +231,6 @@ struct StartLights {
 extern HudContext gHudContext;     // what the HUD is drawn for
 extern short gProgressGauge[4];    // the progress gauge's ends: x0, x1, y0, y1
 extern HudLayoutList *gHudLayouts; // an SDF variable
-extern RaceGap *gRaceGap;          // a RaceGap (an SDF object)
-extern TrickMsg *gTrickMsg;        // a TrickMsg (an SDF object)
 
 // A marker on the map's edge (gMapMarkers): its kind, the racer's index and
 // place, where it is; its distance, colour and the next in the list. Only

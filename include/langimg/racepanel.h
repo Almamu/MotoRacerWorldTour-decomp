@@ -2,7 +2,7 @@
 #define LANGIMG_RACEPANEL_H
 
 // chunk_56's race panel: the texts the race's HUD shows (its strings are in
-// the level's SDF, whose variable gRacePanel points at them), one row for
+// the level's SDF, whose variable RacePanel::Get() points at), one row for
 // each player: its lap, place, lap times, speed and an icon, and the race's
 // lap time, best lap, racers and laps. A colour is a code 1 and its three
 // bytes before the text, 2 a sprite. Chunks 32, 34, 36c and 37 fill it as
@@ -58,15 +58,37 @@ struct RacePanel {
   void SetLapTime(Race *r);               // coloured by how fast
   void UpdateRow(int row, CModuleMr3 *m); // for the rider shown
 
-  // The speed's units set (gGameState's), and gRacePanel's rows' units' text
+  // The speed's units set (gGameState's), and the level's panel's rows' units'
+  // text
   static void SetUnits(int i);
   // The race HUD's four fonts (gRaceFont0) from gVrmTable
   static void InitFonts();
+
+  // The level's (an SDF variable, bound by RaceSlots::Load)
+  static RacePanel *Get() { return s_instance; }
+
+private:
+  friend struct RaceSlots;
+  static RacePanel *s_instance;
+};
+
+// The SDF's units table (root 20): a title and each units' text
+struct HudUnits {
+  int m_unused00; // a word the PC tool left (no pointer: each track's file
+                  // has another value); nothing reads it
+  char *m_title;  // "Best speed"; nothing reads it
+  int m_units[2]; // 0x08: by gGameState.m_settings.m_speedUnits
+
+  // The level's (an SDF variable, bound by RaceSlots::Load)
+  static HudUnits *Get() { return s_instance; }
+
+private:
+  friend struct RaceSlots;
+  static HudUnits *s_instance;
 };
 
 // The HUD texts' colours, by a timing's colour index (racepanel.cpp's data)
 extern int gHudColours[23];
-extern RacePanel *gRacePanel; // the level's (an SDF variable)
 // The race HUD's four fonts, from gVrmTable (RacePanel::InitFonts;
 // dashboard.cpp's)
 extern Font *gRaceFont0[4];

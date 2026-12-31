@@ -171,7 +171,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
     chunk_55's and chunk_56's data, among words chunk_57 and chunk_58 read:
     another file's, not chunk_36's (whose code comes before chunk_37's, and
     its data would too). From 0x800C89F4 the race panel's words (chunk_56
-    reads `gRacePanel` and `gHudUnits` with $gp), chunk_57's colours, these
+    reads `RacePanel::s_instance` and `HudUnits::s_instance` with $gp), chunk_57's colours, these
     two and chunk_58's `gDashboardDef` come before chunk_56's strings, and
     chunk_57's and chunk_58's data follow chunk_56's. They aren't one file:
     the jump tables in `.rodata` show chunk_56 and chunk_57 apart

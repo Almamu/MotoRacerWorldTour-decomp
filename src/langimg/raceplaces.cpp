@@ -528,14 +528,14 @@ void CModuleMr3::RaceReset() {
       m_frustums[i].SetView(m_frustums[i].m_farMax, m_frustums[i].m_baseHalfFov,
                             0x800, 0);
     }
-    gRacePanel->Setup(this);
+    RacePanel::Get()->Setup(this);
     for (i = 1; i >= 0; i--) {
       s_slipstreamFrame[i] = -1;
-      if (gRaceGap) {
-        gRaceGap->Clear(i);
+      if (RaceGap::Get()) {
+        RaceGap::Get()->Clear(i);
       }
-      if (gTrickMsg) {
-        gTrickMsg->Clear(i);
+      if (TrickMsg::Get()) {
+        TrickMsg::Get()->Clear(i);
       }
     }
     s_slipstreamImage3 = 0;
@@ -780,7 +780,7 @@ void CModuleMr3::ShowGhost() {
       }
     }
   }
-  gRacePanel->SetRacers(this);
+  RacePanel::Get()->SetRacers(this);
 }
 
 // v holds the -1 stored at 0x44 and the other arm's j (the permuter's): a -1

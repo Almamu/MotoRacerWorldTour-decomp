@@ -24,24 +24,15 @@
 /* Tables, a character grid, a list's lookups
  * (docs/matching/issue-57-langimg-chunk56.md) */
 
-// The SDF's units table (root 20): a title and each units' text
-struct HudUnits {
-  int m_unused00; // a word the PC tool left (no pointer: each track's file
-                  // has another value); nothing reads it
-  char *m_title;  // "Best speed"; nothing reads it
-  int m_units[2]; // 0x08: by gGameState.m_settings.m_speedUnits
-};
-extern HudUnits *gHudUnits;
-
 /* The start of the file's .data (0x800C89F4), before its strings: the race
  * panel's words (this file reads the first two with $gp), chunk_57's
  * colours, two words chunk_36 reads and chunk_58's dashboard: 56/57/58
  * interleave (chunk_57's data is at 0x800C8B44 too, chunk_58's at
  * 0x800C8B58), one file? */
-RacePanel *gRacePanel = 0;
-HudUnits *gHudUnits = 0;
-RaceGap *gRaceGap = 0;
-TrickMsg *gTrickMsg = 0;
+RacePanel *RacePanel::s_instance = 0;
+HudUnits *HudUnits::s_instance = 0;
+RaceGap *RaceGap::s_instance = 0;
+TrickMsg *TrickMsg::s_instance = 0;
 // clang-format off
 int gHudColours[23] = {
     0x0000FF, 0x00FF00, 0xFF0000, 0xFFFF00, 0xFF00FF, 0x00FFFF, 0x000080, 0x008000,
@@ -722,8 +713,8 @@ void RacePanel::InitFonts() {
 
 void RacePanel::SetUnits(int i) {
   gGameState.m_settings.m_speedUnits = i;
-  gRacePanel->m_units[0] = gHudUnits->m_units[i];
-  gRacePanel->m_units[1] = gHudUnits->m_units[i];
+  RacePanel::Get()->m_units[0] = HudUnits::Get()->m_units[i];
+  RacePanel::Get()->m_units[1] = HudUnits::Get()->m_units[i];
 }
 
 // A rectangle's four values set, as setRECT does

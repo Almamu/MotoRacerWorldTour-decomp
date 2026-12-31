@@ -149,7 +149,7 @@ void RaceEntry::Penalty(int x) {
       if (m_index != -1) {
         HudLayout *p;
 
-        gRacePanel->SetLap(m_index, m_penalties, 0);
+        RacePanel::Get()->SetLap(m_index, m_penalties, 0);
         p = gRace->PlayerHudLayout(m_index);
         if (p) {
           HudLabel *q = p->Get(2, 1);
@@ -436,7 +436,7 @@ int CModuleMr3::Draw() {
 
   gRace = (CModuleMr3 *)gModuleAdding;
   this->CModuleKeep::Draw();
-  if (gRaceGap && !gRaceGap->m_placed[0]) {
+  if (RaceGap::Get() && !RaceGap::Get()->m_placed[0]) {
     int f;
 
     if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
@@ -448,10 +448,12 @@ int CModuleMr3::Draw() {
     }
     c = 0x100; // c, the flag below, is live here: $s4, not f's $s3
     do {
-      gRaceGap->Place(i, f, gDisplay->m_screens.Get(m_hudScreen[i]), c);
+      Screen *w = gDisplay->m_screens.Get(m_hudScreen[i]);
+
+      RaceGap::Get()->Place(i, f, w, c);
     } while (--i >= 0);
   }
-  if (gTrickMsg && !gTrickMsg->m_placed[0]) {
+  if (TrickMsg::Get() && !TrickMsg::Get()->m_placed[0]) {
     int w;
 
     c = 0;
@@ -467,12 +469,14 @@ int CModuleMr3::Draw() {
       }
     }
     do {
-      gTrickMsg->Place(i, 0x1E, gDisplay->m_screens.Get(m_hudScreen[i]), w, c);
+      Screen *s = gDisplay->m_screens.Get(m_hudScreen[i]);
+
+      TrickMsg::Get()->Place(i, 0x1E, s, w, c);
     } while (--i >= 0);
   }
   DrawBikes(gDisplay);
   SpadStackCall((void *)&CModuleMr3::DrawShadows, this);
-  gRacePanel->UpdateRow(-1, this);
+  RacePanel::Get()->UpdateRow(-1, this);
   {
     int j;
     s8 *sel = m_playerEntry;
@@ -849,8 +853,8 @@ void CModuleMr3::DrawTimeLeft() {
       w = gScreen->m_cx;
       {
         // The font read through a pointer: as the plain global GCC loads it
-        // before gRacePanel, the original after (the permuter's find).
-        gRaceFont0[3]->Draw(gRacePanel->m_lapTime, w, x, 0);
+        // before RacePanel::Get(), the original after (the permuter's find).
+        gRaceFont0[3]->Draw(RacePanel::Get()->m_lapTime, w, x, 0);
       }
     }
   }
@@ -916,7 +920,8 @@ void CModuleMr3::DrawViewText(int i) {
     t = gTimer.m_now.m_t;
     t0 = m_race->m_topSpeedTime[i];
     t1 = m_race->m_topSpeedShown[i];
-    if (t0 != -1 && t1 == -1 && t - t0 > 500 && gRacePanel->SetTopSpeed(b)) {
+    if (t0 != -1 && t1 == -1 && t - t0 > 500 &&
+        RacePanel::Get()->SetTopSpeed(b)) {
       HudLabel *q = sp->Get(11, 1);
 
       if (q) {
@@ -927,16 +932,16 @@ void CModuleMr3::DrawViewText(int i) {
       m_race->m_topSpeedShown[i] = t;
       m_hudRedraw = 1;
     }
-    gRacePanel->UpdateRow(i, this);
+    RacePanel::Get()->UpdateRow(i, this);
     f = sp->m_shown;
-    if (!*(s8 *)gRacePanel->m_best) {
+    if (!*(s8 *)RacePanel::Get()->m_best) {
       f &= ~1;
       f &= ~2;
     } else {
       f |= 3;
     }
     if (m_race->m_settings->m_discipline != RaceSettings::DISCIPLINE_DRAGSTER ||
-        !gRacePanel->m_topSpeed[i].m_first) {
+        !RacePanel::Get()->m_topSpeed[i].m_first) {
       f &= ~0x200;
       f &= ~0x400;
       f &= ~0x800;
@@ -951,13 +956,13 @@ void CModuleMr3::DrawViewText(int i) {
     }
     ShowDashboard(i, sp);
   }
-  if (gRaceGap) {
-    gRaceGap->Draw(i);
+  if (RaceGap::Get()) {
+    RaceGap::Get()->Draw(i);
   }
   if (gGameState.m_mode == GameState::MODE_FREESTYLE &&
       (m_race->m_kind == Race::STATE_RACING ||
        m_race->m_kind == Race::STATE_REPLAYING)) {
-    gRacePanel->SetLapTime(m_race);
+    RacePanel::Get()->SetLapTime(m_race);
     DrawPoints(i, b);
   } else if (gGameState.m_mode == GameState::MODE_TRIAL &&
              m_race->m_kind == Race::STATE_RACING) {

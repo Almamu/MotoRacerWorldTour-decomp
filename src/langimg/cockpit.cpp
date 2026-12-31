@@ -34,7 +34,7 @@ void Cockpit::Update(RaceEntry *r) {
   int i = 0;
 
   if (m_on) {
-    s8 *str = (s8 *)gRacePanel->m_speed;
+    s8 *str = (s8 *)RacePanel::Get()->m_speed;
     CobjetMotoHumain *b = r->RiderBike();
     int k;
     RaceEntry *me;
