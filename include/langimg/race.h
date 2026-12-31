@@ -134,6 +134,13 @@ struct RaceEntry {
     MODE_ARRIVED,
     MODE_ELIMINATED
   };
+  // Its flags (m_flags): bit 6 is m_bits.m_racing (Racing)
+  enum { RACING_SHIFT = 6, FLAG_RACING = 1 << RACING_SHIFT };
+  // Its team (SetTeam's, an index of gTeams): Race::MakeBikes gives each kind's
+  // entries the teams from these on, in their order
+  enum { TEAM_NONE = -1, TEAM_PLAYER = 0, TEAM_GHOST = 2, TEAM_AI = 4 };
+  // m_pointsRun before it's known (racing.cpp sets it then)
+  enum { POINTS_RUN_UNKNOWN = -0x7FFF };
 
   union {
     int m_flags; // & 0x7E: its kind
@@ -172,7 +179,7 @@ struct RaceEntry {
   int m_align;    // its player's screen's texts' alignment (Screen::m_align),
                   // or 0x110 (CModuleMr3::SetPlayerEntry)
   // Its distance from the start line, in points (chunk_36): from the start to
-  // the line, and run since (-0x7FFF before it's known)
+  // the line, and run since (POINTS_RUN_UNKNOWN before it's known)
   short m_toLine, m_pointsRun;
   s8 m_lap;           // its lap (-1 before the start)
   s8 m_place;         // its place
@@ -268,9 +275,9 @@ struct RaceEntry {
   void Box(Matrix *out, int pad);
   void SetMode(int mode);
   void ClearState();
-  void SetTeam(int k); // its team (gTeams's), or -1 for none
+  void SetTeam(int team); // its team (gTeams's), or TEAM_NONE
   void UpdateCockpit();
-  void SetPath(RacePath *p);      // its path from the start
+  void SetPath(RacePath *path);   // its path from the start
   void PlaceShadows(MotoBase *d); // both shadows at d's position
   // The rider's joint (its pose's fourth position) turned by in's angles
   // without the lean, then back by all three (rider.cpp's inline)
@@ -307,7 +314,7 @@ struct RaceEntry {
   void Respawn();
   void Penalty(int x);
   // The module's cockpit given to the entry when it's the player's (chunk_31)
-  void SetCockpit(CModuleMr3 *o);
+  void SetCockpit(CModuleMr3 *module);
   // Its bike's animation each frame from the poses p (the level's bike
   // models' m_poses; chunk_39), and its restart
   void Animate(Pose *p);
@@ -315,6 +322,8 @@ struct RaceEntry {
   // Its kind (m_bits.m_kind) shifted out of the word: the bit-field's read
   // schedules otherwise
   int Kind() { return (m_flags << 26) >> 27; }
+  // In the race (m_bits.m_racing) shifted out of the word as well
+  int Racing() { return ((u32)m_flags >> RACING_SHIFT) & 1; }
   // The same read as the bit-field, through a local (CModuleMr3::BikeDraw's
   // registers need the inline's copy)
   int KindField() {
@@ -396,6 +405,9 @@ struct TrackPoint {
 // sections of points the bikes are placed along, and the gates the laps are
 // timed at, each a point of a section
 struct TrackSections {
+  // The gates (m_gates, m_gateInfo; Race::m_splits has one per gate)
+  enum { MAX_GATES = 8 };
+
   TrackSection *m_sections; // TrackSections::SectionAt's
   u8 m_pad04[0x40];
   // The lap's segments (a section's m_segment): each one's share of the lap
@@ -405,9 +417,9 @@ struct TrackSections {
   // per gate: the seconds a series race's time limit gains there, by
   // gGameDifficulty, then its split's index (-1 none;
   // CModuleMr3::EntryGateTime)
-  s8 m_gateInfo[8][4];
-  TrackPoint m_gates[8]; // 0xE4: the gates (0: the start line)
-  u8 m_startGate;        // the gate an entry starts at (chunk_37)
+  s8 m_gateInfo[MAX_GATES][4];
+  TrackPoint m_gates[MAX_GATES]; // 0xE4: the gates (0: the start line)
+  u8 m_startGate;                // the gate an entry starts at (chunk_37)
   u8 m_pad105[3];
   s8 m_lastGate;    // 0x108: the last gate
   u8 m_pad109;      // no use as a field (only its place in the struct)
@@ -448,7 +460,8 @@ struct RaceSettings {
   // The track's discipline (m_discipline; a track's type, gTrackTypes, is in
   // the same numbering). 4 is another off-road one, its name unknown
   enum {
-    DISCIPLINE_MOTOCROSS = 1,
+    DISCIPLINE_NONE, // no track's (Race::KindOfType's case 0)
+    DISCIPLINE_MOTOCROSS,
     DISCIPLINE_SUPERCROSS = 2,
     DISCIPLINE_SPEED = 3,
     DISCIPLINE_TRIAL = 5,
@@ -498,6 +511,20 @@ struct RaceSettings {
 struct Race {
   // The race's entries (m_entries) and so its bikes
   enum { MAX_ENTRIES = 5 };
+  // The players (m_humanEntries, m_topSpeedTime; their entries come first),
+  // the laps an entry's times are kept for (m_lapTimes) and the places on the
+  // grid Race::SetupSeats fills
+  enum { MAX_PLAYERS = 2, MAX_LAPS = 8, GRID_PLACES = 8 };
+  // Race::SortPlaces' keys: the lap from bit 29, the progress from bit 3, the
+  // entry's index in the low bits (CompareDown and CompareUp ignore them);
+  // RankByPoints': the points from bit 8, the index in the low 4 bits
+  enum {
+    PLACE_ENTRY_MASK = 7,
+    PLACE_PROGRESS_SHIFT = 3,
+    PLACE_LAP_SHIFT = 29,
+    RANK_ENTRY_MASK = 0xF,
+    RANK_POINTS_SHIFT = 8
+  };
   // The discipline in the game's numbering (m_trackKind; Race::KindOfType maps
   // RaceSettings' to it); speed and dragster pick the cameras' tables
   enum {
@@ -558,16 +585,20 @@ struct Race {
   // the race's length in points: the lap's sections' points times the laps
   // (one fewer with m_settings' m_gridLap: m_toLine adds that one; chunk_37b)
   short m_length;
-  short m_racing;        // the entries racing
-  int m_rankByPoints[5]; // the entries by points (Race::RankByPoints), -1 after
-  int m_byPlace[5];      // the entries by place
-  int m_placeOf[5];      // the places by entry
-  u32 m_lapTimes[5][8];  // 0x54: each entry's (chunk_24)
-  u32 m_endLapTimes[5][8]; // the lap times, kept at the race's end (chunk_34)
-  int m_endTimes[5]; // the entries' times, kept at the race's end (a replay's
-                     // end puts them back: CModuleMr3::RaceOver)
-  RaceSplit m_splits[5][8]; // each entry's at each gate
-  RaceEntry m_entries[5];
+  short m_racing;                           // the entries racing
+  int m_rankByPoints[MAX_ENTRIES];          // the entries by points
+                                            // (Race::RankByPoints), -1 after
+  int m_byPlace[MAX_ENTRIES];               // the entries by place
+  int m_placeOf[MAX_ENTRIES];               // the places by entry
+  u32 m_lapTimes[MAX_ENTRIES][MAX_LAPS];    // 0x54: each entry's (chunk_24)
+  u32 m_endLapTimes[MAX_ENTRIES][MAX_LAPS]; // the lap times, kept at the race's
+                                            // end (chunk_34)
+  int m_endTimes[MAX_ENTRIES]; // the entries' times, kept at the race's end (a
+                               // replay's end puts them back:
+                               // CModuleMr3::RaceOver)
+  RaceSplit m_splits[MAX_ENTRIES]
+                    [TrackSections::MAX_GATES]; // each entry's at each gate
+  RaceEntry m_entries[MAX_ENTRIES];
   int m_timeLimit;   // its time limit, in ms (chunk_36c)
   int m_clock;       // the race's clock, in ms: from -6000 (the countdown) up
                      // (chunk_34)
@@ -580,13 +611,13 @@ struct Race {
                      // (the race module's "EndOfRaceStatus" variable)
   // by player: when its entry's top speed last rose (gTimer.m_now), -1 none;
   // and when the HUD showed it (500 ms later), -1 not yet (chunk_32)
-  int m_topSpeedTime[2];
-  int m_topSpeedShown[2];
+  int m_topSpeedTime[MAX_PLAYERS];
+  int m_topSpeedShown[MAX_PLAYERS];
   // The entries by their kind (Race::MakeBikes): the players' (kind 1), the
   // AI's (2) and kind 3's (placed where the player's of the same index is:
   // CModuleMr3::ResetEntry; chunk_37 reads more), and how many of each
-  s8 m_humanEntries[2];
-  s8 m_aiEntries[5];
+  s8 m_humanEntries[MAX_PLAYERS];
+  s8 m_aiEntries[MAX_ENTRIES];
   s8 m_kind3Entries[1];
   int m_humanCount;
   int m_kind3Count;
@@ -620,42 +651,42 @@ struct Race {
   // How many entries are in the race (placed on the track), and how many of
   // them are of a kind (RaceEntry::KIND_*); walked from the last
   int CountRacing() {
-    int n = 0;
+    int count = 0;
     RaceEntry *first = m_entries;
-    RaceEntry *p = &m_entries[4];
+    RaceEntry *entry = &m_entries[MAX_ENTRIES - 1];
 
     do {
-      if (((u32)p->m_flags >> 6) & 1) {
-        n++;
+      if (entry->Racing()) {
+        count++;
       }
-    } while (p-- != first);
-    return n;
+    } while (entry-- != first);
+    return count;
   }
   int CountKind(int kind) {
-    int n = 0;
+    int count = 0;
     RaceEntry *first = m_entries;
-    RaceEntry *p = &m_entries[4];
+    RaceEntry *entry = &m_entries[MAX_ENTRIES - 1];
 
     do {
-      if (((u32)p->m_flags >> 6) & 1 && (int)(p->m_flags << 26) >> 27 == kind) {
-        n++;
+      if (entry->Racing() && entry->Kind() == kind) {
+        count++;
       }
-    } while (p-- != first);
-    return n;
+    } while (entry-- != first);
+    return count;
   }
   // Entry i, or 0 for i < 0
   RaceEntry *EntryAt(int i) {
-    RaceEntry *b = 0;
+    RaceEntry *entry = 0;
 
     if (i >= 0) {
-      b = &m_entries[i];
+      entry = &m_entries[i];
     }
-    return b;
+    return entry;
   }
-  void EntryLapProgress(RaceEntry *b, TrackSection *s, int d);
+  void EntryLapProgress(RaceEntry *entry, TrackSection *section, int fraction);
   // Each entry's kind from its seat (gamestate.h's), then its place on the grid
   // (m_grid)
-  void SetupSeats(struct Mr3RaceArgs *c);
+  void SetupSeats(struct Mr3RaceArgs *args);
   void SetupSeatBikes();     // the first seats' bikes, the players'
   void KeepPoints(int load); // the entries' points to gGamePoints, or back
   void MakeBikes();
@@ -668,7 +699,7 @@ struct Race {
       int k); // entry k's time or points to the track's record (kind 3)
   void ClearRanking();
   void RankByPoints();
-  int RankOf(int k);
+  int RankOf(int index);
 
   // qsort's (raceentry.cpp), the words without their low 3 bits; without
   // their low 4 bits, the highest first
