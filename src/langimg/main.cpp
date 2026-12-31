@@ -283,7 +283,7 @@ void ConfigPage::PadTypeKey(Ev *ev, CModule *module, ScenePlayer *k) {
   } else {
     d->m_padLayouts[n + 1] = src->m_menu.m_padLayouts[i];
   }
-  x = ev->val;
+  x = ev->value;
   s->m_padTypes[i] = x;
   if (x != ConfigPage::PAD_ANALOG) {
     q->m_padLayouts[i] = d->m_padLayouts[i];

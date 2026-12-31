@@ -102,17 +102,17 @@ public:
   static int s_stopped;
   static int s_shown; /* the buffer being shown during a movie */
   static int s_skipped;
-  static int s_framesShown;    /* frames shown */
-  static CdlLOC s_loc;         /* where the movie's frames start */
-  static PadHandler s_pads[2]; /* the pads' during a movie */
+  static int s_framesShown;      /* frames shown */
+  static CdlLOC s_loc;           /* where the movie's frames start */
+  static InputHandler s_pads[2]; /* the pads' during a movie */
 
   /* Plays movie id of the table movies (unused: a value never read; unless
    * keepScreen, the movie screen set up first) */
   static int Play(int id, MovieEntry *movies, int unused, int keepScreen);
   static void ScreenInit(int w, int h);
   static void ShowBuffer(int id);
-  static void KeySkip(int *key);
-  static void KeyStop(int *key);
+  static void KeySkip(Ev *event);
+  static void KeyStop(Ev *event);
 
 private:
   static void StopCallbacks(void);

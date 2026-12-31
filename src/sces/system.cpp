@@ -114,18 +114,18 @@ void *Graphics::s_primBuf = 0;
 int Graphics::s_otSize = 0;
 int Cd::s_reading = 0;
 
-/* The game's CD audio's CdDaReadToc (cdaudio.cpp), empty in this build; the
- * caller (Cd::Start) tests what it returns: whatever $v0 holds, as the original
- * has no return statement (the file is built with -Wno-return-type). */
-int CdDaReadToc(void) {}
+/* The game's CdAudio::ReadToc (cdaudio.cpp), empty in this build; the caller
+ * (Cd::Start) tests what it returns: whatever $v0 holds, as the original has no
+ * return statement (the file is built with -Wno-return-type). */
+int CdAudio::ReadToc(void) {}
 
 /* Empty in this build; the caller (Cd::Start) tests what it returns (no return
  * statement either). */
 int Cd::ReadVolume(void) {}
 
-/* The game's CD audio's CdDaStart (cdaudio.cpp, its argument the error
- * callback), empty in this build. */
-void CdDaStart(int arg) {}
+/* The game's CdAudio::Start (cdaudio.cpp, its argument the error callback),
+ * empty in this build. */
+void CdAudio::Start(void (*errorCallback)(int)) {}
 
 /* Undoes MR3.DAT's LZSS: a flag byte per 8 items, a set bit is a literal
  * byte, a clear one a 16-bit (offset 12 bits, length 4 bits + 3) copy from
@@ -472,14 +472,14 @@ void *Archive::LoadEntry(const char *name, void *dest, u32 *size) {
   return dest;
 }
 
-int Cd::Start(int arg) {
+int Cd::Start(int errorCallback) {
   CdInit();
   CdSetDebug(0);
-  CdDaStart(arg);
+  CdAudio::Start((void (*)(int))errorCallback);
   if (ReadVolume() == 0) {
     return -1;
   }
-  if (CdDaReadToc() == 0) {
+  if (CdAudio::ReadToc() == 0) {
     return -1;
   }
   return 1;

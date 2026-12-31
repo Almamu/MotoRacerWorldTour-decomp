@@ -72,7 +72,7 @@ langimg_G0_CFLAGS := -fmove-all-movables
 $(foreach c,$(langimg_G0_FILES),$(eval langimg.$(c)_CFLAGS := $(langimg_G0_CFLAGS)))
 sces_CFLAGS       := -fsigned-char
 # The original wasn't built with -Wall -Werror: its empty functions declared
-# int (the game's printf, the boot executable's CdDaReadToc and CdReadVolume)
+# int (the game's printf, the boot executable's CdAudio::ReadToc and Cd::ReadVolume)
 # have no return statement, and their callers read whatever $v0 holds. Their
 # files without -Wreturn-type (as the sound engine's sndlistener, below).
 langimg.strutil_CFLAGS := $(langimg_G0_CFLAGS) -Wno-return-type

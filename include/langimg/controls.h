@@ -139,12 +139,15 @@ struct BikeControls {
 // the chosen ones' halves into the players' tables (gMr3PadHandlers, the first
 // of which the race module polls)
 typedef void (*PadEventHandler)(Ev *ev, CModuleMr3 *o, int *i);
+// The two halves of input.h's InputHandler layout: the digital buttons', and
+// the analog pad's buttons, axes and any-change handler
 struct PadDigitalHandlers {
-  PadEventHandler m_f[15];
+  PadEventHandler m_f[INPUT_DIGITAL_KEYS];
 };
 struct PadAnalogHandlers {
-  PadEventHandler m_f[21];
+  PadEventHandler m_f[INPUT_ANALOG_KEYS + INPUT_AXES + 1];
 };
+
 struct PadHandlers {
   int *m_id;
   PadEventHandler m_type;

@@ -2,12 +2,12 @@
 #define LANGIMG_SCENE_H
 
 #include "common.h"
+#include "input.h"
 #include "langimg/cobjet.h"
 #include "langimg/script.h"
 #include "langimg/seq.h"
 
 struct CModule; // module.h
-struct Ev;      // the pad layer's event (input.h)
 
 // The scene a module shows (CModuleGameMenu's and CModuleMenu's
 // m_scene: module.h): the menus'
@@ -313,17 +313,17 @@ struct ScenePlayer {
 // A key handler: the pad layer's event, the module the scene is the menu of,
 // and the player's context
 typedef void (*SceneKeyFn)(Ev *ev, CModule *module, ScenePlayer *p);
-// A player's key handlers (0x98 bytes, Scene::m_keys): the game's pad layer's
-// table of handlers for a port (input.h's InputHandler), which it
-// calls with the module (CModule::m_padHandlers is the module's
-// two)
+// A player's key handlers (0x98 bytes, Scene::m_keys): the pad layer's
+// handler for a port (input.h's InputHandler, its layout), its callbacks
+// typed with the module the layer calls them with (CModule::m_padHandlers is
+// the module's two) and the player (InputHandler::user)
 struct SceneKeys {
-  ScenePlayer *m_player;    // 0x00: passed to each handler
-  SceneKeyFn m_padType;     // 0x04: called when the pad's type changes
-  SceneKeyFn m_digital[15]; // 0x08: by button, for a digital pad
-  SceneKeyFn m_analog[16];  // 0x44: the same, for an analog pad
-  SceneKeyFn m_axes[4];     // 0x84: an analog pad's sticks
-  SceneKeyFn m_analogAny;   // 0x94: any of an analog pad's buttons
+  ScenePlayer *m_player; // 0x00: passed to each handler
+  SceneKeyFn m_padType;  // 0x04: called when the pad's type changes
+  SceneKeyFn m_digital[INPUT_DIGITAL_KEYS]; // 0x08: by button, digital pad
+  SceneKeyFn m_analog[INPUT_ANALOG_KEYS];   // 0x44: the same, analog pad
+  SceneKeyFn m_axes[INPUT_AXES];            // 0x84: an analog pad's sticks
+  SceneKeyFn m_analogAny; // 0x94: any of an analog pad's buttons
 };
 
 // Where the scene starts (Scene::m_starts): the first whose condition holds
@@ -379,7 +379,7 @@ struct Scene {
     KEY_OPTION = 12, // the in-race menu's (CModuleGameMenu's OptionKey)
     KEY_ANY = 21
   };
-  // The pad layer's events (Ev::val)
+  // The pad layer's events (Ev::value)
   enum { EV_RELEASED = 0, EV_HELD = 0xFE, EV_PRESSED = 0xFF };
   // m_flags' bits
   enum {

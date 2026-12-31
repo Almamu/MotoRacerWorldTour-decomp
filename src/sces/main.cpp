@@ -31,10 +31,10 @@ unsigned long _stacksize = 0x1000;
 u8 gWorkBuf0[0x28000];
 u8 gWorkBuf1[0x28000];
 
-/* The pad callbacks of the language choice: a button pressed (PAD_KEY_PRESSED)
+/* The pad callbacks of the language choice: a button pressed (INPUT_PRESSED)
  * moves the frame over the 3x2 grid, wrapping round, or takes the language. */
-void LanguageChoice::Down(int *key, LanguageChoice *choice) {
-  if (*key == PAD_KEY_PRESSED) {
+void LanguageChoice::Down(Ev *event, LanguageChoice *choice) {
+  if (event->value == INPUT_PRESSED) {
     if (++choice->row >= LANGUAGE_ROWS) {
       choice->row = 0;
     }
@@ -43,8 +43,8 @@ void LanguageChoice::Down(int *key, LanguageChoice *choice) {
   }
 }
 
-void LanguageChoice::Up(int *key, LanguageChoice *choice) {
-  if (*key == PAD_KEY_PRESSED) {
+void LanguageChoice::Up(Ev *event, LanguageChoice *choice) {
+  if (event->value == INPUT_PRESSED) {
     if (--choice->row < 0) {
       choice->row = LANGUAGE_ROWS - 1;
     }
@@ -53,8 +53,8 @@ void LanguageChoice::Up(int *key, LanguageChoice *choice) {
   }
 }
 
-void LanguageChoice::Right(int *key, LanguageChoice *choice) {
-  if (*key == PAD_KEY_PRESSED) {
+void LanguageChoice::Right(Ev *event, LanguageChoice *choice) {
+  if (event->value == INPUT_PRESSED) {
     if (++choice->col >= LANGUAGE_COLUMNS) {
       choice->col = 0;
     }
@@ -63,8 +63,8 @@ void LanguageChoice::Right(int *key, LanguageChoice *choice) {
   }
 }
 
-void LanguageChoice::Left(int *key, LanguageChoice *choice) {
-  if (*key == PAD_KEY_PRESSED) {
+void LanguageChoice::Left(Ev *event, LanguageChoice *choice) {
+  if (event->value == INPUT_PRESSED) {
     if (--choice->col < 0) {
       choice->col = LANGUAGE_COLUMNS - 1;
     }
@@ -73,8 +73,8 @@ void LanguageChoice::Left(int *key, LanguageChoice *choice) {
   }
 }
 
-void LanguageChoice::Select(int *key, LanguageChoice *choice) {
-  if (*key == PAD_KEY_PRESSED) {
+void LanguageChoice::Select(Ev *event, LanguageChoice *choice) {
+  if (event->value == INPUT_PRESSED) {
     choice->done = 1;
     SsUtKeyOn(Sound::s_menuVab, 0, TONE_SELECT, LANGUAGE_NOTE, 0,
               SOUND_VOLUME_MAX, SOUND_VOLUME_MAX);
@@ -98,7 +98,7 @@ int main(void) {
   Graphics::Flip();
   InputInit(0, 1);
   InputSetStopAtFirst(1);
-  InputSetModes(20);
+  InputSetModes(INPUT_MODE_DIGITAL | INPUT_MODE_ANALOG);
   Sound::MenuVabTransfer();
   Sound::ReverbOff();
   Sound::ReverbOn();

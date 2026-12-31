@@ -972,7 +972,7 @@ void CardTask::SaveDraw(Scene *scene) {
 
 void ScreenPosPage::KeyLeft(Ev *ev, CModule *module, ScenePlayer *player) {
   Scene *scene = player->m_scene;
-  int code = ev->val;
+  int code = ev->value;
   Display *display = gDisplay;
   GameSettings *settings = (GameSettings *)scene->m_shared;
 
@@ -987,7 +987,7 @@ void ScreenPosPage::KeyLeft(Ev *ev, CModule *module, ScenePlayer *player) {
 
 void ScreenPosPage::KeyRight(Ev *ev, CModule *module, ScenePlayer *player) {
   Scene *scene = player->m_scene;
-  int code = ev->val;
+  int code = ev->value;
   Display *display = gDisplay;
   GameSettings *settings = (GameSettings *)scene->m_shared;
 
@@ -1002,7 +1002,7 @@ void ScreenPosPage::KeyRight(Ev *ev, CModule *module, ScenePlayer *player) {
 
 void ScreenPosPage::KeyUp(Ev *ev, CModule *module, ScenePlayer *player) {
   Scene *scene = player->m_scene;
-  int code = ev->val;
+  int code = ev->value;
   Display *display = gDisplay;
   GameSettings *settings = (GameSettings *)scene->m_shared;
 
@@ -1017,7 +1017,7 @@ void ScreenPosPage::KeyUp(Ev *ev, CModule *module, ScenePlayer *player) {
 
 void ScreenPosPage::KeyDown(Ev *ev, CModule *module, ScenePlayer *player) {
   Scene *scene = player->m_scene;
-  int code = ev->val;
+  int code = ev->value;
   Display *display = gDisplay;
   GameSettings *settings = (GameSettings *)scene->m_shared;
 

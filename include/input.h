@@ -59,7 +59,7 @@ enum {
   INPUT_BUTTON_SQUARE = 0x8000
 };
 
-/* A button's event value (Ev::val) */
+/* A button's event value (Ev::value) */
 enum {
   INPUT_RELEASED = 0,  /* let go */
   INPUT_HELD = 0xFE,   /* still held */
@@ -128,12 +128,12 @@ typedef union {
  * INPUT_RELEASED, an axis' position or the controller's type), the port, and
  * the buttons held, just pressed, just let go and held before. */
 typedef struct Ev {
-  int val;
+  int value;
   int port;
-  unsigned short cur;
+  unsigned short held;
   unsigned short pressed;
   unsigned short released;
-  unsigned short old;
+  unsigned short heldBefore;
 } Ev;
 
 /* A handler's callback: the event, the poll's context (the game's module),

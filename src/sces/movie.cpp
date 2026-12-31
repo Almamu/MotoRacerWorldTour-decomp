@@ -31,13 +31,13 @@ int Movie::s_stopped = 0;
 int Movie::s_skipped = 0;
 /* The movie's handlers: two buttons (digital and analog 5 and 12) end it,
  * through Movie::KeyStop and Movie::KeySkip. The second port has none. */
-PadHandler Movie::s_pads[2] = {
+InputHandler Movie::s_pads[2] = {
     {0,
      0,
-     {0, 0, 0, 0, 0, (PadCallback)Movie::KeyStop, 0, 0, 0, 0, 0, 0,
-      (PadCallback)Movie::KeySkip},
-     {0, 0, 0, 0, 0, (PadCallback)Movie::KeyStop, 0, 0, 0, 0, 0, 0,
-      (PadCallback)Movie::KeySkip}},
+     {0, 0, 0, 0, 0, (InputCallback)Movie::KeyStop, 0, 0, 0, 0, 0, 0,
+      (InputCallback)Movie::KeySkip},
+     {0, 0, 0, 0, 0, (InputCallback)Movie::KeyStop, 0, 0, 0, 0, 0, 0,
+      (InputCallback)Movie::KeySkip}},
 };
 u_long *Movie::s_ring = 0;
 DECENV Movie::s_dec = {};
@@ -53,15 +53,15 @@ u_long Movie::s_lastFrame = 0;
 int Movie::s_id = 0;
 /* The language choice's handler: four buttons move (LanguageChoice::Down...),
  * one takes the language (LanguageChoice::Select). */
-PadHandler LanguageChoice::s_pad = {
+InputHandler LanguageChoice::s_pad = {
     0,
     0,
-    {(PadCallback)LanguageChoice::Up, (PadCallback)LanguageChoice::Down,
-     (PadCallback)LanguageChoice::Left, (PadCallback)LanguageChoice::Right, 0,
-     (PadCallback)LanguageChoice::Select},
-    {(PadCallback)LanguageChoice::Up, (PadCallback)LanguageChoice::Down,
-     (PadCallback)LanguageChoice::Left, (PadCallback)LanguageChoice::Right, 0,
-     (PadCallback)LanguageChoice::Select},
+    {(InputCallback)LanguageChoice::Up, (InputCallback)LanguageChoice::Down,
+     (InputCallback)LanguageChoice::Left, (InputCallback)LanguageChoice::Right,
+     0, (InputCallback)LanguageChoice::Select},
+    {(InputCallback)LanguageChoice::Up, (InputCallback)LanguageChoice::Down,
+     (InputCallback)LanguageChoice::Left, (InputCallback)LanguageChoice::Right,
+     0, (InputCallback)LanguageChoice::Select},
 };
 u32 *LanguageChoice::s_out = 0;
 
@@ -490,14 +490,14 @@ void Movie::ShowBuffer(int id) {
   PutDrawEnv(&s_draw[id ^ 1]);
 }
 
-void Movie::KeySkip(int *key) {
-  if (*key == PAD_KEY_PRESSED) {
+void Movie::KeySkip(Ev *event) {
+  if (event->value == INPUT_PRESSED) {
     s_skipped = 1;
   }
 }
 
-void Movie::KeyStop(int *key) {
-  if (*key == PAD_KEY_PRESSED) {
+void Movie::KeyStop(Ev *event) {
+  if (event->value == INPUT_PRESSED) {
     s_stopped = 1;
   }
 }

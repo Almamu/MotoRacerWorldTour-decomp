@@ -2,6 +2,7 @@
 #define SCES_BOOT_H
 
 #include "common.h"
+#include "input.h"
 #include <libcd.h>
 #include <libgpu.h>
 
@@ -95,27 +96,11 @@ public:
 
   static void *ReadSectors(int mode, CdlLOC *loc, u32 size, void *dest);
   /* The CD started: CdInit, then steps that are empty in this build: the
-   * game's CdStart (chunk_72d) calls its CD audio's CdDaStart and CdDaReadToc
-   * (cdaudio.cpp) there, and its CdReadVolume. The boot's empty ones are
-   * named for the game's, at the same places */
-  static int Start(int arg);
+   * game's Cd::Start (archive.cpp) calls its CD audio's CdAudio::Start and
+   * CdAudio::ReadToc (cdaudio.cpp) there, and its Cd::ReadVolume. The boot's
+   * empty ones are named for the game's, at the same places */
+  static int Start(int errorCallback);
   static int ReadVolume(void); /* empty */
-};
-
-/* A handler of the pad layer (input.h's InputHandler, 0x98 bytes):
- * its callbacks for the controller's type, each digital and analog button,
- * the axes and any analog change, called with the event (its value first),
- * the poll's argument and the handler's id. InputPoll takes one per
- * port. */
-typedef void (*PadCallback)(int *ev, void *arg, int id);
-#define PAD_KEY_PRESSED 0xFF /* a button's event value: pressed */
-struct PadHandler {
-  int id;
-  PadCallback type;
-  PadCallback dig[15];
-  PadCallback ana[16];
-  PadCallback axis[4];
-  PadCallback anaAny;
 };
 
 /* main (main.cpp): the pictures' work area and the two buffers it spans,
@@ -160,19 +145,19 @@ struct LanguageChoice {
     row = 0;
   }
 
-  static PadHandler s_pad; /* the choice's pad handler */
-  static u32 *s_out;       /* where the choice goes (0x80010004) */
+  static InputHandler s_pad; /* the choice's pad handler */
+  static u32 *s_out;         /* where the choice goes (0x80010004) */
 
   /* Opens MR3.DAT and loads the game first, then runs the choice */
   static void Run(void);
   /* The frame around the box at x, y */
   static void DrawFrame(int x, int y, int color);
-  /* The pad callbacks */
-  static void Down(int *key, LanguageChoice *choice);
-  static void Up(int *key, LanguageChoice *choice);
-  static void Right(int *key, LanguageChoice *choice);
-  static void Left(int *key, LanguageChoice *choice);
-  static void Select(int *key, LanguageChoice *choice);
+  /* The pad callbacks (InputCallback's, the poll's context the choice) */
+  static void Down(Ev *event, LanguageChoice *choice);
+  static void Up(Ev *event, LanguageChoice *choice);
+  static void Right(Ev *event, LanguageChoice *choice);
+  static void Left(Ev *event, LanguageChoice *choice);
+  static void Select(Ev *event, LanguageChoice *choice);
 };
 
 /* src/sces/resources.c: the language choice's sound bank (a VAB's header
@@ -193,9 +178,13 @@ char *StrUpper(char *s);
 #define LZSS_MAGIC 0x53535A4C
 #define LZSS_HEADER_SIZE 8 /* the magic and the size */
 void LzssDecompress(u8 *src, u8 *dest);
-/* The game's CD audio's (cdaudio.cpp), empty here: Cd::Start calls them */
-int CdDaReadToc(void);   /* empty */
-void CdDaStart(int arg); /* empty */
+/* The game's CD audio (cdaudio.cpp, class CdAudio: the same calls), empty
+ * here: Cd::Start calls them */
+class CdAudio {
+public:
+  static void Start(void (*errorCallback)(int)); /* empty */
+  static int ReadToc(void);                      /* empty */
+};
 
 /* The sound (system.cpp): libsnd, the reverb and the menu's sound bank. */
 #define SOUND_VOLUME_MAX 127 /* libsnd's volumes' */
@@ -244,19 +233,5 @@ extern int D_8019DA60;
 extern int D_8019DA64;
 extern int D_8019DA68;
 extern void *D_8019DA70; /* placeholder: a copy of s_otBuf nothing reads */
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/* The input layer's (src/sces/input), as the code calls it */
-int InputPoll(PadHandler *h,
-              void *arg);     /* returns a value (the movie loop ignores it) */
-void InputInit(int a, int b); /* libpad */
-void InputSetStopAtFirst(int a); /* libpad */
-void InputSetModes(int a);       /* libpad */
-void InputQuit(void);            /* libpad */
-#ifdef __cplusplus
-}
-#endif
 
 #endif

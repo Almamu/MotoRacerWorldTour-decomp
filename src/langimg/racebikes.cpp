@@ -675,7 +675,7 @@ void BikeControls::Clear() {
     m_combos[i].m_lastRelease = -1;
   }
   m_comboOutOfOrder = 0;
-  m_axisEvent.cur = 0;
+  m_axisEvent.held = 0;
   NewFrame();
 }
 
@@ -998,18 +998,18 @@ extern int gTrackPosePartIds[1];
 extern char gTrickPointsFormat[];
 
 void BikeControls::NewFrame() {
-  u16 lastBits = m_axisEvent.cur;
+  u16 lastBits = m_axisEvent.held;
 
-  m_axisEvent.cur = 0;
+  m_axisEvent.held = 0;
   m_axisEvent.pressed = 0;
   m_axisEvent.released = 0;
-  m_axisEvent.val = 0;
-  m_axisEvent.old = lastBits;
+  m_axisEvent.value = 0;
+  m_axisEvent.heldBefore = lastBits;
 }
 
 void BikeControls::Press(int bits, int value) {
   if (value == KEY_PRESSED) {
-    m_axisEvent.cur |= bits;
+    m_axisEvent.held |= bits;
   }
 }
 
@@ -1227,9 +1227,9 @@ void BikeControls::Buttons(Ev *event) {
                    BikeControls::PAD_L1 | BikeControls::PAD_R1 |
                    BikeControls::PAD_TRIANGLE | BikeControls::PAD_CIRCLE |
                    BikeControls::PAD_CROSS | BikeControls::PAD_SQUARE))) {
-        int down = event->cur & bit;
+        int down = event->held & bit;
 
-        if (down != (event->old & bit)) {
+        if (down != (event->heldBefore & bit)) {
           Key(bit, down ? KEY_PRESSED : KEY_RELEASED);
         }
       }
@@ -1241,7 +1241,7 @@ void BikeControls::Buttons(Ev *event) {
 void PadHandlers::SteerLeft(Ev *event, CModuleMr3 *module, int *player) {
   if (module) {
     BikeControls *controls = &module->m_controls[*player];
-    int value = event->val;
+    int value = event->value;
 
     controls->m_steerAxis = 0;
     controls->m_steerButtons = 1;
@@ -1263,7 +1263,7 @@ void PadHandlers::SteerLeft(Ev *event, CModuleMr3 *module, int *player) {
 void PadHandlers::SteerRight(Ev *event, CModuleMr3 *module, int *player) {
   if (module) {
     BikeControls *controls = &module->m_controls[*player];
-    int value = event->val;
+    int value = event->value;
 
     controls->m_steerAxis = 0;
     controls->m_steerButtons = 1;
@@ -1287,7 +1287,7 @@ void PadHandlers::SteerRight(Ev *event, CModuleMr3 *module, int *player) {
 void PadHandlers::Frame(Ev *event, CModuleMr3 *module, int *player) {
   BikeControls *controls;
 
-  if (gGameState.m_demo && event->cur) {
+  if (gGameState.m_demo && event->held) {
     module->EndRace();
     module->TakeInput(0);
     module->SetVisible(0);
@@ -1316,11 +1316,11 @@ void PadHandlers::Frame(Ev *event, CModuleMr3 *module, int *player) {
     controls->Buttons(&controls->m_axisEvent);
     padCopy.pressed = 0;
     padCopy.released = 0;
-    padCopy.val = 0;
-    padCopy.cur = event->cur;
-    padCopy.old = event->old;
-    padCopy.cur &= ~BikeControls::PAD_L2;
-    padCopy.old &= ~BikeControls::PAD_L2;
+    padCopy.value = 0;
+    padCopy.held = event->held;
+    padCopy.heldBefore = event->heldBefore;
+    padCopy.held &= ~BikeControls::PAD_L2;
+    padCopy.heldBefore &= ~BikeControls::PAD_L2;
     // The copy without L2 (the horn's) is never used: the pad goes on as it is
     controls->Buttons(event);
     controls->Combos();
@@ -1330,7 +1330,7 @@ void PadHandlers::Frame(Ev *event, CModuleMr3 *module, int *player) {
 void PadHandlers::Up(Ev *event, CModuleMr3 *module, int *player) {
   if (module) {
     BikeControls *controls = &module->m_controls[*player];
-    int value = event->val;
+    int value = event->value;
 
     if (value == BikeControls::KEY_PRESSED) {
       controls->m_pitch = -BIKE_CONTROLS_AXIS_MAX;
@@ -1348,7 +1348,7 @@ void PadHandlers::Up(Ev *event, CModuleMr3 *module, int *player) {
 void PadHandlers::Down(Ev *event, CModuleMr3 *module, int *player) {
   if (module) {
     BikeControls *controls = &module->m_controls[*player];
-    int value = event->val;
+    int value = event->value;
 
     if (value == BikeControls::KEY_PRESSED) {
       controls->m_pitch = BIKE_CONTROLS_AXIS_MAX;
@@ -1366,7 +1366,7 @@ void PadHandlers::Down(Ev *event, CModuleMr3 *module, int *player) {
 void PadHandlers::Throttle(Ev *event, CModuleMr3 *module, int *player) {
   if (module) {
     BikeControls *controls = &module->m_controls[*player];
-    int value = event->val;
+    int value = event->value;
 
     controls->m_throttleAxis = 0;
     if (value == BikeControls::KEY_PRESSED) {
@@ -1382,7 +1382,7 @@ void PadHandlers::Throttle(Ev *event, CModuleMr3 *module, int *player) {
 void PadHandlers::Brake(Ev *event, CModuleMr3 *module, int *player) {
   if (module) {
     BikeControls *controls = &module->m_controls[*player];
-    int value = event->val;
+    int value = event->value;
 
     controls->m_throttleAxis = 0;
     if (value == BikeControls::KEY_PRESSED) {
@@ -1398,7 +1398,7 @@ void PadHandlers::Brake(Ev *event, CModuleMr3 *module, int *player) {
 void PadHandlers::Boost(Ev *event, CModuleMr3 *module, int *player) {
   if (module) {
     BikeControls *controls = &module->m_controls[*player];
-    int value = event->val;
+    int value = event->value;
 
     if (value == BikeControls::KEY_PRESSED) {
       controls->m_held |= BikeControls::BUTTON_BOOST;
@@ -1413,7 +1413,7 @@ void PadHandlers::Boost(Ev *event, CModuleMr3 *module, int *player) {
 void PadHandlers::GearUp(Ev *event, CModuleMr3 *module, int *player) {
   if (module) {
     BikeControls *controls = &module->m_controls[*player];
-    int value = event->val;
+    int value = event->value;
 
     if (value == BikeControls::KEY_PRESSED) {
       controls->m_held |= BikeControls::BUTTON_GEAR_UP;
@@ -1428,7 +1428,7 @@ void PadHandlers::GearUp(Ev *event, CModuleMr3 *module, int *player) {
 void PadHandlers::GearDown(Ev *event, CModuleMr3 *module, int *player) {
   if (module) {
     BikeControls *controls = &module->m_controls[*player];
-    int value = event->val;
+    int value = event->value;
 
     if (value == BikeControls::KEY_PRESSED) {
       controls->m_held |= BikeControls::BUTTON_GEAR_DOWN;
@@ -1443,7 +1443,7 @@ void PadHandlers::GearDown(Ev *event, CModuleMr3 *module, int *player) {
 void PadHandlers::RearView(Ev *event, CModuleMr3 *module, int *player) {
   if (module) {
     BikeControls *controls = &module->m_controls[*player];
-    int value = event->val;
+    int value = event->value;
 
     controls->Press(BikeControls::PAD_CIRCLE, value);
     // 0xFE: another of the pad layer's values, meaning unclear
@@ -1454,7 +1454,7 @@ void PadHandlers::RearView(Ev *event, CModuleMr3 *module, int *player) {
 void PadHandlers::View(Ev *event, CModuleMr3 *module, int *player) {
   if (module) {
     int index = *player;
-    int value = event->val;
+    int value = event->value;
 
     module->m_controls[index].Press(BikeControls::PAD_TRIANGLE, value);
     // in the countdown or racing
@@ -1470,7 +1470,7 @@ void PadHandlers::Horn(Ev *event, CModuleMr3 *module, int *player) {
   if (module) {
     int index = *player;
     BikeControls *controls = &module->m_controls[index];
-    int value = event->val;
+    int value = event->value;
 
     controls->Press(BikeControls::PAD_L2, value);
     controls->m_horn = value != 0;
@@ -1487,7 +1487,7 @@ void PadHandlers::Horn(Ev *event, CModuleMr3 *module, int *player) {
 void PadHandlers::SteerAxis(Ev *event, CModuleMr3 *module, int *player) {
   if (module) {
     BikeControls *controls = &module->m_controls[*player];
-    int axis = event->val;
+    int axis = event->value;
 
     controls->m_steerAxis = 1;
     controls->m_steerButtons = 0;
@@ -1509,7 +1509,7 @@ void PadHandlers::SteerAxis(Ev *event, CModuleMr3 *module, int *player) {
 
 void PadHandlers::ThrottleAxis(Ev *event, CModuleMr3 *module, int *player) {
   if (module) {
-    int axis = event->val;
+    int axis = event->value;
     BikeControls *controls = &module->m_controls[*player];
     u16 otherHeld = controls->m_axisHeld & ~(BikeControls::BUTTON_THROTTLE |
                                              BikeControls::BUTTON_BRAKE);
@@ -1536,7 +1536,7 @@ void PadHandlers::ThrottleAxis(Ev *event, CModuleMr3 *module, int *player) {
  * direction's bit. */
 void PadHandlers::PitchAxis(Ev *event, CModuleMr3 *module, int *player) {
   if (module) {
-    int axis = event->val;
+    int axis = event->value;
     BikeControls *controls = &module->m_controls[*player];
     u16 otherHeld = controls->m_axisHeld &
                     ~(BikeControls::BUTTON_UP | BikeControls::BUTTON_DOWN);
@@ -1563,7 +1563,7 @@ void PadHandlers::NoAction(Ev *event, CModuleMr3 *module, int *player) {}
 /* Start pressed: a choice made when a list is up; else the pause menu, by the
  * race's kind. */
 void PadHandlers::Start(Ev *event, CModuleMr3 *module, int *player) {
-  if (module && event->val == BikeControls::KEY_PRESSED) {
+  if (module && event->value == BikeControls::KEY_PRESSED) {
     CModuleGameMenu *menu = module->m_gameMenu;
     int none = menu->m_keys.m_found;
 
@@ -1628,9 +1628,9 @@ void PadHandlers::Connection(Ev *event, CModuleMr3 *module, int *player) {
     if (player && module->m_controls) {
       module->m_controls[*player].Clear();
     }
-    if (event->val == 0) { // unplugged
+    if (event->value == 0) { // unplugged
       memset(&press, 0, sizeof(press));
-      press.val = BikeControls::KEY_PRESSED;
+      press.value = BikeControls::KEY_PRESSED;
       module->m_gameMenu->m_resumeWait = 0;
       PadHandlers::Start(&press, module, player);
     }
