@@ -223,6 +223,8 @@ struct GameState {
     CHEAT_END_CINE,    // the menu left for the end cinematic
     CHEAT_DEBUG_BITS   // m_debugBits shown (CModuleMr3::DrawCheatBits)
   };
+  // What a save holds: its first bytes, up to m_records' end
+  enum { SAVE_SIZE = 0x15AC };
 
   int m_unused00; // 0x18 once reset, never read
   GameSettings m_settings;

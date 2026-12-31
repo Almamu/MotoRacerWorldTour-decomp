@@ -13,12 +13,19 @@ struct MotorScale {
 // of the gears' ratios (a fraction: [0] / [1]) and the scales of the engine's
 // power curve
 struct MotorParts {
-  int m_choices[8]; // per part: the gearbox's per gear, the final drive, the
-                    // wheel
-  u8 m_gearbox[6][6][2]; // 0x20: per gear, per gearbox choice
-  u8 m_finalDrive[4][2]; // 0x68: per final drive choice
-  u8 m_wheel[40][2];     // 0x70: per wheel choice
-  int m_engines;         // 0xC0: how many engine choices (the CURVE page's)
+  enum {
+    MAX_GEARS = 6,        // the gearbox's gears (m_gearbox, the setups')
+    PART_FINAL_DRIVE = 6, // m_choices' entries after the gears'
+    PART_WHEEL,
+    PART_COUNT
+  };
+
+  int m_choices[PART_COUNT]; // per part: the gearbox's per gear, the final
+                             // drive, the wheel
+  u8 m_gearbox[6][6][2];     // 0x20: per gear, per gearbox choice
+  u8 m_finalDrive[4][2];     // 0x68: per final drive choice
+  u8 m_wheel[40][2];         // 0x70: per wheel choice
+  int m_engines;             // 0xC0: how many engine choices (the CURVE page's)
   // 0xC4: the engine's power curve's scales, per point and engine choice:
   // [0] at idle (m_power0's, m_idle's), [1] at the peak (m_peakPower's,
   // m_peakRpm's), [2] at the redline (m_powerRedline's)
@@ -36,6 +43,9 @@ struct MotorSetup {
 };
 // What ApplySetup builds a motor from (the motor's tail, at 0x174)
 struct MotorConfig {
+  // m_setups' two (Motor::m_setup)
+  enum { SETUP_DEFAULT, SETUP_PLAYER };
+
   int m_gearCount;        // how many gears the setups have
   int m_unused04;         // never read
   MotorSetup m_setups[2]; // 0x08: the default, and the player's

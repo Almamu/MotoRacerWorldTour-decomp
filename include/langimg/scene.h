@@ -117,7 +117,7 @@ struct SceneList {
 // (%sHANDLE, %sDRAW, %sENDDRAW, %sDISP) and their data
 struct SceneHook {
   char *m_name;
-  void (*m_fn)(Scene *s, int back);
+  void (*m_fn)(Scene *s, int forward); // forward: not going back a page
 };
 struct SceneAction {
   // Why it's called (m_fn's why)
@@ -342,6 +342,7 @@ struct Scene {
   // The sounds (PlaySound): a widget's sound, an index into m_sounds, or the
   // event's (m_eventSounds); a table's entry, the sound's id or none
   enum { SOUND_OF_EVENT = -1, SOUND_NONE = -1 };
+  enum { NO_TIME_LIMIT = -1 }; // m_timeLimit: none
   // m_flags' bits
   enum {
     FLAG_BACK_ONE = 1,        // back one page (BackOne): the variables restored
@@ -398,7 +399,7 @@ struct Scene {
   int m_pageSound;    // 0x164: the page opened's (from the widget pressed)
   int m_backSound;    // 0x168: going back's
   SceneList *m_lists; // 0x16C
-  int m_timeLimit;    // 0x170: or -1
+  int m_timeLimit;    // 0x170: or NO_TIME_LIMIT
   int m_time;         // 0x174
   int m_image;        // 0x178: which of m_images is the OK button's
   u8 m_pad17C[0x8F4];
