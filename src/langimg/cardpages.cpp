@@ -900,7 +900,8 @@ extern int gSndPreview;
 extern s8 gSndPreviewOn;
 extern s8 gSndPreviewMaster;
 extern short gSndPreviewVolume;
-extern int gUnreadCardPagesWord; // after it in this file's .sbss; nothing reads it
+extern int
+    gUnreadCardPagesWord; // after it in this file's .sbss; nothing reads it
 void SndPreviewStop(void);
 char *RecordNameInit(char *p);
 extern char gCardSaveFileName[];
@@ -1414,7 +1415,8 @@ void RecordTable::ClearRacers() {
  * the file's data and .sbss (docs/matching/issue-72-langimg-chunk71.md) */
 
 extern short gSndPreviewVolume;
-extern int gUnreadCardPagesWord; // after it in this file's .sbss; nothing reads it
+extern int
+    gUnreadCardPagesWord; // after it in this file's .sbss; nothing reads it
 extern int gCardPagesDisplay;
 extern char *gDbFileName;
 char *DbFileName(void);

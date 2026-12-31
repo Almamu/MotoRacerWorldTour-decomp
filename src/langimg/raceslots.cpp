@@ -194,7 +194,7 @@ int RaceSlots::Load() {
         &gSkidMarks,        &gSceneSounds,     &gVrmTableHashes,
         &a->m_race,         &a->m_trackCams,   &a->m_trackCam,
         &a->m_drawCount,    &gRacePanel,       &gHudUnits,
-        &gLevelRoot21,        &gHudLayouts,      &gRaceGap,
+        &gLevelRoot21,      &gHudLayouts,      &gRaceGap,
         &gTrickMsg,         &a->m_bumps,       &a->m_steps,
         &a->m_backdrop,     &a->m_track,       &a->m_textIds,
         &a->m_traffic,      &a->m_aiTunings,   &a->m_motors,
