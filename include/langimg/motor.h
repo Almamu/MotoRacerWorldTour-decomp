@@ -100,7 +100,7 @@ struct MotorStats {
 // derives the constants from the definition, MotorConfig::ApplySetup from the
 // setup chosen. Motor is a placeholder name.
 struct Motor {
-  int m_invCircumference; // 0x1000000 / the wheel's circumference
+  int m_invCircumference; // ONE * ONE / the wheel's circumference
   int m_speedPerRpm; // the road speed per rpm at a ratio of 1 (from the wheel's
                      // radius)
   int m_rearWheelInertia; // the rear wheel's (4/3 of m_rearRadius squared)
@@ -228,7 +228,7 @@ struct Motor {
   int m_brakeTop;            // the brakes' force at the top speed
   short m_brakeLow;          // and at a stop
   short m_rollingResistance; // 0x15A: a force against the motion
-  int m_halfPi; // 0x1921 (Motor::Init): the pitch is kept within it
+  int m_halfPi; // pi / 2, truncated (Motor::Init): the pitch is kept within it
   int m_drag;   // the air's: times the speed squared
   u8 m_unused164[4];
   short m_dropLoss; // a big drop to the ground slows the bike by the drop over

@@ -40,8 +40,8 @@
 
 // Angles: the SDK's, ONE to the turn (rsin/rcos and rcossin_tbl's index,
 // a & 0xFFF), 0x400 a right angle: DEGREES(90) == 0x400. Exact for multiples
-// of 45 degrees.
-#define DEGREES(d) ((d) * ONE / 360)
+// of 45 / 32 degrees; an int constant, so DEGREES(11.25) == 0x80 is one too.
+#define DEGREES(d) ((int)((d) * ONE / 360))
 
 // The engine's revs (MotoBase::m_revs, m_revsShown, m_idleRevs): 4.12, a
 // fraction of the rev counter's full scale (Dashboard::SetRevs: 4096 puts the

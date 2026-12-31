@@ -35,7 +35,7 @@ MotoBase::MotoBase() {
   m_aheadColl = 0;
   m_bodyColl = 0;
   m_cockpitPitch = 0;
-  m_flags |= 0x1000000; // a bike (racecamera.cpp reads it so)
+  m_flags |= FLAG_BIKE; // racecamera.cpp reads it so
   m_pos.SetAll(0);
   m_angles.SetAll(0);
   Reset();
@@ -207,8 +207,8 @@ int MotoBase::GetBarAngle() { return m_barAngle; }
 
 void MotoBase::SetBarAngle(int angle) { m_barAngle = angle; }
 
-/* The angle in 4096ths of a turn: radians (4.12) over 2 pi (25736, 4.12). */
-int MotoBase::BarTurn() { return (m_barAngle << 12) / 25736; }
+/* The angle in 4096ths of a turn: radians (4.12) over 2 pi. */
+int MotoBase::BarTurn() { return (m_barAngle << 12) / FIXED_TWO_PI; }
 
 // An empty method in two vtables: its vector, passed by value in $a1-$a3,
 // goes to its stack home (the stores are ordinary insns, so one fills the
@@ -592,9 +592,12 @@ void MotoBase::KeepGround() {
 
 /* The file's data (0x800C7644): the three tables of speeds (each gear's top,
  * a fraction of the top speed in 4.12; tuning), then the vtable. */
-short gRevsSpeedTables[6] = {0x07D7, 0x0999, 0x0B85, 0x0D47, 0x0F33, 0x1000};
-short gRevsSpeedTable1[6] = {0x0666, 0x0999, 0x0B85, 0x0DEB, 0x1000, 0x0000};
-short gRevsSpeedTable2[8] = {0x0666, 0x08CC, 0x0C00, 0x0EB8, 0x1000, 0, 0, 0};
+short gRevsSpeedTables[6] = {FIXED(0.49), FIXED(0.6),  FIXED(0.72),
+                             FIXED(0.83), FIXED(0.95), FIXED(1)};
+short gRevsSpeedTable1[6] = {FIXED(0.4),  FIXED(0.6), FIXED(0.72),
+                             FIXED(0.87), FIXED(1),   0};
+short gRevsSpeedTable2[8] = {FIXED(0.4), FIXED(0.55), FIXED(0.75), FIXED(0.92),
+                             FIXED(1),   0,           0,           0};
 
 // The bodies of the inlines called above: their copies end the file
 #include "langimg/vecmath_late.h"

@@ -1107,9 +1107,9 @@ void MotoAi::Turn(MotoAi *bike, CModuleMr3 *module) {
         c.SetDiv(d, ONE);
         d.SetDiff(bike->m_velocity, c);
         if (bike->m_motorKind != MOTOR_ROAD) {
-          Decay(k, 0x5C2);
+          Decay(k, FIXED(0.36));
         } else {
-          Decay(k, 0x199);
+          Decay(k, FIXED(0.1));
         }
         // &e in a register set before the call: the original's addiu in its
         // delay slot
@@ -1332,7 +1332,7 @@ void MotoAi::Bounce(Vector3 normal, int k) {
   dir.SetLength(12);
   dirDot = dir.Dot(normal, 12);
   velDot = vel.Dot(normal, 12);
-  if (dirDot < -4075) {
+  if (dirDot < -FIXED(0.995)) {
     Vector3 *pBack = &back;
     Vector3 *pPart = &part;
 
@@ -1358,7 +1358,7 @@ add:
   }
   m_speed = speed;
   m_velocity.Copy(out);
-  m_spinTime = 300;
+  m_spinTime = SECONDS(0.3);
   m_dir.Set(m_velocity);
   m_dir.SetLength(12);
   m_spin = 0;
@@ -1419,8 +1419,8 @@ void MotoAi::Lean(MotoAi *bike, Track *track) {
       int a = bike->m_lean;
       int v;
 
-      if (a <= 0x80) {
-        if (a < -0x80) {
+      if (a <= DEGREES(11.25)) {
+        if (a < -DEGREES(11.25)) {
           v = -1;
         } else {
           v = 0;
@@ -1537,7 +1537,7 @@ void MotoAi::Lean(MotoAi *bike, Track *track) {
       {
         SVector a;
 
-        a.vx = (bike->m_frontWheelAngle << 12) / 0x6488;
+        a.vx = (bike->m_frontWheelAngle << 12) / FIXED_TWO_PI;
         a.vy = 0;
         a.vz = 0;
         bike->m_entry->m_anim.m_chans[24].m_angles = a;
@@ -1545,7 +1545,7 @@ void MotoAi::Lean(MotoAi *bike, Track *track) {
       {
         SVector a;
 
-        a.vx = (bike->m_frontWheelAngle << 12) / 0x6488;
+        a.vx = (bike->m_frontWheelAngle << 12) / FIXED_TWO_PI;
         a.vy = 0;
         a.vz = 0;
         bike->m_entry->m_anim.m_chans[23].m_angles = a;
@@ -1607,7 +1607,7 @@ void MotoAi::Lean(MotoAi *bike, Track *track) {
         if (bike->m_discipline == RaceSettings::DISCIPLINE_DRAGSTER) {
           v2 <<= 1;
         }
-        if (v2 < r0 && bike->m_speed >= r0 - 0x14000) {
+        if (v2 < r0 && bike->m_speed >= r0 - KMH(72)) {
           bike->m_braking = 1;
         }
       }
@@ -2057,7 +2057,7 @@ void MotoAi::Ground(MotoAi *bike, CollSurface *surface, CModuleMr3 *module) {
         bike->m_bodyColl->m_face->m_edgeParts[k].Direction(&n, 0x1A);
       }
       if (k != -1) {
-        bike->Bounce(n, 0x666);
+        bike->Bounce(n, FIXED(0.4));
         bike->m_jump = JUMP_NONE;
       }
     }
@@ -2141,7 +2141,7 @@ void MotoAi::Ground(MotoAi *bike, CollSurface *surface, CModuleMr3 *module) {
           // w.vz through pw, as the original's `sw $t1, 0x8($s4)` (D78, D80b)
           w.vx = 0;
           w.vy = 0;
-          pw->vz = 0xCF5;
+          pw->vz = FIXED(0.81);
           f.Apply(&w, f.Trans(), &x);
           px = &x;
           w.SetDiff(bike->m_pos, *px);
@@ -2250,7 +2250,7 @@ void MotoAi::Wheels(MotoAi *bike) {
 
   do {
     if (!bike->m_far) {
-      int r = (bike->m_speed << 12) / 1638;
+      int r = (bike->m_speed << 12) / FIXED(0.4);
       int s5, s4, s3;
 
       bike->m_frontWheelRate = r;
@@ -2324,20 +2324,22 @@ void MotoAi::Wheels(MotoAi *bike) {
             }
             v = v * f / ONE;
           }
-          v = WithBarAngle(bike, (bike->GetSteerAngle() + v * 0xB33 / ONE) / 2,
-                           &w);
+          v = WithBarAngle(
+              bike, (bike->GetSteerAngle() + v * FIXED(0.7) / ONE) / 2, &w);
           bike->SetBarAngle((v + w) / 2);
           bike->SetSteerAngle(v);
           {
             // The clamped bar angle, then its z angle in the same variable (the
             // original's $v1 for both)
-            int c = w < -0xB33 ? -0xB33 : w > 0xB33 ? 0xB33 : w;
+            int c = w < -FIXED(0.7)  ? -FIXED(0.7)
+                    : w > FIXED(0.7) ? FIXED(0.7)
+                                     : w;
             pt = &t;
             t.vx = 0;
             pt->vy = 0;
             {
               int q = c << 12;
-              c = q / 25736;
+              c = q / FIXED_TWO_PI;
               pt->vz = c;
             }
           }

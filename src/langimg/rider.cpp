@@ -73,7 +73,7 @@ void RiderState::AnimRide(RaceEntry *entry, Pose *poses, int jumpCrouch) {
   int frameMs = gTimer.m_frameMs;
   int speed = bike->m_forwardSpeed;
   int lean = bike->m_angles.vx;
-  int pitchTurn = (bike->m_groundPitch << 12) / 25736;
+  int pitchTurn = (bike->m_groundPitch << 12) / FIXED_TWO_PI;
   int steer = bike->m_angles.vz;
   int brakeSliding;
   int steering;
@@ -107,17 +107,17 @@ void RiderState::AnimRide(RaceEntry *entry, Pose *poses, int jumpCrouch) {
   } else if (brakeSliding) {
     steering = 1;
   }
-  // the steering's dead zone 0x80 (of 4096 to the turn)
-  if (!steering || abs(steer) < 0x80) {
+  // the steering's dead zone
+  if (!steering || abs(steer) < DEGREES(11.25)) {
     m_leanChan.m_rate = FIXED(0.28);
     m_leanChan.m_lead = FIXED(1.0 / 3);
     m_leanChan.m_target = 0;
     m_leanChan.Step(frameMs);
-  } else if (steer > 0x80) {
+  } else if (steer > DEGREES(11.25)) {
     m_leanChan.m_rate = FIXED(0.28);
     m_leanChan.m_target = ONE;
     m_leanChan.Step(frameMs);
-  } else if (steer < -0x80) {
+  } else if (steer < -DEGREES(11.25)) {
     m_leanChan.m_rate = FIXED(0.28);
     m_leanChan.m_target = -ONE;
     m_leanChan.Step(frameMs);
@@ -133,7 +133,7 @@ void RiderState::AnimRide(RaceEntry *entry, Pose *poses, int jumpCrouch) {
     weightedPose = &poses[14];
     unweightedPose = &poses[13];
   } else {
-    leanBlend = (leanBlend - ONE / 2) * FIXED(1.9) / 4096;
+    leanBlend = (leanBlend - ONE / 2) * FIXED(1.9) / ONE;
     if (leanValue < 0) {
       leanPose = &poses[5];
       straightPose = &poses[2];
@@ -157,7 +157,7 @@ void RiderState::AnimRide(RaceEntry *entry, Pose *poses, int jumpCrouch) {
         jumpState = JUMP_PUSHED;
       }
       if (jumpState < JUMP_EASING) {
-        crouch = m_crouchSpeed += -(m_crouch * FIXED(1.6)) / 4096;
+        crouch = m_crouchSpeed += -(m_crouch * FIXED(1.6)) / ONE;
         if (crouch < 0) {
           m_crouchSpeed = crouch + -crouch / 12;
         }
@@ -175,7 +175,7 @@ void RiderState::AnimRide(RaceEntry *entry, Pose *poses, int jumpCrouch) {
           m_jumpState = JUMP_EASING;
         }
         crouch = m_crouch;
-        if (crouch < -0xFFF) {
+        if (crouch < -(ONE - 1)) {
           m_jumpState = JUMP_EASING;
           m_crouch = -ONE;
         }
@@ -194,7 +194,7 @@ void RiderState::AnimRide(RaceEntry *entry, Pose *poses, int jumpCrouch) {
         }
       } else if (m_jumpState == JUMP_EASING) {
         crouch = m_crouch;
-        if (crouch < -0xFFF) {
+        if (crouch < -(ONE - 1)) {
           m_crouch = -ONE;
           crouch = m_crouch;
         }
@@ -232,7 +232,7 @@ void RiderState::AnimRide(RaceEntry *entry, Pose *poses, int jumpCrouch) {
     crouchClamped = crouchSum < -ONE ? -ONE : crouchSum > 0 ? 0 : crouchSum;
     m_crouch = crouchClamped;
   } else {
-    m_bounce.vy += -(m_bounceSpeed.vy * FIXED(1.25)) / 4096;
+    m_bounce.vy += -(m_bounceSpeed.vy * FIXED(1.25)) / ONE;
     bounceGap = m_bounce.vy - velocity.vy;
     m_bounce.vy += -bounceGap / 512;
     if (bounceGap < -METRES_PER_SECOND(6)) {
@@ -265,9 +265,9 @@ void RiderState::AnimRide(RaceEntry *entry, Pose *poses, int jumpCrouch) {
 
     if (groundSpeed >= METRES_PER_SECOND(1)) {
       // Random::Next's 0 to 0x7FFF
-      shakeStep = Random::Next(1) * shakeAmplitude / 32767;
+      shakeStep = Random::Next(1) * shakeAmplitude / RANDOM_NUMBER_MAX;
       if (groundSpeed < shakeFullSpeed << 12) {
-        shakeStep = shakeStep * groundSpeed / shakeFullSpeed / 4096;
+        shakeStep = shakeStep * groundSpeed / shakeFullSpeed / ONE;
       }
     }
   }
@@ -391,8 +391,10 @@ void RiderState::AnimRide(RaceEntry *entry, Pose *poses, int jumpCrouch) {
     }
   }
   twist = m_twist;
-  // within +-0x555 (tuning)
-  twistClamped = twist < -0x555 ? -0x555 : twist > 0x555 ? 0x555 : twist;
+  // within +-120 degrees (tuning)
+  twistClamped = twist < -DEGREES(120)  ? -DEGREES(120)
+                 : twist > DEGREES(120) ? DEGREES(120)
+                                        : twist;
   m_twist = twistClamped;
   entry->m_pose.m_angles[3].m_z += -twistClamped >> 2;
   m_lastSteer = steer;
@@ -447,10 +449,10 @@ void RiderState::AnimRide(RaceEntry *entry, Pose *poses, int jumpCrouch) {
     holding = 1;
   }
   if (holding) {
-    unsigned lookBackDelay = 250; // ms
+    unsigned lookBackDelay = SECONDS(0.25);
 
     if (bike->m_motorKind == MotoBase::MOTOR_TRIAL) {
-      lookBackDelay = 1400;
+      lookBackDelay = SECONDS(1.4);
     }
     if (lookBackDelay < (u32)m_stillTime) {
       m_lookBlend -= gTimer.m_frameMs * 11;
@@ -487,9 +489,9 @@ void RiderState::AnimRide(RaceEntry *entry, Pose *poses, int jumpCrouch) {
     }
     m_stillTime = 0;
   }
-  // 2.6 s into the race, 200 ms later for each player
+  // into the race, later for each player
   if (m_gestureMs == 0 &&
-      entry->m_playerIndex * 200 + 2600 < gTimer.m_gameTime &&
+      entry->m_playerIndex * SECONDS(0.2) + SECONDS(2.6) < gTimer.m_gameTime &&
       entry->m_flagBytes[1] == RaceEntry::MODE_NOT_STARTED) {
     m_gestureOn = 1;
   }
@@ -776,7 +778,8 @@ int RiderState::Reset() {
   m_unused100 = 0;
   m_crouchWeight = 0;
   m_unused108 = 0;
-  m_stillTime = 251; // ms: past AnimRide's 250, the rider looks back at once
+  m_stillTime =
+      SECONDS(0.25) + 1; // past AnimRide's, the rider looks back at once
   m_lookBlend = 0;
   m_lookSide = 0;
   m_gestureHeld = 0;

@@ -26,7 +26,7 @@ void Motor::Init() {
   int radius;
   int circumference;
 
-  m_halfPi = FIXED(1.5707963); // pi / 2
+  m_halfPi = FIXED(PI / 2);
   m_pitchInertia = MULSHIFT(massLength, m_bodyLength, 12) / 12;
   m_pitchInertia += MULSHIFT((int)m_cogHeight, (int)m_cogHeight, 12);
   massOffset = mass * m_cogOffset;
@@ -34,15 +34,15 @@ void Motor::Init() {
   m_pitchInertiaBase = MULSHIFT(massLength, m_bodyLength, 12) / 12;
   m_pitchInertiaBase += MULSHIFT(massOffset, m_cogOffset, 12);
   radius = m_wheelRadius;
-  circumference = radius * 25734; // 2 pi (in 4.12, rounded down)
+  circumference = radius * (2 * FIXED(PI)); // pi truncated, then doubled
   m_halfWheelbase = m_wheelbase / 2;
   m_gravity = m_gravityG * 98 / 10;
   m_frontTravelHalf = m_frontTravelRange / 2;
   m_rearTravelHalf = m_rearTravelRange / 2;
-  m_invCircumference = 0x1000000 / (circumference / 4096);
-  // pi in 4.12 (0x3243), shifted, over a minute's seconds
-  m_speedPerRpm = MULSHIFT(0x3243000, radius, 12) / 60;
-  m_rearWheelInertia = m_rearRadius * m_rearRadius / 4096 * 4 / 3;
+  m_invCircumference = ONE * ONE / (circumference / ONE);
+  // pi, shifted, over a minute's seconds
+  m_speedPerRpm = MULSHIFT(FIXED(PI) << 12, radius, 12) / 60;
+  m_rearWheelInertia = m_rearRadius * m_rearRadius / ONE * 4 / 3;
   m_massInertia = MULSHIFT(mass, radius * radius, 12);
   m_powerLo = m_power0;
   m_powerLoSlope = ((m_peakPower - m_power0) << 12) / m_peakRpm;
@@ -100,9 +100,9 @@ u32 Motor::Torque(int revs) {
   }
   power = base + MULSHIFT(scaledCopy, slope, shift);
   {
-    // the rpm in radians per second: 2 pi / 60 (0x1AC in 4.12)
+    // the rpm in radians per second
     register u32 angularSpeed asm("$6") =
-        MULSHIFT(scaled << 12, 0x1AC, shift); // the original's $a2
+        MULSHIFT(scaled << 12, FIXED(2 * PI / 60), shift); // the original's $a2
     u32 inverse = 0x80000000u / angularSpeed;
 
     return (u32)MULSHIFT(power << 12, inverse, shift) >> 7;
@@ -170,9 +170,9 @@ void Motor::SetUpshifts() {
     if (revs >= REVS(1.0)) {
       found = 1;
       shiftAt = prevSpeed;
-      // just under the redline (0xFF0 of 0x1000)
-      if (SpeedToRpm(shiftAt, gear) > 0xFF0) {
-        shiftAt = RpmToSpeed(0xFF0, gear);
+      // just under the redline
+      if (SpeedToRpm(shiftAt, gear) > REVS(255.0 / 256)) {
+        shiftAt = RpmToSpeed(REVS(255.0 / 256), gear);
       }
     } else if (WheelForce(Torque(revs), gear) <
                WheelForce(Torque(SpeedToRpm(speed, gear + 1)), gear + 1)) {
@@ -211,11 +211,11 @@ int Motor::RunStats(int *speeds, int dt, int count, MotorStats *stats) {
     int speed = speeds[i];
     int shown, inKmh;
 
-    distance += speed * dt / 1000;
+    distance += speed * dt / SECONDS(1);
     shown = SpeedInUnits(speed);
     inKmh = gGameState.m_settings.m_speedUnits;
     if (!stats->m_speed1Time && shown >= stats->m_speed1) {
-      int rate = (speed - prevSpeed) * 1000 / dt;
+      int rate = (speed - prevSpeed) * SECONDS(1) / dt;
       int target;
 
       stats->m_speed1Time = time;
@@ -224,10 +224,10 @@ int Motor::RunStats(int *speeds, int dt, int count, MotorStats *stats) {
       } else {
         target = MPH(stats->m_speed1);
       }
-      stats->m_speed1Time -= (speed - target) * 1000 / rate;
+      stats->m_speed1Time -= (speed - target) * SECONDS(1) / rate;
     }
     if (!stats->m_speed2Time && shown >= stats->m_speed2) {
-      int rate = (speed - prevSpeed) * 1000 / dt;
+      int rate = (speed - prevSpeed) * SECONDS(1) / dt;
       int target;
 
       stats->m_speed2Time = time;
@@ -236,27 +236,27 @@ int Motor::RunStats(int *speeds, int dt, int count, MotorStats *stats) {
       } else {
         target = MPH(stats->m_speed2);
       }
-      stats->m_speed2Time -= (speed - target) * 1000 / rate;
+      stats->m_speed2Time -= (speed - target) * SECONDS(1) / rate;
     }
     if (shown >= stats->m_rangeLo && shown < stats->m_rangeHi) {
       stats->m_rangeTime += dt;
     }
-    if (stats->m_dist1Time <= 0 && distance / 4096 >= stats->m_dist1) {
-      int rate = (distance - prevDistance) * 1000 / dt;
+    if (stats->m_dist1Time <= 0 && distance / METRES(1) >= stats->m_dist1) {
+      int rate = (distance - prevDistance) * SECONDS(1) / dt;
 
       stats->m_dist1Time = time;
       stats->m_dist1Speed = speed;
       stats->m_dist1Time =
-          time - (distance - (stats->m_dist1 << 12)) * 1000 / rate;
+          time - (distance - (stats->m_dist1 << 12)) * SECONDS(1) / rate;
     }
     if (stats->m_dist2 && stats->m_dist2Time <= 0 &&
-        distance / 4096 >= stats->m_dist2) {
-      int rate = (distance - prevDistance) * 1000 / dt;
+        distance / METRES(1) >= stats->m_dist2) {
+      int rate = (distance - prevDistance) * SECONDS(1) / dt;
 
       stats->m_dist2Time = time;
       stats->m_dist2Speed = speed;
       stats->m_dist2Time =
-          time - (distance - (stats->m_dist2 << 12)) * 1000 / rate;
+          time - (distance - (stats->m_dist2 << 12)) * SECONDS(1) / rate;
     }
     if (stats->m_topSpeed < speed) {
       stats->m_topSpeed = speed;
@@ -286,7 +286,7 @@ int Motor::SimAccel(int *speeds, int dt, int count) {
   speed = 0;
   for (; i < count; i++) {
     int force = WheelForce(Torque(rpm), gear);
-    int resistance = MULSHIFT(MULSHIFT(speed, speed, 12), m_drag, 12) / 4096 +
+    int resistance = MULSHIFT(MULSHIFT(speed, speed, 12), m_drag, 12) / ONE +
                      m_rollingResistance;
 
     speed += ((((force - resistance) * dt) << 12) / SECONDS(1)) / m_mass;
