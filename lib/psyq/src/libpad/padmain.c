@@ -85,21 +85,22 @@ static long padVsync = 0;
 static PadIntr padIntr;
 static long padCount[2];
 
-static int padIsVsync(void);
-static int padIntPad(void);
+/* Static here; Sony's names from 4.7's LIBPAD, where PDRESRES exports them */
+static int _padIsVsync(void);
+static int _padIntPad(void);
 static void padSioPort(PadPort *p);
 int _padInitSioMode(PadPort *p);
 int _padClrIntSio0(void);
 void _padWaitRXready(void);
 
 void _padSetVsyncParam(void) {
-    padIntr.func = padIntPad;
-    padIntr.verify = padIsVsync;
+    padIntr.func = _padIntPad;
+    padIntr.verify = _padIsVsync;
     padIntr.next = NULL;
     padIntr.unkC = 0;
 }
 
-static int padIsVsync(void) {
+static int _padIsVsync(void) {
     if (!(padIStat[1] & 1)) {
         return 0;
     }
@@ -112,7 +113,7 @@ static int padIsVsync(void) {
     return 1;
 }
 
-static int padIntPad(void) {
+static int _padIntPad(void) {
 #if VERSION >= 44
     if (padSio->ctrl & 2) {
         padSio->ctrl = 0;
