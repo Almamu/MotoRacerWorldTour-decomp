@@ -53,7 +53,7 @@ extern int gRaceSeed;
 
 void CModuleMr3::ResetBike(int k) {
   Race *r = m_race;
-  RaceEntry *b = RaceGetEntry(r, k);
+  RaceEntry *b = r->EntryAt(k);
   CobjetMotoHumain *s;
 
   s = b->RiderBike();
@@ -101,7 +101,7 @@ int CModuleMr3::SetupBike(CobjetMotoHumain *s, int kind, int k) {
 int CModuleMr3::PlaceBike(int k) {
   int ok = 0;
   Race *r = m_race;
-  RaceEntry *b = RaceGetEntry(r, k);
+  RaceEntry *b = r->EntryAt(k);
   CobjetMotoHumain *s;
 
   s = b->RiderBike();
@@ -335,12 +335,12 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
 
     m_race->m_replayFlags &= ~4;
     r = m_race;
-    if (b == RaceGetEntry(r, r->m_kind3Entries[0]) &&
+    if (b == r->EntryAt(r->m_kind3Entries[0]) &&
         (r->m_mode & Race::MODES_GHOST) && r->m_kind == kind) {
       if (s_ghostReplay.HasFrames()) {
         r = m_race;
         if (r->m_mode != Race::MODE_TRAINING_SHADOW ||
-            RaceGetEntry(r, r->m_humanEntries[0])->m_lap >= 0) {
+            r->EntryAt(r->m_humanEntries[0])->m_lap >= 0) {
           Vector3 pos;
           SVECTOR rot;
           Matrix mt;
@@ -1382,7 +1382,7 @@ void PadHorn(Ev *ev, CModuleMr3 *o, int *i) {
     e->m_horn = v != 0;
     if (v == BikeControls::KEY_PRESSED) {
       Race *r = o->m_race;
-      RaceEntry *b = RaceGetEntry(r, k);
+      RaceEntry *b = r->EntryAt(k);
 
       b->m_horn = 1;
       ((Traffic *)o->m_traffic)->MakeWay(b, o->m_track);
@@ -2185,12 +2185,12 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Camera *eye, Camera *prev,
 
     r = m_race;
     on = 0;
-    if (b == RaceGetEntry(r, r->m_kind3Entries[0])) {
+    if (b == r->EntryAt(r->m_kind3Entries[0])) {
       if (s_ghostReplay.HasFrames() || b->m_flagBytes[1] == kind) {
         r = m_race;
         if ((r->m_mode & Race::MODE_TIME_ATTACK) ||
             (r->m_mode == Race::MODE_TRAINING_SHADOW &&
-             RaceGetEntry(r, r->m_humanEntries[0])->m_lap >= 0)) {
+             r->EntryAt(r->m_humanEntries[0])->m_lap >= 0)) {
           on = 1;
         }
       }

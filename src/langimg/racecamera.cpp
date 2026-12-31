@@ -115,7 +115,7 @@ void CModuleMr3::CameraPrevView(int i) {
   if (m_kind == KIND_MR3 && !m_replaying) {
     int k = m_playerEntry[i];
     Race *r = m_race;
-    RaceEntry *b = RaceGetEntry(r, k);
+    RaceEntry *b = r->EntryAt(k);
 
     if (!b->Crashed()) {
       Camera *p = m_cameras[i];
@@ -132,7 +132,7 @@ void CModuleMr3::SetCameraView(int i, int c) {
   Camera *p = m_cameras[i];
   int k = m_playerEntry[i];
   Race *r = m_race;
-  RaceEntry *b = RaceGetEntry(r, k);
+  RaceEntry *b = r->EntryAt(k);
   int m;
 
   if (c >= Camera::VIEW_EYE) {
@@ -256,7 +256,7 @@ int CModuleMr3::CameraChooseMode(int i) {
   int r = 1;
   int k = m_playerEntry[i];
   Race *rc = m_race;
-  RaceEntry *b = RaceGetEntry(rc, k);
+  RaceEntry *b = rc->EntryAt(k);
   Mr3ScriptStep *x;
   Cobjet *c;
 
@@ -286,7 +286,7 @@ int CModuleMr3::CameraTrack(int i) {
   int r = 0;
   int k = m_playerEntry[i];
   Race *rc = m_race;
-  RaceEntry *b = RaceGetEntry(rc, k);
+  RaceEntry *b = rc->EntryAt(k);
 
   if (b) {
     CobjetMotoHumain *m = (CobjetMotoHumain *)b->m_bike;
@@ -545,7 +545,7 @@ static inline void HalfTurn(Matrix *m, long *t, Matrix *out, Matrix *r) {
 void CModuleMr3::CameraRearView(int i) {
   int k = m_playerEntry[i];
   CobjetMotoHumain *m = 0;
-  RaceEntry *b = RaceGetEntry(m_race, (s8)m_race->m_humanEntries[k]);
+  RaceEntry *b = m_race->EntryAt((s8)m_race->m_humanEntries[k]);
 
   if (b && b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_PLAYER) {
     m = (CobjetMotoHumain *)b->m_bike;
@@ -617,7 +617,7 @@ static inline void func_8004D560_offset(Matrix *m, Vector3 *t, Vector3 *pos) {
 void CModuleMr3::CameraEyeView(int i) {
   int k = m_playerEntry[i];
   CobjetMotoHumain *m = 0;
-  RaceEntry *b = RaceGetEntry(m_race, m_race->m_humanEntries[k]);
+  RaceEntry *b = m_race->EntryAt(m_race->m_humanEntries[k]);
   Camera *c;
 
   if (b && b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_PLAYER) {
@@ -705,7 +705,7 @@ void CModuleMr3::CameraFollow(int i) {
   // The bike's index read first: the original loads it before m_race (D80b)
   int id = m_playerEntry[i];
   CobjetMotoHumain *m = 0;
-  RaceEntry *b = RaceGetEntry(m_race, m_race->m_humanEntries[id]);
+  RaceEntry *b = m_race->EntryAt(m_race->m_humanEntries[id]);
   CobjetMotoHumain *mb;
   RaceEntry *bk;
 
@@ -713,7 +713,7 @@ void CModuleMr3::CameraFollow(int i) {
     m = b->RiderBike();
   }
   mb = m;
-  bk = RaceGetEntry(m_race, m_playerEntry[i]);
+  bk = m_race->EntryAt(m_playerEntry[i]);
   if (m) {
     Camera *c = m_cameras[i];
 
@@ -1199,7 +1199,7 @@ inline void Camera::TurnByAngles(Matrix *in, Matrix *o1, Matrix *out) {
 void CModuleMr3::CameraChase(int i) {
   int k = m_playerEntry[i];
   CobjetMotoHumain *m = 0;
-  RaceEntry *b = RaceGetEntry(m_race, m_race->m_humanEntries[k]);
+  RaceEntry *b = m_race->EntryAt(m_race->m_humanEntries[k]);
 
   if (b && b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_PLAYER) {
     m = b->RiderBike();
@@ -1325,7 +1325,7 @@ inline void Camera::MoveBy(Matrix *out, Matrix *r) {
 void CModuleMr3::CameraPath(int i) {
   int k = m_playerEntry[i];
   CobjetMotoHumain *m = 0;
-  RaceEntry *b = RaceGetEntry(m_race, m_race->m_humanEntries[k]);
+  RaceEntry *b = m_race->EntryAt(m_race->m_humanEntries[k]);
 
   if (b && b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_PLAYER) {
     m = b->RiderBike();
@@ -1403,7 +1403,7 @@ void CModuleMr3::CameraUpdate(int i) {
         break;
       }
       {
-        RaceEntry *b = RaceGetEntry(m_race, m_playerEntry[i]);
+        RaceEntry *b = m_race->EntryAt(m_playerEntry[i]);
 
         ((Cockpit *)b->m_cockpit)->PlaceCamera(b, (Camera *)c);
       }

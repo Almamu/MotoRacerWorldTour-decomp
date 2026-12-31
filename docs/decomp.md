@@ -1415,7 +1415,7 @@ These became plain C:
   `break` when found. A `for` or `while` gives GCC's other loop layout.
 - `TrackRecordsDraw`: the record through a pointer, `Record *e =
   &b->m_a.m_best[i]`, instead of the name read in a do-while (0).
-- `CModuleMr3::BikeDraw`: the ghost's entry through race.h's `RaceGetEntry`
+- `CModuleMr3::BikeDraw`: the ghost's entry through `Race::EntryAt`
   (`e = 0; if (i >= 0) e = ...`), not a local if/else copy of it; with that,
   `on = 0` goes into the race pointer's load delay as in the original, and
   `r = m_race` needs no do-while (0) (#1617).

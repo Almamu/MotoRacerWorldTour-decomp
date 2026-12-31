@@ -458,7 +458,7 @@ struct RaceSettings {
   u8 m_pad4E0[4];
   // the run from the grid to the line is lap 0 (the entries start at lap 0,
   // the line ahead; else at lap -1, behind it, and the race is a lap longer:
-  // SetRaceLength); cleared for track 2 in race kind 2
+  // Race::LengthFromLaps); cleared for track 2 in race kind 2
   int m_gridLap;
   int m_modelFarFlagged; // ModelTable::SetZScales' far for meshes of flag 2
   // The views' frustums (Frustum::Setup's a to e), by the screens' layout: the
@@ -606,6 +606,32 @@ struct Race {
   void SortPlaces(int unused);
   // The best lap's time (m_bestLap's first word), -1 for none
   u32 BestLapTime() { return *(u32 *)m_bestLap; }
+  // How many entries are in the race (placed on the track), and how many of
+  // them are of a kind (RaceEntry::KIND_*); walked from the last
+  int CountRacing() {
+    int n = 0;
+    RaceEntry *first = m_entries;
+    RaceEntry *p = &m_entries[4];
+
+    do {
+      if (((u32)p->m_flags >> 6) & 1) {
+        n++;
+      }
+    } while (p-- != first);
+    return n;
+  }
+  int CountKind(int kind) {
+    int n = 0;
+    RaceEntry *first = m_entries;
+    RaceEntry *p = &m_entries[4];
+
+    do {
+      if (((u32)p->m_flags >> 6) & 1 && (int)(p->m_flags << 26) >> 27 == kind) {
+        n++;
+      }
+    } while (p-- != first);
+    return n;
+  }
   // Entry i, or 0 for i < 0
   RaceEntry *EntryAt(int i) {
     RaceEntry *b = 0;
@@ -625,7 +651,8 @@ struct Race {
   // An object made, placed and named by kind: 2 the AI's, 1 and 3 a human's
   // (the race unread)
   MotoBase *MakeBike(const char *name, int kind);
-  void FreeBikes(); // the entries' bikes deleted and their shadows freed
+  void LengthFromLaps(); // m_length (a lap's points) times the laps run
+  void FreeBikes();      // the entries' bikes deleted and their shadows freed
   int EntryRecord(
       int k); // entry k's time or points to the track's record (kind 3)
   void ClearRanking();
@@ -764,14 +791,5 @@ struct Mr3RaceArgs;
 int RaceTrackKind(
     int track); // the race's kind (m_1E08) for a track (gTrackTypes)
 int RaceKindOfType(int type);
-
-static inline RaceEntry *RaceGetEntry(Race *r, int i) {
-  RaceEntry *e = 0;
-
-  if (i >= 0) {
-    e = &r->m_entries[i];
-  }
-  return e;
-}
 
 #endif

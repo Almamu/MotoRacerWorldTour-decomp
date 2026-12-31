@@ -747,8 +747,8 @@ it: the local's pseudo and PRE's (for the reads the local doesn't
 cover) each get a register of their own, PRE's copy of the local
 conflicts with it, and the inline's copy of a plain local is folded
 into the load by combine (a copy survives only from a hard register or
-PRE's register). Written `o->m_race` at every read (`CountOfKind(o->m_race,
-1) + CountOfKind(o->m_race, 2)`, `&o->m_race->m_entries[k]` in the loop,
+PRE's register). Written `o->m_race` at every read (`o->m_race->CountKind(
+1) + o->m_race->CountKind(2)`, `&o->m_race->m_entries[k]` in the loop,
 no reload after the call: PRE inserts it), everything joined the one
 pseudo and took `$a3`. **Case:** chunk_36c's `CModuleMr3::RaceReset` (group
 D46), 18 aligned to 2 (then matched with one pin); the same reads had
@@ -4875,7 +4875,7 @@ D71d).
 - **A constant argument through an inline function.** When the original
   loads a comparison's constant before the loop's other values, the loop
   may be an inline function taking it as an argument (chunk_31's
-  `CountKind(r, 1)`).
+  `CountKind(1)`).
 - **An index's byte offset added to the base.** `(T *)((i * 5 << 4) + (u8
   *)base)` (chunk_44) or `((j << 5) + (u8 *)row)` (chunk_41) where `base[i]`
   adds the other way round. Two reads of a reloaded table at the same
@@ -7531,7 +7531,7 @@ original's `$a1`.
   of several `find()` results in `$a2` where one would take `$a0`, the
   results may be one variable: global alloc gives a pseudo one register
   for its whole life, so `f` takes the first register free over all its
-  ranges, and a loop between two of them (chunk_34's `CountBikes`, its
+  ranges, and a loop between two of them (chunk_34's `Race::CountRacing`, its
   count and pointer in `$a1`/`$a0`) takes the lower ones away. chunk_34's
   `CModuleMr3::RaceOver`: the menu keys 4, 1, 3 and 5 through one `f` (61 to
   53 aligned, group D34); one local per find gave each `$a0`, and the
@@ -9272,7 +9272,7 @@ two (or two merged into one).
 - **A value assigned to a second variable as well.** When the original
   copies a register (`addu $a2, $a0, $zero`) and reads one field through the
   copy after a branch, assign the load to a second, otherwise unused
-  variable too (`r = run = o->m_378; SetRaceLength(r);`, `run` declared early).
+  variable too (`r = run = o->m_378; r->LengthFromLaps();`, `run` declared early).
   chunk_37's `CModuleMr3::RaceInit` matched this way (3 off before; from the
   permuter).
 - **A parameter copied away in a function of one block.** When the
