@@ -316,7 +316,7 @@ langimg.gamestate_CFLAGS := $(langimg_G0_CFLAGS) -fconserve-space
 #   access, as the original's (where -G8 split it, a "declared small" alias or
 #   a second name stood in). At -G5956 (sizeof(GameState)): gGameState, gTimer,
 #   gFrustum and the HUD's objects are small data and their fields are written
-#   as fields; gSndWorld (0x1D00 bytes) isn't, nor gVrmTable (declared with no
+#   as fields; gSndWorld (0x1D00 bytes) isn't, nor Vrm::s_table (declared with no
 #   size). At -G1024 the files that read gTimer, gFrustum and their own
 #   tables so but would split gGameState's or a larger table. render stays
 #   at -G8 (docs/decomp.md, "Small data"); racesetup, racepanel, raceplaces,
