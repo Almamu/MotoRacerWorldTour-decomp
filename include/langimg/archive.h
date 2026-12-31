@@ -62,8 +62,8 @@ extern const char gCdRootPath[]; // "\\"
 
 // The CD reader's sizes and tries
 #define CD_SECTOR_SIZE 0x800
-#define CD_SECTOR_SHIFT                                                        \
-  11 // a size's sectors: (size + CD_SECTOR_SIZE - 1) >> it
+// a size's sectors: (size + CD_SECTOR_SIZE - 1) >> CD_SECTOR_SHIFT
+#define CD_SECTOR_SHIFT 11
 #define CD_SECTOR_WORDS 0x200 // a sector's bytes, as CdGetSector's words
 #define CD_VOLUME_SECTOR 16   // ISO 9660's first volume descriptor
 #define CD_VOLUME_SECTORS 2   // what ReadVolume reads from it
