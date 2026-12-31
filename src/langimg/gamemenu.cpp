@@ -844,7 +844,7 @@ void CModuleGameMenu::FillResults(Race *race, ScenePage *page) {
     if (entry) {
       int racing = 0;
       RaceEntry *first = race->m_entries;
-      RaceEntry *last = first + Race::MAX_ENTRIES - 1;
+      RaceEntry *last = first + RACE_MAX_ENTRIES - 1;
 
       do {
         if (((u32)last->m_flags >> 6) & 1) { // m_bits.m_racing
@@ -1284,8 +1284,8 @@ void CModuleGameMenu::FillResultPages(Race *race) {
   MenuEntry *rows2[GAME_MENU_RESULT_LINES];
   MenuEntry *rows1[GAME_MENU_RESULT_LINES];
   MenuEntry *rows4[GAME_MENU_RESULT_LINES];
-  u32 totals[Race::MAX_ENTRIES];   // (total time << 8) | entry, of those racing
-  int finished[Race::MAX_ENTRIES]; // every lap run, by entry
+  u32 totals[RACE_MAX_ENTRIES];   // (total time << 8) | entry, of those racing
+  int finished[RACE_MAX_ENTRIES]; // every lap run, by entry
   Scene *scene = m_scene;
   ScenePage *page;
   // One entry variable for all the arms: its pseudo then sums their references
@@ -1405,7 +1405,7 @@ void CModuleGameMenu::FillResultPages(Race *race) {
     // count = 0 after the calls: scheduled after the first call's arguments, as
     // the original's
     count = 0;
-    for (i = 0; i < Race::MAX_ENTRIES; i++) {
+    for (i = 0; i < RACE_MAX_ENTRIES; i++) {
       int lap = last;
       RaceEntry *racer = race->EntryAt(i);
 

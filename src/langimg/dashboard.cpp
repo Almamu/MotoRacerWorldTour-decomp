@@ -742,8 +742,8 @@ void CModuleMr3::ProgressGaugeDraw(Display *display) {
     // - 8) < 0), the original's three pointers (+0, +0x10, +0x14, group D70).
     // With one step (r-- in the for) the second pass makes +0x33 a pointer of
     // its own.
-    RaceEntry *entry = &race->m_entries[Race::MAX_ENTRIES - 1];
-    for (i = Race::MAX_ENTRIES - 1; i >= 0; i--) {
+    RaceEntry *entry = &race->m_entries[RACE_MAX_ENTRIES - 1];
+    for (i = RACE_MAX_ENTRIES - 1; i >= 0; i--) {
       if ((((u32)entry->m_flags) >> 6) & 1) {
         // A workaround (group D87b): the colour pinned to the original's $t0
         // (free, with the first arm's halves as the original's, it swaps
@@ -981,7 +981,7 @@ void CModuleMr3::DrawPauseText() {
   }
 }
 
-extern MapMarker gMapMarkers[Race::MAX_ENTRIES];
+extern MapMarker gMapMarkers[RACE_MAX_ENTRIES];
 extern int gMapDistanceShifts[7]; // the distances' shifts
 
 // The map's edge markers: fills a marker for each racer shown (not `me`), has
@@ -1003,7 +1003,7 @@ void MapMarker::Draw(Race *race, Camera *camera, RaceEntry *me, int range) {
   }
   if (show) {
     list = 0;
-    MotoBase *bodies[Race::MAX_ENTRIES + 1]; // and a 0
+    MotoBase *bodies[RACE_MAX_ENTRIES + 1]; // and a 0
     MotoBase **body = bodies;
     int racing = 0;
     int i;
@@ -1013,7 +1013,7 @@ void MapMarker::Draw(Race *race, Camera *camera, RaceEntry *me, int range) {
     RaceEntry *last;
 
     entry = race->m_entries;
-    last = &race->m_entries[Race::MAX_ENTRIES - 1];
+    last = &race->m_entries[RACE_MAX_ENTRIES - 1];
     do {
       if ((((u32)last->m_flags) >> 6) & 1) {
         racing++;
@@ -1925,6 +1925,6 @@ HudContext gHudContext;
 short gProgressGauge[4];    // x, x, y, y
 HudLayoutList *gHudLayouts; // an SDF variable
 Font *gRaceFont0[4];        // the fonts
-MapMarker gMapMarkers[Race::MAX_ENTRIES];
+MapMarker gMapMarkers[RACE_MAX_ENTRIES];
 int gLevelRoot21;
 int gUnreadDashboardWord;

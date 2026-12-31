@@ -647,7 +647,7 @@ int Race::PostModules() {
     }
   case GameState::MODE_CHAMPIONSHIP:
     gRaceArgsMode = Race::MODE_RACE;
-    ais = Race::MAX_ENTRIES - 1;
+    ais = RACE_MAX_ENTRIES - 1;
     break;
   case GameState::MODE_QUICK_ARCADE:
     if (gGameState.m_twoPlayers == 1) {
@@ -690,7 +690,7 @@ int Race::PostModules() {
       gGameState.m_seats[i++].m_kind = RaceEntry::KIND_AI;
     }
   }
-  for (; i < Race::MAX_ENTRIES; i++) {
+  for (; i < RACE_MAX_ENTRIES; i++) {
     gGameState.m_seats[i].m_kind = RaceEntry::KIND_NONE;
   }
   // a player's colour: its bike's within the bike's eight, one each for the

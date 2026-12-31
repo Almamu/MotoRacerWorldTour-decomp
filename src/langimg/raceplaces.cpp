@@ -42,7 +42,7 @@ int CModuleMr3::StartIdle() {
   int i;
   RaceEntry *b = m_race->m_entries;
 
-  for (i = 0; i < Race::MAX_ENTRIES; b++, i++) {
+  for (i = 0; i < RACE_MAX_ENTRIES; b++, i++) {
     if ((((u32)b->m_flags >> 6) & 1) &&
         b->m_flagBytes[1] == RaceEntry::MODE_NOT_STARTED &&
         b->Kind() == RaceEntry::KIND_PLAYER &&
@@ -476,11 +476,11 @@ void CModuleMr3::RaceReset() {
     m_track->Track::Reset(this);
     {
       int count;
-      int gridOf[Race::MAX_ENTRIES]; // each entry's place on the grid
+      int gridOf[RACE_MAX_ENTRIES]; // each entry's place on the grid
 
       count = m_race->CountKind(RaceEntry::KIND_PLAYER) +
               m_race->CountKind(RaceEntry::KIND_AI);
-      for (i = Race::MAX_ENTRIES - 1; i != 0; i--) {
+      for (i = RACE_MAX_ENTRIES - 1; i != 0; i--) {
         gridOf[i] = -1;
       }
       for (; i < count; i++) {
@@ -513,13 +513,13 @@ void CModuleMr3::RaceReset() {
       Seat *seat;
 
       // Each seat marked with its entry in the race, from the last
-      for (i = Race::MAX_ENTRIES - 1,
-          seat = &gGameState.m_seats[Race::MAX_ENTRIES - 1];
+      for (i = RACE_MAX_ENTRIES - 1,
+          seat = &gGameState.m_seats[RACE_MAX_ENTRIES - 1];
            i >= 0; i--, seat--) {
         seat->m_rank = ((u32)race->m_entries[i].m_flags >> 6) & 1;
       }
       if (!m_replaying) {
-        for (i = Race::MAX_ENTRIES - 1; i >= 0; i--) {
+        for (i = RACE_MAX_ENTRIES - 1; i >= 0; i--) {
           m_race->m_endTimes[i] = -1;
         }
       }
@@ -529,7 +529,7 @@ void CModuleMr3::RaceReset() {
       RaceEntry *b = m_race->m_entries;
       int j;
 
-      for (j = 0; j < Race::MAX_ENTRIES; j++, b++) {
+      for (j = 0; j < RACE_MAX_ENTRIES; j++, b++) {
         if (b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_PLAYER) {
           int path = players++;
 
@@ -601,7 +601,7 @@ void CModuleMr3::RaceReset() {
       RaceEntry *e;
       int j;
 
-      for (j = 0, e = race->m_entries; j < Race::MAX_ENTRIES; e++, j++) {
+      for (j = 0, e = race->m_entries; j < RACE_MAX_ENTRIES; e++, j++) {
         if (((u32)e->m_flags >> 6) & 1) {
           e->m_points = 0;
           e->m_pointsToAdd = 0;
@@ -645,7 +645,7 @@ void CModuleMr3::StoreEntryOrder() {
       gGameState.m_entryOrder[n++] = m_race->m_humanEntries[human++];
     } while (--humans);
   }
-  left = Race::MAX_ENTRIES - 1 - n;
+  left = RACE_MAX_ENTRIES - 1 - n;
   if (left > 0) {
     do {
       gGameState.m_entryOrder[n++] = -1;

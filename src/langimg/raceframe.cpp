@@ -346,7 +346,7 @@ void CModuleMr3::InitShadows() {
   Vector3 hi;
   RaceEntry *b = m_race->m_entries;
 
-  for (i = 0; i < Race::MAX_ENTRIES; b++, i++) {
+  for (i = 0; i < RACE_MAX_ENTRIES; b++, i++) {
     if (((u32)b->m_flags >> 6) & 1) {
       /* do/while (0), a workaround (the permuter's): without it GCC
        * hoists &bikePos out of the loop */
@@ -407,7 +407,7 @@ void CModuleMr3::DrawShadows() {
   i = 0;
   one = 1;
   b = m_race->m_entries;
-  for (; i < Race::MAX_ENTRIES; b++, i++) {
+  for (; i < RACE_MAX_ENTRIES; b++, i++) {
     if (((u32)b->m_flags >> 6) & 1) {
       if (b->m_crashing) {
         if (!b->m_riderShadowOn) {
@@ -441,7 +441,7 @@ void CModuleMr3::DrawShadows() {
       RaceEntry *b = m_race->m_entries;
       int i;
 
-      for (i = 0; i < Race::MAX_ENTRIES; b++, i++) {
+      for (i = 0; i < RACE_MAX_ENTRIES; b++, i++) {
         if (((u32)b->m_flags >> 6) & 1 && !b->m_hidden) {
           b->m_shadows.Draw(j);
           if (b->m_riderShadowOn) {
@@ -630,7 +630,7 @@ int CModuleMr3::Frame() {
           int i;
           RaceEntry *b;
 
-          for (i = 0, b = m_race->m_entries; i < Race::MAX_ENTRIES; b++, i++) {
+          for (i = 0, b = m_race->m_entries; i < RACE_MAX_ENTRIES; b++, i++) {
             if (b->m_bits.m_racing &&
                 b->m_bits.m_kind == RaceEntry::KIND_PLAYER &&
                 b->Checkpoints(this)) {
@@ -764,7 +764,7 @@ void CModuleMr3::CountEntries() {
   m_keptLaps = race->m_laps;
   racing = 0;
   end = &race->m_entries[0];
-  entry = &race->m_entries[Race::MAX_ENTRIES - 1];
+  entry = &race->m_entries[RACE_MAX_ENTRIES - 1];
   do {
     if (((u32)entry->m_flags >> 6) & 1) {
       racing++;
@@ -774,7 +774,7 @@ void CModuleMr3::CountEntries() {
   player = RaceEntry::KIND_PLAYER;
   playersRacing = 0;
   first = &m_race->m_entries[0];
-  entry = &m_race->m_entries[Race::MAX_ENTRIES - 1];
+  entry = &m_race->m_entries[RACE_MAX_ENTRIES - 1];
   do {
     if (((u32)entry->m_flags >> 6) & 1 && entry->Kind() == player) {
       playersRacing++;
@@ -858,7 +858,7 @@ int CModuleMr3::EndCrashes() {
 
   if (m_restart) {
     RaceEntry *b = m_race->m_entries;
-    for (i = 0; i < Race::MAX_ENTRIES; b++, i++) {
+    for (i = 0; i < RACE_MAX_ENTRIES; b++, i++) {
       if (((u32)b->m_flags >> 6) & 1 && b->m_crashing) {
 
         b->m_crashing = 0;

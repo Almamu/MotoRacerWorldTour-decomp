@@ -672,11 +672,11 @@ struct CModuleMr3 : CModuleKeep {
   void RaceReset();
   int StartIdle(); // the players still at the start given their idle pose
   // An entry along the track's sections (its section, point and lap; chunk_36),
-  // the wrong way's sign, and sign i (gSignImages) shown on player s's screen
-  // for ms
-  int EntryFollowTrack(int k, RaceEntry *b);
-  void WrongWay(int k, RaceEntry *b, TrackSection *s);
-  void ShowSign(int i, int s, int ms);
+  // the wrong way's sign, and a sign (gSignImages) shown on the player's
+  // screen for ms
+  int EntryFollowTrack(int index, RaceEntry *entry);
+  void WrongWay(int index, RaceEntry *entry, TrackSection *section);
+  void ShowSign(int sign, int player, int ms);
   void SetBikeLods(int i);
   void SetObjectLods(Cobjet *c);
   // The cheats' debug bits drawn (racedraw.cpp; this unread)

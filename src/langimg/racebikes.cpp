@@ -190,7 +190,7 @@ int CModuleMr3::RecordControls(int buttons, BikeControls *controls) {
       break;
     }
     entry++;
-  } while (++i < Race::MAX_ENTRIES);
+  } while (++i < RACE_MAX_ENTRIES);
   return 1;
 }
 
@@ -250,7 +250,7 @@ int CModuleMr3::ReplayRecord() {
       break;
     }
     entry++;
-  } while (++i < Race::MAX_ENTRIES);
+  } while (++i < RACE_MAX_ENTRIES);
   return recorded;
 }
 
@@ -277,7 +277,7 @@ int CModuleMr3::ReplayPlay() {
         break;
       }
       entry++;
-    } while (++i < Race::MAX_ENTRIES);
+    } while (++i < RACE_MAX_ENTRIES);
   }
   return played;
 }
@@ -306,7 +306,7 @@ void CModuleMr3::ReplayCheck() {
         break;
       }
       entry++;
-    } while (++i < Race::MAX_ENTRIES);
+    } while (++i < RACE_MAX_ENTRIES);
   }
 }
 
