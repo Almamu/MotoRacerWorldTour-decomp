@@ -372,7 +372,7 @@ void Camera::SetLook() {
   short t;
 
   m_billboard = Matrix::LookAlong(&m_matrix);
-  m_billboardY = MatRotationY(&m_matrix);
+  m_billboardY = m_matrix.RotationY();
   p = &m_billboardY;
   t = p->m[0][1];
   p->m[0][1] = p->m[1][0];

@@ -678,11 +678,11 @@ Matrix Matrix::LookAlong(Matrix *s) return m {
   m.m[2][2] = fwd.vz;
 }
 
-/* A rotation about y from s's direction (x and z of its third column), its
- * length approximated. */
-Matrix MatRotationY(Matrix *s) return m {
-  int x = s->m[0][2];
-  int z = s->m[2][2];
+/* A rotation about y from the matrix's direction (x and z of its third column),
+ * its length approximated. */
+Matrix Matrix::RotationY() return r {
+  int x = this->m[0][2];
+  int z = this->m[2][2];
   int ax = x < 0 ? -x : x;
   int az = z < 0 ? -z : z;
   int mx = az;
@@ -691,20 +691,20 @@ Matrix MatRotationY(Matrix *s) return m {
     mx = ax;
   }
   mx = 0x1000000 / ((ax + az + mx * 2) / 3);
-  m.m[1][0] = 0;
-  m.m[0][1] = 0;
-  m.m[2][1] = 0;
-  m.m[1][2] = 0;
-  m.t[2] = 0;
-  m.t[1] = 0;
-  m.t[0] = 0;
-  m.m[1][1] = 0x1000;
+  r.m[1][0] = 0;
+  r.m[0][1] = 0;
+  r.m[2][1] = 0;
+  r.m[1][2] = 0;
+  r.t[2] = 0;
+  r.t[1] = 0;
+  r.t[0] = 0;
+  r.m[1][1] = 0x1000;
   x = x * mx >> 12;
-  m.m[2][0] = -x;
-  m.m[0][2] = x;
+  r.m[2][0] = -x;
+  r.m[0][2] = x;
   z = z * mx >> 12;
-  m.m[0][0] = z;
-  m.m[2][2] = z;
+  r.m[0][0] = z;
+  r.m[2][2] = z;
 }
 
 /* The angles of a rotation matrix. */
@@ -958,18 +958,18 @@ void Quaternion::ToMatrix(Matrix *m) {
   m->t[2] = 0;
 }
 
-int RandTimeSeed(void) { return gTimer.m_now.m_t + 0x12345678; }
+int Random::TimeSeed() { return gTimer.m_now.m_t + 0x12345678; }
 
-// The slot's address in a variable, as Rand's: gRandSeeds[i] = v shifts
+// The slot's address in a variable, as Random::Next's: gRandSeeds[i] = v shifts
 // after the address load
-void RandSeed(int i, int v) {
+void Random::Seed(int i, int v) {
   int *p = &gRandSeeds[i];
   *p = v;
 }
 
 /* Slot i's next random number (Park and Miller's, by Schrage's method), 0 to
  * 0x7FFF. */
-int Rand(int i) {
+int Random::Next(int i) {
   int *p = &gRandSeeds[i];
   int s = *p;
   int hi;

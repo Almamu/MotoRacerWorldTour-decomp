@@ -291,7 +291,7 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
     int sp = in->m_forwardSpeed;
 
     if (sp >= 0x1000) {
-      r = Rand(1) * amp / 32767;
+      r = Random::Next(1) * amp / 32767;
       if (sp < n << 12) {
         r = r * sp / n / 4096;
       }

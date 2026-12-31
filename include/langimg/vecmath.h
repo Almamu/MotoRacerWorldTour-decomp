@@ -46,10 +46,12 @@ extern "C" {
 int MulDiv64(int a, int b, int c);
 }
 
-Matrix MatRotationY(Matrix *s); // about y, from s's direction
-int RandTimeSeed(void);         // a seed: the time plus 0x12345678
-void RandSeed(int i, int v);
-int Rand(int i); // slot i's next number, 0 to 0x7FFF
+// The random numbers (vecmath.cpp): slots of seeds (gRandSeeds)
+struct Random {
+  static int TimeSeed(); // a seed: the time plus 0x12345678
+  static void Seed(int i, int v);
+  static int Next(int i); // slot i's next number, 0 to 0x7FFF
+};
 
 // chunk_68
 SVECTOR *SVecAdd(SVECTOR *v, SVECTOR *a);

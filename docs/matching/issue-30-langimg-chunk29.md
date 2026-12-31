@@ -185,9 +185,9 @@ nothing.
 
 `CModuleMr3::CameraBody` matches. Two changes:
 
-- Its call to `MatRotationY` had no declaration. cc1plus 2.91.66 only
+- Its call to `Matrix::RotationY` had no declaration. cc1plus 2.91.66 only
   warns about that ("implicit declaration of function `int
-  MatRotationY(...)'"), and the implicit declaration returns `int`.
+  Matrix::RotationY(...)'"), and the implicit declaration returns `int`.
   Declared `void`, as chunk_30 and chunk_33 have it, the two copies of `g
   + i * 4` took the original's `$v0` and `$v1`.
 - The bodies' array's address: `int k = i << 2; u8 *b0 = (u8

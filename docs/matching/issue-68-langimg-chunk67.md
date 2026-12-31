@@ -68,15 +68,15 @@ globals.
 | `MatInvert` | matches | an inverse in place |
 | `MatInverse` | matches | an inverse |
 | `MatLookAlong` | matches | a look-at matrix from a direction |
-| `MatRotationY` | matches | a rotation about y from a direction |
+| `Matrix::RotationY` | matches | a rotation about y from a direction |
 | `MatAngles`, `MatAnglesXYZ` | match | angles from a matrix |
 | `MatMulGte`, `VecRotate`, `VecRotateGte` | match | GTE: a matrix product, a vector through a matrix (group 5, wave 2) |
 | `MatMul` | matches | GTE: a matrix product (group 5, wave 3) |
 | `QuatFromAxis` | matches | a vector scaled by a sine |
 | `QuatRotate` | matches | a vector turned by a quaternion |
 | `QuatMatrix` | matches | a matrix from a quaternion |
-| `RandTimeSeed`, `RandSeed` | match | the time, a seed set |
-| `Rand` | matches | a random number |
+| `Random::TimeSeed`, `Random::Seed` | match | the time, a seed set |
+| `Random::Next` | matches | a random number |
 | `VecMin`, `VecMax` | match | minima and maxima |
 | `VecNormalize` | matches | a normalisation to 4096 |
 | `VecSetLength` | matches | a scaling to `1 << s` |
@@ -159,7 +159,7 @@ each return. What it took, from 507 off:
 
 ## Group 5, third pass
 
-- `MatRotationY` matches: the scale `0x1000000 / ((ax + az + 2 * max) /
+- `Matrix::RotationY` matches: the scale `0x1000000 / ((ax + az + 2 * max) /
   3)` goes into the variable that held the maximum (`mx = 0x1000000 / ...;`
   then `x * mx`, `z * mx`). With a variable of its own, every register from
   the components' loads on was one off (30 instructions). The permuter found

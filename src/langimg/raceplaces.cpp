@@ -188,7 +188,7 @@ struct MusicTable {
 };
 
 extern int
-    gRaceSeed; // the race's random seed (RandTimeSeed; a replay keeps it)
+    gRaceSeed; // the race's random seed (Random::TimeSeed; a replay keeps it)
 extern int gReplayCaptionEntry;
 extern int gRaceMusicPicked; // the race's music track, by the track's class
 
@@ -212,9 +212,9 @@ void CModuleMr3::RaceReset() {
 
   m_reset = 1;
   if (!m_replaying) {
-    gRaceSeed = RandTimeSeed();
+    gRaceSeed = Random::TimeSeed();
   }
-  RandSeed(1, gRaceSeed);
+  Random::Seed(1, gRaceSeed);
   if (!m_gameMenu) {
     m_gameMenu = (CModuleGameMenu *)gMr3ModuleRunner.Find(
         CModule::KIND_GAME_MENU, CModule::SUB_ANY);

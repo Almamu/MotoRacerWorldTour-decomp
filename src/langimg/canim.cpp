@@ -207,8 +207,8 @@ CanimKey *CanimBase::NextKey() {
     break;
   }
   case ORDER_RANDOM:
-    n = Rand(5) & 0xF;
-    m_bits.m_dir = (Rand(5) & 2) - 1;
+    n = Random::Next(5) & 0xF;
+    m_bits.m_dir = (Random::Next(5) & 2) - 1;
     break;
   }
   if (n) {
