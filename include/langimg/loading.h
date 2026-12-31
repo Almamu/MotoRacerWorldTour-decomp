@@ -8,28 +8,28 @@
 #include "common.h"
 #include "langimg/vrm.h" // first: Vrm::s_table declared before Loading's
 
+// ShowPicture's decoding buffer
+#define LOADING_PICTURE_WORK_SIZE 0x7000
+
+#define LOADING_SPINNER_X 460 // the spinner's centre on the screen
+#define LOADING_SPINNER_Y 425
+#define LOADING_SPINNER_RADIUS 16   // its triangles' length, less s_spinnerSize
+#define LOADING_SPINNER_SWING 5     // s_spinnerSize's largest
+#define LOADING_SPINNER_SEGMENTS 32 // its triangles, around the turn
+
 // The loading screens: the spinner the CD audio draws while it waits, a
 // picture shown full screen
 class Loading {
 public:
-  enum {
-    SPINNER_X = 460, // the spinner's centre on the screen
-    SPINNER_Y = 425,
-    SPINNER_RADIUS = 16,  // its triangles' length, less s_spinnerSize
-    SPINNER_SWING = 5,    // s_spinnerSize's largest
-    SPINNER_SEGMENTS = 32 // its triangles, around the turn
-  };
-  enum { PICTURE_WORK_SIZE = 0x7000 }; // ShowPicture's decoding buffer
-
-  static int s_spinnerSize;       // 0 to SPINNER_SWING, back and forth
+  static int s_spinnerSize;       // 0 to LOADING_SPINNER_SWING, back and forth
   static int s_spinnerStep;       // +1 or -1
   static char s_defaultPicture[]; // shown when a picture can't be loaded
   // 1 at the start, 2 once a scene's key is pressed (Scene::Press, through
   // SetStartPhase); nothing reads it
   static int s_startPhase;
 
-  // SPINNER_SEGMENTS triangles out from (SPINNER_X, SPINNER_Y), their length
-  // swinging with s_spinnerSize
+  // LOADING_SPINNER_SEGMENTS triangles out from (LOADING_SPINNER_X,
+  // LOADING_SPINNER_Y), their length swinging with s_spinnerSize
   static void DrawSpinner(void);
   // A picture (name, else s_defaultPicture) shown full screen
   static void ShowPicture(int unused, const char *name);

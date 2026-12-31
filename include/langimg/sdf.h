@@ -23,14 +23,12 @@ struct SdfExport {
   int *m_size;
 };
 
+#define SDF_MAGIC_LENGTH 4 // "SDF0"
+#define SDF_HEADER_WORDS 2 // the magic, then the code's size
+
 // The SDF loader
 class Sdf {
 public:
-  enum {
-    MAGIC_LENGTH = 4, // "SDF0"
-    HEADER_WORDS = 2  // the magic, then the code's size
-  };
-
   // Each offset's word in base gets base added
   static int Relocate(u8 *base, int *offsets, int count);
   // name loaded and linked, its rootCount roots to *out[i]; 0 when any of it
