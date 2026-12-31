@@ -91,8 +91,8 @@ u32 Crc32Table[256] = {
     0x54DE5729, 0x23D967BF, 0xB3667A2E, 0xC4614AB8, 0x5D681B02, 0x2A6F2B94,
     0xB40BBE37, 0xC30C8EA1, 0x5A05DF1B, 0x2D02EF8D,
 };
-short gMenuVab = 0;
-char gSeqTable[0xB0] = {0}; /* SS_SEQ_TABSIZ for one sequence */
+short Sound::s_menuVab = 0;
+char Sound::s_seqTable[0xB0] = {0}; /* SS_SEQ_TABSIZ for one sequence */
 int D_8019DA44 = 1;
 int D_8019DA48 = 100;
 int D_8019DA4C = 0;
@@ -537,37 +537,37 @@ char *StrUpper(char *s) {
 }
 
 /* Sound off: reverb, master volume, the menu bank, then libsnd. */
-void SoundEnd(void) {
+void Sound::End(void) {
   SsUtReverbOff();
   SpuClearReverbWorkArea(5);
   SsUtSetReverbType(0);
   SsUtSetReverbDepth(0, 0);
   SsSetMVol(0, 0);
-  if (gMenuVab != -1) {
-    SsVabClose(gMenuVab);
+  if (s_menuVab != -1) {
+    SsVabClose(s_menuVab);
   }
   SsEnd();
   SsQuit();
 }
 
-// The message MenuVabTransfer prints, in .rodata before SoundInit's literal
+// The message MenuVabTransfer prints, in .rodata before Init's literal
 // as the original's (a literal in the printf would come after it; a const
 // array, GCC 2.91's C++ writes the string out a second time as a literal)
 char gVabTransBodyFailedMessage[] __attribute__((section(".rodata"))) =
     "VAB trans body failed\n";
 
 /* libsnd on, reverb off, and the menu sound bank's header opened. */
-int SoundInit(void) {
+int Sound::Init(void) {
   SsInit();
   SsUtReverbOff();
   SpuClearReverbWorkArea(5);
   SsUtSetReverbType(0);
   SsUtSetReverbDepth(0, 0);
-  SsSetTableSize(gSeqTable, 1, 1);
+  SsSetTableSize(s_seqTable, 1, 1);
   SsSetTickMode(1);
   SsStart();
-  gMenuVab = SsVabOpenHead(gMenuVh, -1);
-  if (gMenuVab == -1) {
+  s_menuVab = SsVabOpenHead(gMenuVh, -1);
+  if (s_menuVab == -1) {
     printf("VAB header open failed\n");
     return -1;
   }
@@ -575,10 +575,10 @@ int SoundInit(void) {
 }
 
 /* Master volume to full. */
-void SoundVolumeMax(void) { SsSetMVol(127, 127); }
+void Sound::VolumeMax(void) { SsSetMVol(127, 127); }
 
 /* Reverb on: type 5, depth 32. */
-void ReverbOn(void) {
+void Sound::ReverbOn(void) {
   SsUtReverbOff();
   SpuClearReverbWorkArea(5);
   SsUtSetReverbType(5);
@@ -587,7 +587,7 @@ void ReverbOn(void) {
 }
 
 /* Reverb off. */
-void ReverbOff(void) {
+void Sound::ReverbOff(void) {
   SsUtReverbOff();
   SpuClearReverbWorkArea(5);
   SsUtSetReverbType(0);
@@ -596,13 +596,13 @@ void ReverbOff(void) {
 
 /* Sends the menu sound bank's body to the SPU; -1 if there's none or it
  * fails. The unused buffer is in the original's stack frame too. */
-int MenuVabTransfer(void) {
+int Sound::MenuVabTransfer(void) {
   char buf[128] UNUSED;
 
-  if (gMenuVab == -1) {
+  if (s_menuVab == -1) {
     return -1;
   }
-  if (SsVabTransBody(gMenuVb, gMenuVab) == gMenuVab) {
+  if (SsVabTransBody(gMenuVb, s_menuVab) == s_menuVab) {
     SsVabTransCompleted(1);
     return 0;
   }

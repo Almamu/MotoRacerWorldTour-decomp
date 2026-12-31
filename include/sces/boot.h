@@ -174,15 +174,19 @@ int CdDaReadToc(void);   /* empty */
 void CdDaStart(int arg); /* empty */
 
 /* The sound (system.cpp): libsnd, the reverb and the menu's sound bank. */
-extern short gMenuVab;                    /* the menu sound bank's VAB id */
-extern char gSeqTable[];                  /* the libsnd sequence table */
+class Sound {
+public:
+  static short s_menuVab;   /* the menu sound bank's VAB id */
+  static char s_seqTable[]; /* the libsnd sequence table */
+
+  static int Init(void);
+  static void End(void);
+  static void VolumeMax(void);
+  static void ReverbOn(void);
+  static void ReverbOff(void);
+  static int MenuVabTransfer(void);
+};
 extern char gVabTransBodyFailedMessage[]; /* "VAB trans body failed\n" */
-int SoundInit(void);
-void SoundEnd(void);
-void SoundVolumeMax(void);
-void ReverbOn(void);
-void ReverbOff(void);
-int MenuVabTransfer(void);
 
 /* The graphics (system.cpp): double-buffered environments, an ordering
  * table and a primitive buffer. */

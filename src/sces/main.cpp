@@ -38,7 +38,7 @@ void LanguageDown(int *key, Choice *choice) {
     if (++choice->row >= 2) {
       choice->row = 0;
     }
-    SsUtKeyOn(gMenuVab, 0, 1, 0x71, 0, 0x7F, 0x7F);
+    SsUtKeyOn(Sound::s_menuVab, 0, 1, 0x71, 0, 0x7F, 0x7F);
   }
 }
 
@@ -47,7 +47,7 @@ void LanguageUp(int *key, Choice *choice) {
     if (--choice->row < 0) {
       choice->row = 1;
     }
-    SsUtKeyOn(gMenuVab, 0, 1, 0x71, 0, 0x7F, 0x7F);
+    SsUtKeyOn(Sound::s_menuVab, 0, 1, 0x71, 0, 0x7F, 0x7F);
   }
 }
 
@@ -56,7 +56,7 @@ void LanguageRight(int *key, Choice *choice) {
     if (++choice->col >= 3) {
       choice->col = 0;
     }
-    SsUtKeyOn(gMenuVab, 0, 1, 0x71, 0, 0x7F, 0x7F);
+    SsUtKeyOn(Sound::s_menuVab, 0, 1, 0x71, 0, 0x7F, 0x7F);
   }
 }
 
@@ -65,14 +65,14 @@ void LanguageLeft(int *key, Choice *choice) {
     if (--choice->col < 0) {
       choice->col = 2;
     }
-    SsUtKeyOn(gMenuVab, 0, 1, 0x71, 0, 0x7F, 0x7F);
+    SsUtKeyOn(Sound::s_menuVab, 0, 1, 0x71, 0, 0x7F, 0x7F);
   }
 }
 
 void LanguageSelect(int *key, Choice *choice) {
   if (*key == 0xFF) {
     choice->done = 1;
-    SsUtKeyOn(gMenuVab, 0, 0, 0x71, 0, 0x7F, 0x7F);
+    SsUtKeyOn(Sound::s_menuVab, 0, 0, 0x71, 0, 0x7F, 0x7F);
   }
 }
 
@@ -85,7 +85,7 @@ int main(void) {
   ResetCallback();
   ResetGraph(0);
   CdInit();
-  SoundInit();
+  Sound::Init();
   GraphicsInit(0, 14, 640, 256, 1, 0x2800, 1, 1);
   GraphicsFlip();
   VSync(20);
@@ -93,11 +93,11 @@ int main(void) {
   InputInit(0, 1);
   InputSetStopAtFirst(1);
   InputSetModes(20);
-  MenuVabTransfer();
-  ReverbOff();
-  ReverbOn();
+  Sound::MenuVabTransfer();
+  Sound::ReverbOff();
+  Sound::ReverbOn();
   VSync(0);
-  SoundVolumeMax();
+  Sound::VolumeMax();
   SsSetSerialAttr(0, 0, 1);
   gPictureBuf.Set(gWorkBuf0, 0x50000);
   gPictureBuf.DecodePicture((BsPicture *)(gPresentsBs + 4), 1, 0, 0);
@@ -122,7 +122,7 @@ int main(void) {
   GraphicsFlip();
   SetDispMask(1);
   GraphicsEnd();
-  SoundEnd();
+  Sound::End();
   SsQuit();
   InputQuit();
   StopCallback();

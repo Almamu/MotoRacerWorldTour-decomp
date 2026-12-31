@@ -804,7 +804,7 @@ void Startup(void) {
     VSync(2);
     GraphicsFlip();
     if (count < 0) {
-      SsUtKeyOn(gMenuVab, 0, 0, 0x71, 0, 0x7F, 0x7F);
+      SsUtKeyOn(Sound::s_menuVab, 0, 0, 0x71, 0, 0x7F, 0x7F);
       break;
     }
   } while (choice.done == 0);
