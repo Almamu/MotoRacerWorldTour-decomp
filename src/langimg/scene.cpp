@@ -547,7 +547,7 @@ void Widget::LetterUp() {
   } else {
     text = ((CobjetVFonts *)object)->m_text;
   }
-  if ((text->m_flags & (CobjetText::FLAG_FROM_TEXTS | CobjetText::KIND_MASK)) ==
+  if ((text->m_flags & (CobjetText::FLAG_FROM_TEXTS | COBJET_TEXT_KIND_MASK)) ==
       CobjetText::KIND_LETTERS) {
     if (++text->m_letter >= 0x68) {
       text->m_letter = 0x41;
@@ -565,7 +565,7 @@ void Widget::LetterDown() {
   } else {
     text = ((CobjetVFonts *)object)->m_text;
   }
-  if ((text->m_flags & (CobjetText::FLAG_FROM_TEXTS | CobjetText::KIND_MASK)) ==
+  if ((text->m_flags & (CobjetText::FLAG_FROM_TEXTS | COBJET_TEXT_KIND_MASK)) ==
       CobjetText::KIND_LETTERS) {
     if (--text->m_letter < 0x41) {
       text->m_letter = 0x67;

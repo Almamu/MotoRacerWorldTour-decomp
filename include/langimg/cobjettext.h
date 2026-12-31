@@ -16,27 +16,30 @@ struct CobjetTextBits {
 };
 struct VrmTexture;
 struct UiList;
+// m_flags' parts (CobjetText's m_flags): the kind, the screen (any), the
+// semi-transparency and the style
+#define COBJET_TEXT_KIND_MASK 7
+#define COBJET_TEXT_SCREEN_ANY 0xF8
+#define COBJET_TEXT_SEMI_TRANS_MASK 0x380000
+#define COBJET_TEXT_STYLE_SHIFT 25
+#define COBJET_TEXT_STYLE_MASK 0x1E000000
+
 struct CobjetText {
-  // m_flags: its kind (KIND_*), bits 3-7 its screen (SCREEN_ANY: any), 8-10
-  // its font, 11-14 its alignment (Align), 15-17 its lines'
+  // m_flags: its kind (KIND_*), bits 3-7 its screen (COBJET_TEXT_SCREEN_ANY:
+  // any), 8-10 its font, 11-14 its alignment (Align), 15-17 its lines'
   // (Font::ALIGN_*), 19-21 a sprite's semi-transparency (its rate plus one; 0
-  // opaque), FLAG_*, and from STYLE_SHIFT how it's drawn (STYLE_*)
+  // opaque), FLAG_*, and from COBJET_TEXT_STYLE_SHIFT how it's drawn (STYLE_*)
   enum {
     KIND_SPRITE,
     KIND_LETTERS,
     KIND_LIST,
-    KIND_MASK = 7,
-    SCREEN_ANY = 0xF8,
     FLAG_FROM_TEXTS = 0x40000, // its letters gTexts' text m_model
-    SEMI_TRANS_MASK = 0x380000,
-    FLAG_TYPED = 0x400000,  // letters typed into (Font::DrawEditing)
-    FLAG_TYPING = 0x800000, // being typed (the letter blinks)
-    STYLE_SHIFT = 25,
-    STYLE_MASK = 0x1E000000,
+    FLAG_TYPED = 0x400000,     // letters typed into (Font::DrawEditing)
+    FLAG_TYPING = 0x800000,    // being typed (the letter blinks)
     FLAG_RESOLVED = 0x20000000 // a sprite's texture resolved
                                // (CobjetList::ResolveTextures)
   };
-  // How it's drawn (m_flags from STYLE_SHIFT)
+  // How it's drawn (m_flags from COBJET_TEXT_STYLE_SHIFT)
   enum {
     STYLE_PLAIN,
     STYLE_SHADOWED, // letters: drawn again in black, down and right

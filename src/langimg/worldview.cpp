@@ -573,7 +573,7 @@ void WorldView::MakePackets(WorldViewSector *entry, WorldFace *face,
       packet[5] = uv1;
       ((u16 *)packet)[14] = uv2;
       if (faceFlags & WorldFace::FLAG_TWO_SIDED) {
-        pieceFlags |= WorldPiece::FLAG_TWO_SIDED;
+        pieceFlags |= WORLD_PIECE_FLAG_TWO_SIDED;
       }
       if (faceFlags & 0x80) { // its meaning isn't known
         pieceFlags |= 0x20;
@@ -628,7 +628,7 @@ void WorldView::MakePackets(WorldViewSector *entry, WorldFace *face,
       ((u16 *)packet)[18] = uv2;
       ((u16 *)packet)[14] = uv3;
       if (faceFlags & WorldFace::FLAG_TWO_SIDED) {
-        pieceFlags |= WorldPiece::FLAG_TWO_SIDED;
+        pieceFlags |= WORLD_PIECE_FLAG_TWO_SIDED;
       }
       if (faceFlags & 0x80) { // its meaning isn't known
         pieceFlags |= 0x20;
@@ -686,7 +686,7 @@ void WorldView::MakePackets(WorldViewSector *entry, WorldFace *face,
       packet[4] = colour1;
       packet[7] = colour2;
       if (faceFlags & WorldFace::FLAG_TWO_SIDED) {
-        pieceFlags |= WorldPiece::FLAG_TWO_SIDED;
+        pieceFlags |= WORLD_PIECE_FLAG_TWO_SIDED;
       }
       if (faceFlags & 0x80) { // its meaning isn't known
         pieceFlags |= 0x20;
@@ -748,7 +748,7 @@ void WorldView::MakePackets(WorldViewSector *entry, WorldFace *face,
       packet[10] = colour2;
       packet[7] = colour3;
       if (faceFlags & WorldFace::FLAG_TWO_SIDED) {
-        pieceFlags |= WorldPiece::FLAG_TWO_SIDED;
+        pieceFlags |= WORLD_PIECE_FLAG_TWO_SIDED;
       }
       if (faceFlags & 0x80) { // its meaning isn't known
         pieceFlags |= 0x20;

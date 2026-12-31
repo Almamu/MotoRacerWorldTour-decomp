@@ -17,6 +17,13 @@
 // the colours' address), texture and flags, as Backdrop::DrawFace reads them
 #define BACKDROP_TEXTURE_SLOTS 14 // the faces' texture slots (gFaceTextures)
 
+// m_flags' points less one start here
+#define BACKDROP_FACE_POINTS_SHIFT 27
+// m_tpage before SetTexturePage: a slot below BACKDROP_TEXTURE_SLOTS, or one
+// of these: the frame buffer not being drawn to, or none
+#define BACKDROP_FACE_TPAGE_OTHER_FRAME 0x40
+#define BACKDROP_FACE_TPAGE_NONE 0xFFFF
+
 struct BackdropFace {
   int m_p01; // its first two points (16 bits each)
   union {
@@ -33,16 +40,9 @@ struct BackdropFace {
   u16 m_tpage;
   u16 m_uv2, m_uv3;
   // m_flags: the semi-transparency's rate in bits 11-12, the points less one
-  // from POINTS_SHIFT
-  enum { FLAG_TEXTURED = 1, FLAG_GOURAUD = 4, POINTS_SHIFT = 27 };
+  // from BACKDROP_FACE_POINTS_SHIFT
+  enum { FLAG_TEXTURED = 1, FLAG_GOURAUD = 4 };
   u32 m_flags; // FLAG_*
-
-  // m_tpage before SetTexturePage: a slot below BACKDROP_TEXTURE_SLOTS, or
-  // one of these
-  enum {
-    TPAGE_OTHER_FRAME = 0x40, // the frame buffer not being drawn to
-    TPAGE_NONE = 0xFFFF
-  };
 
   // Its texture page set from its slot (m_tpage; uilist.cpp)
   void SetTexturePage();

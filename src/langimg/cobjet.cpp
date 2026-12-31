@@ -562,7 +562,7 @@ void CobjetModel::DrawPrim(Matrix *matrix) {
     GTE_MTC2(0, 1);
     gte_rtps();
     GTE_MFC2(screenXY, 14);
-    if ((m_prim->m_flags & CobjetText::KIND_MASK) == CobjetText::KIND_LETTERS) {
+    if ((m_prim->m_flags & COBJET_TEXT_KIND_MASK) == CobjetText::KIND_LETTERS) {
       m_prim->DrawLetters(page, (short)screenXY, screenXY >> 16);
     } else {
       m_prim->DrawItem(page, (short)screenXY, screenXY >> 16);
@@ -953,9 +953,9 @@ void Cobjet::RestartAnims(int kind) {
   }
 }
 
-/* Applies an animation to the object once (SNAP_MASK's bits force it,
- * HOLD_MASK's hold it back): for CanimMove's kinds, on an object without a
- * matrix, its position and Cobjet::SetAngles. */
+/* Applies an animation to the object once (CANIM_BASE_SNAP_MASK's bits force
+ * it, CANIM_BASE_HOLD_MASK's hold it back): for CanimMove's kinds, on an object
+ * without a matrix, its position and Cobjet::SetAngles. */
 int Cobjet::ApplyAnim(CanimMove *anim) {
   int applied = 0;
   int moved;
@@ -963,9 +963,9 @@ int Cobjet::ApplyAnim(CanimMove *anim) {
    * "Steering that stays") */
   int unused[8] UNUSED;
 
-  if (!(anim->m_flags & CanimBase::HOLD_MASK)) {
+  if (!(anim->m_flags & CANIM_BASE_HOLD_MASK)) {
     gCobjetAnimated = this;
-    if (anim->m_flags & CanimBase::SNAP_MASK) {
+    if (anim->m_flags & CANIM_BASE_SNAP_MASK) {
       m_flags |= FLAG_MOVED;
       moved = 1;
     } else {
@@ -979,14 +979,14 @@ int Cobjet::ApplyAnim(CanimMove *anim) {
         if (!m_matp) {
           Vector3 *pos = &anim->m_pos;
 
-          // m_path.m_bits.m_moved (CanimMovePath::MOVED_MASK), signed
+          // m_path.m_bits.m_moved (CANIM_MOVE_PATH_MOVED_MASK), signed
           if ((anim->m_path.m_flags << 16) >> 28) {
             m_flags |= FLAG_MOVED;
             m_matp->t[0] = pos->vx;
             m_matp->t[1] = pos->vy;
             m_matp->t[2] = pos->vz;
           }
-          // m_turnBits.m_turned (CanimMove::TURNED_MASK)
+          // m_turnBits.m_turned (CANIM_MOVE_TURNED_MASK)
           if (anim->m_turnFlags << 8) {
             SetAngles(&anim->m_ang);
             m_flags |= FLAG_MOVED;
@@ -997,7 +997,7 @@ int Cobjet::ApplyAnim(CanimMove *anim) {
         m_flags |= FLAG_MOVED;
         break;
       }
-      anim->m_flags &= ~CanimBase::SNAP_MASK;
+      anim->m_flags &= ~CANIM_BASE_SNAP_MASK;
       applied = 1;
     }
   }
@@ -1394,7 +1394,7 @@ void CobjetList::ResolveTextures() {
       } else {
         continue;
       }
-      if ((prim->m_flags & CobjetText::KIND_MASK) == CobjetText::KIND_SPRITE) {
+      if ((prim->m_flags & COBJET_TEXT_KIND_MASK) == CobjetText::KIND_SPRITE) {
         if (gVrmChunks && !(prim->m_flags & resolvedFlag)) {
           VrmChunk *chunk = Vrm::FindChunk(prim->m_sprite);
 
@@ -1403,7 +1403,7 @@ void CobjetList::ResolveTextures() {
           }
           prim->m_flags |= resolvedFlag;
         }
-      } else if ((prim->m_flags & CobjetText::KIND_MASK) ==
+      } else if ((prim->m_flags & COBJET_TEXT_KIND_MASK) ==
                  CobjetText::KIND_LIST) {
         prim->m_list->Resolve();
       }
