@@ -685,8 +685,9 @@ void BikeControls::Clear() {
 static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 int gPadPort0[1] = {0};
 int gPadPort1[1] = {1};
-// The eight pad configurations (pad2.h's H tables), by the settings' pad
-// layout: gPadConfigs points at them; each starts with its port's word
+// The eight pad configurations (input.h's InputHandler tables), by the
+// settings' pad layout: gPadConfigs points at them; each starts with its port's
+// word
 PadHandlers gPadConfig0 = {
     gPadPort0,
     PadHandlers::Connection,

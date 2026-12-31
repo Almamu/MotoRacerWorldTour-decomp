@@ -2,7 +2,8 @@
 
 A chunk is one object of an executable, one source file: the game's code in
 src/<target>/<chunk>.c(pp) (or .s, hand-written assembly), its pad layer's
-modules src/<target>/input/<module>.c (the chunk input/<module>), and each
+modules src/<target>/input/<module>.c (the chunk input/<module>; those both
+executables build from one source in src/common/input/), and each
 PsyQ module, lib/psyq/src/<library>/<module>.c (or .s), the chunk
 <library>/<module> (docs/libraries.md). The Makefile's
 <target>_OBJECTS lists the objects in link order. The build is the original
@@ -59,6 +60,7 @@ def chunk_sources(target):
     own among them)."""
     out = sorted((ROOT / "src" / target).glob("*.c*"))
     out += sorted((ROOT / "src" / target).glob("input/*.c"))
+    out += sorted((ROOT / "src" / "common").glob("input/*.c"))
     modules = sorted(p for p in (ROOT / "lib").glob(f"*/{target}/*/*") if p.suffix in (".c", ".s"))
     return out + list(library_sources(target).values()) + modules
 
@@ -67,7 +69,7 @@ def chunk_name(target, src):
     """A chunk's name: its source's stem, input/<module> for the pad layer's
     (src/<target>/input/<module>.c), or <library>/<module> for a PsyQ
     module (lib/psyq/src/<library>/<module>.c)."""
-    for base in [ROOT / "lib" / p.name / target for p in (ROOT / "lib").iterdir()] + [ROOT / "lib" / "psyq" / "src", ROOT / "src" / target]:
+    for base in [ROOT / "lib" / p.name / target for p in (ROOT / "lib").iterdir()] + [ROOT / "lib" / "psyq" / "src", ROOT / "src" / target, ROOT / "src" / "common"]:
         if src.is_relative_to(base):
             return src.relative_to(base).with_suffix("").as_posix()
     return src.stem

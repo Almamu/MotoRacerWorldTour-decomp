@@ -1,76 +1,68 @@
 /* The boot executable's copy of the developers' pad layer
- * (docs/source_files.md): the digital buttons' events to a handler's callbacks
- * (the game's InputDigitalEvents, without its test flag). Not Sony's code;
- * GCC 2.8.1, as the Makefile says. */
+ * (docs/source_files.md, "The pad layer"): the digital buttons' events to a
+ * handler's callbacks (the game's InputDigitalEvents, without its test flag).
+ *  GCC 2.8.1, as the Makefile says. */
 
-#include "pad2.h"
+#include "input.h"
 
-extern int gInputStopAtFirst;  /* stop at the first callback */
-extern int gInputButtonBits[]; /* each button's bit */
-extern unsigned short gInputDigital[];
-extern int gInputLastPads;
-
-unsigned short *InputButtons(int port, int digital);
-int InputCheckPort(int port);
-
-int InputDigitalEvents(int port, H *h, int arg) {
-  Ev ev;
-  int ret;
+int InputDigitalEvents(int port, InputHandler *handler, void *context) {
+  Ev event;
+  int handled;
   unsigned int i;
-  Cb *tbl;
-  unsigned short old;
-  unsigned short cur;
-  unsigned short *b;
+  InputCallback *callbacks;
+  unsigned short previous;
+  unsigned short held;
+  unsigned short *buttons;
 
-  ret = 0;
-  old = gInputDigital[port];
-  b = InputButtons(port, 1);
+  handled = 0;
+  previous = gInputDigitalHeld[port];
+  buttons = InputButtons(port, 1);
   port &= 0xF;
-  cur = *b;
-  ev.port = port;
-  ev.cur = cur;
-  ev.pressed = cur & (old ^ cur);
-  ev.released = old & (old ^ cur);
-  ev.old = old;
-  tbl = h->dig;
-  if (b != 0) {
-    if (h->dig[14] != 0) {
-      h->dig[14](&ev, arg, h->id);
+  held = *buttons;
+  event.port = port;
+  event.cur = held;
+  event.pressed = held & (previous ^ held);
+  event.released = previous & (previous ^ held);
+  event.old = previous;
+  callbacks = handler->digital;
+  if (buttons != 0) {
+    if (handler->digital[INPUT_DIGITAL_KEYS - 1] != 0) {
+      handler->digital[INPUT_DIGITAL_KEYS - 1](&event, context, handler->user);
     }
-    for (i = 0; i < 15; i++) {
-      if (tbl[i] != 0) {
-        if (cur & gInputButtonBits[i]) {
-          if (old & gInputButtonBits[i]) {
-            ev.val = 0xFE;
-            tbl[i](&ev, arg, h->id);
-            ret = 1;
+    for (i = 0; i < INPUT_DIGITAL_KEYS; i++) {
+      if (callbacks[i] != 0) {
+        if (held & gInputButtonBits[i]) {
+          if (previous & gInputButtonBits[i]) {
+            event.val = INPUT_HELD;
+            callbacks[i](&event, context, handler->user);
+            handled = 1;
             if (gInputStopAtFirst) {
               break;
             }
           } else {
-            ev.val = 0xFF;
-            gInputDigital[port] |= gInputButtonBits[i];
-            tbl[i](&ev, arg, h->id);
-            ret = 1;
+            event.val = INPUT_PRESSED;
+            gInputDigitalHeld[port] |= gInputButtonBits[i];
+            callbacks[i](&event, context, handler->user);
+            handled = 1;
             if (gInputStopAtFirst) {
               break;
             }
           }
-        } else if (old & gInputButtonBits[i]) {
-          ev.val = 0;
-          gInputDigital[port] &= ~gInputButtonBits[i];
-          tbl[i](&ev, arg, h->id);
-          ret = 1;
+        } else if (previous & gInputButtonBits[i]) {
+          event.val = INPUT_RELEASED;
+          gInputDigitalHeld[port] &= ~gInputButtonBits[i];
+          callbacks[i](&event, context, handler->user);
+          handled = 1;
           if (gInputStopAtFirst) {
             break;
           }
         }
       } else {
-        gInputDigital[port] |= cur & gInputButtonBits[i];
+        gInputDigitalHeld[port] |= held & gInputButtonBits[i];
       }
     }
   } else {
     gInputLastPads = InputCheckPort(port);
   }
-  return ret;
+  return handled;
 }

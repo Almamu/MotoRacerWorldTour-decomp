@@ -96,7 +96,8 @@ def compile_cmd(target, src, out, defines, gcc=None, cflags=""):
     """The Makefile's command for this chunk, pointed at src and out."""
     rel = src.relative_to(ROOT) if src.is_relative_to(ROOT) else src
     if (src.is_relative_to(ROOT / "lib" / "psyq" / "src")
-            or src.is_relative_to(ROOT / "src" / target / "input")):
+            or src.is_relative_to(ROOT / "src" / target / "input")
+            or src.is_relative_to(ROOT / "src" / "common" / "input")):
         # A PsyQ module (lib/psyq/src/<library>/<module>.c) or one of the pad
         # layer's (src/<target>/input/<module>.c), with its own object and
         # command

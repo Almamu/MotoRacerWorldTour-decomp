@@ -152,18 +152,19 @@ $(foreach t,langimg sces,$(foreach m,cdread iso9660 sys bios,build/$(t)/%/libcd/
 build/langimg/%/libc2/strlen.o build/sces/%/libc2/strlen.o \
   build/langimg/%/libc2/atoi.o build/sces/%/libc2/prnt.o \
   build/langimg/%/libgte/ratan.o: MODULE_CC1 := $(PSYQ_CC1_PRE)
-# The developers' pad and memory card layer (src/<target>/input/, the game's
-# code, linked among Sony's modules; docs/source_files.md, "The pad layer"),
-# built by the modules' rule below with one of the executables' compilers
-# (tools/gcc-<MODULE_GCC>, its cc1 given MODULE_CFLAGS, then maspsx): the boot
-# executable's GCC 2.91.66, -G0 and signed char.
-INPUT_MODULES := $(foreach f,$(wildcard src/*/input/*.c),build/$(word 2,$(subst /, ,$(f)))/$(f:.c=.o))
+# The developers' pad and memory card layer (src/<target>/input/, and
+# src/common/input/ for the modules both executables build from one source;
+# the game's code, linked among Sony's modules; docs/source_files.md, "The pad
+# layer"), built by the modules' rule below with one of the executables'
+# compilers (tools/gcc-<MODULE_GCC>, its cc1 given MODULE_CFLAGS, then
+# maspsx): the boot executable's GCC 2.91.66, -G0 and signed char.
+INPUT_MODULES := $(foreach t,langimg sces,$(patsubst %.c,build/$(t)/%.o,$(wildcard src/$(t)/input/*.c src/common/input/*.c)))
 $(INPUT_MODULES): MODULE_GCC := 2.91.66-psx
 $(INPUT_MODULES): MODULE_CFLAGS := -G0 -fsigned-char
 # But the wrappers of PadStartCom and PadStopCom (padcom), with Sony's GNU
 # toolchain as the rest here: 2.91.66 and 2.8.1 put their $$sp restore in the
 # jr's delay slot, that as before the jr.
-INPUT_GNU := build/langimg/src/langimg/input/padcom.o build/sces/src/sces/input/padcom.o
+INPUT_GNU := build/langimg/src/common/input/padcom.o build/sces/src/common/input/padcom.o
 $(INPUT_GNU): MODULE_GCC :=
 $(INPUT_GNU): MODULE_CFLAGS :=
 # The heap (InitHeap, malloc, free, ...; no SDK release has it) with GCC 2.8.1's
@@ -555,6 +556,10 @@ CPPFLAGS    := -nostdinc -D__GNUC__=2 -Dmips -D__mips__ -I include -I src $(pats
 ifeq ($(NON_MATCHING),1)
 CPPFLAGS    += -DNON_MATCHING
 endif
+# Each executable's macro, for the code both build where their builds differ
+# (the pad layer's include/input.h)
+langimg_DEFINES := -DTARGET_LANGIMG
+sces_DEFINES    := -DTARGET_SCES
 MASPSXFLAGS := --aspsx-version=2.79 --expand-div
 ASFLAGS     := -EL -march=r3000 -mtune=r3000 -mabi=32 -no-pad-sections -O1 -G0 -I include
 # Every object's sections get 4-byte alignment, as the original's are laid
@@ -664,7 +669,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/src/sces/input/padstop.o \
 	$(BUILD)/sces/src/sces/input/padport.o \
 	$(BUILD)/sces/src/sces/input/paddig.o \
-	$(BUILD)/sces/src/sces/input/padact.o \
+	$(BUILD)/sces/src/common/input/padact.o \
 	$(BUILD)/sces/src/sces/input/padana.o \
 	$(BUILD)/sces/src/sces/input/padquit.o \
 	$(BUILD)/sces/src/sces/input/paddev.o \
@@ -674,7 +679,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/src/sces/input/padmask.o \
 	$(BUILD)/sces/src/sces/input/padsel.o \
 	$(BUILD)/sces/src/sces/input/padpoll.o \
-	$(BUILD)/sces/src/sces/input/padcom.o \
+	$(BUILD)/sces/src/common/input/padcom.o \
 	$(BUILD)/sces/lib/psyq/src/libpad/pdent2.o \
 	$(BUILD)/sces/lib/psyq/src/libpad/padentry.o \
 	$(BUILD)/sces/lib/psyq/src/libpad/padmain.o \
@@ -959,14 +964,14 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/src/libcard/a76.o \
 	$(BUILD)/langimg/lib/psyq/src/libcard/patch.o \
 	$(BUILD)/langimg/lib/psyq/src/libcard/end.o \
-	$(BUILD)/langimg/src/langimg/input/padact.o \
+	$(BUILD)/langimg/src/common/input/padact.o \
 	$(BUILD)/langimg/src/langimg/input/padana.o \
 	$(BUILD)/langimg/src/langimg/input/padrel.o \
 	$(BUILD)/langimg/src/langimg/input/padsel.o \
 	$(BUILD)/langimg/src/langimg/input/padpoll.o \
 	$(BUILD)/langimg/src/langimg/input/padtypes.o \
 	$(BUILD)/langimg/src/langimg/input/padvib.o \
-	$(BUILD)/langimg/src/langimg/input/padcom.o \
+	$(BUILD)/langimg/src/common/input/padcom.o \
 	$(BUILD)/langimg/lib/psyq/src/libpad/padentry.o \
 	$(BUILD)/langimg/lib/psyq/src/libpad/padmain.o \
 	$(BUILD)/langimg/lib/psyq/src/libpad/padcmd.o \
@@ -1071,7 +1076,7 @@ langimg_WORD    := 0x0009F720
 
 # Objects are rebuilt when the compile flags change (NON_MATCHING=1 and back).
 FLAGS_STAMP := $(BUILD)/flags.txt
-FLAGS_NOW   := $(CPPFLAGS) $(CC1FLAGS) $(PSYQ_CFLAGS) $(CXXFLAGS) $(MASPSXFLAGS) $(langimg_G) $(sces_G) $(langimg_MASPSXFLAGS) $(sces_MASPSXFLAGS) $(langimg_CFLAGS) $(langimg_G0_CFLAGS) $(sces_CFLAGS) $(foreach c,$(CHUNK_SETTINGS),$(c):$($(c)_GCC):$($(c)_CFLAGS):$($(c)_G):$($(c)_MASPSXFLAGS):$($(c)_SMALL))
+FLAGS_NOW   := $(CPPFLAGS) $(langimg_DEFINES) $(sces_DEFINES) $(CC1FLAGS) $(PSYQ_CFLAGS) $(CXXFLAGS) $(MASPSXFLAGS) $(langimg_G) $(sces_G) $(langimg_MASPSXFLAGS) $(sces_MASPSXFLAGS) $(langimg_CFLAGS) $(langimg_G0_CFLAGS) $(sces_CFLAGS) $(foreach c,$(CHUNK_SETTINGS),$(c):$($(c)_GCC):$($(c)_CFLAGS):$($(c)_G):$($(c)_MASPSXFLAGS):$($(c)_SMALL))
 $(shell mkdir -p $(BUILD); echo '$(FLAGS_NOW)' | cmp -s - $(FLAGS_STAMP) || echo '$(FLAGS_NOW)' > $(FLAGS_STAMP))
 
 #### Rules ####
@@ -1122,8 +1127,9 @@ debug:
 # of their own, which <target>_OBJECTS lists in link order, from
 # lib/psyq/src/<library>/: C or hand-written assembly (Sony's BIOS call
 # stubs, libsn's startup, ...: <module>.s); and with them, by the same
-# rules, the game's pad layer, src/<target>/input/ (INPUT_MODULES, above).
-psyq_objects = $(filter $(BUILD)/$(1)/lib/psyq/% $(BUILD)/$(1)/src/$(1)/input/%,$($(1)_OBJECTS))
+# rules, the game's pad layer, src/<target>/input/ and src/common/input/
+# (INPUT_MODULES, above).
+psyq_objects = $(filter $(BUILD)/$(1)/lib/psyq/% $(BUILD)/$(1)/src/$(1)/input/% $(BUILD)/$(1)/src/common/input/%,$($(1)_OBJECTS))
 LIB_MODULES_S := $(foreach t,$(TARGETS),$(foreach o,$(call psyq_objects,$(t)),$(if $(wildcard $(o:$(BUILD)/$(t)/%.o=%.s)),$(o))))
 LIB_MODULES_C := $(filter-out $(LIB_MODULES_S),$(foreach t,$(TARGETS),$(call psyq_objects,$(t))))
 LIB_MODULES := $(LIB_MODULES_C) $(LIB_MODULES_S)
@@ -1215,14 +1221,14 @@ $(BUILD)/$(1)/%.o: %.s
 # as the INCLUDE_ASM ones (<object>.as.d).
 $(BUILD)/$(1)/%.o: %.cpp $(call gcc_dir,$($(1)_GCC))/cc1 $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
-	$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(OBJ_GCC)) -MD $$(@:.o=.d) -lang-c++ -D__cplusplus -D__GNUG__=2 -D_LANGUAGE_C_PLUS_PLUS $$< | $$(call gcc_dir,$$(OBJ_GCC))/cc1plus $(CC1FLAGS) -G$$(OBJ_G) $(CXXFLAGS) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) $$($(1)_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) $$(call AS_MD,$$@) -o $$@
+	$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $($(1)_DEFINES) $$(call gcc_minor,$$(OBJ_GCC)) -MD $$(@:.o=.d) -lang-c++ -D__cplusplus -D__GNUG__=2 -D_LANGUAGE_C_PLUS_PLUS $$< | $$(call gcc_dir,$$(OBJ_GCC))/cc1plus $(CC1FLAGS) -G$$(OBJ_G) $(CXXFLAGS) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) $$($(1)_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) $$(call AS_MD,$$@) -o $$@
 	@$$(call as_deps,$$@)
 	$(ALIGN_CC) $$(OBJ_OBJCOPY) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
 
 $(BUILD)/$(1)/%.o: %.c $(call gcc_dir,$($(1)_GCC))/cc1 $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
-	$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $$(OBJ_CPPFLAGS) $$(call gcc_minor,$$(OBJ_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(OBJ_GCC))/cc1 $(CC1FLAGS) -G$$(OBJ_G) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) $$($(1)_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) $$(call AS_MD,$$@) -o $$@
+	$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $($(1)_DEFINES) $$(OBJ_CPPFLAGS) $$(call gcc_minor,$$(OBJ_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(OBJ_GCC))/cc1 $(CC1FLAGS) -G$$(OBJ_G) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) $$($(1)_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) $$(call AS_MD,$$@) -o $$@
 	@$$(call as_deps,$$@)
 	$(ALIGN_CC) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
@@ -1233,7 +1239,7 @@ $(foreach t,$(TARGETS),$(eval $(call target_rules,$(t))))
 define module_rules
 $(filter $(BUILD)/$(1)/%,$(LIB_MODULES_C)): $(BUILD)/$(1)/%.o: %.c $(PSYQ_CC1) $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
-	$$(if $$(MODULE_GCC),$$(call gcc_dir,$$(MODULE_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(MODULE_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(MODULE_GCC))/cc1 $(CC1FLAGS) $$(MODULE_CFLAGS) | $(MASPSX) $(MASPSXFLAGS) -G0 | $(AS) $(ASFLAGS) -o $$@,$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -DVERSION=$$(PSYQ_VERSION) -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) $$(if $$(MODULE_MASPSX),| $(MASPSX) $$(MODULE_MASPSX) -G0 | $(AS) $(ASFLAGS) -o $$@,$$(if $$(filter $(PSYQ_CC1) $(PSYQ_CC1_PRE),$$(or $$(MODULE_CC1),$(PSYQ_CC1))),| cat - lib/psyq/pad16.s) | $(PSYQ_AS) -EL -G 0 $$(if $$(PSYQ_TEXT_PAD),--defsym psyq_text_pad=$$(PSYQ_TEXT_PAD)) -I include -o $$@))
+	$$(if $$(MODULE_GCC),$$(call gcc_dir,$$(MODULE_GCC))/cpp $(CPPFLAGS) $($(1)_DEFINES) $$(call gcc_minor,$$(MODULE_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(MODULE_GCC))/cc1 $(CC1FLAGS) $$(MODULE_CFLAGS) | $(MASPSX) $(MASPSXFLAGS) -G0 | $(AS) $(ASFLAGS) -o $$@,$(PSYQ_CPP) $(CPPFLAGS) $($(1)_DEFINES) -D__GNUC_MINOR__=7 -DVERSION=$$(PSYQ_VERSION) -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) $$(if $$(MODULE_MASPSX),| $(MASPSX) $$(MODULE_MASPSX) -G0 | $(AS) $(ASFLAGS) -o $$@,$$(if $$(filter $(PSYQ_CC1) $(PSYQ_CC1_PRE),$$(or $$(MODULE_CC1),$(PSYQ_CC1))),| cat - lib/psyq/pad16.s) | $(PSYQ_AS) -EL -G 0 $$(if $$(PSYQ_TEXT_PAD),--defsym psyq_text_pad=$$(PSYQ_TEXT_PAD)) -I include -o $$@))
 	$(OBJCOPY) -R .mdebug --set-section-alignment .rdata=4 $$@
 	$(ALIGN4) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)

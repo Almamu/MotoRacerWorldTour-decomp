@@ -1,23 +1,16 @@
 /* The boot executable's copy of the developers' pad layer
- * (docs/source_files.md): starting the pads (and taking the controllers found),
- * and stopping them. Not Sony's code; GCC 2.8.1, as the Makefile says. */
+ * (docs/source_files.md, "The pad layer"): starting the pads (and taking the
+ * controllers found), and stopping them. GCC 2.8.1, as the Makefile says. */
 
 #include "input.h"
 
-extern int gInputReady; /* InputInit took the controllers found */
-extern int gInputLastPads;
-
-int InputStart(int a, int n);
-PadTypes *InputFindPads(void);
-int InputStop(void);
-
 /* Starts the pads (InputStart's arguments), then takes the controllers
  * found (the game's InputInit). */
-int InputInit(int a, int n) {
-  if (InputStart(a, n) == 0) {
+int InputInit(int multitap, int ports) {
+  if (InputStart(multitap, ports) == 0) {
     return 0;
   }
-  gInputLastPads = (int)InputFindPads();
+  gInputLastPads = InputFindPads();
   gInputReady = 1;
   return 1;
 }

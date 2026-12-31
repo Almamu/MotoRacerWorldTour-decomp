@@ -1,57 +1,58 @@
 /* The game's pad layer (its second object, src/langimg/input/): which
- * controllers vibrate, and setting their motors. Not Sony's code; GCC 2.91.66
- * (docs/source_files.md). */
+ * controllers vibrate, and setting their motors. GCC 2.91.66
+ * (docs/source_files.md, "The pad layer"). */
 
-#include "pad2.h"
+#include "input.h"
 #include <libpad.h>
 
 void InputSetRumbleModes(int flags) { gInputRumbleModes = flags; }
 
 int InputCanRumble(int port) {
-  PadBuf *base;
-  PadBuf *p;
-  int ret;
+  PadBuf *bufs;
+  PadBuf *buf;
+  int handled;
 
-  base = gInputBufs;
-  p = &base[port];
+  bufs = gInputBufs;
+  buf = &bufs[port];
 
-  ret = 0;
-  if (p->status == 0) {
-    if (PadInfoMode(gInputPorts[port], InfoModeCurExID, 0) != 0) {
-      ret = gInputRumbleModes & 1;
-    } else if ((p->type >> 4) == 7) {
-      if (gInputRumbleModes & 2) {
-        ret = 1;
+  handled = 0;
+  if (buf->status == 0) {
+    if (PadInfoMode(gInputPorts.port[port], InfoModeCurExID, 0) != 0) {
+      handled = gInputRumbleModes & INPUT_RUMBLE_ACTUATORS;
+    } else if ((buf->type >> INPUT_TYPE_SHIFT) == INPUT_TYPE_ANALOG) {
+      if (gInputRumbleModes & INPUT_RUMBLE_ANALOG) {
+        handled = 1;
       }
     }
   }
-  return ret;
+  return handled;
 }
 
 int InputRumble(int port, int level) {
-  PadBuf *base;
-  PadBuf *p;
+  PadBuf *bufs;
+  PadBuf *buf;
 
   if (gInputStarted == 0) {
     return 0;
   }
-  base = gInputBufs;
-  p = &base[port];
-  if (p->status != 0) {
+  bufs = gInputBufs;
+  buf = &bufs[port];
+  if (buf->status != 0) {
     return 0;
   }
-  if (PadInfoMode(gInputPorts[port], InfoModeCurExID, 0) != 0) {
-    if (gInputRumbleModes & 1) {
-      gInputMotors[port] = level;
+  if (PadInfoMode(gInputPorts.port[port], InfoModeCurExID, 0) != 0) {
+    if (gInputRumbleModes & INPUT_RUMBLE_ACTUATORS) {
+      gInputMotors[port].both = level;
     }
     return 1;
   }
-  if ((p->type >> 4) == 7) {
-    if (gInputRumbleModes & 2) {
-      gInputMotors[port] = ((level & 1) << 8) | 0x40;
+  if ((buf->type >> INPUT_TYPE_SHIFT) == INPUT_TYPE_ANALOG) {
+    if (gInputRumbleModes & INPUT_RUMBLE_ANALOG) {
+      /* the analog pad's motors: its first 0x40, its second on or off */
+      gInputMotors[port].both = ((level & 1) << 8) | 0x40;
     }
     return 1;
   }
-  gInputMotors[port] = 0;
+  gInputMotors[port].both = 0;
   return 0;
 }

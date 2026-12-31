@@ -1,70 +1,69 @@
 /* The boot executable's copy of the developers' pad layer
- * (docs/source_files.md): the analog sticks: the buttons and the four axes,
- * centred, past the dead zone and scaled (the game's InputReadAnalog). Not
- * Sony's code; GCC 2.8.1, as the Makefile says. */
+ * (docs/source_files.md, "The pad layer"): the analog sticks: the buttons and
+ * the four axes, centred, past the dead zone and scaled (the game's
+ * InputReadAnalog).  GCC 2.8.1, as the Makefile says. */
 
-#include "pad2.h"
+#include "input.h"
 
-extern int gInputDeadZone[][4]; /* dead zones */
-extern int gInputScale[][4];    /* divisors */
-extern Ana gInputAnalogState;
-extern int gInputCentre[][4]; /* centres */
+InputAnalog *InputReadAnalog(int port) {
+  PadBuf *buf;
+  unsigned char *data;
+  int position;
 
-PadBuf *InputPortBuf(int p);
-
-Ana *InputReadAnalog(int port) {
-  PadBuf *p;
-  unsigned char *d;
-  int v;
-
-  p = InputPortBuf(port);
-  if (p != 0) {
-    if ((p->type >> 4) != 7) {
+  buf = InputPortBuf(port);
+  if (buf != 0) {
+    if ((buf->type >> INPUT_TYPE_SHIFT) != INPUT_TYPE_ANALOG) {
       return 0;
     }
     port &= 0xF;
-    d = p->data;
-    gInputAnalogState.buttons = ~*(unsigned short *)d;
+    data = buf->data.bytes;
+    gInputAnalogState.buttons = ~buf->data.buttons;
 
-    v = d[4] - gInputCentre[port][0];
-    if (v < -gInputDeadZone[port][0]) {
-      v += gInputDeadZone[port][0];
-    } else if (gInputDeadZone[port][0] < v) {
-      v -= gInputDeadZone[port][0];
+    position = data[INPUT_DATA_LEFT_X] - gInputCentre[port][INPUT_AXIS_LEFT_X];
+    if (position < -gInputDeadZone[port][INPUT_AXIS_LEFT_X]) {
+      position += gInputDeadZone[port][INPUT_AXIS_LEFT_X];
+    } else if (gInputDeadZone[port][INPUT_AXIS_LEFT_X] < position) {
+      position -= gInputDeadZone[port][INPUT_AXIS_LEFT_X];
     } else {
-      v = 0;
+      position = 0;
     }
-    gInputAnalogState.xC = (v << 8) / gInputScale[port][0];
+    gInputAnalogState.leftX =
+        (position << 8) / gInputScale[port][INPUT_AXIS_LEFT_X];
 
-    v = d[5] - gInputCentre[port][1];
-    if (v < -gInputDeadZone[port][1]) {
-      v += gInputDeadZone[port][1];
-    } else if (gInputDeadZone[port][1] < v) {
-      v -= gInputDeadZone[port][1];
+    position = data[INPUT_DATA_LEFT_Y] - gInputCentre[port][INPUT_AXIS_LEFT_Y];
+    if (position < -gInputDeadZone[port][INPUT_AXIS_LEFT_Y]) {
+      position += gInputDeadZone[port][INPUT_AXIS_LEFT_Y];
+    } else if (gInputDeadZone[port][INPUT_AXIS_LEFT_Y] < position) {
+      position -= gInputDeadZone[port][INPUT_AXIS_LEFT_Y];
     } else {
-      v = 0;
+      position = 0;
     }
-    gInputAnalogState.x10 = (v << 8) / gInputScale[port][1];
+    gInputAnalogState.leftY =
+        (position << 8) / gInputScale[port][INPUT_AXIS_LEFT_Y];
 
-    v = d[2] - gInputCentre[port][2];
-    if (v < -gInputDeadZone[port][2]) {
-      v += gInputDeadZone[port][2];
-    } else if (gInputDeadZone[port][2] < v) {
-      v -= gInputDeadZone[port][2];
+    position =
+        data[INPUT_DATA_RIGHT_X] - gInputCentre[port][INPUT_AXIS_RIGHT_X];
+    if (position < -gInputDeadZone[port][INPUT_AXIS_RIGHT_X]) {
+      position += gInputDeadZone[port][INPUT_AXIS_RIGHT_X];
+    } else if (gInputDeadZone[port][INPUT_AXIS_RIGHT_X] < position) {
+      position -= gInputDeadZone[port][INPUT_AXIS_RIGHT_X];
     } else {
-      v = 0;
+      position = 0;
     }
-    gInputAnalogState.x4 = (v << 8) / gInputScale[port][2];
+    gInputAnalogState.rightX =
+        (position << 8) / gInputScale[port][INPUT_AXIS_RIGHT_X];
 
-    v = d[3] - gInputCentre[port][3];
-    if (v < -gInputDeadZone[port][3]) {
-      v += gInputDeadZone[port][3];
-    } else if (gInputDeadZone[port][3] < v) {
-      v -= gInputDeadZone[port][3];
+    position =
+        data[INPUT_DATA_RIGHT_Y] - gInputCentre[port][INPUT_AXIS_RIGHT_Y];
+    if (position < -gInputDeadZone[port][INPUT_AXIS_RIGHT_Y]) {
+      position += gInputDeadZone[port][INPUT_AXIS_RIGHT_Y];
+    } else if (gInputDeadZone[port][INPUT_AXIS_RIGHT_Y] < position) {
+      position -= gInputDeadZone[port][INPUT_AXIS_RIGHT_Y];
     } else {
-      v = 0;
+      position = 0;
     }
-    gInputAnalogState.x8 = (v << 8) / gInputScale[port][3];
+    gInputAnalogState.rightY =
+        (position << 8) / gInputScale[port][INPUT_AXIS_RIGHT_Y];
     return &gInputAnalogState;
   }
   return 0;

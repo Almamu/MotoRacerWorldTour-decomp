@@ -1,95 +1,75 @@
 /* The boot executable's copy of the developers' pad layer
- * (docs/source_files.md): the frame's poll (the game's InputPoll): a change of
- * handler, each port's change of controller type, its actuators once it's
- * ready, and its buttons' events to the handler. Not Sony's code; GCC 2.8.1, as
- * the Makefile says. */
+ * (docs/source_files.md, "The pad layer"): the frame's poll (the game's
+ * InputPoll): a change of handler, each port's change of controller type, its
+ * actuators once it's ready, and its buttons' events to the handler. GCC 2.8.1,
+ * as the Makefile says. */
 
-#include "pad2.h"
+#include "input.h"
 #include <libpad.h>
 
-extern unsigned char gInputActAlign[]; /* the actuators' alignment */
-extern int gInputPortModes[];          /* each port's mode */
-extern int gInputMainModes[];          /* each port's main mode to set, or -1 */
-extern int gInputReady;              /* InputInit took the controllers found */
-extern unsigned char gInputPollMask; /* the ports to poll */
-extern int gInputModes;              /* the modes taken */
-extern void *gInputHandlers;         /* the handlers last polled */
-extern PadSys gInputPads;
-extern int gInputPorts[];   /* the ports' numbers */
-extern int gInputPortCount; /* ports in use */
-extern PadTypes
-    gInputToldTypes; /* the types the handlers were last told (n unused) */
-extern int gInputLastPads;
-extern int gInputHandlerArg; /* their argument */
-
-int InputPortMode(int port);
-int InputSetMainMode(int port, int mode);
-int InputCheckPort(int port);
-void InputReleaseAll(H *h, int arg);
-/* Unlike the game's, these take no test flag ($a3 is left as it is). */
-int InputDigitalEvents(int port, H *h, int arg);
-int InputAnalogEvents(int port, H *h, int arg);
-
-int InputPoll(H *h, int arg) {
-  Ev ev;
-  int ret;
+int InputPoll(void *portHandlers, void *context) {
+  InputHandler *handlers = portHandlers;
+  Ev event;
+  int handled;
   int i;
   int state;
-  int ok;
+  int aligned;
 
-  ret = 0;
+  handled = 0;
   if (gInputReady == 0) {
     return 0;
   }
-  if (gInputHandlers != 0 && gInputHandlers != h) {
-    InputReleaseAll(gInputHandlers, gInputHandlerArg);
-    gInputHandlers = h;
-    gInputHandlerArg = arg;
+  if (gInputHandlers != 0 && gInputHandlers != handlers) {
+    InputReleaseAll(gInputHandlers, gInputContext);
+    gInputHandlers = handlers;
+    gInputContext = context;
   }
   for (i = 0; i < gInputPortCount; i++) {
     if ((gInputPollMask >> i) & 1) {
       if (gInputPads.type[i] != gInputToldTypes.type[i]) {
-        if (h[i].type != 0) {
-          if (!(gInputModes & 4) && gInputPads.type[i] == 4) {
-            gInputPads.type[i] = 0;
+        if (handlers[i].typeChanged != 0) {
+          if (!(gInputModes & INPUT_MODE_DIGITAL) &&
+              gInputPads.type[i] == INPUT_TYPE_DIGITAL) {
+            gInputPads.type[i] = INPUT_TYPE_NONE;
           }
-          if (!(gInputModes & 0x10) && gInputPads.type[i] == 7) {
-            gInputPads.type[i] = 0;
+          if (!(gInputModes & INPUT_MODE_ANALOG) &&
+              gInputPads.type[i] == INPUT_TYPE_ANALOG) {
+            gInputPads.type[i] = INPUT_TYPE_NONE;
           }
-          gInputPads.state[i] = 0;
-          ev.val = gInputPads.type[i];
-          h[i].type(&ev, arg, h[i].id);
+          gInputPads.ready[i] = 0;
+          event.val = gInputPads.type[i];
+          handlers[i].typeChanged(&event, context, handlers[i].user);
         }
         gInputToldTypes.type[i] = gInputPads.type[i];
       }
-      if (gInputPads.state[i] == 0) {
-        state = PadGetState(gInputPorts[i]);
+      if (gInputPads.ready[i] == 0) {
+        state = PadGetState(gInputPorts.port[i]);
         if (state == PadStateFindCTP1) {
-          gInputPads.state[i] = 1;
+          gInputPads.ready[i] = 1;
         } else if (state == PadStateStable) {
-          ok = PadSetActAlign(gInputPorts[i], gInputActAlign) != 0;
+          aligned = PadSetActAlign(gInputPorts.port[i], gInputActAlign) != 0;
           gInputPortModes[i] = InputPortMode(i);
           if (gInputMainModes[i] != -1 &&
               InputSetMainMode(i, gInputMainModes[i]) != -1) {
             gInputMainModes[i] = -1;
           }
-          if (ok) {
-            gInputPads.state[i] = 1;
+          if (aligned) {
+            gInputPads.ready[i] = 1;
           }
         }
       }
       switch (gInputPads.type[i]) {
-      case 4:
-        if (gInputModes & 4) {
-          if (InputDigitalEvents(i, &h[i], arg)) {
-            ret = 1;
+      case INPUT_TYPE_DIGITAL:
+        if (gInputModes & INPUT_MODE_DIGITAL) {
+          if (InputDigitalEvents(i, &handlers[i], context)) {
+            handled = 1;
           }
         }
         break;
-      case 7:
-        if (gInputModes & 0x10) {
-          if (InputAnalogEvents(i, &h[i], arg)) {
-            ret = 1;
+      case INPUT_TYPE_ANALOG:
+        if (gInputModes & INPUT_MODE_ANALOG) {
+          if (InputAnalogEvents(i, &handlers[i], context)) {
+            handled = 1;
           }
         }
         break;
@@ -99,5 +79,5 @@ int InputPoll(H *h, int arg) {
       }
     }
   }
-  return ret;
+  return handled;
 }

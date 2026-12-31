@@ -1,31 +1,31 @@
 /* The game's pad layer (its second object, src/langimg/input/): the ports'
- * controller types checked again, and a port's buttons. Not Sony's code;
- * GCC 2.91.66 (docs/source_files.md). */
+ * controller types checked again, and a port's buttons.
+ * GCC 2.91.66 (docs/source_files.md, "The pad layer"). */
 
-#include "pad2.h"
+#include "input.h"
 
 int InputNoneHeld(void) {
   int i;
-  int ret;
+  int anyHeld;
 
-  ret = 0;
+  anyHeld = 0;
   if (gInputReady == 0) {
     return 0;
   }
   for (i = 0; i < gInputPortCount; i++) {
     if ((gInputPollMask >> i) & 1) {
       switch (gInputPads.type[i]) {
-      case 4:
-        if (gInputModes & 4) {
+      case INPUT_TYPE_DIGITAL:
+        if (gInputModes & INPUT_MODE_DIGITAL) {
           if (InputDigitalEvents(i, 0, 0, 1)) {
-            ret = 1;
+            anyHeld = 1;
           }
         }
         break;
-      case 7:
-        if (gInputModes & 0x10) {
+      case INPUT_TYPE_ANALOG:
+        if (gInputModes & INPUT_MODE_ANALOG) {
           if (InputAnalogEvents(i, 0, 0, 1)) {
-            ret = 1;
+            anyHeld = 1;
           }
         }
         break;
@@ -35,40 +35,42 @@ int InputNoneHeld(void) {
       }
     }
   }
-  return ret ^ 1;
+  return anyHeld ^ 1;
 }
 
 unsigned short *InputButtons(int port, int digital) {
-  PadBuf *p;
+  PadBuf *buf;
   int type;
   int flags;
-  int ok;
-  int hi;
-  int lo;
+  int taken;
+  int high;
+  int low;
 
-  p = InputPortBuf(port);
-  if (p == 0) {
+  buf = InputPortBuf(port);
+  if (buf == 0) {
     return 0;
   }
-  type = p->type >> 4;
+  type = buf->type >> INPUT_TYPE_SHIFT;
   flags = gInputModes;
   if (digital) {
-    if (type != 4) {
+    if (type != INPUT_TYPE_DIGITAL) {
       return 0;
     }
-    ok = flags & 4;
-  } else if (type == 4 && (ok = flags & 4)) {
-  } else if (type == 5 && (ok = flags & 8)) {
-  } else if (type != 7) {
+    taken = flags & INPUT_MODE_DIGITAL;
+  } else if (type == INPUT_TYPE_DIGITAL &&
+             (taken = flags & INPUT_MODE_DIGITAL)) {
+  } else if (type == INPUT_TYPE_JOYSTICK &&
+             (taken = flags & INPUT_MODE_JOYSTICK)) {
+  } else if (type != INPUT_TYPE_ANALOG) {
     return 0;
   } else {
-    ok = flags & 0x10;
+    taken = flags & INPUT_MODE_ANALOG;
   }
-  if (!ok) {
+  if (!taken) {
     return 0;
   }
-  hi = p->data[1] << 8;
-  lo = p->data[0];
-  gInputButtonsRead = ~(hi | lo);
+  high = buf->data.bytes[1] << 8;
+  low = buf->data.bytes[0];
+  gInputButtonsRead = ~(high | low);
   return &gInputButtonsRead;
 }

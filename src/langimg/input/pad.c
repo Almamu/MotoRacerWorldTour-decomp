@@ -1,6 +1,6 @@
 /* The developers' pad layer, its first object (after libgte's PATCHGTE): the
  * controllers' modes, the ports found, and starting and stopping the pads and
- * the memory cards. Not Sony's code; GCC 2.91.66 (docs/source_files.md). */
+ * the memory cards. GCC 2.91.66 (docs/source_files.md, "The pad layer"). */
 
 #include "input.h"
 #include <libapi.h>
@@ -11,137 +11,130 @@
 /* Its data, as the original laid it out: .data (0x800C3BB0-0x800C3C54), then
  * .bss (0x800DE2F8-0x800DE378: uninitialized globals, which maspsx puts in
  * .bss in the order they're defined). Most of the tables are the second
- * object's (pad2.h). A word nothing reads is a variable of its own. */
-int gInputStarted = 0;     /* started */
-int gInputStartArg = 0;    /* InputStart's argument, kept */
-int gInputStopAtFirst = 0; /* stop at the first callback */
-unsigned char gInputActAlign[8] = {
-    0x00, 0x01, 0xFF, 0xFF,
-    0xFF, 0xFF, 0x00, 0x00}; /* the actuators' alignment */
-int gInputButtonBits[16] = {0x10,   0x40,   0x80,  0x20,  0x1000, 0x4000,
-                            0x8000, 0x2000, 0x400, 0x100, 0x800,  0x200,
-                            0x8,    0x1,    0x2,   0x4}; /* each button's bit */
-int gInputSlots[8] = {
-    0,    1,    2,   3, 0x10,
-    0x11, 0x12, 0x13}; /* the multitap's slots' ports (nothing reads them) */
-PadPorts gInputPortNumbers = {{0x00, 0x10}}; /* the ports' numbers */
-int gInputPortSpare[6] = {0xFF, 0xFF, 0xFF,
-                          0xFF, 0xFF, 0xFF}; /* nothing reads it */
-int gInputPortModes[2] = {-1, -1};           /* each port's mode */
-int gInputMainModes[2] = {-1, -1}; /* each port's main mode to set, or -1 */
+ * object's (padana.c). A word nothing reads is a variable of its own. */
+int gInputStarted = 0;
+int gInputStartMultitap = 0;
+int gInputStopAtFirst = 0;
+/* the actuators' alignment: the first two bytes of a port's InputMotors to
+ * its two motors, nothing to the rest */
+unsigned char gInputActAlign[8] = {0x00, 0x01, 0xFF, 0xFF,
+                                   0xFF, 0xFF, 0x00, 0x00};
+int gInputButtonBits[INPUT_ANALOG_KEYS] = {
+    INPUT_BUTTON_UP,     INPUT_BUTTON_DOWN,     INPUT_BUTTON_LEFT,
+    INPUT_BUTTON_RIGHT,  INPUT_BUTTON_TRIANGLE, INPUT_BUTTON_CROSS,
+    INPUT_BUTTON_SQUARE, INPUT_BUTTON_CIRCLE,   INPUT_BUTTON_L1,
+    INPUT_BUTTON_L2,     INPUT_BUTTON_R1,       INPUT_BUTTON_R2,
+    INPUT_BUTTON_START,  INPUT_BUTTON_SELECT,   INPUT_BUTTON_L3,
+    INPUT_BUTTON_R3};
+/* a multitap's slots: port 0's and port 1's four (nothing reads them) */
+int gInputMultitapPorts[8] = {0x00, 0x01, 0x02, 0x03, 0x10, 0x11, 0x12, 0x13};
+InputPorts gInputDefaultPorts = {{0x00, 0x10}};
+int gInputPortSpare[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}; /* unread */
+int gInputPortModes[INPUT_PORTS] = {-1, -1};
+int gInputMainModes[INPUT_PORTS] = {-1, -1};
 
-extern int gInputReady;
+PadBuf gInputBufs[INPUT_PORTS];
+PadBuf *gInputPortBufs;
+InputPads gInputPads;
+InputMotors gInputMotors[INPUT_PORTS];
+int gInputMotorsExtra; /* unread */
+InputPorts gInputPorts;
+int gInputPortCount;
+int gInputPortCountExtra; /* unread */
+InputPads gInputToldTypes;
 
-PadBuf gInputBufs[2];
-PadBuf *gInputBufPtr;
-PadTypes gInputPads;    /* with the ports' state after it, pad2.h's PadSys */
-int gInputPadsExtra[2]; /* nothing reads it */
-unsigned char gInputMotors[2][2]; /* each port's motors */
-int gInputMotorsExtra;            /* nothing reads it */
-PadPorts gInputPorts;
-int gInputPortCount;         /* ports in use */
-int gInputPortCountExtra;    /* nothing reads it */
-PadTypes gInputToldTypes;    /* the types the handlers were last told */
-int gInputToldTypesExtra[2]; /* nothing reads it */
-
-extern PadTypes *gInputLastPads;
-
-void InputStartCom(void);
-void InputStopCom(void);
-int InputSetAnalogScale(int a, int b, int c, int d);
-int InputSetAnalogCentre(int a, int b, int c, int d);
-int InputSetDeadZone(int a, int b, int c, int d);
-
-int InputPortMode(int p) {
-  return PadInfoMode(gInputPorts.port[p], InfoModeCurExOffs, 0);
+int InputPortMode(int port) {
+  return PadInfoMode(gInputPorts.port[port], InfoModeCurExOffs, 0);
 }
 
-/* Sets port p's main mode (analog or not), retrying for 100 frames. */
-int InputSetMainMode(int p, int mode) {
-  int n = 100;
-  int r = PadInfoMode(gInputPorts.port[p], InfoModeCurExID, 0);
-  if (r != 0) {
-    while (PadSetMainMode(gInputPorts.port[p], mode, 0) == 0) {
-      VSync(10);
-      if (--n < 0) {
-        r = -1;
+/* Sets a port's main mode (analog or not), trying again every
+ * INPUT_MAIN_MODE_WAIT frames; the controller's extended ID (0: no modes),
+ * or -1 when it didn't take. */
+int InputSetMainMode(int port, int mode) {
+  int triesLeft = INPUT_MAIN_MODE_TRIES;
+  int result = PadInfoMode(gInputPorts.port[port], InfoModeCurExID, 0);
+  if (result != 0) {
+    while (PadSetMainMode(gInputPorts.port[port], mode, 0) == 0) {
+      VSync(INPUT_MAIN_MODE_WAIT);
+      if (--triesLeft < 0) {
+        result = -1;
         break;
       }
     }
   }
-  return r;
+  return result;
 }
 
-PadTypes *InputFindPads(void) {
+InputPads *InputFindPads(void) {
   int i;
   if (gInputStarted == 0) {
     return 0;
   }
-  gInputPads.n = 0;
-  for (i = 0; i < 2; i++) {
-    gInputPads.type[i] = 0;
-    gInputToldTypes.type[i] = 0;
+  gInputPads.count = 0;
+  for (i = 0; i < INPUT_PORTS; i++) {
+    gInputPads.type[i] = INPUT_TYPE_NONE;
+    gInputToldTypes.type[i] = INPUT_TYPE_NONE;
   }
   if (gInputBufs[0].status == 0) {
-    gInputPads.n++;
-    gInputPads.type[0] = gInputBufs[0].type >> 4;
+    gInputPads.count++;
+    gInputPads.type[0] = gInputBufs[0].type >> INPUT_TYPE_SHIFT;
   }
   if (gInputBufs[1].status == 0) {
-    gInputPads.n++;
-    gInputPads.type[1] = gInputBufs[1].type >> 4;
+    gInputPads.count++;
+    gInputPads.type[1] = gInputBufs[1].type >> INPUT_TYPE_SHIFT;
   }
   return &gInputPads;
 }
 
-PadTypes *InputCheckPort(int p) {
-  PadTypes *t;
-  char *type;
-  PadBuf *buf;
+InputPads *InputCheckPort(int port) {
+  InputPads *pads;
+  signed char *types;
+  PadBuf *bufs;
 
   if (gInputStarted == 0) {
     return 0;
   }
-  t = &gInputPads;
-  type = t->type;
-  buf = gInputBufs;
-  type[p] = 0;
-  if (buf[p].status == 0) {
-    type[p] = buf[p].type >> 4;
+  pads = &gInputPads;
+  types = pads->type;
+  bufs = gInputBufs;
+  types[port] = INPUT_TYPE_NONE;
+  if (bufs[port].status == 0) {
+    types[port] = bufs[port].type >> INPUT_TYPE_SHIFT;
   }
-  return t;
+  return pads;
 }
 
 int InputCountPads(void) {
   if (gInputStarted == 0) {
     return 0;
   }
-  gInputPads.n = 0;
+  gInputPads.count = 0;
   if (gInputBufs[0].status == 0) {
-    gInputPads.n = 1;
+    gInputPads.count = 1;
   }
   if (gInputBufs[1].status == 0) {
-    gInputPads.n++;
+    gInputPads.count++;
   }
-  return gInputPads.n;
+  return gInputPads.count;
 }
 
-/* Port p's buffer, if a controller answered there. */
-PadBuf *InputPortBuf(int p) {
+/* A port's buffer, if a controller answered there. */
+PadBuf *InputPortBuf(int port) {
   if (gInputStarted == 0) {
     return 0;
   }
-  if (p > gInputPortCount - 1 || p < 0) {
+  if (port > gInputPortCount - 1 || port < 0) {
     return 0;
   }
-  if (gInputBufPtr[p].status == 0) {
-    return &gInputBufPtr[p];
+  if (gInputPortBufs[port].status == 0) {
+    return &gInputPortBufs[port];
   }
   return 0;
 }
 
-int InputStart(int a, int n) {
+int InputStart(int multitap, int ports) {
   int i;
-  if (a != 0) {
+  if (multitap != 0) {
     return 0;
   }
   EnterCriticalSection();
@@ -151,23 +144,27 @@ int InputStart(int a, int n) {
   _bu_init();
   PadInitDirect((unsigned char *)&gInputBufs[0],
                 (unsigned char *)&gInputBufs[1]);
-  gInputPorts = gInputPortNumbers;
-  for (i = 0; i < 2; i++) {
-    PadSetAct(gInputPorts.port[i], gInputMotors[i], 2);
+  gInputPorts = gInputDefaultPorts;
+  for (i = 0; i < INPUT_PORTS; i++) {
+    PadSetAct(gInputPorts.port[i], gInputMotors[i].motor,
+              sizeof(gInputMotors[i].motor));
   }
   InputStartCom();
-  gInputPortCount = n;
-  gInputBufPtr = gInputBufs;
-  gInputStartArg = a;
+  gInputPortCount = ports;
+  gInputPortBufs = gInputBufs;
+  gInputStartMultitap = multitap;
   gInputStarted = 1;
-  InputSetAnalogCentre(0x80, 0x80, 0x80, 0x80);
-  InputSetDeadZone(0x1E, 0x1E, 0x1E, 0x1E);
-  InputSetAnalogScale(0x100, 0x100, 0x100, 0x100);
-  return n < 3;
+  InputSetAnalogCentre(INPUT_DEFAULT_CENTRE, INPUT_DEFAULT_CENTRE,
+                       INPUT_DEFAULT_CENTRE, INPUT_DEFAULT_CENTRE);
+  InputSetDeadZone(INPUT_DEFAULT_DEAD_ZONE, INPUT_DEFAULT_DEAD_ZONE,
+                   INPUT_DEFAULT_DEAD_ZONE, INPUT_DEFAULT_DEAD_ZONE);
+  InputSetAnalogScale(INPUT_DEFAULT_SCALE, INPUT_DEFAULT_SCALE,
+                      INPUT_DEFAULT_SCALE, INPUT_DEFAULT_SCALE);
+  return ports <= INPUT_PORTS;
 }
 
-int InputInit(int a, int n) {
-  if (InputStart(a, n) == 0) {
+int InputInit(int multitap, int ports) {
+  if (InputStart(multitap, ports) == 0) {
     return 0;
   }
   gInputLastPads = InputFindPads();

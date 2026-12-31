@@ -1,154 +1,163 @@
 /* The game's pad layer (its second object, src/langimg/input/): the analog
  * sticks: the buttons and the four axes, centred, past the dead zone and
  * scaled, and the digital buttons' presses and releases to a handler's
- * callbacks. Not Sony's code; GCC 2.91.66 (docs/source_files.md). */
+ * callbacks. GCC 2.91.66 (docs/source_files.md, "The pad layer"). */
 
-#include "pad2.h"
+#include "input.h"
 
 /* The second object's data, defined in its first module as the original laid
  * it out: .data (0x800C3C64-0x800C3C80, after libcard's), then .bss
  * (0x800DE398-0x800DE420, after libcard's; GCC writes the uninitialized ones
- * in the order they're first declared, pad2.h's). A word nothing reads is a
+ * in the order they're first declared, input.h's). A word nothing reads is a
  * variable of its own. */
 int gInputReady = 0;
-unsigned short gInputDigital[2] = {0, 0}; /* each port's digital buttons */
-unsigned short gInputAnalog[2] = {0, 0};  /* each port's analog buttons */
-unsigned char gInputPollMask = 0xFF;      /* the ports to poll */
-int gInputModes = 0xFFFF;                 /* the modes taken */
-void *gInputHandlers = 0;                 /* the handlers last polled */
-int gInputRumbleModes = 3;
+unsigned short gInputDigitalHeld[INPUT_PORTS] = {0, 0};
+unsigned short gInputAnalogHeld[INPUT_PORTS] = {0, 0};
+unsigned char gInputPollMask = 0xFF; /* both ports, and the rest */
+int gInputModes = 0xFFFF;            /* every type */
+InputHandler *gInputHandlers = 0;
+int gInputRumbleModes = INPUT_RUMBLE_ACTUATORS | INPUT_RUMBLE_ANALOG;
 
-int gInputDeadZone[2][4]; /* dead zones */
-int gInputScale[2][4];    /* divisors */
-Ana gInputAnalogState;    /* the analog stick's state */
-int gInputAnalogExtra;    /* nothing reads it */
-int gInputCentre[2][4];   /* centres */
-int gInputLastPads;
-int gInputHandlerArg;
+int gInputDeadZone[INPUT_PORTS][INPUT_AXES];
+int gInputScale[INPUT_PORTS][INPUT_AXES];
+InputAnalog gInputAnalogState;
+int gInputAnalogExtra; /* unread */
+int gInputCentre[INPUT_PORTS][INPUT_AXES];
+InputPads *gInputLastPads;
+void *gInputContext;
 unsigned short gInputButtonsRead;
-unsigned short gInputButtonsExtra[3]; /* nothing reads it */
+unsigned short gInputButtonsExtra[3]; /* unread */
 
-Ana *InputReadAnalog(int port) {
-  PadBuf *p;
-  unsigned char *d;
-  int v;
+InputAnalog *InputReadAnalog(int port) {
+  PadBuf *buf;
+  unsigned char *data;
+  int position;
 
-  p = InputPortBuf(port);
-  if (p != 0) {
-    if ((p->type >> 4) != 7) {
+  buf = InputPortBuf(port);
+  if (buf != 0) {
+    if ((buf->type >> INPUT_TYPE_SHIFT) != INPUT_TYPE_ANALOG) {
       return 0;
     }
     port &= 0xF;
-    d = p->data;
-    gInputAnalogState.buttons = ~*(unsigned short *)d;
+    data = buf->data.bytes;
+    gInputAnalogState.buttons = ~buf->data.buttons;
 
-    v = d[4] - gInputCentre[port][0];
-    if (v < -gInputDeadZone[port][0]) {
-      v += gInputDeadZone[port][0];
-    } else if (gInputDeadZone[port][0] < v) {
-      v -= gInputDeadZone[port][0];
+    position = data[INPUT_DATA_LEFT_X] - gInputCentre[port][INPUT_AXIS_LEFT_X];
+    if (position < -gInputDeadZone[port][INPUT_AXIS_LEFT_X]) {
+      position += gInputDeadZone[port][INPUT_AXIS_LEFT_X];
+    } else if (gInputDeadZone[port][INPUT_AXIS_LEFT_X] < position) {
+      position -= gInputDeadZone[port][INPUT_AXIS_LEFT_X];
     } else {
-      v = 0;
+      position = 0;
     }
-    gInputAnalogState.xC = (v << 8) / gInputScale[port][0];
+    gInputAnalogState.leftX =
+        (position << 8) / gInputScale[port][INPUT_AXIS_LEFT_X];
 
-    v = d[5] - gInputCentre[port][1];
-    if (v < -gInputDeadZone[port][1]) {
-      v += gInputDeadZone[port][1];
-    } else if (gInputDeadZone[port][1] < v) {
-      v -= gInputDeadZone[port][1];
+    position = data[INPUT_DATA_LEFT_Y] - gInputCentre[port][INPUT_AXIS_LEFT_Y];
+    if (position < -gInputDeadZone[port][INPUT_AXIS_LEFT_Y]) {
+      position += gInputDeadZone[port][INPUT_AXIS_LEFT_Y];
+    } else if (gInputDeadZone[port][INPUT_AXIS_LEFT_Y] < position) {
+      position -= gInputDeadZone[port][INPUT_AXIS_LEFT_Y];
     } else {
-      v = 0;
+      position = 0;
     }
-    gInputAnalogState.x10 = (v << 8) / gInputScale[port][1];
+    gInputAnalogState.leftY =
+        (position << 8) / gInputScale[port][INPUT_AXIS_LEFT_Y];
 
-    v = d[2] - gInputCentre[port][2];
-    if (v < -gInputDeadZone[port][2]) {
-      v += gInputDeadZone[port][2];
-    } else if (gInputDeadZone[port][2] < v) {
-      v -= gInputDeadZone[port][2];
+    position =
+        data[INPUT_DATA_RIGHT_X] - gInputCentre[port][INPUT_AXIS_RIGHT_X];
+    if (position < -gInputDeadZone[port][INPUT_AXIS_RIGHT_X]) {
+      position += gInputDeadZone[port][INPUT_AXIS_RIGHT_X];
+    } else if (gInputDeadZone[port][INPUT_AXIS_RIGHT_X] < position) {
+      position -= gInputDeadZone[port][INPUT_AXIS_RIGHT_X];
     } else {
-      v = 0;
+      position = 0;
     }
-    gInputAnalogState.x4 = (v << 8) / gInputScale[port][2];
+    gInputAnalogState.rightX =
+        (position << 8) / gInputScale[port][INPUT_AXIS_RIGHT_X];
 
-    v = d[3] - gInputCentre[port][3];
-    if (v < -gInputDeadZone[port][3]) {
-      v += gInputDeadZone[port][3];
-    } else if (gInputDeadZone[port][3] < v) {
-      v -= gInputDeadZone[port][3];
+    position =
+        data[INPUT_DATA_RIGHT_Y] - gInputCentre[port][INPUT_AXIS_RIGHT_Y];
+    if (position < -gInputDeadZone[port][INPUT_AXIS_RIGHT_Y]) {
+      position += gInputDeadZone[port][INPUT_AXIS_RIGHT_Y];
+    } else if (gInputDeadZone[port][INPUT_AXIS_RIGHT_Y] < position) {
+      position -= gInputDeadZone[port][INPUT_AXIS_RIGHT_Y];
     } else {
-      v = 0;
+      position = 0;
     }
-    gInputAnalogState.x8 = (v << 8) / gInputScale[port][3];
+    gInputAnalogState.rightY =
+        (position << 8) / gInputScale[port][INPUT_AXIS_RIGHT_Y];
     return &gInputAnalogState;
   }
   return 0;
 }
-int InputDigitalEvents(int port, H *h, int arg, int test) {
-  Ev ev;
-  int ret;
-  unsigned int i;
-  Cb *tbl;
-  unsigned short old;
-  unsigned short cur;
-  unsigned short *b;
 
-  ret = 0;
-  old = gInputDigital[port];
-  b = InputButtons(port, 1);
-  cur = *b;
+int InputDigitalEvents(int port, InputHandler *handler, void *context,
+                       int test) {
+  Ev event;
+  int handled;
+  unsigned int i;
+  InputCallback *callbacks;
+  unsigned short previous;
+  unsigned short held;
+  unsigned short *buttons;
+
+  handled = 0;
+  previous = gInputDigitalHeld[port];
+  buttons = InputButtons(port, 1);
+  held = *buttons;
   port &= 0xF;
-  ev.port = port;
-  ev.cur = cur;
-  ev.pressed = cur & (old ^ cur);
-  ev.released = old & (old ^ cur);
-  ev.old = old;
-  if (b != 0) {
+  event.port = port;
+  event.cur = held;
+  event.pressed = held & (previous ^ held);
+  event.released = previous & (previous ^ held);
+  event.old = previous;
+  if (buttons != 0) {
     if (!test) {
-      tbl = h->dig;
-      if (h->dig[14] != 0) {
-        h->dig[14](&ev, arg, h->id);
+      callbacks = handler->digital;
+      if (handler->digital[INPUT_DIGITAL_KEYS - 1] != 0) {
+        handler->digital[INPUT_DIGITAL_KEYS - 1](&event, context,
+                                                 handler->user);
       }
     }
-    for (i = 0; i < 15; i++) {
+    for (i = 0; i < INPUT_DIGITAL_KEYS; i++) {
       if (!test) {
-        if (tbl[i] != 0) {
-          if (cur & gInputButtonBits[i]) {
-            if (old & gInputButtonBits[i]) {
-              ev.val = 0xFE;
-              tbl[i](&ev, arg, h->id);
-              ret = 1;
+        if (callbacks[i] != 0) {
+          if (held & gInputButtonBits[i]) {
+            if (previous & gInputButtonBits[i]) {
+              event.val = INPUT_HELD;
+              callbacks[i](&event, context, handler->user);
+              handled = 1;
               if (gInputStopAtFirst) {
                 break;
               }
             } else {
-              gInputDigital[port] |= gInputButtonBits[i];
-              ev.val = 0xFF;
-              tbl[i](&ev, arg, h->id);
-              ret = 1;
+              gInputDigitalHeld[port] |= gInputButtonBits[i];
+              event.val = INPUT_PRESSED;
+              callbacks[i](&event, context, handler->user);
+              handled = 1;
               if (gInputStopAtFirst) {
                 break;
               }
             }
-          } else if (old & gInputButtonBits[i]) {
-            gInputDigital[port] &= ~gInputButtonBits[i];
-            ev.val = 0;
-            tbl[i](&ev, arg, h->id);
-            ret = 1;
+          } else if (previous & gInputButtonBits[i]) {
+            gInputDigitalHeld[port] &= ~gInputButtonBits[i];
+            event.val = INPUT_RELEASED;
+            callbacks[i](&event, context, handler->user);
+            handled = 1;
             if (gInputStopAtFirst) {
               break;
             }
           }
         } else {
-          gInputDigital[port] |= cur & gInputButtonBits[i];
+          gInputDigitalHeld[port] |= held & gInputButtonBits[i];
         }
-      } else if (cur & gInputButtonBits[i]) {
-        ret = 1;
+      } else if (held & gInputButtonBits[i]) {
+        handled = 1;
       }
     }
   } else {
     gInputLastPads = InputCheckPort(port);
   }
-  return ret;
+  return handled;
 }

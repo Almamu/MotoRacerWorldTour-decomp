@@ -1,37 +1,28 @@
 /* The boot executable's copy of the developers' pad layer
- * (docs/source_files.md): every button of every port in use released to its
- * handler (the game's InputReleaseAll). Not Sony's code; GCC 2.8.1, as the
+ * (docs/source_files.md, "The pad layer"): every button of every port in use
+ * released to its handler (the game's InputReleaseAll). GCC 2.8.1, as the
  * Makefile says. */
 
-#include "pad2.h"
+#include "input.h"
 
-extern unsigned short gInputDigital[]; /* each port's digital buttons */
-extern unsigned short gInputAnalog[];  /* each port's analog buttons */
-extern unsigned char gInputPollMask;   /* the ports to poll */
-extern int gInputModes;                /* the modes taken */
-extern PadTypes gInputPads;
-extern int gInputPortCount; /* ports in use */
-
-void InputDigitalRelease(int port, H *h, int arg);
-void InputAnalogRelease(int port, H *h, int arg);
-
-void InputReleaseAll(H *h, int arg) {
+void InputReleaseAll(void *portHandlers, void *context) {
+  InputHandler *handlers = portHandlers;
   int i;
 
   for (i = 0; i < gInputPortCount; i++) {
     if ((gInputPollMask >> i) & 1) {
       switch (gInputPads.type[i]) {
-      case 4:
-        if (gInputModes & 4) {
-          InputDigitalRelease(i, &h[i], arg);
+      case INPUT_TYPE_DIGITAL:
+        if (gInputModes & INPUT_MODE_DIGITAL) {
+          InputDigitalRelease(i, &handlers[i], context);
         }
-        gInputDigital[i] = 0;
+        gInputDigitalHeld[i] = 0;
         break;
-      case 7:
-        if (gInputModes & 0x10) {
-          InputAnalogRelease(i, &h[i], arg);
+      case INPUT_TYPE_ANALOG:
+        if (gInputModes & INPUT_MODE_ANALOG) {
+          InputAnalogRelease(i, &handlers[i], context);
         }
-        gInputAnalog[i] = 0;
+        gInputAnalogHeld[i] = 0;
         break;
       }
     }

@@ -1,6 +1,6 @@
 /* The boot executable's copy of the developers' pad layer
- * (docs/source_files.md): port p's controller mode (the game's InputPortMode).
- * Not Sony's code; GCC 2.8.1, as the Makefile says.
+ * (docs/source_files.md, "The pad layer"): a port's controller mode (the game's
+ * InputPortMode). GCC 2.8.1, as the Makefile says.
  *
  * The layer was one object here, and its data is defined here, the first of
  * its modules, in the original's order: its .data (0x801BFD98-0x801BFE54),
@@ -8,52 +8,55 @@
  * puts in .bss in the order they're defined). A word nothing reads is a
  * variable of its own. */
 
-#include "pad2.h"
+#include "input.h"
 #include <libpad.h>
 
-int gInputStarted = 0;     /* started */
-int gInputStartArg = 0;    /* InputStart's argument, kept */
-int gInputStopAtFirst = 0; /* stop at the first callback */
-unsigned char gInputActAlign[8] = {
-    0x00, 0x01, 0xFF, 0xFF,
-    0xFF, 0xFF, 0x00, 0x00}; /* the actuators' alignment */
-int gInputButtonBits[16] = {0x10,   0x40,   0x80,  0x20,  0x1000, 0x4000,
-                            0x8000, 0x2000, 0x400, 0x100, 0x800,  0x200,
-                            0x8,    0x1,    0x2,   0x4}; /* each button's bit */
-int gInputSlots[8] = {
-    0,    1,    2,   3, 0x10,
-    0x11, 0x12, 0x13}; /* the multitap's slots' ports (nothing reads them) */
-PadPorts gInputPortNumbers = {{0x00, 0x10}}; /* the ports' numbers */
-int gInputPortSpare[6] = {0xFF, 0xFF, 0xFF,
-                          0xFF, 0xFF, 0xFF}; /* nothing reads it */
-int gInputPortModes[2] = {-1, -1};           /* each port's mode */
-int gInputMainModes[2] = {-1, -1}; /* each port's main mode to set, or -1 */
-int gInputReady = 0;               /* InputInit took the controllers found */
-unsigned short gInputDigital[2] = {0, 0}; /* each port's digital buttons */
-unsigned short gInputAnalog[2] = {0, 0};  /* each port's analog buttons */
-unsigned char gInputPollMask = 0xFF;      /* the ports to poll */
-int gInputModes = 0xFFFF;                 /* the modes taken */
-void *gInputHandlers = 0;                 /* the handlers last polled */
+int gInputStarted = 0;
+int gInputStartMultitap = 0;
+int gInputStopAtFirst = 0;
+/* the actuators' alignment: the first two bytes of a port's InputMotors to
+ * its two motors, nothing to the rest */
+unsigned char gInputActAlign[8] = {0x00, 0x01, 0xFF, 0xFF,
+                                   0xFF, 0xFF, 0x00, 0x00};
+int gInputButtonBits[INPUT_ANALOG_KEYS] = {
+    INPUT_BUTTON_UP,     INPUT_BUTTON_DOWN,     INPUT_BUTTON_LEFT,
+    INPUT_BUTTON_RIGHT,  INPUT_BUTTON_TRIANGLE, INPUT_BUTTON_CROSS,
+    INPUT_BUTTON_SQUARE, INPUT_BUTTON_CIRCLE,   INPUT_BUTTON_L1,
+    INPUT_BUTTON_L2,     INPUT_BUTTON_R1,       INPUT_BUTTON_R2,
+    INPUT_BUTTON_START,  INPUT_BUTTON_SELECT,   INPUT_BUTTON_L3,
+    INPUT_BUTTON_R3};
+/* a multitap's slots: port 0's and port 1's four (nothing reads them) */
+int gInputMultitapPorts[8] = {0x00, 0x01, 0x02, 0x03, 0x10, 0x11, 0x12, 0x13};
+InputPorts gInputDefaultPorts = {{0x00, 0x10}};
+int gInputPortSpare[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}; /* unread */
+int gInputPortModes[INPUT_PORTS] = {-1, -1};
+int gInputMainModes[INPUT_PORTS] = {-1, -1};
+int gInputReady = 0;
+unsigned short gInputDigitalHeld[INPUT_PORTS] = {0, 0};
+unsigned short gInputAnalogHeld[INPUT_PORTS] = {0, 0};
+unsigned char gInputPollMask = 0xFF; /* both ports, and the rest */
+int gInputModes = 0xFFFF;            /* every type */
+InputHandler *gInputHandlers = 0;
 
-PadBuf gInputBufs[2];
-PadBuf *gInputBufPtr;
-PadSys gInputPads;
-unsigned char gInputMotors[2][2]; /* each port's motors */
-int gInputMotorsExtra;            /* nothing reads it */
-int gInputPorts[2];               /* the ports' numbers */
-int gInputPortCount;              /* ports in use */
-int gInputPortCountExtra;         /* nothing reads it */
-PadSys gInputToldTypes; /* the types the handlers were last told (n unused) */
+PadBuf gInputBufs[INPUT_PORTS];
+PadBuf *gInputPortBufs;
+InputPads gInputPads;
+InputMotors gInputMotors[INPUT_PORTS];
+int gInputMotorsExtra; /* unread */
+InputPorts gInputPorts;
+int gInputPortCount;
+int gInputPortCountExtra; /* unread */
+InputPads gInputToldTypes;
 unsigned short gInputButtonsRead;
-unsigned short gInputButtonsExtra[3]; /* nothing reads it */
-int gInputDeadZone[2][4];             /* dead zones */
-int gInputScale[2][4];                /* divisors */
-Ana gInputAnalogState;                /* the analog stick's state */
-int gInputAnalogExtra;                /* nothing reads it */
-int gInputCentre[2][4];               /* centres */
-int gInputLastPads;
-int gInputHandlerArg;
+unsigned short gInputButtonsExtra[3]; /* unread */
+int gInputDeadZone[INPUT_PORTS][INPUT_AXES];
+int gInputScale[INPUT_PORTS][INPUT_AXES];
+InputAnalog gInputAnalogState;
+int gInputAnalogExtra; /* unread */
+int gInputCentre[INPUT_PORTS][INPUT_AXES];
+InputPads *gInputLastPads;
+void *gInputContext;
 
-int InputPortMode(int p) {
-  return PadInfoMode(gInputPorts[p], InfoModeCurExOffs, 0);
+int InputPortMode(int port) {
+  return PadInfoMode(gInputPorts.port[port], InfoModeCurExOffs, 0);
 }

@@ -1,78 +1,82 @@
 /* The game's pad layer (its second object, src/langimg/input/): the analog
  * buttons all released to a handler, the mode mask, the number of ports, and
- * switching from one handler to another. Not Sony's code; GCC 2.91.66
- * (docs/source_files.md). */
+ * switching from one handler to another. GCC 2.91.66
+ * (docs/source_files.md, "The pad layer"). */
 
-#include "pad2.h"
+#include "input.h"
 
-void InputAnalogRelease(int port, H *h, int arg) {
-  Ev ev;
+void InputAnalogRelease(int port, InputHandler *handler, void *context) {
+  Ev event;
   unsigned int i;
-  unsigned short old;
+  unsigned short previous;
 
   i = 0;
   port &= 0xF;
-  old = gInputAnalog[port];
-  ev.cur = 0;
-  ev.pressed = 0;
-  ev.released = old;
-  ev.old = old;
+  previous = gInputAnalogHeld[port];
+  event.cur = 0;
+  event.pressed = 0;
+  event.released = previous;
+  event.old = previous;
   do {
-    if (h->ana[i] != 0 && (gInputAnalog[port] & gInputButtonBits[i])) {
-      ev.val = 0;
-      gInputAnalog[port] &= ~gInputButtonBits[i];
-      h->ana[i](&ev, arg, h->id);
+    if (handler->analog[i] != 0 &&
+        (gInputAnalogHeld[port] & gInputButtonBits[i])) {
+      event.val = INPUT_RELEASED;
+      gInputAnalogHeld[port] &= ~gInputButtonBits[i];
+      handler->analog[i](&event, context, handler->user);
     }
     i++;
-  } while (i < 17);
-  ev.val = 0;
-  if (h->axis[0] != 0) {
-    h->axis[0](&ev, arg, h->id);
+    /* one past the analog callbacks: the first axis', whose button (past
+     * gInputButtonBits, a multitap port's 0) is never held */
+  } while (i < INPUT_ANALOG_KEYS + 1);
+  event.val = INPUT_RELEASED;
+  if (handler->axis[INPUT_AXIS_LEFT_X] != 0) {
+    handler->axis[INPUT_AXIS_LEFT_X](&event, context, handler->user);
   }
-  if (h->axis[1] != 0) {
-    h->axis[1](&ev, arg, h->id);
+  if (handler->axis[INPUT_AXIS_LEFT_Y] != 0) {
+    handler->axis[INPUT_AXIS_LEFT_Y](&event, context, handler->user);
   }
-  if (h->axis[2] != 0) {
-    h->axis[2](&ev, arg, h->id);
+  if (handler->axis[INPUT_AXIS_RIGHT_X] != 0) {
+    handler->axis[INPUT_AXIS_RIGHT_X](&event, context, handler->user);
   }
-  if (h->axis[3] != 0) {
-    h->axis[3](&ev, arg, h->id);
+  if (handler->axis[INPUT_AXIS_RIGHT_Y] != 0) {
+    handler->axis[INPUT_AXIS_RIGHT_Y](&event, context, handler->user);
   }
 }
 
 void InputSetModes(int flags) { gInputModes = flags; }
 
-int InputSetPortCount(int n) {
+int InputSetPortCount(int ports) {
   int i;
 
-  if (gInputStarted == 0 || n >= 3) {
+  if (gInputStarted == 0 || ports > INPUT_PORTS) {
     return 0;
   }
-  gInputPortCount = n;
-  for (i = n; i < 2; i++) {
-    gInputDigital[i] = 0;
-    gInputAnalog[i] = 0;
+  gInputPortCount = ports;
+  for (i = ports; i < INPUT_PORTS; i++) {
+    gInputDigitalHeld[i] = 0;
+    gInputAnalogHeld[i] = 0;
   }
   return 1;
 }
 
-void InputReleaseAll(H *h, int arg) {
+void InputReleaseAll(void *portHandlers, void *context) {
+  InputHandler *handlers = portHandlers;
   int i;
 
   for (i = 0; i < gInputPortCount; i++) {
     if ((gInputPollMask >> i) & 1) {
       switch (gInputPads.type[i]) {
-      case 4:
-        if (gInputModes & 4) {
-          InputDigitalRelease(i, &h[i], arg);
+      case INPUT_TYPE_DIGITAL:
+        if (gInputModes & INPUT_MODE_DIGITAL) {
+          InputDigitalRelease(i, &handlers[i], context);
         }
-        gInputDigital[i] = 0;
+        gInputDigitalHeld[i] = 0;
         break;
-      case 7:
-        if (gInputModes & 0x10) {
-          InputAnalogRelease(i, &h[i], arg);
+      case INPUT_TYPE_ANALOG:
+        if (gInputModes & INPUT_MODE_ANALOG) {
+          InputAnalogRelease(i, &handlers[i], context);
         }
-        gInputAnalog[i] = 0;
+        gInputAnalogHeld[i] = 0;
         break;
       }
     }

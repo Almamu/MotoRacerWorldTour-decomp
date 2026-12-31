@@ -102,7 +102,7 @@ public:
   static int ReadVolume(void); /* empty */
 };
 
-/* A handler of the pad layer (src/sces/input/pad2.h's H, 0x98 bytes):
+/* A handler of the pad layer (input.h's InputHandler, 0x98 bytes):
  * its callbacks for the controller's type, each digital and analog button,
  * the axes and any analog change, called with the event (its value first),
  * the poll's argument and the handler's id. InputPoll takes one per

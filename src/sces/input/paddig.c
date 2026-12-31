@@ -1,67 +1,64 @@
 /* The boot executable's copy of the developers' pad layer
- * (docs/source_files.md): port p's buttons, if its controller's type is one the
- * modes taken allow (the game's InputButtons), and both ports' together. Not
- * Sony's code; GCC 2.8.1, as the Makefile says. */
+ * (docs/source_files.md, "The pad layer"): port p's buttons, if its
+ * controller's type is one the modes taken allow (the game's InputButtons), and
+ * both ports' together.  GCC 2.8.1, as the Makefile says. */
 
 #include "input.h"
-
-extern int gInputModes; /* the modes taken */
-extern unsigned short gInputButtonsRead;
-
-PadBuf *InputPortBuf(int p);
 
 /* Port p's buttons (a pressed one's bit set), or 0; with digital set, only a
  * digital controller's. */
 unsigned short *InputButtons(int port, int digital) {
-  PadBuf *p;
+  PadBuf *buf;
   int type;
   int flags;
-  int ok;
-  int hi;
-  int lo;
+  int taken;
+  int high;
+  int low;
 
-  p = InputPortBuf(port);
-  if (p == 0) {
+  buf = InputPortBuf(port);
+  if (buf == 0) {
     return 0;
   }
-  type = p->type >> 4;
+  type = buf->type >> INPUT_TYPE_SHIFT;
   flags = gInputModes;
   if (digital) {
-    if (type == 4) {
-      ok = flags & 4;
+    if (type == INPUT_TYPE_DIGITAL) {
+      taken = flags & INPUT_MODE_DIGITAL;
     } else {
       return 0;
     }
-  } else if (type == 4 && (ok = flags & 4)) {
-  } else if (type == 5 && (ok = flags & 8)) {
-  } else if (type != 7) {
+  } else if (type == INPUT_TYPE_DIGITAL &&
+             (taken = flags & INPUT_MODE_DIGITAL)) {
+  } else if (type == INPUT_TYPE_JOYSTICK &&
+             (taken = flags & INPUT_MODE_JOYSTICK)) {
+  } else if (type != INPUT_TYPE_ANALOG) {
     return 0;
   } else {
-    ok = flags & 0x10;
+    taken = flags & INPUT_MODE_ANALOG;
   }
-  if (!ok) {
+  if (!taken) {
     return 0;
   }
-  hi = p->data[1] << 8;
-  lo = p->data[0];
-  gInputButtonsRead = ~(hi | lo);
+  high = buf->data.bytes[1] << 8;
+  low = buf->data.bytes[0];
+  gInputButtonsRead = ~(high | low);
   return &gInputButtonsRead;
 }
 
 /* Both ports' buttons: port 1's in the high half, port 0's in the low. */
 int InputBothButtons(void) {
-  unsigned short *p;
+  unsigned short *buttons;
   int bits;
 
-  p = InputButtons(1, 0);
+  buttons = InputButtons(1, 0);
   bits = 0;
-  if (p != 0) {
-    bits = *p;
+  if (buttons != 0) {
+    bits = *buttons;
   }
   bits <<= 16;
-  p = InputButtons(0, 0);
-  if (p != 0) {
-    bits |= *p;
+  buttons = InputButtons(0, 0);
+  if (buttons != 0) {
+    bits |= *buttons;
   }
   return bits;
 }

@@ -1,45 +1,44 @@
 /* The boot executable's copy of the developers' pad layer
- * (docs/source_files.md): the analog buttons all released to a handler, and its
- * axes told (the game's InputAnalogRelease). Not Sony's code; GCC 2.8.1, as the
+ * (docs/source_files.md, "The pad layer"): the analog buttons all released to a
+ * handler, and its axes told (the game's InputAnalogRelease). GCC 2.8.1, as the
  * Makefile says.
  */
 
-#include "pad2.h"
+#include "input.h"
 
-extern int gInputButtonBits[];        /* each button's bit */
-extern unsigned short gInputAnalog[]; /* each port's analog buttons */
-
-void InputAnalogRelease(int port, H *h, int arg) {
-  Ev ev;
+void InputAnalogRelease(int port, InputHandler *handler, void *context) {
+  Ev event;
   unsigned int i;
-  Cb *tbl;
+  InputCallback *callbacks;
 
   i = 0;
   port &= 0xF;
-  tbl = h->ana;
-  ev.cur = 0;
-  ev.pressed = 0;
-  ev.released = gInputAnalog[port];
-  ev.old = gInputAnalog[port];
+  callbacks = handler->analog;
+  event.cur = 0;
+  event.pressed = 0;
+  event.released = gInputAnalogHeld[port];
+  event.old = gInputAnalogHeld[port];
   do {
-    if (tbl[i] != 0 && (gInputAnalog[port] & gInputButtonBits[i])) {
-      ev.val = 0;
-      gInputAnalog[port] &= ~gInputButtonBits[i];
-      tbl[i](&ev, arg, h->id);
+    if (callbacks[i] != 0 && (gInputAnalogHeld[port] & gInputButtonBits[i])) {
+      event.val = INPUT_RELEASED;
+      gInputAnalogHeld[port] &= ~gInputButtonBits[i];
+      callbacks[i](&event, context, handler->user);
     }
     i++;
-  } while (i < 17);
-  ev.val = 0;
-  if (h->axis[0] != 0) {
-    h->axis[0](&ev, arg, h->id);
+    /* one past the analog callbacks: the first axis', whose button (past
+     * gInputButtonBits, a multitap port's 0) is never held */
+  } while (i < INPUT_ANALOG_KEYS + 1);
+  event.val = INPUT_RELEASED;
+  if (handler->axis[INPUT_AXIS_LEFT_X] != 0) {
+    handler->axis[INPUT_AXIS_LEFT_X](&event, context, handler->user);
   }
-  if (h->axis[1] != 0) {
-    h->axis[1](&ev, arg, h->id);
+  if (handler->axis[INPUT_AXIS_LEFT_Y] != 0) {
+    handler->axis[INPUT_AXIS_LEFT_Y](&event, context, handler->user);
   }
-  if (h->axis[2] != 0) {
-    h->axis[2](&ev, arg, h->id);
+  if (handler->axis[INPUT_AXIS_RIGHT_X] != 0) {
+    handler->axis[INPUT_AXIS_RIGHT_X](&event, context, handler->user);
   }
-  if (h->axis[3] != 0) {
-    h->axis[3](&ev, arg, h->id);
+  if (handler->axis[INPUT_AXIS_RIGHT_Y] != 0) {
+    handler->axis[INPUT_AXIS_RIGHT_Y](&event, context, handler->user);
   }
 }

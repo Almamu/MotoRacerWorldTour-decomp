@@ -582,6 +582,20 @@ copy a constant from a register that already holds it: 2.91.66 never did,
 
 How they matched: [docs/matching/issue-97-psyq-input.md](matching/issue-97-psyq-input.md).
 
+One header, `include/input.h`, declares the layer for both builds and for the
+game's code that calls it: its types (a port's buffer, `PadBuf`; the
+controllers found, `InputPads`; a handler, `InputHandler`, and its event,
+`Ev`; the analog state, `InputAnalog`), its constants and its data, the
+uninitialized globals in their objects' `.bss` order (GCC writes a file's in
+the order they're first declared). Where the boot executable's older build
+differs from the game's (its event functions' missing test flag, where
+InputButtons' result lies in its `.bss`), `TARGET_SCES` (the Makefile's
+`sces_DEFINES`; the game's objects get `TARGET_LANGIMG`) picks its form. The
+modules whose source is the same in both builds are one file in
+`src/common/input/`, built into each executable with its own settings:
+`padact.c` (the sticks' scale, centre and dead zone; GCC 2.8.1 and 2.91.66
+build it alike) and `padcom.c` (Sony's toolchain in both).
+
 None of it is Sony's (#1896): compared instruction by instruction with every
 function of the 4.3, 4.4 and 4.7 releases' LIBPAD, LIBETC, LIBCARD, LIBAPI,
 LIBGTE, LIBMCRD, LIBTAP and LIBGUN, no function comes close (the
