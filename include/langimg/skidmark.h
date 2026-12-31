@@ -15,22 +15,24 @@
 
 #define SKID_NONE -32000
 
-// A node (0x38 bytes): linked to others by their distance in the array
+// A node (0x38 bytes): linked to others by their distance in the array. Each
+// of its fields is the last two bytes of an 8-byte run: the six before each
+// are never read or written (m_unused*)
 struct SkidNode {
-  u8 m_00[6];
+  u8 m_unused00[6];
   short m_x; // its position, in 1/32
-  u8 m_08[6];
+  u8 m_unused08[6];
   short m_y;
-  u8 m_10[6];
+  u8 m_unused10[6];
   short m_z;
-  u8 m_18[6];
+  u8 m_unused18[6];
   u8 m_dirX; // its direction's x and z (signed)
   u8 m_dirZ;
-  u8 m_20[6];
+  u8 m_unused20[6];
   short m_next; // 0x26: to the next, or SKID_NONE
-  u8 m_28[6];
+  u8 m_unused28[6];
   short m_prev; // 0x2E: to the previous, or SKID_NONE
-  u8 m_30[6];
+  u8 m_unused30[6];
   short m_mark; // 0x36: its mark, or -1
 
   // A node: unlinked, its next (or 0), linked after the node d away, and

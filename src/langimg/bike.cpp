@@ -2731,7 +2731,7 @@ void CobjetMotoHumain::SimpleDrive(int x, int y) {
   if (m_boost) {
     f = m_motor->m_boostForce;
   } else if (m_state->m_buttons & MotoState::BUTTON_THROTTLE) {
-    f = m_motor->m_4C;
+    f = m_motor->m_force;
     if (y) {
       f = f * x / 127;
     }
@@ -6232,7 +6232,7 @@ void CobjetMotoHumain::Turn() {
     if (m_motorKind == 1 && !m_brakeSlide) {
       int x = MULSHIFT(k, m_speed, 16) * 1000 / m_frameMs;
 
-      if (abs(x) > m_motor->m_4C) {
+      if (abs(x) > m_motor->m_force) {
         m_brakeSlide = 1;
       }
     }

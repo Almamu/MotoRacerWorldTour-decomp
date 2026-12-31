@@ -48,7 +48,7 @@ CanimBase::CanimBase() {
   m_lastTime = 0;
   m_progress = 0;
   m_endKey = 0;
-  m_1C = 0;
+  m_unusedArray = 0;
   m_bits.m_hold = 0;
   m_bits.m_unused16 = 0;
   m_bits.m_clock = CLOCK_NOW;
@@ -72,9 +72,9 @@ CanimBase::~CanimBase() {
       n = next;
     } while (n != first);
   }
-  if (m_1C) {
-    delete[] m_1C;
-    m_1C = 0;
+  if (m_unusedArray) {
+    delete[] m_unusedArray;
+    m_unusedArray = 0;
   }
   m_keys = 0;
 }

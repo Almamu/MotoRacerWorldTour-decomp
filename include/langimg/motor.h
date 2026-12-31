@@ -110,10 +110,10 @@ struct Motor {
                       // the drive over it; through the clutch, the engine's
   int m_boostPitch;   // added to the acceleration pitching the bike while it
                       // boosts (up to it; CobjetMotoHumain::AccelPitch)
-  // 0x4C: two uses that don't tell one name: CobjetMotoHumain::SimpleDrive's
-  // forward force, and kind 1's sideways speed past which a turn makes it slide
-  // (CobjetMotoHumain::Turn)
-  int m_4C;
+  // 0x4C: CobjetMotoHumain::SimpleDrive's forward force (m_boostForce's while
+  // boosting); kind 1 also reads it as the sideways speed past which a turn
+  // makes it slide (CobjetMotoHumain::Turn)
+  int m_force;
   int m_boostForce; // 0x50: CobjetMotoHumain::SimpleDrive's forward force while
                     // boosting
   int m_horsepower; // the peak power in hp (x 736 for watts)

@@ -90,7 +90,7 @@ void MotoBase::Reset() {
   m_offRoad = 0;
   m_unused144 = 0;
   m_far = 0;
-  m_14E = 0;
+  m_keepNear = 0;
   m_avoidEased.SetAll(0);
   m_avoidPush.SetAll(0);
   m_sidePushOther.SetAll(0);

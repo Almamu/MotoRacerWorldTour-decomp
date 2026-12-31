@@ -78,15 +78,15 @@ struct Str4 {
 // only this file makes them, by size and whether they have a constructor, which
 // gives its calls): twelve bytes, no constructor
 struct Pod12 {
-  int m_00[3]; // no use as a field (only its place in the struct)
+  int m_words[3]; // no use as a field (only its size)
 };
 // Twelve and sixteen bytes, each with an empty constructor
 struct Ctor12 {
-  int m_00[3]; // no use as a field (only its place in the struct)
+  int m_words[3]; // no use as a field (only its size)
   Ctor12() {}
 };
 struct Ctor16 {
-  int m_00[4]; // no use as a field (only its place in the struct)
+  int m_words[4]; // no use as a field (only its size)
   Ctor16() {}
 };
 
@@ -178,41 +178,41 @@ ModelCells::~ModelCells() {
     delete[] m_codes;
     m_codes = 0;
   }
-  if (m_28) {
-    delete[] (u8 *)m_28;
-    m_28 = 0;
+  if (m_unusedKind2) {
+    delete[] (u8 *)m_unusedKind2;
+    m_unusedKind2 = 0;
   }
-  if (m_24) {
-    delete[] (u8 *)m_24;
-    m_24 = 0;
+  if (m_unusedKind1) {
+    delete[] (u8 *)m_unusedKind1;
+    m_unusedKind1 = 0;
   }
-  if (m_2C) {
-    delete[] (u8 *)m_2C;
-    m_2C = 0;
+  if (m_unusedKind3) {
+    delete[] (u8 *)m_unusedKind3;
+    m_unusedKind3 = 0;
   }
   if (m_spheres) {
     delete[] m_spheres;
     m_spheres = 0;
   }
-  if (m_00) {
-    delete[] (u8 *)m_00;
-    m_00 = 0;
+  if (m_copyRuns) {
+    delete[] (u8 *)m_copyRuns;
+    m_copyRuns = 0;
   }
-  if (m_04) {
-    delete[] (u8 *)m_04;
-    m_04 = 0;
+  if (m_copyPositions) {
+    delete[] (u8 *)m_copyPositions;
+    m_copyPositions = 0;
   }
   if (m_envUVs) {
     delete[] m_envUVs;
     m_envUVs = 0;
   }
-  if (m_18) {
-    delete[] (u8 *)m_18;
-    m_18 = 0;
+  if (m_unusedKind7) {
+    delete[] (u8 *)m_unusedKind7;
+    m_unusedKind7 = 0;
   }
-  if (m_1C) {
-    delete[] (u8 *)m_1C;
-    m_1C = 0;
+  if (m_unusedKind8) {
+    delete[] (u8 *)m_unusedKind8;
+    m_unusedKind8 = 0;
   }
 }
 
@@ -223,12 +223,12 @@ void ModelMesh::Reset() {
 
   m_flags = FLAG_OWN_FACES;
   m_faces = 0;
-  m_24 = 0;
+  m_unused24 = 0;
   m_points = 0;
   m_faceCount = 0;
   m_pointCount = 0;
   z.Zero();
-  m_08.Copy(z);
+  m_unusedCentre.Copy(z);
   m_radius = 0;
   m_unused20 = 0;
   m_cells = 0;
@@ -243,9 +243,9 @@ void ModelMesh::Free() {
     m_flags &= ~FLAG_OWN_FACES;
   }
   Part(0, 0);
-  if (m_24) {
-    __builtin_vec_delete(m_24);
-    m_24 = 0;
+  if (m_unused24) {
+    __builtin_vec_delete(m_unused24);
+    m_unused24 = 0;
   }
   m_pointCount = 0;
 }
@@ -263,26 +263,26 @@ void ModelMesh::Part(int kind, int alloc) {
     switch (kind) {
     case 1:
       m = m_cells;
-      if (!m->m_24 && m_faceCount) {
-        m->m_24 = new Pod12[m_faceCount];
+      if (!m->m_unusedKind1 && m_faceCount) {
+        m->m_unusedKind1 = new Pod12[m_faceCount];
       }
       break;
     case 2:
       m = m_cells;
-      if (!m->m_28 && m_faceCount) {
-        m->m_28 = new int[m_faceCount];
+      if (!m->m_unusedKind2 && m_faceCount) {
+        m->m_unusedKind2 = new int[m_faceCount];
       }
       break;
     case 3:
       m = m_cells;
-      if (!m->m_2C && m_faceCount) {
-        m->m_2C = new Pod12[m_faceCount];
+      if (!m->m_unusedKind3 && m_faceCount) {
+        m->m_unusedKind3 = new Pod12[m_faceCount];
       }
       break;
     case 5:
       m = m_cells;
-      if (!m->m_04 && m->m_08) {
-        m->m_04 = new Ctor12[m->m_08];
+      if (!m->m_copyPositions && m->m_copyCount) {
+        m->m_copyPositions = new Ctor12[m->m_copyCount];
       }
       break;
     case 4:
@@ -314,27 +314,27 @@ void ModelMesh::Part(int kind, int alloc) {
         }
         break;
       case 1:
-        if (m->m_24) {
-          delete[] (u8 *)m->m_24;
-          m_cells->m_24 = 0;
+        if (m->m_unusedKind1) {
+          delete[] (u8 *)m->m_unusedKind1;
+          m_cells->m_unusedKind1 = 0;
         }
         break;
       case 2:
-        if (m->m_28) {
-          delete[] (u8 *)m->m_28;
-          m_cells->m_28 = 0;
+        if (m->m_unusedKind2) {
+          delete[] (u8 *)m->m_unusedKind2;
+          m_cells->m_unusedKind2 = 0;
         }
         break;
       case 3:
-        if (m->m_2C) {
-          delete[] (u8 *)m->m_2C;
-          m_cells->m_2C = 0;
+        if (m->m_unusedKind3) {
+          delete[] (u8 *)m->m_unusedKind3;
+          m_cells->m_unusedKind3 = 0;
         }
         break;
       case 5:
-        if (m->m_04) {
-          delete[] (u8 *)m->m_04;
-          m_cells->m_04 = 0;
+        if (m->m_copyPositions) {
+          delete[] (u8 *)m->m_copyPositions;
+          m_cells->m_copyPositions = 0;
         }
         break;
       case 4:
@@ -350,15 +350,15 @@ void ModelMesh::Part(int kind, int alloc) {
         }
         break;
       case 7:
-        if (m->m_18) {
-          delete[] (u8 *)m->m_18;
-          m_cells->m_18 = 0;
+        if (m->m_unusedKind7) {
+          delete[] (u8 *)m->m_unusedKind7;
+          m_cells->m_unusedKind7 = 0;
         }
         break;
       case 8:
-        if (m->m_1C) {
-          delete[] (u8 *)m->m_1C;
-          m_cells->m_1C = 0;
+        if (m->m_unusedKind8) {
+          delete[] (u8 *)m->m_unusedKind8;
+          m_cells->m_unusedKind8 = 0;
         }
         break;
       }

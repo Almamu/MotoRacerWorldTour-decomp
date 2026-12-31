@@ -29,7 +29,7 @@
 // The bike's state in a frame (0x24 bytes): the bike keeps the last, this
 // frame's and the next (built by the physics)
 struct MotoState {
-  // m_00: the buttons held (RaceEntry::m_held, set by the pad's events)
+  // m_buttons: the buttons held (RaceEntry::m_held, set by the pad's events)
   enum {
     BUTTON_THROTTLE = 0x1,
     BUTTON_BRAKE = 0x2,
@@ -220,7 +220,7 @@ public:
                        // (CobjetMotoHumain::Turn)
   int m_leanExtra;     // added to the lean in m_angles.vz (chunk_08 crouches by
                        // it); only cleared here
-  int m_unused448;     // m_448-m_450 and m_458: only cleared
+  int m_unused448;     // m_unused448-450 and m_unused458: only cleared
                        // (CobjetMotoHumain::Reset)
   int m_unused44C;     // only written, never read
   int m_unused450;     // only written, never read
@@ -233,19 +233,19 @@ public:
   int m_moveScale;   // the frame's move scaled by it (CobjetMotoHumain::Move),
                      // 0x1000 whole
   int m_unused474;   // only cleared (CobjetMotoHumain::TurnReset)
-  int m_randomDrift; // a random drift above the top speed (a motor with m_20 &
-                     // 4)
+  int m_randomDrift; // a random drift above the top speed (a motor with
+                     // Motor::FLAG_RANDOM_DRIFT)
   int m_randomDriftTimer; // ms until m_randomDrift is drawn again
   int m_offRoadTime;      // ms off the road (any m_offRoad): a drift past 0x97
   int m_offWheelsTime;    // ms not on both wheels
   int m_dragScale;        // m_drag.vx's scale (CobjetMotoHumain::Turn)
-  s8 m_leanState;         // CobjetMotoHumain::LeanStep (a motor with m_20 & 1):
+  s8 m_leanState;         // CobjetMotoHumain::LeanStep (Motor::FLAG_LEAN_KICK):
                           // LEAN_*
   s8 m_lastLeanState;     // the last one
   short m_leanStateFrames; // the frames in it
   int m_leanStateTime;     // ms in it
   int m_leanDriftRange;    // the drift's range in a lean state
-                           // (CobjetMotoHumain::Drift: m_20 & 1, mode 0)
+                           // (CobjetMotoHumain::Drift: FLAG_LEAN_KICK, mode 0)
   int m_leanKick;          // the lean added at full m_leanKickEase
   Ease m_leanKickEase;
   Ease m_drift; // the drift: CobjetMotoHumain::Turn slides along m_turnDir by
