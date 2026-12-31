@@ -14,6 +14,8 @@ struct BsPicture;
 /* A work area, its start and size (the game's picture.h WorkBuf, a
  * placeholder class name); one global instance (gPictureBuf), set by main,
  * which pictures are decoded in. */
+#define WORKBUF_STRIP_WIDTH 16 /* a picture's strips' pixels across */
+
 class WorkBuf {
 public:
   u8 *m_base; /* the area */
@@ -21,9 +23,12 @@ public:
 
   WorkBuf();
   ~WorkBuf();
+  /* DecodePicture's modes (libpress's DecDCTin's) */
+  enum { DECODE_15BIT, DECODE_24BIT };
+
   void Set(u8 *base, int size);
   /* 24-bit MDEC output to 15-bit in place, dithered (the area unused) */
-  void Rgb24To15(u_long *p, int w, int h);
+  void Rgb24To15(u_long *pixels, int width, int height);
   /* A BS picture decoded with the MDEC into VRAM at x, y, the area its
    * scratch */
   int DecodePicture(BsPicture *pic, int mode, int x, int y);
@@ -46,6 +51,8 @@ struct ArchiveEntry {
   u32 loc;  /* offset in the archive; a CdlLOC once opened */
   u32 hash; /* of the upper-cased name */
 };
+
+#define ARCHIVE_HEADER_SIZE 0x10 /* the words before the entries */
 
 struct Archive {
   enum { FLAG_SORTED = 8 };           /* flags: the entries sorted by hash */
@@ -73,6 +80,10 @@ struct Archive {
 };
 
 /* The CD reader (system.cpp) */
+/* A CD data sector's bytes, and their log2 */
+#define CD_SECTOR_SIZE 0x800
+#define CD_SECTOR_SHIFT 11
+
 class Cd {
 public:
   /* ReadSectors' mode: ARCHIVE reads an archive's header, sized by its first
@@ -97,6 +108,7 @@ public:
  * the poll's argument and the handler's id. InputPoll takes one per
  * port. */
 typedef void (*PadCallback)(int *ev, void *arg, int id);
+#define PAD_KEY_PRESSED 0xFF /* a button's event value: pressed */
 struct PadHandler {
   int id;
   PadCallback type;
@@ -129,7 +141,15 @@ void (**const gGameEntry)(void) = (void (**)(void))0x800117F0;
  * for the game (0x80010004). An object is the choice being made: the pad
  * layer passes it to the callbacks (Up...), which step the column and the
  * row. */
+/* The language grid's size, and the menu bank's note its sounds play */
+#define LANGUAGE_COLUMNS 3
+#define LANGUAGE_ROWS 2
+#define LANGUAGE_NOTE 0x71
+
 struct LanguageChoice {
+  /* the menu bank's sounds (SsUtKeyOn's tone and note) */
+  enum { TONE_SELECT, TONE_MOVE };
+
   int done;
   int col;
   int row;
@@ -171,12 +191,15 @@ u32 Crc32(u8 *p, s32 len, u32 crc);
 char *StrUpper(char *s);
 /* LZSS data unpacked (from after its header: LZSS_MAGIC, the unpacked size) */
 enum { LZSS_MAGIC = 0x53535A4C }; /* "LZSS" */
+#define LZSS_HEADER_SIZE 8        /* the magic and the size */
 void LzssDecompress(u8 *src, u8 *dest);
 /* The game's CD audio's (lib/cdaudio), empty here: Cd::Start calls them */
 int CdDaReadToc(void);   /* empty */
 void CdDaStart(int arg); /* empty */
 
 /* The sound (system.cpp): libsnd, the reverb and the menu's sound bank. */
+#define SOUND_VOLUME_MAX 127 /* libsnd's volumes' */
+
 class Sound {
 public:
   static short s_menuVab;   /* the menu sound bank's VAB id */
@@ -195,6 +218,8 @@ extern char gVabTransBodyFailedMessage[]; /* "VAB trans body failed\n" */
  * table and a primitive buffer. */
 class Graphics {
 public:
+  enum { VIDEO_PAL = 1, VIDEO_NTSC = 2 }; /* Init's mode bits */
+
   static int s_drawStartTime;     /* the frame's start (vblanks); never set */
   static int s_drawSyncTime;      /* vblanks the last frame's drawing took */
   static volatile int s_bufferId; /* the buffer being shown */

@@ -69,7 +69,7 @@ u32 *LanguageChoice::s_out = 0;
  * 24-bit), the file's .bss: a file static (.lcomm), the first of .bss
  * (0x801C0A60), after SNMAIN's .sbss (a C++ global without an initialiser
  * would be .data). */
-static u_short gSliceBuf[0x2D00];
+static u_short gSliceBuf[16 * 480 * 3 / 2];
 
 /* Stops feeding the decoder: no more MDEC or CD callbacks. */
 inline void Movie::StopCallbacks(void) {
@@ -80,10 +80,10 @@ inline void Movie::StopCallbacks(void) {
 
 /* Fades the music out, as many steps as the CD audio's volume. */
 inline void Movie::FadeOut(void) {
-  int v;
+  int volume;
 
-  for (v = s_volume >> 15; v >= 0; v--) {
-    SsSetMVol(v, v);
+  for (volume = s_volume >> 15; volume >= 0; volume--) {
+    SsSetMVol(volume, volume);
   }
 }
 
@@ -102,19 +102,19 @@ extern const char retryMsg[];
  * Unless keepScreen, it sets up the movie screen first. */
 int Movie::Play(int id, MovieEntry *movies, int unused, int keepScreen) {
   CdlFILE file;
-  u_long buf[0x200];
-  DPSHEADER *hdr;
+  u_long sector[CD_SECTOR_SIZE / sizeof(u_long)];
+  DPSHEADER *header;
   u_char param[8];
   char path[0x88];
   int skipped = 0;
-  int r;
-  int v;
+  int status;
+  int volume;
 
   s_stopped = 0;
   s_skipped = 0;
   s_id = id;
   s_table = movies;
-  s_ring = (u_long *)malloc(0x10000);
+  s_ring = (u_long *)malloc(MOVIE_RING_SECTORS * CD_SECTOR_SIZE);
   if (s_ring == 0) {
     printf("No Memory to play movie %s \n", s_table[id].name);
     return -1;
@@ -140,59 +140,59 @@ start:
     return -1;
   }
   CdControlB(CdlSeekL, (u_char *)&file, 0);
-  CdRead(1, buf, CdlModeSpeed);
+  CdRead(1, sector, CdlModeSpeed);
   while (CdReadSync(1, 0) > 0) {
   }
-  hdr = (DPSHEADER *)buf;
-  if (hdr->id != DPSHEADER::ID_DPS && hdr->type != DPSHEADER::TYPE_DPS) {
+  header = (DPSHEADER *)sector;
+  if (header->id != DPSHEADER::ID_DPS && header->type != DPSHEADER::TYPE_DPS) {
     printf("%s is not Dps File\n", path);
-    printf("ID %04x Type %04x\n", hdr->id, hdr->type);
+    printf("ID %04x Type %04x\n", header->id, header->type);
     free(s_ring);
     return -1;
   }
   {
     /* the retry message's place in .rodata (retryMsg above) */
-    static const char m[] asm("retryMsg") UNUSED = "Retry \n";
+    static const char retryText[] asm("retryMsg") UNUSED = "Retry \n";
   }
   CdIntToPos(CdPosToInt(&file.pos) + 5, &file.pos);
   VSync(0);
-  s_lastFrame = hdr->frames;
+  s_lastFrame = header->frames;
   s_loc.minute = file.pos.minute;
   s_loc.second = file.pos.second;
   s_loc.sector = file.pos.sector;
   if (keepScreen == 0) {
     ScreenInit(320, 256);
   }
-  strSetDefDecEnv(&s_dec,
-                  (s_draw[0].clip.w >> 1) + s_draw[0].ofs[0] - hdr->width / 2,
-                  (s_draw[0].clip.h >> 1) + s_draw[0].ofs[1] - hdr->height / 2,
-                  (s_draw[1].clip.w >> 1) + s_draw[1].ofs[0] - hdr->width / 2,
-                  (s_draw[1].clip.h >> 1) + s_draw[1].ofs[1] - hdr->height / 2,
-                  hdr->width, hdr->height);
+  strSetDefDecEnv(
+      &s_dec, (s_draw[0].clip.w >> 1) + s_draw[0].ofs[0] - header->width / 2,
+      (s_draw[0].clip.h >> 1) + s_draw[0].ofs[1] - header->height / 2,
+      (s_draw[1].clip.w >> 1) + s_draw[1].ofs[0] - header->width / 2,
+      (s_draw[1].clip.h >> 1) + s_draw[1].ofs[1] - header->height / 2,
+      header->width, header->height);
   strInit(&s_loc, s_lastFrame, strCallback, s_table[id].unk10);
   s_framesShown = 0;
   s_frame = 0;
-  r = strNextVlc(&s_dec);
-  if (r == -2) {
+  status = strNextVlc(&s_dec);
+  if (status == STR_SKIP) {
     skipped = 1;
   }
-  if (r == -1) {
+  if (status == STR_NO_FRAME) {
     goto retry;
   }
   SetDispMask(1);
-  if (r == 0) {
+  if (status == STR_OK) {
     for (;;) {
-      DecDCTin(s_dec.vlcbuf[s_dec.vlcid], 3);
+      DecDCTin(s_dec.vlcbuf[s_dec.vlcid], 3); // 24-bit (libpress's mode 3)
       DecDCTout((u_long *)s_dec.imgbuf, s_dec.slice.w * s_dec.slice.h / 2);
-      r = strNextVlc(&s_dec);
-      if (r == -1) {
+      status = strNextVlc(&s_dec);
+      if (status == STR_NO_FRAME) {
         goto retry;
       }
-      if (r == -2) {
+      if (status == STR_SKIP) {
         skipped = 1;
         break;
       }
-      if (r == -3) {
+      if (status == STR_STOP) {
         break;
       }
       strSync(&s_dec, 0);
@@ -201,7 +201,7 @@ start:
       ShowBuffer(s_shown);
       InputPoll(s_pads, 0);
       if (s_table[id].unk14) {
-        if ((int)s_frame > 60) {
+        if ((int)s_frame > MOVIE_SKIP_AFTER_FRAMES) {
           if (s_skipped) {
             StopCallbacks();
             FadeOut();
@@ -240,15 +240,15 @@ start:
         if (s_table[id].unk10 == 1) {
           do {
             CdReady(0, 0);
-            CdGetSector(s_ring, 0x200);
-            hdr = (DPSHEADER *)s_ring;
-          } while (hdr->width != DPSHEADER::END_WIDTH ||
-                   hdr->height != DPSHEADER::END_HEIGHT);
+            CdGetSector(s_ring, CD_SECTOR_SIZE / 4);
+            header = (DPSHEADER *)s_ring;
+          } while (header->width != DPSHEADER::END_WIDTH ||
+                   header->height != DPSHEADER::END_HEIGHT);
         }
         printf("Out cine sound\n");
         SsSetMVol(0, 0);
-        for (v = s_volume >> 15; v >= 0; v--) {
-          SsSetSerialVol(0, v, v);
+        for (volume = s_volume >> 15; volume >= 0; volume--) {
+          SsSetSerialVol(0, volume, volume);
         }
         printf("Out end scene\n");
         break;
@@ -260,7 +260,7 @@ start:
   param[0] = CdlModeSpeed;
   CdControlB(CdlSetmode, param, 0);
   CdControlB(CdlPause, 0, 0);
-  SsSetMVol(127, 127);
+  SsSetMVol(SOUND_VOLUME_MAX, SOUND_VOLUME_MAX);
   free(s_ring);
   return skipped;
 }
@@ -341,19 +341,19 @@ void strCallback(void) {
 u_long *strNext(DECENV *dec) {
   u_long *addr;
   StHEADER *sector;
-  int cnt = 100000;
-  u_long max;
+  int tries = 100000;
+  u_long maxFrame;
 
   while (StGetNext(&addr, (u_long **)&sector)) {
-    if (--cnt == 0) {
+    if (--tries == 0) {
       return 0;
     }
   }
-  max = Movie::s_maxFrame;
-  if (max < sector->frameCount) {
-    max = sector->frameCount;
+  maxFrame = Movie::s_maxFrame;
+  if (maxFrame < sector->frameCount) {
+    maxFrame = sector->frameCount;
   }
-  Movie::s_maxFrame = max;
+  Movie::s_maxFrame = maxFrame;
   Movie::s_frame = sector->frameCount;
   if (Movie::s_table[Movie::s_id].unk10 == 1) {
     if (sector->frameCount >= Movie::s_lastFrame - 5) {
@@ -420,10 +420,10 @@ void strKickCD(CdlLOC *loc, int mode) {
 
 /* Waits for the frame to finish decoding, giving up after a while. */
 void strSync(DECENV *dec, int mode) {
-  volatile u_long cnt = 100000;
+  volatile u_long tries = 100000;
 
   while (dec->isdone == 0) {
-    if (--cnt == 0) {
+    if (--tries == 0) {
       printf("time out in decoding !\n");
       dec->isdone = 1;
       dec->rectid = dec->rectid ^ 1;
@@ -437,18 +437,18 @@ void strSync(DECENV *dec, int mode) {
 /* Decodes the VLC of the next frame into the other VLC buffer; -1 when no
  * frame came. */
 int strNextVlc(DECENV *dec) {
-  int cnt = 100000;
+  int tries = 100000;
   u_long *next;
 
   while ((next = strNext(dec)) == 0) {
-    if (--cnt == 0) {
-      return -1;
+    if (--tries == 0) {
+      return STR_NO_FRAME;
     }
   }
   dec->vlcid ^= 1;
   VlcDecode(next, dec->vlcbuf[dec->vlcid]);
   StFreeRing(next);
-  return 0;
+  return STR_OK;
 }
 
 void strInit(CdlLOC *loc, int unused, StrCallback callback, int mode) {
@@ -456,14 +456,14 @@ void strInit(CdlLOC *loc, int unused, StrCallback callback, int mode) {
   VlcInit();
   Movie::s_ending = 0;
   DecDCToutCallback(callback);
-  StSetRing(Movie::s_ring, 32);
+  StSetRing(Movie::s_ring, MOVIE_RING_SECTORS);
   StSetStream(1, 1, 0xFFFFFFFF, 0, 0);
   strKickCD(loc, mode);
 }
 
 // The statement order is what gives the original's scheduling.
-void strSetDefDecEnv(DECENV *dec, int x0, int y0, int x1, int y1, int w,
-                     int h) {
+void strSetDefDecEnv(DECENV *dec, int x0, int y0, int x1, int y1, int width,
+                     int height) {
   dec->vlcid = 0;
   dec->rectid = 0;
   dec->isdone = 0;
@@ -475,13 +475,13 @@ void strSetDefDecEnv(DECENV *dec, int x0, int y0, int x1, int y1, int w,
   dec->vlcbuf[0] = Movie::s_vlcBuf0;
   dec->vlcbuf[1] = Movie::s_vlcBuf1;
   dec->slice.y = y0;
-  dec->rect[0].w = w * 3;
-  dec->rect[0].h = h;
-  dec->rect[1].w = w * 3;
-  dec->rect[1].h = h;
+  dec->rect[0].w = width * 3;
+  dec->rect[0].h = height;
+  dec->rect[1].w = width * 3;
+  dec->rect[1].h = height;
   dec->rect[1].y = y1;
-  dec->slice.h = h;
-  dec->slice.w = 24;
+  dec->slice.h = height;
+  dec->slice.w = 24; // 16 pixels of 24 bits, in VRAM's 16-bit units
 }
 
 /* Shows buffer id and draws into the other one. */
@@ -491,103 +491,104 @@ void Movie::ShowBuffer(int id) {
 }
 
 void Movie::KeySkip(int *key) {
-  if (*key == 0xFF) {
+  if (*key == PAD_KEY_PRESSED) {
     s_skipped = 1;
   }
 }
 
 void Movie::KeyStop(int *key) {
-  if (*key == 0xFF) {
+  if (*key == PAD_KEY_PRESSED) {
     s_stopped = 1;
   }
 }
 
-/* A 24-bit pixel's channels, offset by d (the dither), into IR1-IR3: one
+/* A 24-bit pixel's channels, offset by the dither, into IR1-IR3: one
  * mtc2 per channel, so each channel's live range is the same length and
  * the three take $v1, $a0, $a1 in order (with one GTE_SET_IR the first
  * loaded lives longest and comes last) */
-#define DITHER_IR(d)                                                           \
-  r += (d);                                                                    \
-  g += (d);                                                                    \
-  bl += (d);                                                                   \
-  r <<= 4;                                                                     \
-  g <<= 4;                                                                     \
-  bl <<= 4;                                                                    \
-  GTE_MTC2(r, 9);                                                              \
-  GTE_MTC2(g, 10);                                                             \
-  GTE_MTC2(bl, 11);
-#define DITHER_LOAD(o)                                                         \
-  r = p[o];                                                                    \
-  g = p[(o) + 1];                                                              \
-  bl = p[(o) + 2];
+#define DITHER_IR(dither)                                                      \
+  red += (dither);                                                             \
+  green += (dither);                                                           \
+  blue += (dither);                                                            \
+  red <<= 4;                                                                   \
+  green <<= 4;                                                                 \
+  blue <<= 4;                                                                  \
+  GTE_MTC2(red, 9);                                                            \
+  GTE_MTC2(green, 10);                                                         \
+  GTE_MTC2(blue, 11);
+#define DITHER_LOAD(offset)                                                    \
+  red = scratch[offset];                                                       \
+  green = scratch[(offset) + 1];                                               \
+  blue = scratch[(offset) + 2];
 /* One row of 4-pixel groups, each pixel's channels loaded before the
  * previous pixel's colour is read back */
-#define DITHER_ROW(a, b, cc, d)                                                \
-  n = w;                                                                       \
+#define DITHER_ROW(dither0, dither1, dither2, dither3)                         \
+  count = width;                                                               \
   do {                                                                         \
     DITHER_LOAD(0);                                                            \
-    DITHER_IR(a);                                                              \
+    DITHER_IR(dither0);                                                        \
     DITHER_LOAD(3);                                                            \
-    GTE_MFC2(c, 29);                                                           \
-    q[0] = c;                                                                  \
-    DITHER_IR(b);                                                              \
+    GTE_MFC2(colour, 29);                                                      \
+    out[0] = colour;                                                           \
+    DITHER_IR(dither1);                                                        \
     DITHER_LOAD(6);                                                            \
-    GTE_MFC2(c, 29);                                                           \
-    q[1] = c;                                                                  \
-    DITHER_IR(cc);                                                             \
+    GTE_MFC2(colour, 29);                                                      \
+    out[1] = colour;                                                           \
+    DITHER_IR(dither2);                                                        \
     DITHER_LOAD(9);                                                            \
-    GTE_MFC2(c, 29);                                                           \
-    q[2] = c;                                                                  \
-    DITHER_IR(d);                                                              \
-    n--;                                                                       \
-    p += 12;                                                                   \
-    GTE_MFC2(c, 29);                                                           \
-    q[3] = c;                                                                  \
-    q += 4;                                                                    \
-  } while (n);
+    GTE_MFC2(colour, 29);                                                      \
+    out[2] = colour;                                                           \
+    DITHER_IR(dither3);                                                        \
+    count--;                                                                   \
+    scratch += 12;                                                             \
+    GTE_MFC2(colour, 29);                                                      \
+    out[3] = colour;                                                           \
+    out += 4;                                                                  \
+  } while (count);
 
-/* Turns the MDEC's 24-bit output at out (w by h pixels) into 15-bit in
- * place, 4 rows at a time: copied to the scratchpad, then each pixel
- * through the GTE's IR-to-ORGB conversion with a 4x4 ordered dither. */
-void WorkBuf::Rgb24To15(u_long *out, int w, int h) {
-  u16 *q = (u16 *)out;
-  u_long *s = (u_long *)q;
-  u_long *sp;
-  u8 *p;
-  int n;
+/* Turns the MDEC's 24-bit output at pixels (width by height pixels) into 15-bit
+ * in place, 4 rows at a time: copied to the scratchpad, then each pixel through
+ * the GTE's IR-to-ORGB conversion with a 4x4 ordered dither. */
+void WorkBuf::Rgb24To15(u_long *pixels, int width, int height) {
+  u16 *out = (u16 *)pixels;
+  u_long *in = (u_long *)out;
+  u_long *copy;
+  u8 *scratch;
+  int count;
   int k;
-  int c;
-  int r;
-  int g;
-  int bl;
-  u_long w0;
-  u_long w1;
-  u_long w2;
-  u_long w3;
+  int colour;
+  int red;
+  int green;
+  int blue;
+  u_long word0;
+  u_long word1;
+  u_long word2;
+  u_long word3;
 
-  h = (h + 3) >> 2;
-  w = (w + 3) >> 2;
+  height = (height + 3) >> 2;
+  width = (width + 3) >> 2;
   do {
-    p = (u8 *)0x1F800200;
-    sp = (u_long *)0x1F800200;
-    k = w * 3;
+    // the scratchpad, past its first 0x200 bytes
+    scratch = (u8 *)0x1F800200;
+    copy = (u_long *)0x1F800200;
+    k = width * 3;
     do {
-      w0 = s[0];
-      w1 = s[1];
-      w2 = s[2];
-      w3 = s[3];
-      sp[0] = w0;
-      sp[1] = w1;
-      sp[2] = w2;
-      sp[3] = w3;
-      s += 4;
-      sp += 4;
+      word0 = in[0];
+      word1 = in[1];
+      word2 = in[2];
+      word3 = in[3];
+      copy[0] = word0;
+      copy[1] = word1;
+      copy[2] = word2;
+      copy[3] = word3;
+      in += 4;
+      copy += 4;
     } while (--k);
     DITHER_ROW(-4, 0, -3, 1);
     DITHER_ROW(2, -2, 3, -1);
     DITHER_ROW(-3, 1, -4, 0);
     DITHER_ROW(3, -1, 2, -2);
-  } while (--h);
+  } while (--height);
 }
 
 /* The column loop: a while loop stepping i through j, the next column (which
@@ -610,63 +611,65 @@ int WorkBuf::DecodePicture(BsPicture *pic, int mode, int x, int y) {
   u_long *out;
 
   if (bcmp(data, "MCOL", 4) == 0) {
-    int cols;
+    int strips;
     int i;
-    u8 *col;
-    int sz;
-    int nw;
-    u_long *o;
-    short *p;
+    u8 *bitstream;
+    int runLevelBytes;
+    int stripWords;
+    u_long *stripOut;
+    short *pixel;
     int k;
-    short c;
-    int j; // the next column
-    int n;
-    int r;
-    int g;
-    int b;
+    short colour;
+    int next; // the next column
+    int count;
+    int red;
+    int green;
+    int blue;
 
-    cols = pic->width >> 4;
-    col = (u8 *)(&pic->data[cols] + 1); // past MCOL and the strips' sizes
+    strips = pic->width >> 4; // WORKBUF_STRIP_WIDTH's
+    bitstream =
+        (u8 *)(&pic->data[strips] + 1); // past MCOL and the strips' sizes
     DecDCTReset(0);
     i = 0;
     VlcInit();
-    while (i < cols) {
-      sz = DecDCTBufSize((u_long *)col) * 4;
-      nw = (mode + 2) * (pic->height << 2);
-      o = (u_long *)(m_base + sz + 4);
-      if (sz + nw * 4 < m_size) {
-        VlcDecode((u_long *)col, (u_long *)m_base);
+    while (i < strips) {
+      runLevelBytes = DecDCTBufSize((u_long *)bitstream) * 4;
+      stripWords = (mode + 2) * (pic->height << 2);
+      stripOut = (u_long *)(m_base + runLevelBytes + 4);
+      if (runLevelBytes + stripWords * 4 < m_size) {
+        VlcDecode((u_long *)bitstream, (u_long *)m_base);
         DecDCTin((u_long *)m_base, mode);
-        rect.w = 16;
+        rect.w = WORKBUF_STRIP_WIDTH;
         rect.y = y;
-        rect.x = x + i * 16;
+        rect.x = x + i * WORKBUF_STRIP_WIDTH;
         rect.h = pic->height;
-        DecDCTout(o, nw);
+        DecDCTout(stripOut, stripWords);
         DecDCToutSync(0);
         if (mode) {
-          Rgb24To15(o, 16, pic->height);
+          Rgb24To15(stripOut, WORKBUF_STRIP_WIDTH, pic->height);
         } else {
-          p = (short *)o;
-          n = nw * 2;
-          for (k = 0; k < n; k++) {
-            c = *p;
-            r = c & 0x1F;
-            g = c & 0x3E0;
-            b = c & 0x7C00;
-            if (r < 3 || g < 0x41 || b < 0x801) {
-              *p = 0;
+          pixel = (short *)stripOut;
+          count = stripWords * 2;
+          for (k = 0; k < count; k++) {
+            colour = *pixel;
+            red = colour & 0x1F;
+            green = colour & 0x3E0;
+            blue = colour & 0x7C00;
+            // near black (a channel at 2 or less) made transparent
+            if (red < 3 || green < 0x41 || blue < 0x801) {
+              *pixel = 0;
             }
-            p++;
+            pixel++;
           }
         }
-        LoadImage(&rect, o);
+        LoadImage(&rect, stripOut);
         ok = 1;
       } else {
         printf("MDEC Tmp Buffer size is more lower ");
       }
-      j = i + 1;
-      col += (pic->data[j] >> 2) << 2;
-      i = j;
+      next = i + 1;
+      bitstream += (pic->data[next] >> 2) << 2;
+      i = next;
     }
   } else {
     size = DecDCTBufSize((u_long *)data);
@@ -676,11 +679,11 @@ int WorkBuf::DecodePicture(BsPicture *pic, int mode, int x, int y) {
       DecDCTReset(0);
       VlcInit();
       VlcDecode((u_long *)data, (u_long *)m_base);
-      DecDCTin((u_long *)m_base, 0);
-      rect.w = 16;
+      DecDCTin((u_long *)m_base, DECODE_15BIT);
+      rect.w = WORKBUF_STRIP_WIDTH;
       rect.y = y;
       rect.h = pic->height;
-      for (rect.x = x; rect.x < x + pic->width; rect.x += 16) {
+      for (rect.x = x; rect.x < x + pic->width; rect.x += WORKBUF_STRIP_WIDTH) {
         DecDCTout(out, words);
         DecDCToutSync(0);
         LoadImage(&rect, out);
@@ -709,65 +712,65 @@ WorkBuf::WorkBuf() {
 /* A bevelled frame, 3 pixels wide, around the 128x43 box at x, y: four
  * flat quads drawn at once. */
 void LanguageChoice::DrawFrame(int x, int y, int color) {
-  POLY_F4 p;
-  char c = color;
+  POLY_F4 quad;
+  char grey = color;
 
-  ((u_char *)&p.tag)[3] = 5;
-  p.code = 0x28;
-  p.r0 = c;
-  p.g0 = c;
-  p.b0 = c;
-  p.x0 = x;
-  p.y0 = y;
-  p.x1 = x - 3;
-  p.y1 = y - 3;
-  p.x2 = x + 128;
-  p.y2 = y;
-  p.x3 = x + 131;
-  p.y3 = y - 3;
-  DrawPrim(&p);
-  ((u_char *)&p.tag)[3] = 5;
-  p.code = 0x28;
-  p.r0 = c;
-  p.g0 = c;
-  p.b0 = c;
-  p.x0 = x + 128;
-  p.y0 = y;
-  p.x1 = x + 131;
-  p.y1 = y - 3;
-  p.x2 = x + 128;
-  p.y2 = y + 43;
-  p.x3 = x + 131;
-  p.y3 = y + 46;
-  DrawPrim(&p);
-  ((u_char *)&p.tag)[3] = 5;
-  p.code = 0x28;
-  p.r0 = c;
-  p.g0 = c;
-  p.b0 = c;
-  p.x0 = x;
-  p.y0 = y;
-  p.x1 = x - 3;
-  p.y1 = y - 3;
-  p.x2 = x;
-  p.y2 = y + 43;
-  p.x3 = x - 3;
-  p.y3 = y + 46;
-  DrawPrim(&p);
-  ((u_char *)&p.tag)[3] = 5;
-  p.code = 0x28;
-  p.r0 = c;
-  p.g0 = c;
-  p.b0 = c;
-  p.x0 = x;
-  p.y0 = y + 43;
-  p.x1 = x - 3;
-  p.y1 = y + 46;
-  p.x2 = x + 128;
-  p.y2 = y + 43;
-  p.x3 = x + 131;
-  p.y3 = y + 46;
-  DrawPrim(&p);
+  ((u_char *)&quad.tag)[3] = 5; // the tag's word count
+  quad.code = GPU_POLY_F4;
+  quad.r0 = grey;
+  quad.g0 = grey;
+  quad.b0 = grey;
+  quad.x0 = x;
+  quad.y0 = y;
+  quad.x1 = x - 3;
+  quad.y1 = y - 3;
+  quad.x2 = x + 128;
+  quad.y2 = y;
+  quad.x3 = x + 131;
+  quad.y3 = y - 3;
+  DrawPrim(&quad);
+  ((u_char *)&quad.tag)[3] = 5; // the tag's word count
+  quad.code = GPU_POLY_F4;
+  quad.r0 = grey;
+  quad.g0 = grey;
+  quad.b0 = grey;
+  quad.x0 = x + 128;
+  quad.y0 = y;
+  quad.x1 = x + 131;
+  quad.y1 = y - 3;
+  quad.x2 = x + 128;
+  quad.y2 = y + 43;
+  quad.x3 = x + 131;
+  quad.y3 = y + 46;
+  DrawPrim(&quad);
+  ((u_char *)&quad.tag)[3] = 5; // the tag's word count
+  quad.code = GPU_POLY_F4;
+  quad.r0 = grey;
+  quad.g0 = grey;
+  quad.b0 = grey;
+  quad.x0 = x;
+  quad.y0 = y;
+  quad.x1 = x - 3;
+  quad.y1 = y - 3;
+  quad.x2 = x;
+  quad.y2 = y + 43;
+  quad.x3 = x - 3;
+  quad.y3 = y + 46;
+  DrawPrim(&quad);
+  ((u_char *)&quad.tag)[3] = 5; // the tag's word count
+  quad.code = GPU_POLY_F4;
+  quad.r0 = grey;
+  quad.g0 = grey;
+  quad.b0 = grey;
+  quad.x0 = x;
+  quad.y0 = y + 43;
+  quad.x1 = x - 3;
+  quad.y1 = y + 46;
+  quad.x2 = x + 128;
+  quad.y2 = y + 43;
+  quad.x3 = x + 131;
+  quad.y3 = y + 46;
+  DrawPrim(&quad);
 }
 
 /* The language choice: shows the picture, then moves a frame over a 3x2
@@ -783,7 +786,8 @@ void LanguageChoice::Run(void) {
   Cd::Start(0);
   Archive::s_main = Archive::Open("\\MR3.DAT;1", (void *)0x80010008);
   Archive::LoadFile("data\\LANGIMG.DAT", (u8 *)0x800117F0, &size);
-  gPictureBuf.DecodePicture((BsPicture *)(gLanguageBs + 4), 1, 0, 0);
+  gPictureBuf.DecodePicture((BsPicture *)(gLanguageBs + 4),
+                            WorkBuf::DECODE_24BIT, 0, 0);
   rect.x = 0;
   rect.y = 0;
   rect.w = 640;
@@ -803,10 +807,11 @@ void LanguageChoice::Run(void) {
     VSync(2);
     Graphics::Flip();
     if (count < 0) {
-      SsUtKeyOn(Sound::s_menuVab, 0, 0, 0x71, 0, 0x7F, 0x7F);
+      SsUtKeyOn(Sound::s_menuVab, 0, TONE_SELECT, LANGUAGE_NOTE, 0,
+                SOUND_VOLUME_MAX, SOUND_VOLUME_MAX);
       break;
     }
   } while (choice.done == 0);
   Graphics::ClearVram();
-  *s_out = choice.col + choice.row * 3;
+  *s_out = choice.col + choice.row * LANGUAGE_COLUMNS;
 }

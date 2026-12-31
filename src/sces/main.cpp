@@ -31,62 +31,68 @@ unsigned long _stacksize = 0x1000;
 u8 gWorkBuf0[0x28000];
 u8 gWorkBuf1[0x28000];
 
-/* The pad callbacks of the language choice: a button pressed (0xFF) moves
- * the frame over the 3x2 grid, wrapping round, or takes the language. */
+/* The pad callbacks of the language choice: a button pressed (PAD_KEY_PRESSED)
+ * moves the frame over the 3x2 grid, wrapping round, or takes the language. */
 void LanguageChoice::Down(int *key, LanguageChoice *choice) {
-  if (*key == 0xFF) {
-    if (++choice->row >= 2) {
+  if (*key == PAD_KEY_PRESSED) {
+    if (++choice->row >= LANGUAGE_ROWS) {
       choice->row = 0;
     }
-    SsUtKeyOn(Sound::s_menuVab, 0, 1, 0x71, 0, 0x7F, 0x7F);
+    SsUtKeyOn(Sound::s_menuVab, 0, TONE_MOVE, LANGUAGE_NOTE, 0,
+              SOUND_VOLUME_MAX, SOUND_VOLUME_MAX);
   }
 }
 
 void LanguageChoice::Up(int *key, LanguageChoice *choice) {
-  if (*key == 0xFF) {
+  if (*key == PAD_KEY_PRESSED) {
     if (--choice->row < 0) {
-      choice->row = 1;
+      choice->row = LANGUAGE_ROWS - 1;
     }
-    SsUtKeyOn(Sound::s_menuVab, 0, 1, 0x71, 0, 0x7F, 0x7F);
+    SsUtKeyOn(Sound::s_menuVab, 0, TONE_MOVE, LANGUAGE_NOTE, 0,
+              SOUND_VOLUME_MAX, SOUND_VOLUME_MAX);
   }
 }
 
 void LanguageChoice::Right(int *key, LanguageChoice *choice) {
-  if (*key == 0xFF) {
-    if (++choice->col >= 3) {
+  if (*key == PAD_KEY_PRESSED) {
+    if (++choice->col >= LANGUAGE_COLUMNS) {
       choice->col = 0;
     }
-    SsUtKeyOn(Sound::s_menuVab, 0, 1, 0x71, 0, 0x7F, 0x7F);
+    SsUtKeyOn(Sound::s_menuVab, 0, TONE_MOVE, LANGUAGE_NOTE, 0,
+              SOUND_VOLUME_MAX, SOUND_VOLUME_MAX);
   }
 }
 
 void LanguageChoice::Left(int *key, LanguageChoice *choice) {
-  if (*key == 0xFF) {
+  if (*key == PAD_KEY_PRESSED) {
     if (--choice->col < 0) {
-      choice->col = 2;
+      choice->col = LANGUAGE_COLUMNS - 1;
     }
-    SsUtKeyOn(Sound::s_menuVab, 0, 1, 0x71, 0, 0x7F, 0x7F);
+    SsUtKeyOn(Sound::s_menuVab, 0, TONE_MOVE, LANGUAGE_NOTE, 0,
+              SOUND_VOLUME_MAX, SOUND_VOLUME_MAX);
   }
 }
 
 void LanguageChoice::Select(int *key, LanguageChoice *choice) {
-  if (*key == 0xFF) {
+  if (*key == PAD_KEY_PRESSED) {
     choice->done = 1;
-    SsUtKeyOn(Sound::s_menuVab, 0, 0, 0x71, 0, 0x7F, 0x7F);
+    SsUtKeyOn(Sound::s_menuVab, 0, TONE_SELECT, LANGUAGE_NOTE, 0,
+              SOUND_VOLUME_MAX, SOUND_VOLUME_MAX);
   }
 }
 
-/* Initialises the hardware, shows two pictures and plays the intro movie
- * (again if the first try fails), runs the language choice
- * (LanguageChoice::Run, which also loads the game), shuts everything down and
- * jumps to the game's entry point, the first word of LANGIMG.DAT. GCC calls
+/* Initialises the hardware, shows two pictures and plays the DSI logo's
+ * movie, then the intro's if the logo's ran to its end, runs the language
+ * choice (LanguageChoice::Run, which also loads the game), shuts everything
+ * down and jumps to the game's entry point, the first word of LANGIMG.DAT. GCC
+ * calls
  * __main (the constructor list) first by itself. */
 int main(void) {
   ResetCallback();
   ResetGraph(0);
   CdInit();
   Sound::Init();
-  Graphics::Init(0, 14, 640, 256, 1, 0x2800, 1, 1);
+  Graphics::Init(0, 14, 640, 256, Graphics::VIDEO_PAL, 0x2800, 1, 1);
   Graphics::Flip();
   VSync(20);
   Graphics::Flip();
@@ -99,26 +105,29 @@ int main(void) {
   VSync(0);
   Sound::VolumeMax();
   SsSetSerialAttr(0, 0, 1);
-  gPictureBuf.Set(gWorkBuf0, 0x50000);
-  gPictureBuf.DecodePicture((BsPicture *)(gPresentsBs + 4), 1, 0, 0);
-  VSync(250);
+  gPictureBuf.Set(gWorkBuf0, sizeof(gWorkBuf0) + sizeof(gWorkBuf1));
+  gPictureBuf.DecodePicture((BsPicture *)(gPresentsBs + 4),
+                            WorkBuf::DECODE_24BIT, 0, 0);
+  VSync(250); // five seconds
   Graphics::Flip();
   Graphics::End();
   Movie::s_vlcBuf0 = (u_long *)gWorkBuf0;
   Movie::s_vlcBuf1 = (u_long *)gWorkBuf1;
-  if (Movie::Play(3, gMovies, 5, 0) == 0) {
+  if (Movie::Play(Movie::MOVIE_LOGO_DSI, gMovies, Movie::MOVIE_COUNT, 0) == 0) {
     VSync(3);
-    Movie::Play(0, gMovies, 5, 0);
+    Movie::Play(Movie::MOVIE_INTRO, gMovies, Movie::MOVIE_COUNT, 0);
     VSync(3);
   }
-  Graphics::Init(0, 14, 640, 256, 1, 0x2800, 1, 1);
+  Graphics::Init(0, 14, 640, 256, Graphics::VIDEO_PAL, 0x2800, 1, 1);
   LanguageChoice::Run();
   Graphics::End();
-  Graphics::Init(0, 14, 512, 256, 1, 0x2800, 1, 1);
+  Graphics::Init(0, 14, 512, 256, Graphics::VIDEO_PAL, 0x2800, 1, 1);
   Graphics::Flip();
   SetDispMask(0);
-  gPictureBuf.DecodePicture((BsPicture *)(gTitleBs + 4), 1, 0, 0);
-  gPictureBuf.DecodePicture((BsPicture *)(gTitleBs + 4), 1, 0, 256);
+  gPictureBuf.DecodePicture((BsPicture *)(gTitleBs + 4), WorkBuf::DECODE_24BIT,
+                            0, 0);
+  gPictureBuf.DecodePicture((BsPicture *)(gTitleBs + 4), WorkBuf::DECODE_24BIT,
+                            0, 256);
   Graphics::Flip();
   SetDispMask(1);
   Graphics::End();
