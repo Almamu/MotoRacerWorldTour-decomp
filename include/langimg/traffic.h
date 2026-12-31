@@ -20,6 +20,11 @@
 #include "langimg/race.h"
 #include "langimg/vector.h"
 
+// A vector with its padding, 16 bytes (an SDK VECTOR's stack slot)
+struct Vec4Padded : Vector3 {
+  long pad;
+};
+
 struct Traffic;
 
 // Traffic::s_patternScripts: a pattern's entry with no car

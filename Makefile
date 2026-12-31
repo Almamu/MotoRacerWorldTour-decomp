@@ -381,6 +381,7 @@ langimg.mapmarker_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.startlights_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.mr3pic_CFLAGS := $(langimg_CFLAGS) -G5956
 # - the traffic (traffic, -G1024): its scripts' tables, one la each;
+langimg.tracksections_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.traffic_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.rider_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.particle_CFLAGS := $(langimg_CFLAGS) -G1024
@@ -489,6 +490,7 @@ langimg.sfx_SMALL := gReplayDesyncs,_11SceneSounds.s_sounds,_3Sfx.s_horn,_3Sfx.s
 langimg.bikesound_SMALL := gSfxMotoSounds,_11SceneSounds.s_sounds,_11SceneSounds.s_player,_3Sfx.s_kind,_3Sfx.s_raceBike,_3Sfx.s_horn,_3Sfx.s_twoPlayers,_3Sfx.s_flagEmitters,_3Sfx.s_bikesMuted,__sngSndWorld,__sngSfxMotoSounds
 langimg.replaypath_SMALL := _11SceneSounds.s_sounds,_11SceneSounds.s_player,_3Sfx.s_kind,_3Sfx.s_raceBike,_3Sfx.s_horn,_3Sfx.s_twoPlayers,_3Sfx.s_flagEmitters,_3Sfx.s_bikesMuted,__sngSndWorld,__sngSfxMotoSounds
 langimg.traffic_SMALL := gTrackAroundGuard1,gTrackAroundGuard2,_9CanimBase.s_clockSteps,_9CanimBase.s_clockTimes
+langimg.tracksections_SMALL := gTrackAroundGuard1,gTrackAroundGuard2,_9CanimBase.s_clockSteps,_9CanimBase.s_clockTimes
 langimg.displaytable_SMALL := gSpriteMode,gSpriteLevel,gSpriteColour,gViewMatrix,gUnreadDisplayWord,__sngDisplayTable,gDisplayTable
 langimg.draw_SMALL := gModelPalette,gModelColour,gModelInScratch
 langimg.draw_env_SMALL := gModelPalette,gEnvMap
@@ -905,6 +907,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/scenesound.o \
 	$(BUILD)/langimg/src/langimg/bikesound.o \
 	$(BUILD)/langimg/src/langimg/replaypath.o \
+	$(BUILD)/langimg/src/langimg/tracksections.o \
 	$(BUILD)/langimg/src/langimg/traffic.o \
 	$(BUILD)/langimg/src/langimg/canim.o \
 	$(BUILD)/langimg/src/langimg/canimmove.o \
