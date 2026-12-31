@@ -4728,7 +4728,7 @@ D71d).
   address from register to register between loads of the same array row
   (`addu $v1, $a3, $zero`, then `lh ..($v1)`), one of the loads is in a
   small inline taking the object and the index: chunk_29's `TrackMemBudget::Length` reads
-  `m_18[k] * 31` through `ThirdWeightScaled(o, k)`, written second in its sum, and
+  `m_spareCounts[k] * 31` through `SpareCountScaled(k)`, written second in its sum, and
   matched both its callers. Which term and where decides the copies; try
   each.
 - **A difference of two fields through an inline: its loads aren't tied

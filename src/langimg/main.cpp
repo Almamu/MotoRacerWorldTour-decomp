@@ -22,12 +22,14 @@
  */
 
 // A pad's buttons' layout (gPadLayouts' eight, this file's data, 38 words):
-// which of the ten slots each button's image goes in, digital then analog.
-// Only this file reads them, so the type stays here.
+// which of the ten slots each button's image goes in, digital then analog, laid
+// out as the handlers' table it describes (controls.h's PadHandlers). Only this
+// file reads them, so the type stays here.
 struct PadLayout {
-  int m_00[2];       // no use as a field (only its place in the struct)
-  int m_digital[14]; // 0x08: by ConfigPage::m_images' index
-  int m_40;          // no use as a field (only its place in the struct)
+  int m_id;          // where PadHandlers has its id and type: -1 in each,
+  int m_type;        // nothing reads them
+  int m_digital[15]; // 0x08: by ConfigPage::m_images' index ([14] is -1 in
+                     // each and nothing reads it)
   int m_analog[21];  // 0x44: [17] and [19] also flags (2: the stick's two
                      // images); [20] is -1 in each and nothing reads it
 };
@@ -46,43 +48,43 @@ int _stacksize = 0x1000;
 ConfigPage *gConfigPage = 0;
 // The layouts, by the configuration chosen (MenuVars::m_padLayouts)
 PadLayout gPadLayout0 = {
-    {-1, -1},
-    {1, 1, 0, 0, 6, 2, 3, 5, 8, 9, 7, 4, -1, -1},
     -1,
+    -1,
+    {1, 1, 0, 0, 6, 2, 3, 5, 8, 9, 7, 4, -1, -1, -1},
     {-1, -1, -1, -1, 8, 2, 3, 7, 6, 9, 5, 4, -1, -1, 9, -1, 0, 1, -1, -1, -1}};
-PadLayout gPadLayout1 = {{-1, -1},
-                         {1, 1, 0, 0, 8, 2, 3, 7, 6, 9, 5, 4, -1, -1},
+PadLayout gPadLayout1 = {-1,
                          -1,
+                         {1, 1, 0, 0, 8, 2, 3, 7, 6, 9, 5, 4, -1, -1, -1},
                          {-1, -1, -1, -1, 6,  -1, -1, 5,  8, 9, 7,
                           4,  -1, -1, -1, -1, 0,  1,  -1, 2, -1}};
 PadLayout gPadLayout2 = {
-    {-1, -1},
-    {1, 1, 0, 0, 6, 2, 3, 5, 8, 4, 7, 9, -1, -1},
     -1,
+    -1,
+    {1, 1, 0, 0, 6, 2, 3, 5, 8, 4, 7, 9, -1, -1, -1},
     {1, 1, 0, 0, 6, -1, -1, 5, 8, 9, 7, 4, -1, -1, -1, -1, -1, -1, -1, 2, -1}};
-PadLayout gPadLayout3 = {{-1, -1},
-                         {1, 1, 0, 0, 6, 2, 3, 5, 4, 9, 8, 7, -1, -1},
+PadLayout gPadLayout3 = {-1,
                          -1,
+                         {1, 1, 0, 0, 6, 2, 3, 5, 4, 9, 8, 7, -1, -1, -1},
                          {-1, -1, -1, -1, 6, -1, -1, 5, 8, -1, 7,
                           -1, -1, -1, 9,  4, -1, 2,  0, 1, -1}};
 PadLayout gPadLayout4 = {
-    {-1, -1},
-    {1, 1, 0, 0, 5, 2, 3, 4, 8, 9, 7, 6, -1, -1},
     -1,
+    -1,
+    {1, 1, 0, 0, 5, 2, 3, 4, 8, 9, 7, 6, -1, -1, -1},
     {-1, -1, -1, -1, -1, 6, -1, -1, 8, 9, 7, 4, -1, -1, 5, 4, 0, 1, -1, 2, -1}};
-PadLayout gPadLayout5 = {{-1, -1},
-                         {1, 1, 0, 0, 3, 5, 6, 2, 8, 9, 7, 4, -1, -1},
+PadLayout gPadLayout5 = {-1,
                          -1,
+                         {1, 1, 0, 0, 3, 5, 6, 2, 8, 9, 7, 4, -1, -1, -1},
                          {-1, -1, -1, -1, 8,  -1, -1, 7, 6, 9, 5,
                           4,  -1, -1, -1, -1, -1, 2,  0, 1, -1}};
-PadLayout gPadLayout6 = {{-1, -1},
-                         {1, 1, 0, 0, 3, 8, 7, 2, 6, 9, 5, 4, -1, -1},
+PadLayout gPadLayout6 = {-1,
                          -1,
+                         {1, 1, 0, 0, 3, 8, 7, 2, 6, 9, 5, 4, -1, -1, -1},
                          {-1, -1, -1, -1, 6,  -1, -1, 5, 8, 4, 7,
                           9,  -1, -1, -1, -1, -1, 2,  0, 1, -1}};
-PadLayout gPadLayout7 = {{-1, -1},
-                         {1, 1, 0, 0, 5, 2, 3, 6, 9, 8, 4, 7, -1, -1},
+PadLayout gPadLayout7 = {-1,
                          -1,
+                         {1, 1, 0, 0, 5, 2, 3, 6, 9, 8, 4, 7, -1, -1, -1},
                          {-1, -1, -1, -1, -1, -1, -1, -1, 8, 4, 7,
                           9,  -1, -1, 5,  6,  0,  1,  -1, 2, -1}};
 // The layouts by number
@@ -596,7 +598,7 @@ StandPage *gStandPage = 0;
 char gMenuIntFormat[] = "%d";
 
 /* Uninitialized (this file's .sbss, docs/data_map.md ".bss"): two words the
- * game modules' start functions set from their module (m_7C, m_80: chunk_24,
- * 27, 28, 37b) and nothing reads. Between the VRAM bank's file and the menus'
- * file; main's file is the guess. */
+ * game modules' start functions set from their module (m_levelRoot3,
+ * m_levelRoot4: chunk_24, 27, 28, 37b) and nothing reads. Between the VRAM
+ * bank's file and the menus' file; main's file is the guess. */
 int gLevelRoot3, gLevelRoot4;

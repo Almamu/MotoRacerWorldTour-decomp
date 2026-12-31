@@ -22,8 +22,8 @@ static inline void RestoreKeptGlobals(CModuleKeep *k) {
   gCobjetAnims = k->m_anims;
   gFarScaledObjects = k->m_objects;
   gModels = k->m_models;
-  gLevelRoot3 = k->m_7C;
-  gLevelRoot4 = k->m_80;
+  gLevelRoot3 = k->m_levelRoot3;
+  gLevelRoot4 = k->m_levelRoot4;
 }
 
 // The five globals cleared
@@ -39,8 +39,8 @@ CModuleKeep::CModuleKeep() {
   m_anims = 0;
   m_objects = 0;
   m_models = 0;
-  m_7C = 0;
-  m_80 = 0;
+  m_levelRoot3 = 0;
+  m_levelRoot4 = 0;
 }
 
 int CModuleKeep::Start(int *args) {

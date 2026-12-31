@@ -12,14 +12,38 @@
 // A two-byte string (gCdRootPath's "\\"), copied as a block; a helper of this
 // file's, not a layout
 struct RootPath {
-  char m_00[2]; // no use as a field (only its place in the struct)
+  char m_text[2]; // the backslash and its terminator
 };
 
-// A sector (alignment unknown, so copied as bytes)
+// A sector, read as an ISO 9660 volume descriptor (alignment unknown, so
+// copied as bytes). Only the root's record is read; the rest is kept as the
+// standard lays it out.
 struct CdSector {
-  u8 m_00[0x9C];   // no use as a field (only its place in the struct)
-  s8 m_root[0x22]; // 0x9C: a volume descriptor's root directory record
-  u8 m_BE[0x742];  // no use as a field (only its place in the struct)
+  u8 m_type;                  // 1: the primary volume descriptor
+  u8 m_id[5];                 // "CD001"
+  u8 m_version;               // 1
+  u8 m_unused07;              // 0
+  u8 m_systemId[0x20];        // 0x08
+  u8 m_volumeId[0x20];        // 0x28
+  u8 m_unused48[8];           // 0
+  u8 m_volumeSize[8];         // 0x50: in sectors (both byte orders)
+  u8 m_unused58[0x20];        // 0
+  u8 m_setSize[4];            // 0x78: both byte orders, as each below
+  u8 m_sequence[4];           // 0x7C
+  u8 m_sectorSize[4];         // 0x80
+  u8 m_pathTableSize[8];      // 0x84
+  u8 m_pathTables[0x10];      // 0x8C: little-endian, then big-endian
+  s8 m_root[0x22];            // 0x9C: the root directory record
+  u8 m_volumeSetId[0x80];     // 0xBE
+  u8 m_publisherId[0x80];     // 0x13E
+  u8 m_preparerId[0x80];      // 0x1BE
+  u8 m_applicationId[0x80];   // 0x23E
+  u8 m_fileIds[3][0x25];      // 0x2BE: copyright, abstract, bibliography
+  u8 m_dates[4][0x11];        // 0x32D: created, modified, expires, effective
+  u8 m_structureVersion;      // 0x371: 1
+  u8 m_unused372;             // 0
+  u8 m_applicationUse[0x200]; // 0x373
+  u8 m_reserved[0x28D];       // 0x573
 };
 // What CdReadVolume reads: sectors 16 and 17, then the root's directory record
 struct CdVolumeRead {

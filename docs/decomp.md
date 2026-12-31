@@ -950,7 +950,7 @@ codegen helper: a wrapper copied as one block (`SdfClassList`, `Chars`,
 unaligned (`PackedUInt`, `PackedInt`, `PackedWord`), a scalar read as a struct's field
 so GCC doesn't keep its value (`IntWord`, `GameTimeBox`, `Area58`, `PN58`), a header
 type read as words or bitfields the way the original loads it (`SkidSprite`,
-`Line72`, `GtePoint`, `Flags45`, rider.cpp's `PoseAngleBits`, `PosePositions`, `ShortVec`),
+`Line72`, `GtePoint`, `Flags45`),
 a local whose type gives the original's stack layout (`ShadowColour`, `Vec4Padded`),
 the word past skidmark.h's pool that one function counts into
 (`SkidMarksDrawn`), or a C++ wrapper whose constructor and destructor give the
