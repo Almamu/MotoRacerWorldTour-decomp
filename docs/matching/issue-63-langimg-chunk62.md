@@ -640,7 +640,7 @@ With `cc1plus -g` (each local's `.def`/`.val`, the frame added) and every
 `$sp` offset counted on both sides of `tools/try_func.py -v` (loads,
 stores and `addiu $x, $sp, off`), the frames of chunk_63's
 `Anim::DrawKind1`, chunk_27's `CModuleMenu::Start`, chunk_28's
-`RaceSlots::Load`, chunk_57's `TrickMsg::Place` (no frame) and `ProgressGaugeDraw`,
+`RaceSlots::Load`, chunk_57's `TrickMsg::Place` (no frame) and `CModuleMr3::ProgressGaugeDraw`,
 and of `Anim::DrawKind0` and chunk_43's `MotoAi::Ground`, are the original's:
 the same frame size and every offset accessed the same number of times.
 None of them is off by a slot, so the frame isn't a lever for any of

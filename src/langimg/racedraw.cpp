@@ -809,7 +809,7 @@ void CModuleMr3::DrawText() {
     gStartLights.Draw();
   }
   if ((gGameState.m_bits >> 4) & 1) {
-    ProgressGaugeDraw(this, gDisplay);
+    ProgressGaugeDraw(gDisplay);
   }
 }
 

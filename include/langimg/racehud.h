@@ -223,10 +223,9 @@ void PauseTextDraw(void);
 extern StartLights gStartLights; // the start's lights (racedraw.cpp)
 
 // The progress gauge: its ends (gProgressGauge) from the display's screens
-// (chunk_56), and the racers along it (chunk_57)
+// (chunk_56), and the racers along it (CModuleMr3::ProgressGaugeDraw, chunk_57)
 struct Display;
 struct CModuleMr3;
 void ProgressGaugePlace(Display *d, CModuleMr3 *r);
-void ProgressGaugeDraw(CModuleMr3 *r, Display *d);
 
 #endif

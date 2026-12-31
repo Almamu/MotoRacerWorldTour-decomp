@@ -754,9 +754,9 @@ int CModuleMenu::Detach() {
  * constants and the other functions' literals, in order of first use; then
  * what GCC writes at the end of the file:
  * CModuleMenu's vtable, two small ones, and chunk_26's zero table
- * (CModuleMenu::CModuleMenu's m_60), with chunk_35's D_800C5E09 a second name
- * in its last bytes. 26/27 are one file: chunk_26's data is before (0x800C56B0)
- * and in this run. */
+ * (CModuleMenu::CModuleMenu's m_60), with chunk_35's gForcePlayerCrash a second
+ * name in its last bytes. 26/27 are one file: chunk_26's data is before
+ * (0x800C56B0) and in this run. */
 
 /* GCC writes the file's vtables here, at the end of its data: CModuleMenu's,
    then CobjetEnvMap's and CobjetVFonts' (envmap.h and cobjettext.h are

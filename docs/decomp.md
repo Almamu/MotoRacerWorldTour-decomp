@@ -441,7 +441,7 @@ functions with the tables' own types (`ScriptFn::m_fn`, `SceneHook`,
 `SceneAction`, `SceneCallback`, `SceneKeyFn`); functions over an array or a
 global rather than one object (the angle cache,
 `SceneSoundsSetup`, the HUD's context and progress gauge: `HudContextSet`,
-`ProgressGaugePlace`, `ProgressGaugeDraw`, each on a global of words read
+`ProgressGaugePlace`, `CModuleMr3::ProgressGaugeDraw`, each on a global of words read
 through `$gp`); functions whose object isn't the first argument
 (`CobjetScreenPosition`, `TrackPointsAround`). Constructors that stay plain
 `Init` methods or plain functions: where the original stores a vtable field
@@ -1214,7 +1214,7 @@ from growing; config/asm_count.txt holds main's.
   - Each one, removed alone, changes its function by 4 to 560 lines.
   - Every helper swept all of them.
   - The permuter ran 30-45 min on the C functions with the fewest
-    differences (MenuCurveDraw, ProgressGaugeDraw, MapMarkersSort,
+    differences (MenuCurveDraw, CModuleMr3::ProgressGaugeDraw, MapMarkersSort,
     RndFaceIsFront, WorldDraw, CardDirRead, CModuleMr3::CameraChase, the frustum's
     six, motoai's PickLane/Lean/Ground/Wheels, MathDiv64). That freed 9 sites
     (AvoidBikes, Steer, Wheels, CanimMove::Update, DrawArea, three in

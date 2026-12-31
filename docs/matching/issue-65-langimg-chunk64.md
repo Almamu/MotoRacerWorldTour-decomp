@@ -594,7 +594,7 @@ local alloc's widened lives don't keep them off the inputs' registers).
 constraints changed (a per-function copy of `include/mulshift.h`, the
 same instructions; aligned counts, `-D NON_MATCHING`):
 
-| constraints | Pose::Blend4 | CobjetMotoHumain::SuspensionPitch | Particles::Draw | Anim::DrawKind0 | Anim::DrawKind1 | ProgressGaugeDraw |
+| constraints | Pose::Blend4 | CobjetMotoHumain::SuspensionPitch | Particles::Draw | Anim::DrawKind0 | Anim::DrawKind1 | CModuleMr3::ProgressGaugeDraw |
 |---|---|---|---|---|---|---|
 | `"=&r"(r_), "=&r"(t_)` (the header) | 189 | 107 | 45 | 104 | 10 | 10 |
 | `"=r"(r_), "=&r"(t_)` (wrong: r_ may share s) | 189 | 107 | 45 | 104 | 10 | 64 |
@@ -742,7 +742,7 @@ alone and in every combination; aligned before / best):
 
 None of the parked functions copies a parameter into a local apart from
 `Pose::Blend4`'s `t`/`w` (#1184), so the reverse didn't apply.
-`ProgressGaugeDraw` (D87's, changed by #1183) and `Particles::Draw` (`ps`
+`CModuleMr3::ProgressGaugeDraw` (D87's, changed by #1183) and `Particles::Draw` (`ps`
 already in the original's `$fp`, #1187) weren't measured.
 
 ## Group D96: `Pose::Blend4` (14 aligned to a match)

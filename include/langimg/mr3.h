@@ -483,6 +483,8 @@ struct CModuleMr3 : CModuleKeep {
   void ViewFrustum(Camera *c, Frustum *f);
   void UpdateFrustums();
   void UseCamera(Camera *c);
+  // The racers along the progress gauge (chunk_57; racehud.h)
+  void ProgressGaugeDraw(struct Display *v);
   int RaceQuitToMenu(CModuleGameMenu *m);
   int RaceNext(CModuleGameMenu *m);
   // Empty (chunk_33); CModuleMr3::Stop's first call
@@ -681,6 +683,11 @@ struct CModuleMr3 : CModuleKeep {
 // chunk_33's CModuleMr3::Frame, its frame): each sets it to gModuleAdding first
 // and clears it at the end
 extern CModuleMr3 *gRace;
+// When set, the player's bike crashes on the next race frame (racestep.cpp
+// clears it; nothing sets it: a debug flag)
+extern s8 gForcePlayerCrash;
+// The level's root 11 (raceslots.cpp's export table), never read
+extern int gLevelRoot11;
 // The race module's files' globals that more than one of them reads, each
 // defined in one of them (its own declaration kept there, docs/data_map.md)
 extern int gReplayIntroSkipFlag; // a kind-4 replay's intro skipped (the

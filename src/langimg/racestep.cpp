@@ -645,8 +645,6 @@ void CModuleMr3::BikeEffects() {
   }
 }
 
-extern s8 D_800C5E09;
-
 /* The race's frame: the camera, then the bikes' updates in turn, several on the
  * scratchpad's stack. */
 int CModuleMr3::BikesFrame() {
@@ -784,8 +782,8 @@ int CModuleMr3::BikesFrame() {
 
     for (i = 0, b = m_race->m_entries; i < 5; b++, i++) {
       if (((u32)b->m_flags >> 6) & 1) {
-        if (i == pl && D_800C5E09) {
-          D_800C5E09 = 0;
+        if (i == pl && gForcePlayerCrash) {
+          gForcePlayerCrash = 0;
           b->m_crashStart = 1;
         }
         if (b->m_crashing && b->m_bike->m_human) {
