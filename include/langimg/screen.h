@@ -17,6 +17,7 @@
 // (Screen::PlaceDepth). A setter clears m_placed.
 struct Screen {
   enum { UNSET = 0x7FFFFFFF };          // a position or size not set
+  enum { WHOLE = 0x10000 };             // 1.0 (16.16): the whole area
   int x, y;                             // its position
   int w, h;                             // its size
   int m_areaW, m_areaH;                 // 0x10, the area it's laid out in

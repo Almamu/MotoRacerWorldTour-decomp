@@ -59,8 +59,9 @@ typedef struct {
 // sets them through its setPoly*/setSprt* macros, which this build doesn't
 // have).
 enum {
-  GPU_SEMI_TRANS = 0x02,  // a code's bit: semi-transparent
-  GPU_RAW_TEXTURE = 0x01, // a code's bit: the texture not shaded
+  GPU_TAG_ADDR_MASK = 0xFFFFFF, // a tag's next primitive's address
+  GPU_SEMI_TRANS = 0x02,        // a code's bit: semi-transparent
+  GPU_RAW_TEXTURE = 0x01,       // a code's bit: the texture not shaded
 
   GPU_POLY_F3 = 0x20,
   GPU_POLY_FT3 = 0x24,

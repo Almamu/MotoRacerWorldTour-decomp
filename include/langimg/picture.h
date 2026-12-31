@@ -23,13 +23,18 @@ public:
   ~WorkBuf();  // Free
   void Free(); // the memory freed if it's the buffer's own
   // The buffer given memory that isn't its own
-  void Set(void *p, int n);
-  // The buffer given n bytes of its own
-  void Alloc(int n);
+  void Set(void *memory, int size);
+  // The buffer given size bytes of its own
+  void Alloc(int size);
 
-  // A decoded strip's 24-bit pixels (w by h) made 15-bit in place, dithered
-  void Rgb24To15(unsigned long *p, int w, int h);
-  // A picture decoded into VRAM at x, y (mode 1: 24-bit, else 15-bit with
+  // DecodePicture's modes (libpress's DecDCTin's)
+  enum { DECODE_15BIT, DECODE_24BIT };
+  enum { STRIP_WIDTH = 16 }; // a picture's strips' pixels across
+
+  // A decoded strip's 24-bit pixels (width by height) made 15-bit in place,
+  // dithered
+  void Rgb24To15(unsigned long *pixels, int width, int height);
+  // A picture decoded into VRAM at x, y (DECODE_24BIT, else 15-bit with
   // near black, or the mask's set bits, transparent), in the buffer; 1 if
   // anything was shown
   int DecodePicture(BsPicture *pic, int mode, int x, int y, PictureMask *mask);

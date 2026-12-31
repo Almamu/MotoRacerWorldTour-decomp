@@ -51,14 +51,14 @@ void WorkBuf::Free() {
   m_owned = 0;
 }
 
-void WorkBuf::Set(void *p, int n) {
-  m_base = p;
-  m_size = n;
+void WorkBuf::Set(void *memory, int size) {
+  m_base = memory;
+  m_size = size;
 }
 
-void WorkBuf::Alloc(int n) {
-  m_base = malloc(n);
-  m_size = n;
+void WorkBuf::Alloc(int size) {
+  m_base = malloc(size);
+  m_size = size;
   m_owned = 1;
 }
 
@@ -66,74 +66,78 @@ void WorkBuf::Alloc(int n) {
 // groups, each pixel with its own dither. As an inline function on the row
 // (pointers by reference) the whole loop's registers change (482 lines).
 // One pixel of a row, its dither added: the bytes of the next one are read
-// before the colour is taken (each IR its own mtc2, so r dies first and
+// before the colour is taken (each IR its own mtc2, so red dies first and
 // takes the first register)
-#define DITHER_PIXEL(o, dd, next)                                              \
-  r += dd;                                                                     \
-  g += dd;                                                                     \
-  b += dd;                                                                     \
-  r <<= 4;                                                                     \
-  g <<= 4;                                                                     \
-  b <<= 4;                                                                     \
-  GTE_MTC2(r, 9);                                                              \
-  GTE_MTC2(g, 10);                                                             \
-  GTE_MTC2(b, 11);                                                             \
+#define DITHER_PIXEL(index, dither, next)                                      \
+  red += dither;                                                               \
+  green += dither;                                                             \
+  blue += dither;                                                              \
+  red <<= 4;                                                                   \
+  green <<= 4;                                                                 \
+  blue <<= 4;                                                                  \
+  GTE_MTC2(red, 9);                                                            \
+  GTE_MTC2(green, 10);                                                         \
+  GTE_MTC2(blue, 11);                                                          \
   next;                                                                        \
   {                                                                            \
-    int c;                                                                     \
-    GTE_MFC2(c, 29); /* ORGB: the colour of IR1-IR3, 5 bits each */            \
-    q[o] = c;                                                                  \
+    int colour;                                                                \
+    GTE_MFC2(colour, 29); /* ORGB: the colour of IR1-IR3, 5 bits each */       \
+    out[index] = colour;                                                       \
   }
 
-#define DITHER_ROW(d0, d1, d2, d3)                                             \
-  k = n;                                                                       \
+#define DITHER_ROW(dither0, dither1, dither2, dither3)                         \
+  k = groups;                                                                  \
   do {                                                                         \
-    int r, g, b;                                                               \
-    r = s[0];                                                                  \
-    g = s[1];                                                                  \
-    b = s[2];                                                                  \
-    DITHER_PIXEL(0, d0, (r = s[3], g = s[4], b = s[5]))                        \
-    DITHER_PIXEL(1, d1, (r = s[6], g = s[7], b = s[8]))                        \
-    DITHER_PIXEL(2, d2, (r = s[9], g = s[10], b = s[11]))                      \
-    DITHER_PIXEL(3, d3, (k--, s += 12))                                        \
-    q += 4;                                                                    \
+    int red, green, blue;                                                      \
+    red = scratch[0];                                                          \
+    green = scratch[1];                                                        \
+    blue = scratch[2];                                                         \
+    DITHER_PIXEL(0, dither0,                                                   \
+                 (red = scratch[3], green = scratch[4], blue = scratch[5]))    \
+    DITHER_PIXEL(1, dither1,                                                   \
+                 (red = scratch[6], green = scratch[7], blue = scratch[8]))    \
+    DITHER_PIXEL(2, dither2,                                                   \
+                 (red = scratch[9], green = scratch[10], blue = scratch[11]))  \
+    DITHER_PIXEL(3, dither3, (k--, scratch += 12))                             \
+    out += 4;                                                                  \
   } while (k);
 
 /* A decoded movie strip's 24-bit pixels made 15-bit in place, with a 4x4
  * ordered dither, through the GTE's IR and ORGB: each four rows copied to the
  * scratchpad first. */
-void WorkBuf::Rgb24To15(u_long *p, int w, int h) {
-  u16 *q = (u16 *)p;
-  u32 *t = (u32 *)q;
-  int n;
+void WorkBuf::Rgb24To15(u_long *pixels, int width, int height) {
+  u16 *out = (u16 *)pixels;
+  u32 *in = (u32 *)out;
+  int groups;
   int j;
   int k;
 
-  h = (h + 3) >> 2;
-  n = (w + 3) >> 2;
+  height = (height + 3) >> 2; // in fours of rows
+  groups = (width + 3) >> 2;  // a row's groups of four pixels
   do {
-    u8 *s = (u8 *)0x1F800200;
-    u32 *c = (u32 *)0x1F800200;
+    // the scratchpad, past its first 0x200 bytes
+    u8 *scratch = (u8 *)0x1F800200;
+    u32 *copy = (u32 *)0x1F800200;
 
-    j = n * 3;
+    j = groups * 3;
     do {
-      u32 a0 = t[0];
-      u32 a1 = t[1];
-      u32 a2 = t[2];
-      u32 a3 = t[3];
+      u32 word0 = in[0];
+      u32 word1 = in[1];
+      u32 word2 = in[2];
+      u32 word3 = in[3];
 
-      c[0] = a0;
-      c[1] = a1;
-      c[2] = a2;
-      c[3] = a3;
-      t += 4;
-      c += 4;
+      copy[0] = word0;
+      copy[1] = word1;
+      copy[2] = word2;
+      copy[3] = word3;
+      in += 4;
+      copy += 4;
     } while (--j);
     DITHER_ROW(-4, 0, -3, 1)
     DITHER_ROW(2, -2, 3, -1)
     DITHER_ROW(-3, 1, -4, 0)
     DITHER_ROW(3, -1, 2, -2)
-  } while (--h);
+  } while (--height);
 }
 
 /* After the tables (0x800C8C0C): the texts in the language played, which
@@ -146,111 +150,113 @@ char *gLanguageNames[6] = {"English",  "Fran\347ais", "Deutsch",
 
 /* A movie frame decoded and loaded: by strips (a bitstream each, with the
  * mask or colour key applied), or in one piece. */
-int WorkBuf::DecodePicture(BsPicture *h, int mode, int x, int y,
-                           PictureMask *mk) {
-  int r = 0;
-  u_long *tab = h->m_data;
+int WorkBuf::DecodePicture(BsPicture *pic, int mode, int x, int y,
+                           PictureMask *mask) {
+  int shown = 0;
+  u_long *data = pic->m_data;
 
-  if (!bcmp(tab, "MCOL", 4)) {
-    int n = h->m_width >> 4;
-    u_long *bs = h->m_data + n + 1;
+  if (!bcmp(data, "MCOL", 4)) {
+    int strips = pic->m_width >> 4; // STRIP_WIDTH's
+    u_long *bitstream = pic->m_data + strips + 1;
     int i;
 
     DecDCTReset(0);
     VlcTableLoad();
     i = 0;
-    if (n) {
-      int m2 = mode + 2;
+    if (strips) {
+      int pixelBytes = mode + 2; // 2 (15-bit) or 3 (24-bit)
 
       do {
-        int sz = DecDCTBufSize(bs) * 4;
-        int words = m2 * (h->m_height << 2);
-        u_long *buf = (u_long *)m_base;
-        u_long *out = (u_long *)((u8 *)buf + sz) + 1;
+        int runLevelBytes = DecDCTBufSize(bitstream) * 4;
+        int words = pixelBytes * (pic->m_height << 2);
+        u_long *buffer = (u_long *)m_base;
+        u_long *out = (u_long *)((u8 *)buffer + runLevelBytes) + 1;
 
-        if (sz + words * 4 < m_size) {
-          RECT rc;
-          u16 *q;
+        if (runLevelBytes + words * 4 < m_size) {
+          RECT rect;
+          u16 *pixel;
 
-          VlcDecode(bs, (u_long *)m_base);
+          VlcDecode(bitstream, (u_long *)m_base);
           DecDCTin((u_long *)m_base, mode);
-          rc.w = 16;
-          rc.y = y;
-          rc.x = x + i * 16;
-          rc.h = h->m_height;
+          rect.w = STRIP_WIDTH;
+          rect.y = y;
+          rect.x = x + i * STRIP_WIDTH;
+          rect.h = pic->m_height;
           DecDCTout(out, words);
           DecDCToutSync(0);
           if (mode) {
-            Rgb24To15(out, 16, h->m_height);
-          } else if (q = (u16 *)out, mk) {
-            int w = h->m_width >> 4;
-            u16 *src = &mk->m_words[i] + (h->m_height - 2) * w + 13;
+            Rgb24To15(out, STRIP_WIDTH, pic->m_height);
+          } else if (pixel = (u16 *)out, mask) {
+            int maskStride = pic->m_width >> 4;
+            u16 *maskWord =
+                &mask->m_words[i] + (pic->m_height - 2) * maskStride + 13;
             int j;
 
             for (j = 0; j < words / 8; j++) {
-              int bits = Swap16(*src);
+              int bits = Swap16(*maskWord);
               int k;
 
-              for (k = 0; k < 16; k++, q++) {
-                if (bits & 0x8000) {
-                  *q = 0;
+              for (k = 0; k < STRIP_WIDTH; k++, pixel++) {
+                if (bits & 0x8000) { // the strip's next pixel, from the left
+                  *pixel = 0;
                 }
                 bits <<= 1;
               }
-              src -= w;
+              maskWord -= maskStride;
             }
           } else {
             int k;
 
-            for (k = 0; k < words * 2; k++, q++) {
-              int v = *(short *)q;
-              int r5 = v & 0x1F;
-              int g5 = v & 0x3E0;
-              int b5 = v & 0x7C00;
+            for (k = 0; k < words * 2; k++, pixel++) {
+              int colour = *(short *)pixel;
+              int red = colour & 0x1F;
+              int green = colour & 0x3E0;
+              int blue = colour & 0x7C00;
 
-              if (r5 < 3 || g5 < 0x41 || b5 < 0x801) {
-                *q = 0;
+              // near black (a channel at 2 or less) made transparent
+              if (red < 3 || green < 0x41 || blue < 0x801) {
+                *pixel = 0;
               }
             }
           }
-          LoadImage(&rc, out);
-          r = 1;
+          LoadImage(&rect, out);
+          shown = 1;
         }
-        /* The next index in a variable of its own: tab[++i] made
-         * &tab[i] a giv stepped by 4 (and the mask's row one stepped
+        /* The next index in a variable of its own: data[++i] made
+         * &data[i] a giv stepped by 4 (and the mask's row one stepped
          * by 2), both spilled; the original indexes them afresh. */
         {
-          int ni = i + 1;
-          bs += h->m_data[ni] >> 2;
-          i = ni;
+          int next = i + 1;
+          bitstream += pic->m_data[next] >> 2;
+          i = next;
         }
-      } while (i < n);
+      } while (i < strips);
     }
-    return r;
+    return shown;
   } else {
-    int sz = DecDCTBufSize(tab);
-    u_long *out = (u_long *)m_base + sz + 1;
-    int words = h->m_height * 8;
+    int runLevelWords = DecDCTBufSize(data);
+    u_long *out = (u_long *)m_base + runLevelWords + 1;
+    int words = pic->m_height * 8; // a 15-bit strip's
 
-    if (sz * 4 + h->m_height * 32 < m_size) {
-      RECT rc;
+    if (runLevelWords * 4 + pic->m_height * 32 < m_size) {
+      RECT rect;
 
       DecDCTReset(0);
       VlcTableLoad();
-      VlcDecode(tab, (u_long *)m_base);
-      DecDCTin((u_long *)m_base, 0);
-      rc.w = 16;
-      rc.y = y;
-      rc.h = h->m_height;
-      for (rc.x = x; rc.x < x + h->m_width; rc.x += 16) {
+      VlcDecode(data, (u_long *)m_base);
+      DecDCTin((u_long *)m_base, DECODE_15BIT);
+      rect.w = STRIP_WIDTH;
+      rect.y = y;
+      rect.h = pic->m_height;
+      for (rect.x = x; rect.x < x + pic->m_width; rect.x += STRIP_WIDTH) {
         DecDCTout(out, words);
         DecDCToutSync(0);
-        LoadImage(&rc, out);
+        LoadImage(&rect, out);
         DrawSync(0);
       }
-      r = 1;
+      shown = 1;
     }
-    return r;
+    return shown;
   }
 }
 
@@ -275,31 +281,31 @@ Mr3Static::~Mr3Static() {
 }
 
 /* Each model's Z averages' scale factors, for its triangles (0x8000000 / 3k)
- * and quads (0x8000000 / 4k), k its m_08 (in 256ths) times the distance: a, or
- * b for a mesh drawn by cells. */
+ * and quads (0x8000000 / 4k), k its m_scale (in 256ths) times the distance:
+ * far, or farCells for a mesh drawn by cells. */
 // Each arm divides on its own: GCC's cross-jumping makes one tail of the two,
 // whose references (counted in both arms) give the constant, the index and the
 // quotient the original's registers.
-void ModelTable::SetZScales(int a, int b) {
+void ModelTable::SetZScales(int far, int farCells) {
   int i;
 
   if (m_items && m_count > 0) {
     i = 0;
     do {
-      Model *v = m_items[i];
+      Model *model = m_items[i];
 
-      if (v && v->m_mesh) {
-        int p = v->m_scale >> 8;
-        int k;
+      if (model && model->m_mesh) {
+        int scale = model->m_scale >> 8;
+        int depth;
 
-        if (v->m_mesh->m_flags & ModelMesh::FLAG_CELLS) {
-          k = p * b;
-          v->m_zsf3 = 0x8000000 / (k * 3);
-          m_items[i]->m_zsf4 = 0x8000000 / (k * 4);
+        if (model->m_mesh->m_flags & ModelMesh::FLAG_CELLS) {
+          depth = scale * farCells;
+          model->m_zsf3 = 0x8000000 / (depth * 3);
+          m_items[i]->m_zsf4 = 0x8000000 / (depth * 4);
         } else {
-          k = p * a;
-          v->m_zsf3 = 0x8000000 / (k * 3);
-          m_items[i]->m_zsf4 = 0x8000000 / (k * 4);
+          depth = scale * far;
+          model->m_zsf3 = 0x8000000 / (depth * 3);
+          m_items[i]->m_zsf4 = 0x8000000 / (depth * 4);
         }
       }
     } while (++i < m_count);
@@ -327,88 +333,88 @@ ScreenList::~ScreenList() { Free(); }
 /* The list made: its screens' arrays, the screens made in order (or backwards),
  * and values given to the edges' and then the rows' screens from the arguments.
  */
-int ScreenList::Make(int a, int b, int c, int n, int w, int h, int k, int fl,
-                     va_list ap) {
+int ScreenList::Make(int lead, int rows, int rowLen, int screens, int width,
+                     int height, int otKind, int flags, va_list ap) {
   int ok = 0;
 
-  if (a >= 0 && c > 0 && b > 0) {
-    int ok2 = 0;
+  if (lead >= 0 && rowLen > 0 && rows > 0) {
+    int allocated = 0;
 
-    if ((m_items = new Screen *[a + c * b]) != 0) {
-      Screen *t = new Screen[n];
+    if ((m_items = new Screen *[lead + rowLen * rows]) != 0) {
+      Screen *array = new Screen[screens];
 
-      m_screens = t;
-      if (t) {
-        ok2 = 1;
+      m_screens = array;
+      if (array) {
+        allocated = 1;
       }
     }
-    if (ok2) {
+    if (allocated) {
       ok = 1;
     }
   }
   if (ok) {
-    int i, j, y, st, v, x;
+    int i, slot, row, step, otLength, second;
 
-    m_rows = b;
-    m_leadCount = a;
-    m_rowLen = c;
-    m_screenCount = n;
-    m_n = a + c * b;
-    memset(m_items, 0, m_n * 4);
+    m_rows = rows;
+    m_leadCount = lead;
+    m_rowLen = rowLen;
+    m_screenCount = screens;
+    m_n = lead + rowLen * rows;
+    memset(m_items, 0, m_n * sizeof(Screen *));
     memset(m_screens, 0, m_screenCount * sizeof(Screen));
-    m_w = w;
-    m_h = h;
+    m_w = width;
+    m_h = height;
     m_ots = 0;
-    m_otKind = k;
-    if (!(fl & MAKE_NO_SCREENS)) {
-      j = 0;
-      st = 1;
-      if (fl & MAKE_BACKWARDS) {
-        st = -1;
-        j = m_n - 1;
+    m_otKind = otKind;
+    if (!(flags & MAKE_NO_SCREENS)) {
+      slot = 0;
+      step = 1;
+      if (flags & MAKE_BACKWARDS) {
+        step = -1;
+        slot = m_n - 1;
       }
       for (i = 0; i < m_leadCount; i++) {
-        NewScreen(j);
-        j += st;
+        NewScreen(slot);
+        slot += step;
       }
-      for (y = 0; y < m_rows; y++) {
+      for (row = 0; row < m_rows; row++) {
         for (i = 0; i < m_rowLen; i++) {
-          NewScreen(j);
-          j += st;
+          NewScreen(slot);
+          slot += step;
         }
       }
     }
     for (i = 0; i < m_leadCount; i++) {
-      Screen *t = At(i);
+      Screen *screen = At(i);
 
-      if (fl & MAKE_OT) {
-        v = va_arg(ap, int);
-        x = 0;
-        if (fl & MAKE_OT_SECOND) {
-          x = va_arg(ap, int);
+      if (flags & MAKE_OT) {
+        otLength = va_arg(ap, int);
+        second = 0;
+        if (flags & MAKE_OT_SECOND) {
+          second = va_arg(ap, int);
         }
-        t->AllocOt(m_otKind, v, x);
+        screen->AllocOt(m_otKind, otLength, second);
       }
-      if (fl & MAKE_DEPTH) {
-        t->SetDepth(va_arg(ap, int));
+      if (flags & MAKE_DEPTH) {
+        screen->SetDepth(va_arg(ap, int));
       }
     }
     if (ap) {
       for (i = 0; i < m_rowLen; i++) {
-        if (fl & MAKE_OT) {
-          v = va_arg(ap, int);
-          x = 0;
-          if (fl & MAKE_OT_SECOND) {
-            x = va_arg(ap, int);
+        if (flags & MAKE_OT) {
+          otLength = va_arg(ap, int);
+          second = 0;
+          if (flags & MAKE_OT_SECOND) {
+            second = va_arg(ap, int);
           }
-          for (y = 0; y < m_rows; y++) {
-            (GetAt(y, i))->AllocOt(m_otKind, v, x);
+          for (row = 0; row < m_rows; row++) {
+            (GetAt(row, i))->AllocOt(m_otKind, otLength, second);
           }
         }
-        if (fl & MAKE_DEPTH) {
-          x = va_arg(ap, int);
-          for (y = 0; y < m_rows; y++) {
-            (GetAt(y, i))->SetDepth(x);
+        if (flags & MAKE_DEPTH) {
+          second = va_arg(ap, int);
+          for (row = 0; row < m_rows; row++) {
+            (GetAt(row, i))->SetDepth(second);
           }
         }
       }
@@ -430,306 +436,307 @@ int ScreenList::Make(int a, int b, int c, int n, int w, int h, int k, int fl,
 // local it was a global pseudo in $v0). The rows clear `prev` and `rowfirst` at
 // their top. The case labels of modes 1 and 2 are the original's jump table's
 // (the parked C had them swapped).
-static inline int Minus(int a, int b) { return a - b; }
+static inline int Minus(int from, int amount) { return from - amount; }
 
 int ScreenList::SetLayout(int force, int mode, va_list ap) {
-  int r = 0;
-  int i, w, h;
-  Screen *t, *prev;
+  int placed = 0;
+  int i, marginX, marginY;
+  Screen *screen, *prev;
 
   if (!m_items) {
     goto out;
   }
   if (force || m_layout != mode) {
     m_layout = mode;
-    w = (m_w << 5) >> 12;
-    h = (m_h << 5) >> 12;
+    marginX = (m_w << 5) >> 12; // the width's 128th
+    marginY = (m_h << 5) >> 12;
     for (i = 0; i < m_n; i++) {
-      t = ScreenList::Get(i);
-      t->m_camera = 0;
-      t->m_drawn = 1;
-      t->m_used = 0;
-      t->SetWidth(Screen::UNSET);
-      t->SetHeight(Screen::UNSET);
-      t->SetX(Screen::UNSET);
-      t->SetY(Screen::UNSET);
-      t->SetMarginLeft(0);
-      t->SetMarginTop(0);
-      t->SetMarginRight(0);
-      t->SetMarginBottom(0);
-      t->m_align = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
+      screen = ScreenList::Get(i);
+      screen->m_camera = 0;
+      screen->m_drawn = 1;
+      screen->m_used = 0;
+      screen->SetWidth(Screen::UNSET);
+      screen->SetHeight(Screen::UNSET);
+      screen->SetX(Screen::UNSET);
+      screen->SetY(Screen::UNSET);
+      screen->SetMarginLeft(0);
+      screen->SetMarginTop(0);
+      screen->SetMarginRight(0);
+      screen->SetMarginBottom(0);
+      screen->m_align = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
     }
     for (i = 0; i < m_leadCount; i++) {
-      t = ScreenList::Get(i);
+      screen = ScreenList::Get(i);
       if ((unsigned)(i - 2) < 8) {
-        t->SetMarginLeft(0);
-        t->SetMarginRight(0);
-        t->SetMarginTop(0);
-        t->SetMarginBottom(0);
+        screen->SetMarginLeft(0);
+        screen->SetMarginRight(0);
+        screen->SetMarginTop(0);
+        screen->SetMarginBottom(0);
       } else {
-        t->SetMarginLeft(w + 12);
-        t->SetMarginRight(w + 12);
-        t->SetMarginTop(h + 8);
-        t->SetMarginBottom(h + 8);
+        screen->SetMarginLeft(marginX + 12);
+        screen->SetMarginRight(marginX + 12);
+        screen->SetMarginTop(marginY + 8);
+        screen->SetMarginBottom(marginY + 8);
       }
-      t->SetLeft(0, 0);
-      t->SetAbove(0, 0);
-      t->SetRight(0, 0);
-      t->SetBelow(0, 0);
-      t->m_align = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
-      t->m_used = 1;
+      screen->SetLeft(0, 0);
+      screen->SetAbove(0, 0);
+      screen->SetRight(0, 0);
+      screen->SetBelow(0, 0);
+      screen->m_align = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
+      screen->m_used = 1;
     }
     switch (mode) {
-    case 3: {
+    case LAYOUT_SIDE_BY_SIDE: {
       int row;
-      Screen *first, *rowfirst, *prev;
-      int x, y;
+      Screen *first, *rowFirst, *prev;
+      int bottomHeight, tileHeight;
 
       (void)va_arg(ap, int);
       (void)va_arg(ap, int);
-      x = va_arg(ap, int);
-      y = va_arg(ap, int);
+      bottomHeight = va_arg(ap, int);
+      tileHeight = va_arg(ap, int);
       first = 0;
       for (row = 0; row < 2; row++) {
         prev = 0;
-        rowfirst = 0;
+        rowFirst = 0;
         for (i = 0; i < m_rowLen; i++) {
-          t = ScreenList::Get(m_leadCount + i + m_rowLen * row);
+          screen = ScreenList::Get(m_leadCount + i + m_rowLen * row);
           if (i == 0) {
-            rowfirst = t;
+            rowFirst = screen;
             if (row == 0) {
-              first = t;
+              first = screen;
             }
           }
-          t->SetPrev(prev);
-          t->m_used = 1;
+          screen->SetPrev(prev);
+          screen->m_used = 1;
           if (row == 0) {
-            t->SetMarginLeft(w + 12);
-            t->SetLeft(0, 0);
-            t->SetWidth(0x8000);
-            t->m_align = Font::ANCHOR_Y_MIDDLE;
+            screen->SetMarginLeft(marginX + 12);
+            screen->SetLeft(0, 0);
+            screen->SetWidth(Screen::WHOLE / 2);
+            screen->m_align = Font::ANCHOR_Y_MIDDLE;
           } else {
-            t->SetMarginLeft(w);
-            t->SetLeft(first, 0);
-            t->SetMarginRight(w + 12);
-            t->SetRight(0, 0);
-            t->m_align = Font::ANCHOR_X_RIGHT | Font::ANCHOR_Y_MIDDLE;
+            screen->SetMarginLeft(marginX);
+            screen->SetLeft(first, 0);
+            screen->SetMarginRight(marginX + 12);
+            screen->SetRight(0, 0);
+            screen->m_align = Font::ANCHOR_X_RIGHT | Font::ANCHOR_Y_MIDDLE;
           }
           if (i < 2) {
-            t->SetMarginBottom(8);
-            t->SetBelow(0, 0);
-            t->SetY((Minus(m_h, x + 8)) << 16);
+            screen->SetMarginBottom(8);
+            screen->SetBelow(0, 0);
+            screen->SetY((Minus(m_h, bottomHeight + 8)) << 16);
           } else if (i == 2) {
-            t->SetMarginBottom(0);
-            t->SetBelow(rowfirst, 0);
-            t->SetY((Minus(m_h, x + 8) - y) << 16);
+            screen->SetMarginBottom(0);
+            screen->SetBelow(rowFirst, 0);
+            screen->SetY((Minus(m_h, bottomHeight + 8) - tileHeight) << 16);
           } else if ((unsigned)(i - 3) < 3) {
-            t->SetMarginTop(8);
-            t->SetAbove(0, 0);
-            t->SetBelow(rowfirst, 0);
+            screen->SetMarginTop(8);
+            screen->SetAbove(0, 0);
+            screen->SetBelow(rowFirst, 0);
           } else if (i == 6) {
-            t->SetMarginTop(8);
-            t->SetAbove(0, 0);
-            t->SetHeight((y + 8) << 16);
+            screen->SetMarginTop(8);
+            screen->SetAbove(0, 0);
+            screen->SetHeight((tileHeight + 8) << 16);
           } else if (i == 7) {
-            t->SetMarginTop(8);
-            t->SetAbove(0, 0);
-            t->SetMarginBottom(8);
-            t->SetBelow(0, 0);
+            screen->SetMarginTop(8);
+            screen->SetAbove(0, 0);
+            screen->SetMarginBottom(8);
+            screen->SetBelow(0, 0);
           }
-          prev = t;
+          prev = screen;
         }
       }
       break;
     }
-    case 2: {
+    case LAYOUT_ABOVE_BELOW: {
       int row;
-      Screen *first, *rowfirst;
-      int x, y;
+      Screen *first, *rowFirst;
+      int bottomHeight, tileHeight;
 
       (void)va_arg(ap, int);
       (void)va_arg(ap, int);
-      x = va_arg(ap, int);
-      y = va_arg(ap, int);
+      bottomHeight = va_arg(ap, int);
+      tileHeight = va_arg(ap, int);
       first = 0;
       for (row = 0; row < 2; row++) {
-        rowfirst = 0;
+        rowFirst = 0;
         for (i = 0; i < m_rowLen; i++) {
-          t = ScreenList::Get(m_leadCount + i + m_rowLen * row);
+          screen = ScreenList::Get(m_leadCount + i + m_rowLen * row);
           if (row == 0 && i == 0) {
-            first = t;
+            first = screen;
           }
           if (i == 0) {
-            rowfirst = t;
+            rowFirst = screen;
           }
-          t->SetLeft(0, 0);
-          t->SetRight(0, 0);
-          t->SetMarginLeft(w + 12);
-          t->SetMarginRight(w + 12);
-          t->SetPrev(0);
-          t->m_used = 1;
-          t->m_align = !row ? Font::ANCHOR_X_MIDDLE
-                            : Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_BOTTOM;
+          screen->SetLeft(0, 0);
+          screen->SetRight(0, 0);
+          screen->SetMarginLeft(marginX + 12);
+          screen->SetMarginRight(marginX + 12);
+          screen->SetPrev(0);
+          screen->m_used = 1;
+          screen->m_align = !row
+                                ? Font::ANCHOR_X_MIDDLE
+                                : Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_BOTTOM;
           if (i < 2) {
             if (row == 1) {
-              t->SetMarginBottom(8);
-              t->SetY((Minus(m_h, x + 8)) << 16);
-              t->SetHeight((x + 8) << 16);
+              screen->SetMarginBottom(8);
+              screen->SetY((Minus(m_h, bottomHeight + 8)) << 16);
+              screen->SetHeight((bottomHeight + 8) << 16);
             } else {
-              t->SetMarginBottom(0);
-              t->SetY((m_h / 2 - x) << 16);
-              t->SetHeight(x << 16);
+              screen->SetMarginBottom(0);
+              screen->SetY((m_h / 2 - bottomHeight) << 16);
+              screen->SetHeight(bottomHeight << 16);
             }
-            t->SetBelow(0, 0);
+            screen->SetBelow(0, 0);
           } else if (i == 2) {
             if (row == 0) {
-              t->SetY((m_h / 2 - x - y) << 16);
+              screen->SetY((m_h / 2 - bottomHeight - tileHeight) << 16);
             } else {
-              t->SetY((Minus(m_h, x + 8) - y) << 16);
+              screen->SetY((Minus(m_h, bottomHeight + 8) - tileHeight) << 16);
             }
-            t->SetMarginBottom(0);
-            t->SetBelow(rowfirst, 0);
-            t->SetHeight(y << 16);
+            screen->SetMarginBottom(0);
+            screen->SetBelow(rowFirst, 0);
+            screen->SetHeight(tileHeight << 16);
           } else if ((unsigned)(i - 3) < 3) {
             if (row == 0) {
-              t->SetMarginTop(8);
-              t->SetAbove(0, 0);
+              screen->SetMarginTop(8);
+              screen->SetAbove(0, 0);
             } else {
-              t->SetMarginTop(0);
-              t->SetAbove(first, 0);
+              screen->SetMarginTop(0);
+              screen->SetAbove(first, 0);
             }
-            t->SetBelow(rowfirst, 0);
+            screen->SetBelow(rowFirst, 0);
           } else if (i == 6) {
             if (row == 0) {
-              t->SetMarginTop(8);
-              t->SetAbove(0, 0);
-              t->SetHeight((y + 8) << 16);
+              screen->SetMarginTop(8);
+              screen->SetAbove(0, 0);
+              screen->SetHeight((tileHeight + 8) << 16);
             } else {
-              t->SetMarginTop(0);
-              t->SetAbove(first, 0);
-              t->SetHeight(y << 16);
+              screen->SetMarginTop(0);
+              screen->SetAbove(first, 0);
+              screen->SetHeight(tileHeight << 16);
             }
           } else if (i == 7) {
-            t->SetHeight(0x8000);
+            screen->SetHeight(Screen::WHOLE / 2);
             if (row == 0) {
-              t->SetMarginTop(8);
-              t->SetAbove(0, 0);
+              screen->SetMarginTop(8);
+              screen->SetAbove(0, 0);
             } else {
-              t->SetY(0x8100);
-              t->SetMarginBottom(8);
-              t->SetBelow(0, 0);
+              screen->SetY(0x8100) /* just under half (0.504) */;
+              screen->SetMarginBottom(8);
+              screen->SetBelow(0, 0);
             }
           }
         }
       }
       break;
     }
-    case 0: {
-      Screen *prev, *rowfirst;
-      int m, x, y;
+    case LAYOUT_ONE_ROW: {
+      Screen *prev, *rowFirst;
+      int row, bottomHeight, tileHeight;
 
-      m = va_arg(ap, int);
+      row = va_arg(ap, int);
       (void)va_arg(ap, int);
-      x = va_arg(ap, int);
-      y = va_arg(ap, int);
+      bottomHeight = va_arg(ap, int);
+      tileHeight = va_arg(ap, int);
       prev = 0;
-      rowfirst = 0;
+      rowFirst = 0;
       for (i = 0; i < m_rowLen; i++) {
-        t = ScreenList::Get(m_leadCount + m * m_rowLen + i);
+        screen = ScreenList::Get(m_leadCount + row * m_rowLen + i);
         if (i == 0) {
-          rowfirst = t;
+          rowFirst = screen;
         }
-        t->m_used = 1;
-        t->SetPrev(prev);
-        t->SetMarginLeft(w + 12);
-        t->SetLeft(0, 0);
-        t->SetMarginRight(w + 12);
-        t->SetRight(0, 0);
+        screen->m_used = 1;
+        screen->SetPrev(prev);
+        screen->SetMarginLeft(marginX + 12);
+        screen->SetLeft(0, 0);
+        screen->SetMarginRight(marginX + 12);
+        screen->SetRight(0, 0);
         // Mode 0's 2 in $s2 as the original's, set in the body: otherwise
         // loop.c hoists one pseudo for the 2 of every mode's `i == 2`, which
         // gets no register
         register int two asm("$18") = 2;
 
-        t->m_align = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
+        screen->m_align = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
         if (i < 2) {
-          t->SetMarginBottom(8);
-          t->SetBelow(0, 0);
-          t->SetY((Minus(m_h, x + 8)) << 16);
+          screen->SetMarginBottom(8);
+          screen->SetBelow(0, 0);
+          screen->SetY((Minus(m_h, bottomHeight + 8)) << 16);
         } else if (i == two) {
-          t->SetMarginBottom(0);
-          t->SetBelow(rowfirst, 0);
-          t->SetY((Minus(m_h, x + 8) - y) << 16);
+          screen->SetMarginBottom(0);
+          screen->SetBelow(rowFirst, 0);
+          screen->SetY((Minus(m_h, bottomHeight + 8) - tileHeight) << 16);
         } else if ((unsigned)(i - 3) < 3) {
-          t->SetMarginTop(8);
-          t->SetAbove(0, 0);
-          t->SetBelow(rowfirst, 0);
+          screen->SetMarginTop(8);
+          screen->SetAbove(0, 0);
+          screen->SetBelow(rowFirst, 0);
         } else if (i == 6) {
-          t->SetMarginTop(8);
-          t->SetAbove(0, 0);
-          t->SetHeight((y + 8) << 16);
+          screen->SetMarginTop(8);
+          screen->SetAbove(0, 0);
+          screen->SetHeight((tileHeight + 8) << 16);
         } else if (i == 7) {
-          t->SetMarginTop(8);
-          t->SetAbove(0, 0);
-          t->SetMarginBottom(8);
-          t->SetBelow(0, 0);
+          screen->SetMarginTop(8);
+          screen->SetAbove(0, 0);
+          screen->SetMarginBottom(8);
+          screen->SetBelow(0, 0);
         }
-        prev = t;
+        prev = screen;
       }
       break;
     }
-    case 1:
+    case LAYOUT_TILED:
       prev = 0;
       for (i = 0; i < m_n; i++) {
-        t = ScreenList::Get(i);
-        t->m_used = 1;
-        t->SetLeft(0, 0);
-        t->SetAbove(0, 0);
-        t->SetRight(0, 0);
-        t->SetBelow(0, 0);
-        t->SetMarginLeft(w + 12);
-        t->SetMarginRight(w + 12);
-        t->SetMarginTop(h + 8);
-        t->SetMarginBottom(h + 8);
-        t->SetPrev(prev);
-        t->m_align = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
-        prev = t;
+        screen = ScreenList::Get(i);
+        screen->m_used = 1;
+        screen->SetLeft(0, 0);
+        screen->SetAbove(0, 0);
+        screen->SetRight(0, 0);
+        screen->SetBelow(0, 0);
+        screen->SetMarginLeft(marginX + 12);
+        screen->SetMarginRight(marginX + 12);
+        screen->SetMarginTop(marginY + 8);
+        screen->SetMarginBottom(marginY + 8);
+        screen->SetPrev(prev);
+        screen->m_align = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
+        prev = screen;
       }
       break;
-    case -1:
+    case LAYOUT_NONE:
     default:
       m_layout = LAYOUT_NONE;
       break;
     }
   } else {
-    r = 1;
+    placed = 1;
   }
   if (m_layout != LAYOUT_NONE) {
-    r = Place(0, 0, 0);
+    placed = Place(0, 0, 0);
   }
 out:
-  return r;
+  return placed;
 }
 
 /* The screens resized. */
-int ScreenList::Resize(int w, int h) {
-  Screen **t;
+int ScreenList::Resize(int width, int height) {
+  Screen **item;
   int i;
-  int r = 0;
+  int placed = 0;
 
-  if (w > 0 && h > 0) {
-    t = m_items;
-    m_w = w;
-    m_h = h;
+  if (width > 0 && height > 0) {
+    item = m_items;
+    m_w = width;
+    m_h = height;
     for (i = 0; i < m_n; i++) {
-      if (*t) {
-        (*t)->SetArea(m_w, m_h);
+      if (*item) {
+        (*item)->SetArea(m_w, m_h);
       }
-      t++;
+      item++;
     }
-    r = Place(1, 0, 0);
+    placed = Place(1, 0, 0);
   }
   m_ots = 0;
-  return r;
+  return placed;
 }
 
 /* The screens deleted. */
@@ -759,7 +766,7 @@ int ScreenList::Free() {
 
 /* A screen made anew. */
 Screen *ScreenList::NewScreen(int i) {
-  Screen *r = 0;
+  Screen *screen = 0;
 
   if (i >= 0 && i < m_n) {
     if (m_items[i]) {
@@ -768,47 +775,48 @@ Screen *ScreenList::NewScreen(int i) {
     }
     m_items[i] = new Screen;
     if (m_items[i]) {
-      r = m_items[i];
-      r->SetArea(m_w, m_h);
+      screen = m_items[i];
+      screen->SetArea(m_w, m_h);
     }
   }
   m_ots = 0;
-  return r;
+  return screen;
 }
 
 /* The screens brought up to date, in two passes, unless skipped. */
 // The search loops are written with gotos, the count's test at the top and the
 // jump back to it (a for is rotated), and the second search's test through a
-// block-local (int b = m_depthPlaced && m_depthKept; if
-// (!b) need2 = 1;). The flags are cleared at their declarations and again
-// before each search, the "all" case setting them in an else: CSE then finds
-// need1 already 0 at the second clear and makes it a copy of need2 (the
+// block-local (int depthDone = m_depthPlaced && m_depthKept; if
+// (!depthDone) need2 = 1;). The flags are cleared at their declarations and
+// again before each search, the "all" case setting them in an else: CSE then
+// finds need1 already 0 at the second clear and makes it a copy of need2 (the
 // original's addu $a0, $t0), and with need1 = 1 in the else, jump doesn't hoist
-// it above the test. The declarations' order (r1, the flags, r2) gives the
+// it above the test. The declarations' order (placed, the flags, depthPlaced)
+// gives the
 // prologue's. The update loops keep the count in a local, read before the
 // ordering tables are cleared (read after the store, GCSE's PRE makes it one
 // pseudo with the search loops' count) and again after each call (which may
 // change it).
 int ScreenList::Place(int all, int skip1, int skip2) {
-  int r1 = 1;
+  int placed = 1;
   int need1 = 0;
   int need2 = 0;
-  int r2 = 1;
+  int depthPlaced = 1;
   int i;
-  Screen **p;
+  Screen **item;
 
   if (!skip1) {
     if (!all) {
       need1 = 0;
-      p = m_items;
+      item = m_items;
       i = 0;
     loop1:
       if (i < m_n) {
-        if ((*p)->m_used) {
-          need1 = *p && (*p)->m_placed == 0;
+        if ((*item)->m_used) {
+          need1 = *item && (*item)->m_placed == 0;
         }
         i++;
-        p++;
+        item++;
         if (need1) {
           goto found1;
         }
@@ -819,16 +827,16 @@ int ScreenList::Place(int all, int skip1, int skip2) {
     }
     if (need1) {
     found1:
-      r1 = 1;
-      p = m_items;
+      placed = 1;
+      item = m_items;
       {
-        int n = m_n;
+        int count = m_n;
 
         m_ots = 0;
-        for (i = 0; i < n; i++, p++) {
-          if ((*p)->m_used) {
-            r1 &= (*p)->Place();
-            n = m_n;
+        for (i = 0; i < count; i++, item++) {
+          if ((*item)->m_used) {
+            placed &= (*item)->Place();
+            count = m_n;
           }
         }
       }
@@ -837,21 +845,21 @@ int ScreenList::Place(int all, int skip1, int skip2) {
   if (!skip2) {
     if (!all) {
       need2 = 0;
-      p = m_items;
+      item = m_items;
       i = 0;
     loop2:
       if (i < m_n) {
-        if ((*p)->m_used) {
+        if ((*item)->m_used) {
           need2 = 0;
-          if (*p) {
-            int b = (*p)->m_depthPlaced && (*p)->m_depthKept;
-            if (!b) {
+          if (*item) {
+            int depthDone = (*item)->m_depthPlaced && (*item)->m_depthKept;
+            if (!depthDone) {
               need2 = 1;
             }
           }
         }
         i++;
-        p++;
+        item++;
         if (need2) {
           goto found2;
         }
@@ -862,72 +870,73 @@ int ScreenList::Place(int all, int skip1, int skip2) {
     }
     if (need2) {
     found2:
-      r2 = 1;
-      p = m_items;
+      depthPlaced = 1;
+      item = m_items;
       {
-        int n = m_n;
+        int count = m_n;
 
         m_ots = 0;
-        for (i = 0; i < n; i++, p++) {
-          if ((*p)->m_used) {
-            r2 &= (*p)->PlaceDepth() && (*p)->PlaceNop();
-            n = m_n;
+        for (i = 0; i < count; i++, item++) {
+          if ((*item)->m_used) {
+            depthPlaced &= (*item)->PlaceDepth() && (*item)->PlaceNop();
+            count = m_n;
           }
         }
       }
     }
   }
-  return r2 && r1;
+  return depthPlaced && placed;
 }
 
 /* Each live screen's ordering tables told (their vtable's entry 4). */
 int ScreenList::ClearOts() {
   int i;
-  Screen **t = m_items;
+  Screen **item = m_items;
 
   for (i = 0; i < m_n; i++) {
-    if (*t && (*t)->m_used) {
-      OtBuffer *o = (*t)->m_ot;
+    if (*item && (*item)->m_used) {
+      OtBuffer *ot = (*item)->m_ot;
 
-      o->Clear();
+      ot->Clear();
     }
-    t++;
+    item++;
   }
   m_ots = 0;
   return 1;
 }
 
 /* Each drawn screen's primitives linked after the next one's. */
-/* The tag searched for is read first (`k`, masked), then the new link, then
+/* The tag searched for is read first (`end`, masked), then the new link, then
  * the list's start: in that order the loads take the original's registers. */
 int ScreenList::LinkOts() {
-  if (m_n > 0 && m_otKind == 1) {
-    int n = ScreenList::Find(1);
+  if (m_n > 0 && m_otKind == OT_LINKED) {
+    int lastIndex = ScreenList::Find(1);
 
-    if (n > 0) {
-      int i = n - 1;
-      Screen *last = m_items[n];
-      Screen **p = &m_items[i];
+    if (lastIndex > 0) {
+      int i = lastIndex - 1;
+      Screen *last = m_items[lastIndex];
+      Screen **item = &m_items[i];
       Screen *prev = last;
 
-      for (; i >= 0; i--, p--) {
-        Screen *t = *p;
+      for (; i >= 0; i--, item--) {
+        Screen *screen = *item;
 
-        if (t && t->m_used && t->m_drawn) {
-          OtBuffer *o = t->m_ot;
-          OtBuffer *q = prev->m_ot;
-          P_TAG *a = (P_TAG *)o->Last(); // the first primitive
-          u32 *b = (u32 *)q->Frame();    // the first and last
-          u32 k = b[0] & 0xFFFFFF;
-          u32 v = a->addr;
-          P_TAG *r = (P_TAG *)(b[1] | 0x80000000);
+        if (screen && screen->m_used && screen->m_drawn) {
+          OtBuffer *ot = screen->m_ot;
+          OtBuffer *prevOt = prev->m_ot;
+          P_TAG *first = (P_TAG *)ot->Last();  // the first primitive
+          u32 *frame = (u32 *)prevOt->Frame(); // the first and last
+          u32 end = frame[0] & GPU_TAG_ADDR_MASK;
+          u32 firstAddr = first->addr;
+          // a tag's address made a pointer (KSEG0)
+          P_TAG *tag = (P_TAG *)(frame[1] | 0x80000000);
 
-          while (r->addr != k) {
-            r = (P_TAG *)(r->addr | 0x80000000);
+          while (tag->addr != end) {
+            tag = (P_TAG *)(tag->addr | 0x80000000);
           }
-          r->addr = v;
+          tag->addr = firstAddr;
         }
-        prev = t;
+        prev = screen;
       }
       m_ots = last->m_ot;
     } else {
@@ -937,8 +946,8 @@ int ScreenList::LinkOts() {
   return 1;
 }
 
-Screen *ScreenList::GetAt(int y, int x) {
-  return ScreenList::Get(m_leadCount + y * m_rowLen + x);
+Screen *ScreenList::GetAt(int row, int i) {
+  return ScreenList::Get(m_leadCount + row * m_rowLen + i);
 }
 
 Screen *ScreenList::At(int i) { return ScreenList::Get(i); }
@@ -956,36 +965,36 @@ extern int gUnreadPacketWord;
  * downward search is a while (1) with its bound tested first inside, so GCC
  * doesn't rotate it (and indexes the entries afresh each time). */
 int ScreenList::Find(int last) {
-  int r = -1;
+  int found = -1;
   int i;
 
   if (last) {
     i = m_n - 1;
     while (1) {
-      Screen *e;
+      Screen *screen;
 
       if (i < 0) {
         break;
       }
-      e = m_items[i];
-      if (e && e->m_used && e->m_drawn) {
-        r = i;
+      screen = m_items[i];
+      if (screen && screen->m_used && screen->m_drawn) {
+        found = i;
       }
-      if (r != -1) {
+      if (found != -1) {
         break;
       }
       i--;
     }
   } else {
-    for (i = 0; r == -1 && i < m_n; i++) {
-      Screen *e = m_items[i];
+    for (i = 0; found == -1 && i < m_n; i++) {
+      Screen *screen = m_items[i];
 
-      if (e && e->m_used && e->m_drawn) {
-        r = i;
+      if (screen && screen->m_used && screen->m_drawn) {
+        found = i;
       }
     }
   }
-  return r;
+  return found;
 }
 
 /* An entry chosen: its object's virtual call 5. */
@@ -997,13 +1006,13 @@ int ScreenList::Select(int i) {
 }
 
 /* The selected screen's rectangle, if it has one placed. */
-int ScreenList::CurrentRect(RECT *a) {
-  int r = 0;
+int ScreenList::CurrentRect(RECT *rect) {
+  int placed = 0;
 
-  if (a && m_cur >= 0 && m_cur < m_n && m_items[m_cur]->m_placed) {
-    r = m_items[m_cur]->GetRect(a);
+  if (rect && m_cur >= 0 && m_cur < m_n && m_items[m_cur]->m_placed) {
+    placed = m_items[m_cur]->GetRect(rect);
   }
-  return r;
+  return placed;
 }
 
 void Screen::Delete() { FreeOt(); }
@@ -1011,18 +1020,19 @@ void Screen::Delete() { FreeOt(); }
 // The projection's derived values: its focal length, the half-height and the
 // field of view's angle (as chunk_65's CameraLens::Update)
 void CameraLens::Setup() {
-  int a = m_aspectNum * m_aspectScale / m_aspectDen;
-  int t;
+  int yScale = m_aspectNum * m_aspectScale / m_aspectDen;
+  int focal;
 
   m_curFar = m_far;
   m_curNear = m_near;
   m_curWidth = m_width;
   m_curFov = m_fov;
   m_curHeight = m_height;
-  m_yScale = a;
-  t = (m_width << 12) / (gTanTable[(m_fov / 2) & 0xFFF] * 2);
-  m_focal = t;
-  m_vFov = ratan2(m_height << 12, t * (a << 1)) * 2;
+  m_yScale = yScale;
+  // (the angles' & 0xFFF: 4096 to the turn)
+  focal = (m_width << 12) / (gTanTable[(m_fov / 2) & 0xFFF] * 2);
+  m_focal = focal;
+  m_vFov = ratan2(m_height << 12, focal * (yScale << 1)) * 2;
   m_yScaleSq = (m_yScale * m_yScale) >> 16;
   m_lodScale = (gTanTable[(m_curFov / 2) & 0xFFF] << 8) /
                gTanTable[(m_baseFov / 2) & 0xFFF];
@@ -1072,49 +1082,49 @@ int OtBufferBase::Free() {
   return 1;
 }
 
-int OtBufferBase::SetSize(int a, int n) {
-  m_margin = n;
-  m_len = a;
-  m_stride = n * 2 + a;
+int OtBufferBase::SetSize(int len, int margin) {
+  m_margin = margin;
+  m_len = len;
+  m_stride = margin * 2 + len;
   return 1;
 }
 
-int OtBufferBase::SizeOk(int a, int n) { return a + n * 2 > 0; }
+int OtBufferBase::SizeOk(int len, int margin) { return len + margin * 2 > 0; }
 
 u_long *OtBufferBase::Ot() {
-  u_long *v = Frame();
+  u_long *ot = Frame();
 
-  if (v && m_ready && m_ready == 1) {
-    v += m_margin;
+  if (ot && m_ready && m_ready == 1) {
+    ot += m_margin;
   }
-  return v;
+  return ot;
 }
 
 u_long *OtBufferBase::Frame() {
-  u_long *r = 0;
+  u_long *frame = 0;
 
   if (m_tables && m_ready && m_ready == 1) {
-    r = m_tables + m_stride * gDrawBuffer;
+    frame = m_tables + m_stride * gDrawBuffer;
   }
-  return r;
+  return frame;
 }
 
 u_long *OtBufferBase::Last() {
-  u_long *r = 0;
+  u_long *last = 0;
 
   if (m_tables) {
-    r = m_tables + m_stride * gDrawBuffer + m_stride - 1;
+    last = m_tables + m_stride * gDrawBuffer + m_stride - 1;
   }
-  return r;
+  return last;
 }
 
 u_long *OtBufferBase::Entry(int i) {
-  u_long *r = 0;
+  u_long *entry = 0;
 
   if (m_tables) {
-    r = m_tables + m_margin + m_stride * gDrawBuffer + i;
+    entry = m_tables + m_margin + m_stride * gDrawBuffer + i;
   }
-  return r;
+  return entry;
 }
 
 int OtBufferBase::Clear() { return 0; }
