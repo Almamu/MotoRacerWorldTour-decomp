@@ -26,34 +26,28 @@ typedef struct {
 
 /* The drive's commands (CdControl's com), the modes CdlSetmode sets and
  * CdRead/CdRead2 read in, and what CdReady and CdSync return */
-enum {
-  CdlNop = 0x01,
-  CdlPlay = 0x03,
-  CdlReadN = 0x06,
-  CdlPause = 0x09,
-  CdlSetfilter = 0x0D,
-  CdlSetmode = 0x0E,
-  CdlSeekL = 0x15
-};
+#define CdlNop 0x01
+#define CdlPlay 0x03
+#define CdlReadN 0x06
+#define CdlPause 0x09
+#define CdlSetfilter 0x0D
+#define CdlSetmode 0x0E
+#define CdlSeekL 0x15
 
-enum {
-  CdlModeDA = 0x01,    /* CD-DA played */
-  CdlModeAP = 0x02,    /* paused at the track's end */
-  CdlModeSF = 0x08,    /* the ADPCM's subheader filter on */
-  CdlModeSize1 = 0x20, /* 2340-byte sectors */
-  CdlModeRT = 0x40,    /* ADPCM played */
-  CdlModeSpeed = 0x80, /* double speed */
-  CdlModeStream = 0x100
-};
+#define CdlModeDA 0x01    /* CD-DA played */
+#define CdlModeAP 0x02    /* paused at the track's end */
+#define CdlModeSF 0x08    /* the ADPCM's subheader filter on */
+#define CdlModeSize1 0x20 /* 2340-byte sectors */
+#define CdlModeRT 0x40    /* ADPCM played */
+#define CdlModeSpeed 0x80 /* double speed */
+#define CdlModeStream 0x100
 
-enum {
-  CdlNoIntr = 0x00,
-  CdlDataReady = 0x01,
-  CdlComplete = 0x02,
-  CdlAcknowledge = 0x03,
-  CdlDataEnd = 0x04,
-  CdlDiskError = 0x05
-};
+#define CdlNoIntr 0x00
+#define CdlDataReady 0x01
+#define CdlComplete 0x02
+#define CdlAcknowledge 0x03
+#define CdlDataEnd 0x04
+#define CdlDiskError 0x05
 
 #ifdef __cplusplus
 extern "C" {
