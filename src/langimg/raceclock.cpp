@@ -458,7 +458,7 @@ int CModuleMr3::NextIntroSeq() {
   if (m_replaying || k == 1) {
     r = 1;
   }
-  if (k < 8 && *m_460 != -1 && k != -1) {
+  if (k < 8 && *m_stepSeqsOn != -1 && k != -1) {
     if (r && m_seqs->Start(c->m_seqs[k], 1, 0, -1)) {
       if (m_replaying) {
         int x = m_steps->m_seqs[k]->m_duration;

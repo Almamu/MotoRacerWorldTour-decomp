@@ -103,7 +103,7 @@ struct Mr3Step {
   Seq *m_seqs[11];
 };
 
-// The track's map (the module's m_484, an SDF object): where it's drawn (a 0x68
+// The track's map (the module's m_map, an SDF object): where it's drawn (a 0x68
 // x 0x40 quad), how the track is turned onto it, and its two textures
 // (gVrmTable[33] and [34])
 struct VrmTexture;
@@ -125,13 +125,13 @@ struct TrackMap {
 void TrackMapInit(TrackMap *m, int x, int y);
 void TrackMapDraw(TrackMap *m); // the map, and a dot for each racer in the race
 
-// The race's script (the module's m_494, one of the race file's roots;
+// The race's script (the module's m_script, one of the race file's roots;
 // chunk_32): the steps the race's end goes through, each of a kind and a length
 // (ms, -1 for none) counted down in m_left: 0 a wait, 1 the places hidden, 2
 // and 4 the player's bike given to the AI (m_entry and m_bike keep it; 3 and 4
 // give it back), 5 the winning camera, 7 and 9 sequences, 8 a wait for the end,
 // 10 the HUD's messages gone. Chunks 34-35 set the steps (Mr3Script::Set), 33
-// and 36b step them A bike's AI tuning (0x34 bytes, CModuleMr3::m_390, by
+// and 36b step them A bike's AI tuning (0x34 bytes, CModuleMr3::m_aiTunings, by
 // bike): what MotoAi::Setup (motoai.cpp) scales by the track's skill into the
 // AI's settings (MotoAi's fields of the same names; m_group and the start's not
 // scaled)
@@ -161,7 +161,7 @@ struct Mr3Static {
     unsigned m_d : 16;
   } m_flags;
   ModelMesh *m_mesh; // deleted with it
-  int m_08;          // only written, never read
+  int m_unused08;    // only written, never read
   u8 m_pad0C[0x1C];
   void *m_buffer; // only freed (and cleared): nothing allocates it by name
 
@@ -225,9 +225,9 @@ struct Mr3Script {
 // CModuleMr3::SetupRace): its display, the race's mode, laps and kind
 struct Mr3RaceArgs {
   int m_display; // the display (ModuleMsg's m_arg: CModule::Create)
-  int m_mode;    // the race's m_00
+  int m_mode;    // the race's m_mode
   int m_laps;
-  int m_kind; // the race's m_08 (RaceTrackKind's)
+  int m_kind; // the race's m_trackKind (RaceTrackKind's)
 };
 // The race's arguments the menu and race modules post (raceslots.cpp's .sbss,
 // a Mr3RaceArgs's words, posted by gMr3RaceArgs's address: gMr3RaceArgs the
@@ -299,21 +299,22 @@ struct CModuleMr3 : CModuleKeep {
   u8 m_pad88[0x14];
   Rumble m_rumble;               // 0x9C: the pads' vibration (rumble.h)
   Mr3Restarts *m_restarts;       // 0xAC: the level's root 50
-  int m_B0;                      // the level's root 44, never read
+  int m_unusedRoot44;            // the level's root 44, never read
   Mr3ReplayWords *m_replayWords; // the level's root 45: the controls'
                                  // recorder's words (CModuleMr3::SetupRace)
   CModuleGameMenu *m_gameMenu;   // the game menu's (its m_mr3 is this module)
   // The players' screens, by player (each a row of the display's screens,
   // CModuleMr3::Attach): the 3D view (+7), the HUD's texts and sprites (+3),
-  // the feed (+2); m_CC (+0) and m_DC (+6) aren't read for the race
+  // the feed (+2); m_panelScreen (+0) and m_unusedDC (+6) aren't read for the
+  // race
   int m_viewScreen[2];
   int m_hudScreen[2];
   int m_panelScreen[2];
   int m_feedScreen[2];
-  int m_DC[2];       // only written, never read
+  int m_unusedDC[2]; // only written, never read
   int m_kindSeen[3]; // a flag per object kind (Seq::Step: the object flags' top
                      // bits 1-3), cleared each frame
-  u8 m_F0[0x200];    // cleared when made, never read
+  u8 m_unusedF0[0x200];            // cleared when made, never read
   struct BikeControls *m_controls; // the two players' controls
   int m_restart;    // the race to be reset (the game menu's restart, chunk_24):
                     // CModuleMr3::EndCrashes does it
@@ -336,12 +337,14 @@ struct CModuleMr3 : CModuleKeep {
   int m_freeSlot; // the objects' list's free slot (chunk_37b, as it adds the
                   // bikes)
   int m_ended; // set once the race is over (CModuleMr3::Stop): no more frames
-  int m_34C;   // chunk_03 tests it; only cleared
+  // the frustum's far distance kept, not scaled by the world views' load
+  // (Frustum::SetView); only cleared
+  int m_fixedFar;
   u8 m_pad350[4];
-  int m_354;    // set when made, never read
-  int m_reset;  // the race was just reset (CModuleMr3::RaceReset), until the
-                // frame's end
-  int m_paused; // gTimer.m_paused, for the frame
+  int m_unused354; // set when made, never read
+  int m_reset;     // the race was just reset (CModuleMr3::RaceReset), until the
+                   // frame's end
+  int m_paused;    // gTimer.m_paused, for the frame
   Mr3Pair m_gaps[2]; // each player's last gap to the racer ahead or behind, at
                      // a gate (racestep.cpp)
   Race *m_race;      // 0x378
@@ -350,9 +353,9 @@ struct CModuleMr3 : CModuleKeep {
       m_bikesStep; // the bikes are stepped this frame (CModuleMr3::BikesFrame)
   short m_bikesState; // 1 the bikes stepped with their sounds, 0 stopped (the
                       // race's end), < 0 counting up to 0
-  int m_384;          // cleared when made, never read
+  int m_unused384;    // cleared when made, never read
   struct Motor *m_motors;    // the motors (motor.h), by slot
-  int m_38C;                 // the level's root 33, never read
+  int m_unusedRoot33;        // the level's root 33, never read
   MotoAiTuning *m_aiTunings; // the AI's tunings by bike (the level's root 31;
                              // MotoAi::Setup)
   int m_drawnCount;          // the bikes' drawn models counted (chunk_32)
@@ -371,7 +374,7 @@ struct CModuleMr3 : CModuleKeep {
   struct Cockpit *m_cockpit;    // 0x3E8: the player's (cockpit.h; given to its
                                 // entry, chunk_31)
   Track *m_track;               // the track (Track::Reset)
-  int m_3F0;                    // cleared when made, never read
+  int m_unused3F0;              // cleared when made, never read
   int m_traffic;                // the traffic (traffic.h)
   // The players' cameras' settings, by player (chunk_30): the distance, the
   // pitch and yaw, a third angle (CModuleMr3::SetCameraAngles; never read), the
@@ -394,9 +397,10 @@ struct CModuleMr3 : CModuleKeep {
   int m_454;   // and their m_F4
   struct TrackCamSet *m_trackCams; // the track's cameras (trackcam.h)
   struct TrackCam *m_trackCam;     // the track camera in use (trackcam.h)
-  // the level's root 35: raceclock.cpp reads its first word (-1: the steps'
-  // sequences not started); what it holds isn't known
-  int *m_460;
+  // the level's root 35: its first word -1 keeps the steps' sequences from
+  // starting (CModuleMr3's step in raceclock.cpp); what else it holds isn't
+  // known
+  int *m_stepSeqsOn;
   struct Cobjet **m_chars; // the players' characters (chunk_38)
   int m_lastPlace[2];  // by player: chunk_35 keeps the first player's place,
                        // chunk_29 clears them
@@ -417,7 +421,7 @@ struct CModuleMr3 : CModuleKeep {
   Frustum m_frustums[2];    // the players' views'
   Frustum m_hudFrustums[3]; // the HUD screens'
   ModelMesh m_mesh;         // chunk_56's
-  int m_C5C;                // cleared when made, never read
+  int m_unusedC5C;          // cleared when made, never read
   Backdrop *m_backdrop;     // the sky (backdrop.h, chunks 64-65)
   TrackBumps *m_bumps;      // the track's bumps (chunk_38)
   int m_viewScale;      // GteSetViewMatrix's scale (raceframe.cpp); always 1
@@ -476,10 +480,10 @@ struct CModuleMr3 : CModuleKeep {
   void CameraChase(int i);
   void CameraUpdate(int i);
   // The players' views (chunk_30): a camera's look and view matrices set and a
-  // frustum turned to its matrix (o unread); each shown player's (m_488's bit
-  // 0) frustum (m_frustums) from its screen's camera (chunk_33, each frame); a
-  // camera's view made the one in use (gViewMatrix; o unread, chunk_32 before
-  // each view's drawing)
+  // frustum turned to its matrix (o unread); each shown player's
+  // (m_playerFlags' bit 0) frustum (m_frustums) from its screen's camera
+  // (chunk_33, each frame); a camera's view made the one in use (gViewMatrix; o
+  // unread, chunk_32 before each view's drawing)
   void ViewFrustum(Camera *c, Frustum *f);
   void UpdateFrustums();
   void UseCamera(Camera *c);
@@ -745,7 +749,7 @@ struct Display;
 // "ELIMINATED" (0-4)
 char *RaceModeName(int mode);
 int RaceDistanceSq(Vector3 *a, Vector3 *b); // in 64ths, each axis clamped
-// An entry's bike's model parts, or an object's, set from the race's m_0C
+// An entry's bike's model parts, or an object's, set from the race's m_info
 // (chunk_38)
 struct Cobjet;
 

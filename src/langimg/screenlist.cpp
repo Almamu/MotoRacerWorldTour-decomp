@@ -258,7 +258,7 @@ Mr3Static::Mr3Static() {
   m_flags.m_a = 1;
   m_buffer = 0;
   m_mesh = 0;
-  m_08 = 0;
+  m_unused08 = 0;
   m_flags.m_b = 0;
   m_flags.m_c = 0;
 }
