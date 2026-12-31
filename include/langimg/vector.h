@@ -147,13 +147,15 @@ struct Vector3 {
   void SetExactLength(int sh); // SetLength through ExactLength
   int ExactLength();           // the 64-bit square's root
   // bike.cpp's (chunk_09's head), in fixed point with shift fraction bits:
-  // turned to the side by a (b fraction bits) and renormalized; turned about y
-  // and about its side by up to 0.3 (each angle clamped, its own fraction
-  // bits; c, cs unused); the cross product with b's y; its y set on the plane
-  // through 0 with normal n (4.12, or 26 fraction bits); scaled to len
-  void TurnSide(int shift, int a, int b);
-  void TurnLimited(int shift, int a, int as, int b, int bs, int c, int cs);
-  int CrossYShift(Vector3 *b, int s);
+  // turned to the side by an angle and renormalized; turned about its side
+  // and about y by up to 0.3 radians (each angle clamped, its own fraction
+  // bits; the roll unused); the cross product with other's y; its y set on
+  // the plane through 0 with normal n (4.12, or 26 fraction bits); scaled to
+  // len
+  void TurnSide(int shift, int angle, int angleShift);
+  void TurnLimited(int shift, int pitch, int pitchShift, int yaw, int yawShift,
+                   int roll, int rollShift);
+  int CrossYShift(Vector3 *other, int shift);
   void PlaneY(Vector3 n);
   void PlaneY26(Vector3 n);
   void ScaleToLength(int len, int shift);

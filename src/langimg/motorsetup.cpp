@@ -9,63 +9,66 @@
  * its -G0 build is the same and it may be the rumble file's first function
  * (docs/source_files.md). (docs/matching/issue-45-langimg-chunk44.md) */
 
-/* The motor set up from choice i of the parts: each gear's ratio (the
+/* The motor set up from setup's choices of the parts: each gear's ratio (the
  * gearbox's, final drive's and wheel's factors multiplied, in 4096ths), the
- * gear count, and its values scaled by the engine's. */
-void MotorConfig::ApplySetup(int i, Motor *m) {
-  int j = 0;
-  MotorSetup *c = &m_setups[i];
+ * gear count, and its power curve's points (from the peak power, 736 W to the
+ * hp) scaled by the engine's. */
+void MotorConfig::ApplySetup(int setup, Motor *motor) {
+  int gear = 0;
+  MotorSetup *choice = &m_setups[setup];
 
   if (m_gearCount > 0) {
-    int *r = m->m_ratio;
+    int *ratio = motor->m_ratio;
 
     do {
-      MotorParts *t = m_parts;
+      MotorParts *parts = m_parts;
 
-      *r++ = MathShlDiv(
-          t->m_gearbox[j][c->m_gearbox[j]][0] *
-              t->m_finalDrive[c->m_finalDrive][0] * t->m_wheel[c->m_wheel][0],
-          12,
-          t->m_gearbox[j][c->m_gearbox[j]][1] *
-              t->m_finalDrive[c->m_finalDrive][1] * t->m_wheel[c->m_wheel][1]);
-      j++;
-    } while (j < m_gearCount);
+      *ratio++ = MathShlDiv(parts->m_gearbox[gear][choice->m_gearbox[gear]][0] *
+                                parts->m_finalDrive[choice->m_finalDrive][0] *
+                                parts->m_wheel[choice->m_wheel][0],
+                            12,
+                            parts->m_gearbox[gear][choice->m_gearbox[gear]][1] *
+                                parts->m_finalDrive[choice->m_finalDrive][1] *
+                                parts->m_wheel[choice->m_wheel][1]);
+      gear++;
+    } while (gear < m_gearCount);
   }
   {
-    int v = m->m_horsepower * 736;
-    int k;
+    int watts = motor->m_horsepower * 736;
+    int idleRpm;
 
-    m->m_gears = m_gearCount;
-    m->m_peakPower = v;
+    motor->m_gears = m_gearCount;
+    motor->m_peakPower = watts;
     {
-      int sc = m_parts->m_curve[1][c->m_engine].a;
+      int scale = m_parts->m_curve[MotorParts::CURVE_PEAK][choice->m_engine].a;
 
-      m->m_peakPower = MULSHIFT(m->m_peakPower, sc, 12);
+      motor->m_peakPower = MULSHIFT(motor->m_peakPower, scale, 12);
     }
     {
-      int sc = m_parts->m_curve[1][c->m_engine].b;
+      int scale = m_parts->m_curve[MotorParts::CURVE_PEAK][choice->m_engine].b;
 
-      m->m_peakRpm = MULSHIFT(m->m_redline, sc, 12);
+      motor->m_peakRpm = MULSHIFT(motor->m_redline, scale, 12);
     }
-    m->m_powerRedline = v;
+    motor->m_powerRedline = watts;
     {
-      int sc = m_parts->m_curve[2][c->m_engine].a;
+      int scale =
+          m_parts->m_curve[MotorParts::CURVE_REDLINE][choice->m_engine].a;
 
-      m->m_powerRedline = MULSHIFT(m->m_powerRedline, sc, 12);
+      motor->m_powerRedline = MULSHIFT(motor->m_powerRedline, scale, 12);
     }
-    m->m_power0 = v;
+    motor->m_power0 = watts;
     {
-      int sc = m_parts->m_curve[0][c->m_engine].a;
+      int scale = m_parts->m_curve[MotorParts::CURVE_IDLE][choice->m_engine].a;
 
-      m->m_power0 = MULSHIFT(m->m_power0, sc, 12);
+      motor->m_power0 = MULSHIFT(motor->m_power0, scale, 12);
     }
     {
-      int sc = m_parts->m_curve[0][c->m_engine].b;
+      int scale = m_parts->m_curve[MotorParts::CURVE_IDLE][choice->m_engine].b;
 
-      k = MULSHIFT(m->m_redline, sc, 12);
+      idleRpm = MULSHIFT(motor->m_redline, scale, 12);
     }
-    m->m_idle = k;
-    m->m_idle = (m->m_idle << 12) / m->m_redline;
+    motor->m_idle = idleRpm;
+    motor->m_idle = (motor->m_idle << 12) / motor->m_redline;
   }
-  m->Init();
+  motor->Init();
 }
