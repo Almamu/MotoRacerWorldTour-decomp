@@ -662,7 +662,7 @@ void World::Draw() {
   y += screen->h;
   state->m_y1 = y;
   state->m_packet = gPacketNext;
-  state->m_freeVtx = (RenderVertex *)0x1F800028;
+  state->m_freeVtx = gRenderScratch->m_vertices;
   state->m_ot = gOt + 1;
   state->m_subdivLeft = 4;
   {

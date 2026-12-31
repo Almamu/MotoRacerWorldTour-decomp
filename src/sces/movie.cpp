@@ -569,8 +569,8 @@ void WorkBuf::Rgb24To15(u_long *pixels, int width, int height) {
   width = (width + 3) >> 2;
   do {
     // the scratchpad, past its first 0x200 bytes
-    scratch = (u8 *)0x1F800200;
-    copy = (u_long *)0x1F800200;
+    scratch = (u8 *)getScratchAddr(0x80);
+    copy = (u_long *)getScratchAddr(0x80);
     k = width * 3;
     do {
       word0 = in[0];

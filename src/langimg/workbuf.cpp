@@ -2,6 +2,7 @@
 #include "langimg/picture.h"
 #include "langimg/strutil.h"
 #include <inline_c.h>
+#include <libetc.h>
 #include <libpress.h>
 #include <memory.h>
 #include <stdlib.h>
@@ -97,8 +98,8 @@ void WorkBuf::Rgb24To15(u_long *pixels, int width, int height) {
   groups = (width + 3) >> 2;  // a row's groups of four pixels
   do {
     // the scratchpad, past its first 0x200 bytes
-    u8 *scratch = (u8 *)0x1F800200;
-    u32 *copy = (u32 *)0x1F800200;
+    u8 *scratch = (u8 *)getScratchAddr(0x80);
+    u32 *copy = (u32 *)getScratchAddr(0x80);
 
     j = groups * 3;
     do {

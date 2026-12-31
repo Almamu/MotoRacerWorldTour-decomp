@@ -1,6 +1,5 @@
 #include "langimg/trackvis.h"
 #include "langimg/seq.h"
-#include "langimg/spadstack.h"
 #include "langimg/world.h"
 
 /* The track's visibility (trackvis.h): each player's sections by the track's
@@ -10,7 +9,7 @@
  * docs/matching/issue-18-langimg-chunk17.md). */
 
 /* A map's cell at a world cell's place; its row is unpacked into the
- * scratchpad (its number at 0x1F800000, the cells from 0x1F800004). */
+ * scratchpad (TrackVisScratch). */
 int TrackVisSection::Cell(WorldCell *cell) {
   int cellShift = 4;
   u8 *cells;
@@ -20,12 +19,14 @@ int TrackVisSection::Cell(WorldCell *cell) {
   if (m_cellSize == 8) {
     cellShift = 3;
   }
-  cells = (u8 *)(SCRATCHPAD + TRACK_VIS_SPAD_CELLS);
+  cells = gTrackVisScratch->m_cells;
   x = cell->m_x >> cellShift;
   y = cell->m_z >> cellShift;
+  // the row's number read off the cells' pointer, as the original's (lbu -4;
+  // as m_row, its address is a register of its own)
   if (cells[-4] != y) {
-    m_grid.UnpackRow(y, (u8 *)(SCRATCHPAD + TRACK_VIS_SPAD_CELLS));
-    *(u8 *)(SCRATCHPAD + TRACK_VIS_SPAD_ROW) = y;
+    m_grid.UnpackRow(y, gTrackVisScratch->m_cells);
+    gTrackVisScratch->m_row = y;
   }
   return cells[x];
 }
