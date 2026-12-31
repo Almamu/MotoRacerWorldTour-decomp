@@ -39,10 +39,10 @@ int Sdf::Load(const char *name, void **out, int rootCount, SdfClass *classes,
   int *roots;
 
   file = (int *)Archive::LoadFile(name, 0, 0);
-  if (file && !bcmp(file, "SDF0", MAGIC_LENGTH)) {
+  if (file && !bcmp(file, "SDF0", SDF_MAGIC_LENGTH)) {
     int exportIndex;
 
-    base = (u8 *)(file + HEADER_WORDS);
+    base = (u8 *)(file + SDF_HEADER_WORDS);
     size = file[1];
     cursor = (int *)(base + size);
     exportCount = *cursor++;
@@ -91,7 +91,7 @@ int Sdf::Load(const char *name, void **out, int rootCount, SdfClass *classes,
           *(u8 **)out[i] = 0;
         }
       }
-      loaded = (int)realloc(file, size + HEADER_WORDS * sizeof(int));
+      loaded = (int)realloc(file, size + SDF_HEADER_WORDS * sizeof(int));
     }
   }
   return loaded;

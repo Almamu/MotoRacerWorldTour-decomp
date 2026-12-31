@@ -61,13 +61,14 @@ static char gCdPath[0x83]; // the path, after the directory record read
 /* The disc's sector 16 read and kept; the path reset to its root, after the
  * volume's name. */
 int Cd::ReadVolume(void) {
-  if (!ReadRawRetry(VOLUME_SECTOR, (u32 *)&gCdVolumeSectors, VOLUME_SECTORS)) {
+  if (!ReadRawRetry(CD_VOLUME_SECTOR, (u32 *)&gCdVolumeSectors,
+                    CD_VOLUME_SECTORS)) {
     return 0;
   }
   gCdVolume = gCdVolumeSectors.m_sectors[0];
   *(RootPath *)gCdPath = *(RootPath *)gCdRootPath;
   memcpy(gCdPath - sizeof(gCdVolumeSectors.m_root), gCdVolume.m_root,
-         gCdVolume.m_root[RECORD_NAME_LENGTH] + RECORD_HEADER_SIZE);
+         gCdVolume.m_root[CD_RECORD_NAME_LENGTH] + CD_RECORD_HEADER_SIZE);
   return 1;
 }
 
@@ -106,20 +107,20 @@ int Cd::ReadRaw(int sector, u32 *buf, int sectorCount) {
       return 0;
     }
     if (status == CdlDataReady) {
-      if (!CdGetSector(buf, SECTOR_WORDS)) {
+      if (!CdGetSector(buf, CD_SECTOR_WORDS)) {
         return 0;
       }
-      buf += SECTOR_WORDS;
+      buf += CD_SECTOR_WORDS;
       i++;
     }
   } while (i < sectorCount);
   return CdControlB(CdlPause, 0, res) != 0;
 }
 
-/* A CD read, tried READ_TRIES times: the drive started again when its shell
- * was opened, and for the last RESTART_TRIES tries. */
+/* A CD read, tried CD_READ_TRIES times: the drive started again when its shell
+ * was opened, and for the last CD_RESTART_TRIES tries. */
 int Cd::ReadRawRetry(int sector, u32 *buf, int sectorCount) {
-  int tries = READ_TRIES;
+  int tries = CD_READ_TRIES;
   int opened = 0;
   int succeeded;
 
@@ -127,7 +128,7 @@ int Cd::ReadRawRetry(int sector, u32 *buf, int sectorCount) {
     while (ShellOpen()) {
       opened = 1;
     }
-    if (opened || tries < RESTART_TRIES) {
+    if (opened || tries < CD_RESTART_TRIES) {
       CdInit();
       opened = 0;
     }
