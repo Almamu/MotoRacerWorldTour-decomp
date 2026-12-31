@@ -3,8 +3,6 @@
 #include "common.h"
 #include "langimg/display.h"
 #include "langimg/gamestate.h"
-#include "langimg/loading.h"
-#include "langimg/music.h"
 #include "langimg/strutil.h"
 #include "langimg/vrm.h"
 #include <libcd.h>

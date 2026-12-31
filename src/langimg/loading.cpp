@@ -7,10 +7,8 @@
 #include "langimg/gamestate.h"
 #include "langimg/module.h"
 #include "langimg/picture.h"
-#include "langimg/strutil.h"
 #include "langimg/vecmath.h"
 #include "langimg/vrm.h"
-#include "match.h"
 #include <libetc.h>
 #include <libgpu.h>
 #include <libgte.h>

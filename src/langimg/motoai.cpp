@@ -12,7 +12,6 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
-#include <inline_c.h>
 #include <libgte.h>
 #include <stdlib.h>
 

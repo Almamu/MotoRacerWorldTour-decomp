@@ -15,7 +15,6 @@
 #include "langimg/gamestate.h"
 #include "langimg/svector.h"
 #include "langimg/vector.h"
-#include <libgte.h>
 
 struct CobjetMotoHumain;
 struct BikeControls; // controls.h

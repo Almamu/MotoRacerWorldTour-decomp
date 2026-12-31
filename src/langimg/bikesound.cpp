@@ -11,9 +11,6 @@
 #include "langimg/scenesound.h"
 #include "langimg/timer.h"
 #include "langimg/vecmath.h"
-#include "match.h"
-#include "mulshift.h"
-#include <inline_c.h>
 #include <stdlib.h>
 
 /* The sound entries' classes and their manager

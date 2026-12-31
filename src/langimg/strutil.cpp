@@ -9,7 +9,6 @@
 #include "langimg/music.h"
 #include "langimg/sdf.h"
 #include "langimg/sfx.h"
-#include "langimg/timer.h"
 #include "mulshift.h"
 #include <libapi.h>
 #include <libcd.h>

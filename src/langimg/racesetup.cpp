@@ -23,10 +23,7 @@
 #include "langimg/sfx.h"
 #include "langimg/skidmark.h"
 #include "langimg/timer.h"
-#include "langimg/track.h"
 #include "langimg/vecmath.h"
-#include "match.h"
-#include "mulshift.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses: the race
  * module's start-up, chunk_37's tail and chunk_38's head (docs/source_files.md;

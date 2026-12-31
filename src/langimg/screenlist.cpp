@@ -4,7 +4,6 @@
 #include "langimg/screen.h"
 #include "langimg/ui.h"
 #include "langimg/vecmath.h"
-#include "mulshift.h"
 #include <inline_c.h>
 #include <libgpu.h>
 #include <libgte.h>

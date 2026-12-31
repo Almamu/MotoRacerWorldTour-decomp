@@ -4,7 +4,6 @@
 #include "langimg/camera.h"
 #include "langimg/display.h"
 #include "langimg/font.h"
-#include "langimg/loading.h"
 #include "langimg/memcard.h"
 #include "langimg/menu.h"
 #include "langimg/menupages.h"
@@ -13,8 +12,6 @@
 #include "langimg/sfx.h"
 #include "langimg/strutil.h"
 #include "langimg/ui.h"
-#include "langimg/vrm.h"
-#include "match.h"
 #include <memory.h>
 #include <stdlib.h>
 

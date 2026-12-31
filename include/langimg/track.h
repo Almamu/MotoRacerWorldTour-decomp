@@ -10,6 +10,5 @@
 // methods, declared with them in race.h (placeholder class names).
 
 #include "common.h"
-#include "langimg/race.h"
 
 #endif

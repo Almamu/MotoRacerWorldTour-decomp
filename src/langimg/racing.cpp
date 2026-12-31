@@ -4,7 +4,6 @@
 #include "langimg/mr3.h"
 #include "langimg/race.h"
 #include "langimg/strutil.h"
-#include "langimg/track.h"
 #include "langimg/vecmath.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses

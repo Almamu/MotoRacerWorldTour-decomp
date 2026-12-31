@@ -1,7 +1,6 @@
 #include "langimg/font.h"
 #include "common.h"
 #include "langimg/frame.h"
-#include "langimg/loading.h"
 #include "langimg/ui.h"
 #include "langimg/vrm.h"
 #include "match.h"

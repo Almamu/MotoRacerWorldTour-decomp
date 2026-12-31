@@ -1,10 +1,7 @@
 #include "common.h"
-#include "langimg/archive.h"
-#include "langimg/display.h"
 #include "langimg/gamestate.h"
 #include "langimg/loading.h"
 #include "langimg/strutil.h"
-#include "langimg/vrm.h"
 
 /* Loading::SetStartPhase, a file of its own (-G8 between two -G0 files), and
  * MemFill (docs/source_files.md; docs/matching/issue-73-langimg-chunk72.md) */

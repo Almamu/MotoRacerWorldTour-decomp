@@ -17,12 +17,10 @@
 #include "langimg/vecmath.h"
 #include "langimg/vrm.h"
 #include "match.h"
-#include "mulshift.h"
 #include <inline_c.h>
 #include <libapi.h>
 #include <libgpu.h>
 #include <libgte.h>
-#include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
 

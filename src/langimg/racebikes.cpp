@@ -21,7 +21,6 @@ extern s8 gCrashFallTrack[8];
 #include "langimg/font.h"
 #include "langimg/gamestate.h"
 #include "langimg/hud.h"
-#include "langimg/loading.h"
 #include "langimg/mesh.h"
 #include "langimg/motor.h"
 #include "langimg/mr3.h"
@@ -36,7 +35,6 @@ extern s8 gCrashFallTrack[8];
 #include "langimg/timer.h"
 #include "langimg/traffic.h"
 #include "langimg/vecmath.h"
-#include "match.h"
 #include "mulshift.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses

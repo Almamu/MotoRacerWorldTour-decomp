@@ -3,7 +3,6 @@
 
 #include "common.h"
 #include <libcd.h>
-#include <libetc.h>
 #include <libgpu.h>
 
 /* The boot executable's own code (src/sces/*.cpp) is C++, built with

@@ -5,14 +5,12 @@
 #include "langimg/cobjet.h"
 #include "langimg/display.h"
 #include "langimg/font.h"
-#include "langimg/loading.h"
 #include "langimg/motor.h"
 #include "langimg/rumble.h"
 #include "langimg/sprite.h"
 #include "langimg/timer.h"
 #include "langimg/ui.h"
 #include "langimg/vecmath.h"
-#include "match.h"
 #include "mulshift.h"
 #include <inline_c.h>
 #include <libgpu.h>

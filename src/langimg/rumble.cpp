@@ -3,7 +3,6 @@
 #include "input.h"
 #include "langimg/bike.h"
 #include "langimg/race.h"
-#include "match.h"
 
 /* The game's code built with GCC 2.91.66, -G0: the pads' vibration (rumble.h).
  * One original file (docs/source_files.md).

@@ -7,8 +7,6 @@
 #include "langimg/timer.h"
 #include "langimg/ui.h"
 #include "langimg/vecmath.h"
-#include "match.h"
-#include <inline_c.h>
 #include <libgpu.h>
 
 /* What follows the static initializer that ends chunk_61b's file: the layers

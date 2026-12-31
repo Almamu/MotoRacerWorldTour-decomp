@@ -8,11 +8,8 @@
 #include "langimg/timer.h"
 #include "langimg/ui.h"
 #include "langimg/vecmath.h"
-#include "match.h"
 #include "mulshift.h"
-#include <inline_c.h>
 #include <libgte.h>
-#include <stdarg.h>
 
 /* The animations' second file (canim.cpp): CanimMove and CanimMoveCamera,
  * to CanimMove::AngleNear and CanimMoveCamera's synthesized destructor, which

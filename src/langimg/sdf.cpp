@@ -1,13 +1,9 @@
 #include "langimg/sdf.h"
 #include "common.h"
 #include "langimg/archive.h"
-#include "langimg/display.h"
-#include "langimg/keyseq.h"
 #include "langimg/loading.h"
 #include "langimg/module.h"
 #include "langimg/strutil.h"
-#include "langimg/timer.h"
-#include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
 

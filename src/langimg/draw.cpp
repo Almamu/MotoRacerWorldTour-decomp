@@ -1,7 +1,6 @@
 #include "common.h"
 #include "langimg/camera.h"
 #include "langimg/cobjet.h"
-#include "langimg/display.h"
 #include "langimg/frame.h"
 #include "langimg/frustum.h"
 #include "langimg/mesh.h"
