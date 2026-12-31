@@ -156,7 +156,7 @@ struct RaceEntry {
   int m_lapProgress;   // its lap's progress (0x1000000 a lap)
   // m_lapProgress as Race::EntryLapProgress left it, kept while m_lapProgress
   // holds a negative blink code (-1 to -3): the map's marker is drawn there
-  // (MapMarkersDraw), -1 none
+  // (MapMarker::Draw), -1 none
   int m_lastLapProgress;
   // its progress through the race: m_pointsRun over the race's m_length and
   // m_toLine, in 0x40000ths (Race::EntryLapProgress; Race::SortPlaces sorts by

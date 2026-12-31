@@ -1022,7 +1022,7 @@ seeing them together (group D1b).
 Outside lib/sound it does little. Group X1 built every chunk with parked
 functions with a cc1-only `-G` of 4, 16, 64, 256, 1024, 4096 and 65536:
 only chunk_17's `Cockpit::Draw` (42 to 41 aligned, from `-G64`) and chunk_57's
-`MapMarkersDraw` (164 to 160, from `-G256`) improve, each leaving every
+`MapMarker::Draw` (164 to 160, from `-G256`) improve, each leaving every
 matched function of its chunk unchanged; most chunks don't move at all, and
 `-G0` changes nearly everything. So the game's own code was most likely
 built with the target's `-G8` throughout.
@@ -1329,7 +1329,7 @@ the top block took the original's place.
   through the object: declared `int`, GCC moved it above them; declared
   `int gGameShowRecords[2]` (with its neighbour `gGameMenuFresh`), it stayed.
   This replaces `volatile` stores used to hold the order: chunk_57's
-  `HudContextSet` stored its first word through `*(volatile int *)` and
+  `HudContext::Set` stored its first word through `*(volatile int *)` and
   the second through a volatile `w`. With `extern int gHudContext[1];`
   (small, so still `$gp`) and `gHudContext[0] = a;` it matches without
   them. The same one-element declaration replaced chunk_58's `asm` alias
@@ -1435,7 +1435,7 @@ the top block took the original's place.
   the call's argument register, `$a1`, as the original's).
 
 **A store the scheduler won't leave first: two volatile stores.** chunk_57's
-`HudContextSet` stores its six arguments into a table, the first through
+`HudContext::Set` stores its six arguments into a table, the first through
 `$gp` (the table's name, a small global) and the rest through its address.
 The scheduler (it runs backwards) found the `$gp` store free of the stack
 loads of the last two arguments and moved it after the other stores,
@@ -2275,7 +2275,7 @@ at the cost of a second test.
   `k = 0; if (m->m_2E8) k = (c < 3) == 0;` combine folds the test into
   `xori`. Worth a try whenever one `xori`/`sltiu` differs on a flag.
   The flag set and cleared by a branchless `if` does it as well, in a
-  test of its own: chunk_57's `DashboardShow` has `if (b->m_2E8) { warn
+  test of its own: chunk_57's `Dashboard::Show` has `if (b->m_2E8) { warn
   = 1; if ((t & 7) < 3) warn = 0; }` (`slti`, `sltiu $s3, $v0, 1`), and
   every expression form (`!(a < b)`, `== 0`, `^ 1`, `?:`) gave `xori`.
   The same for a single flag bit: chunk_02d's `CobjetModel::DrawTree` has `and
@@ -6585,7 +6585,7 @@ in a variable of its own (`int h = l->m_14 << 14; zsf3 = num / ((l->m_14 <<
 15) + h);`, as chunk_52b's matched `Model::DrawCopies`). A `* 0x1800` that
 GCC builds as `(x * 3) << 11` where the original has `sll 12`, `sll 11`,
 `addu` is the same pattern: `int h = p->m_14 << 11; a = num / ((p->m_14 <<
-12) + h);` (chunk_58's `MapMarkersSort`, from chunk_52's `Display::DrawArea`;
+12) + h);` (chunk_58's `MapMarker::Sort`, from chunk_52's `Display::DrawArea`;
 written as one sum of two shifts or products GCC folds it back). chunk_04's
 `CollFace::PushOut` got a sum's `$v0` the same way: `int gy = g->m_y >> 8;
 out->vy = (y << 5) + gy;` (11 to 6 aligned). chunk_07's `Particles::Draw`
@@ -6954,7 +6954,7 @@ counts as one reference to the pointer; the same asm with each word as an
 `"m"` operand (`"m"(((int *)(m))[0])` to `[4]`, printed `0($s5)` to
 `16($s5)`, the same instructions) counts five, and weighted by loop depth
 that moves the pointer up global alloc's order. chunk_58's
-`MapMarkersSort` (group D36): the original keeps `&r` and `&r2` (the
+`MapMarker::Sort` (group D36): the original keeps `&r` and `&r2` (the
 rotation's matrices, hoisted out of the loop) in `$s5`/`$s4` and gives the
 kind's mask (-16, also hoisted) no saved register: it takes `$t2` with
 caller-saves around the loop's two calls. With `"r"(m)` each pointer had
@@ -8422,7 +8422,7 @@ two (or two merged into one).
 - **What a pin costs: the scheduler's boost for a pseudo set once.**
   sched1 raises a pseudo set once to the top priority when it becomes
   ready, scheduling it just above its use; a pinned value is a hard
-  register to sched1 and gets no boost. chunk_56's `ProgressGaugePlace` with
+  register to sched1 and gets no boost. chunk_56's `Display::PlaceProgressGauge` with
   the bottom, the right and the height pinned (inside an inline's own
   locals, so the pins survive) has every register right, but the left,
   the one value left a pseudo, sinks under the other two loads (the
@@ -8799,7 +8799,7 @@ two (or two merged into one).
   `register int m1 asm("$3") = -1; if (r == m1)` frees `$v0` for `r`
   (chunk_18's `CrashBody::Move`, group D78).
 - **A copy into a join's pointer, stepped at the join: both pinned.**
-  chunk_57's `MapMarkersDraw` ends each arm with `addu $v0, $a0, $zero`
+  chunk_57's `MapMarker::Draw` ends each arm with `addu $v0, $a0, $zero`
   (the draw mode packet's pointer copied to the join's) and steps the
   copy at the join (`addiu $v0, $v0, 8`, then the store of
   `gPacketNext`). Written `q = r;` in each arm and `gPacketNext = (u8
@@ -8959,10 +8959,10 @@ two (or two merged into one).
   global's `lui`) is kept in a saved register across calls or hoisted out
   of a loop where the original builds it again at each use: each use is
   then its own `la` (or `lui`/`lw` for a read), which CSE and loop
-  optimisation leave alone. chunk_58's `MapMarkersReset` (2 off to 0),
+  optimisation leave alone. chunk_58's `MapMarker::Reset` (2 off to 0),
   chunk_72's `VrmTableFill` (32 to 0: the sounds' data pointer read with
   its own `lui` in the loop), chunk_71's `GameSetup` (21 to 12) and
-  chunk_57's `DashboardShow` (142 to 99, the frame back to 0x28). Moving the
+  chunk_57's `Dashboard::Show` (142 to 99, the frame back to 0x28). Moving the
   calls into inline helpers doesn't help for a global's address: it is a
   constant to CSE, whatever the call's origin (#289's finding is about
   stack addresses).
@@ -10198,7 +10198,7 @@ under `#else`: a rewrite that doesn't match yet stays on its branch.
   reshuffles the registers, while it adds `andi 0xFFFF`s the original
   doesn't have. #920's leads for chunk_56's `Shadow::Update` (51 to 31),
   chunk_08's `Motor::Torque` (34 to 30), chunk_32's `CModuleMr3::DrawBikes` (180
-  to 172) and chunk_57's `MapMarkersDraw` (164 to 154) were all this
+  to 172) and chunk_57's `MapMarker::Draw` (164 to 154) were all this
   (Group D9). Before keeping a type, grep the original for the masks and
   sign-extensions it would need (`andi`, `sll`/`sra` by 16), and check
   the loads (`lhu`/`lh`).

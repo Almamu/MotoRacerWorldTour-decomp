@@ -369,7 +369,7 @@ void CardTask::DrawGauge() { DrawGaugeAt(0x29, 0xBE, m_progress * 430 / 1000); }
 // it isn't folded into d), the step behind OPAQUE (see "A copy and a step from
 // it" in the techniques); the second step goes into q ($a0), the bar's pointer,
 // and each arm's draw mode is copied into j ($v0) for the step at the join (as
-// chunk_57's MapMarkersDraw). The next tag is stored through a plain pointer
+// chunk_57's MapMarker::Draw). The next tag is stored through a plain pointer
 // (*t) so the line's link reads gPacketNext again; the last draw mode reads it
 // through a volatile lvalue (the original loads it again right after the
 // store), and the DELAY_SLOT_BARRIER keeps its constant after that store; its

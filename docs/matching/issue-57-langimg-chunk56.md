@@ -66,9 +66,9 @@ small globals.
 | `Shadow::Update` | matches | the camera turned to a heading, its grid sized to a box through it (four register pins) |
 | `Shadow::FitGround` | matches | the vertices moved by the camera, each set on the ground |
 | `Shadow::Draw` | matches | two virtual calls on `gOtBuffer` around a draw call |
-| `RaceFontsInit` | matches | four values from a table |
-| `RacePanelSetUnits` | matches | an index kept and two fields set from a table |
-| `ProgressGaugePlace` | matched | the race's viewport rectangle from the screens' layout (group D24: three pins and a barrier) |
+| `RacePanel::InitFonts` | matches | four values from a table |
+| `RacePanel::SetUnits` | matches | an index kept and two fields set from a table |
+| `Display::PlaceProgressGauge` | matched | the race's viewport rectangle from the screens' layout (group D24: three pins and a barrier) |
 | `HudLayoutIndex`, `HudLayoutList::Find` | match | a table's index from a value's size in bits (the GTE's leading zeros) |
 | `RacePanel::Clear` | matches | the panel's strings emptied |
 | `RacePanel::Setup` | matches | the panel set up |
@@ -91,7 +91,7 @@ small globals.
   unsized (`extern short D_800C8AC0[];`), it builds the address in a
   register first (`lui`/`addiu` into `$t3`), as the original. All three
   match that way, no `strcpy` needed.
-- **A table indexed by bytes** (chunk_37's case): `RacePanelSetUnits` reads
+- **A table indexed by bytes** (chunk_37's case): `RacePanel::SetUnits` reads
   `*(int *)((u8 *)gHudUnits + (i << 2) + 8)`.
 
 ## Group C, more functions
@@ -108,7 +108,7 @@ small globals.
 
 ## Fourth wave, group 4
 
-- `ProgressGaugePlace` from 24 off to 5: the second rectangle's width
+- `Display::PlaceProgressGauge` from 24 off to 5: the second rectangle's width
   (`int w = e->m_20;`) and the third's x (`int x = f->m_18;`) read into
   locals before the others, and the first written in one call
   (`SetRect56(d, e->m_18, e->m_1C, e->m_24 - 1, e->m_24 - 1)`), give the
@@ -128,7 +128,7 @@ small globals.
   store before `q` moves on, as in the original; it's still through `b + 0xBB`
   and from `$v1` (the original `q`'s `$s0`, and `$a3`). A sweep of the `-O2`
   pass switches moves nothing.
-- `ProgressGaugePlace` (5 off): the first rectangle's width (`m_24 - 1`) as a local,
+- `Display::PlaceProgressGauge` (5 off): the first rectangle's width (`m_24 - 1`) as a local,
   any order of the locals, stays 5; the width in the shared `v` merges the
   three branches' stores (50 off).
 
@@ -179,7 +179,7 @@ small globals.
   fold it: whatever the original stores through there, CSE didn't know
   it was `b + 0xBB`. A `Packed56 *` local set at the top and used for
   both stores still folds.
-- `ProgressGaugePlace` (5 off): the first rectangle's width in a local, its
+- `Display::PlaceProgressGauge` (5 off): the first rectangle's width in a local, its
   y or x read first, both, or the call in a `do { } while (0)` leave the
   registers as they are (local alloc gives the width `$v0` first: three
   references over three insns).
@@ -246,7 +246,7 @@ small globals.
   `-fno-expensive-optimizations` (no change). The original's `$a3` for
   the word says it conflicts with `$v0`-`$a2`, as a value live from the
   entry block would, though its `lui` is in the dash block.
-- `ProgressGaugePlace` (5 aligned): the first rectangle through a square
+- `Display::PlaceProgressGauge` (5 aligned): the first rectangle through a square
   inline (`s - 1` twice, `s--` then `s`, or the stores written out), the
   size read into a local, the width as `short`/`u16`, its loads in other
   orders, `+ -1`: the width keeps `$v0` (local alloc ties it to the load
@@ -266,7 +266,7 @@ small globals.
 
 ## Group 4y (tries, nothing kept)
 
-- `ProgressGaugePlace` (5 aligned): the first rectangle's block has four
+- `Display::PlaceProgressGauge` (5 aligned): the first rectangle's block has four
   local quantities (the inline's `w` at priority 10000, then `x`, `y` and
   the load of `m_24`, 5000 each), so it's qsorted and the sort of three
   isn't the cause. `w` isn't tied to the load: it takes `$v0` because the
@@ -286,7 +286,7 @@ small globals.
   `sz` sum).
 - `Shadow::Init` from 74 to 53 aligned (112 off): `wp` after `h`, the
   `m_12` store after `x` and `y`, two `do`s.
-- `ProgressGaugePlace` (5), `RacePanel::SetLapTimes` (7), `RacePanel::SetLapTime` (4): nothing.
+- `Display::PlaceProgressGauge` (5), `RacePanel::SetLapTimes` (7), `RacePanel::SetLapTime` (4): nothing.
 
 ## Group 4aa (hand edits on the swept source)
 
@@ -323,7 +323,7 @@ small globals.
 
 ## Group 3ag (permuter)
 
-- `ProgressGaugePlace` (5 aligned): 30 min (`-j1`), 19.3k iterations,
+- `Display::PlaceProgressGauge` (5 aligned): 30 min (`-j1`), 19.3k iterations,
   nothing beat the base (score 25).
 - `RacePanel::SetLapTime` (4 aligned): 30 min, 11.9k iterations, base score 45.
   The 35 is the colour word stored through a `Packed56 *` local (set in
@@ -338,7 +338,7 @@ small globals.
   word in `c`, `t` or `w`; the dashes' pointer `q` or a new `s`; 24
   variants): none better than 4. With a new pointer for the dashes,
   everything shifts (28-30).
-- `ProgressGaugePlace`: the first rectangle's y and width through `v`, a
+- `Display::PlaceProgressGauge`: the first rectangle's y and width through `v`, a
   new local or both, `e->m_24` read once into a local, and the block
   forms: 5 at best, 8-13 otherwise.
 
@@ -415,7 +415,7 @@ passes off and reordering raised (`--keep-prob 0.4`).
   uninitialised in the other, or the store sent to `b` instead of `q`.
   The natural forms of the pointer (a `Packed56 *` for `b + 0xBB` at the
   top, in the branch, or in its own block) are 4 or 28.
-- `ProgressGaugePlace` (5 aligned): 70.3k + 123.5k iterations, nothing tied or
+- `Display::PlaceProgressGauge` (5 aligned): 70.3k + 123.5k iterations, nothing tied or
   better.
 - `RacePanel::SetLapTimes` (7 aligned): 64.7k + 84.6k iterations, ties only
   (`run = run;`, `if (1) { }`, the cell's address written out each time).
@@ -457,7 +457,7 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
   saved registers swap (20 aligned). The original builds it in the
   branch, so the pseudo has to be live from the entry without being set
   there: chunk_57's `RaceGap::SetTime` has the same `$t0` puzzle.
-- `ProgressGaugePlace` (5 aligned). In the original the `m_bottom` load
+- `Display::PlaceProgressGauge` (5 aligned). In the original the `m_bottom` load
   (`$v0`) and `m_bottom - 1` (`$a0`) are two quantities: local alloc
   ties a sum to its first input when that input dies there and is local
   (`combine_regs`), so the load has to be global or live on. Making it a
@@ -477,7 +477,7 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
 
 ## Group D15 (tries, nothing kept)
 
-- `ProgressGaugePlace` (5 aligned). The bottom in a local (`int b =
+- `Display::PlaceProgressGauge` (5 aligned). The bottom in a local (`int b =
   e->m_bottom;`, read first or last, or through a volatile cast): 5; the
   load or the sum in `do { } while (0)`s (to make it global): 9, the
   `do`'s block boundary moves the stores.
@@ -498,7 +498,7 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
   0xBB`, `swl $a3, 0xBE($a2)`). The pin alone: 3 (the store's base);
   `OPAQUE` alone: 4. The old `do { } while (0)` around the store isn't
   needed with them.
-- `ProgressGaugePlace` (5 aligned, unchanged in the source). Pinning the first
+- `Display::PlaceProgressGauge` (5 aligned, unchanged in the source). Pinning the first
   rectangle's values works for the registers but not the loads' order:
   with the bottom in `$v0`, the right in `$a1` and the height `b - 1` in
   `$a0` as register variables (all three needed: with only the height
@@ -539,7 +539,7 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
 
 ## Group D20
 
-- `ProgressGaugePlace` (5 aligned, unchanged). Group D18's three pins tried
+- `Display::PlaceProgressGauge` (5 aligned, unchanged). Group D18's three pins tried
   inside an inline's own locals (`SetRectP56(d, e)` reading the fields
   itself, or taking the values with the pins on its locals): every
   register right, 1 aligned, the left's load still last. Read off the
@@ -556,7 +556,7 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
 
 ## Group D24
 
-- `ProgressGaugePlace` matches (5 aligned before). Group D18's pins (the
+- `Display::PlaceProgressGauge` matches (5 aligned before). Group D18's pins (the
   bottom in `$v0`, the right in `$a1`, the height `b - 1` in `$a0`) gave
   every register but sank the left's load under the other two, as a
   pseudo raised by sched1 against hard registers that aren't. A

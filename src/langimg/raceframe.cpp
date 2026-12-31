@@ -3,6 +3,7 @@
 #include "langimg/backdrop.h"
 #include "langimg/bike.h"
 #include "langimg/camera.h"
+#include "langimg/dashboard.h"
 #include "langimg/display.h"
 #include "langimg/font.h"
 #include "langimg/frame.h"
@@ -51,7 +52,7 @@ int gUnreadCornerChannels[8] = {3, 10, 27, 28, 29, 30, 5, 7};
 
 void CModuleMr3::ShowDashboard(int i, HudLayout *layout) {
   if (!m_reset) {
-    DashboardShow(gScreen->m_right, gScreen->m_bottom);
+    Dashboard::Show(gScreen->m_right, gScreen->m_bottom);
   }
 }
 

@@ -200,7 +200,7 @@ struct GameState {
 
   int m_unused00; // 0x18 once reset, never read
   GameSettings m_settings;
-  // 0x158: the race HUD's switches (set by GameState::Reset; MapMarkersDraw
+  // 0x158: the race HUD's switches (set by GameState::Reset; MapMarker::Draw
   // reads bits 0-2 as one word, the race's frame sets bit 4)
   union {
     u32 m_bits;

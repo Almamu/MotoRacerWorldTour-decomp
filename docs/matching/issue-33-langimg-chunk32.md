@@ -84,7 +84,7 @@ globals `gCheatBitsCounter` and `D_800CB374`.
   times at 0x1E14 and 0x1E1C before testing either: `t0 = ...; t1 = ...;
   if (t0 != -1 && t1 == -1 && ...)`.
 - **The bike pointer from the run in a local.** `CModuleMr3::DrawViewText` passes
-  the run it computed the bike from (`$a0`) to `HudContextSet`: `r =
+  the run it computed the bike from (`$a0`) to `HudContext::Set`: `r =
   o->m_378; n = o->m_470[i]; b = n >= 0 ? &r->m_2E8[n] : 0;`.
 - **Parked.**
   - `Mr3Script::Update` (the current step tested for its end by kind):

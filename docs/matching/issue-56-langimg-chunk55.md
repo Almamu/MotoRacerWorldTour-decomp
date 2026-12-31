@@ -428,11 +428,11 @@ Two of the functions with nine saved registers, both parked:
   (chunk_46's `BikeSound::Update`, chunk_47's `TrackSection::Walk`, chunk_48's
   `TrackSections::WalkToNext` and `TrafficCar::Update`, chunk_49b's `CanimMove::Update`,
   chunk_53's `Model::DrawCells`, this chunk's `Font::DrawEditing`, chunk_56's
-  `ProgressGaugePlace`, `RacePanel::SetLapTimes` and `RacePanel::SetLapTime`): none of them
+  `Display::PlaceProgressGauge`, `RacePanel::SetLapTimes` and `RacePanel::SetLapTime`): none of them
   differs in a block with two or three local quantities. The differences
   are in global alloc (saved registers, or values spanning a branch), in
   scheduling (`Model::DrawCells`), or in blocks of four or more locals
-  (`ProgressGaugePlace`'s first rectangle, `TrafficCar::Update`'s rotations), so
+  (`Display::PlaceProgressGauge`'s first rectangle, `TrafficCar::Update`'s rotations), so
   the finding helped none of them.
 - `Font::DrawEditing` (12 aligned): the last entry's index written in place,
   `z = 1; if (gOtBuffer->m_04 <= z) { z = gOtBuffer->m_04 - 1; }`, gives
