@@ -447,7 +447,7 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
     for (i = 0; i < m_n; i++) {
       t = ScreenList::Get(i);
       t->m_camera = 0;
-      t->m_44 = 1;
+      t->m_drawn = 1;
       t->m_used = 0;
       t->SetWidth(Screen::UNSET);
       t->SetHeight(Screen::UNSET);
@@ -779,7 +779,7 @@ Screen *ScreenList::NewScreen(int i) {
 /* The screens brought up to date, in two passes, unless skipped. */
 // The search loops are written with gotos, the count's test at the top and the
 // jump back to it (a for is rotated), and the second search's test through a
-// block-local (int b = m_3C && m_40; if
+// block-local (int b = m_depthPlaced && m_depthKept; if
 // (!b) need2 = 1;). The flags are cleared at their declarations and again
 // before each search, the "all" case setting them in an else: CSE then finds
 // need1 already 0 at the second clear and makes it a copy of need2 (the
@@ -844,7 +844,7 @@ int ScreenList::Place(int all, int skip1, int skip2) {
         if ((*p)->m_used) {
           need2 = 0;
           if (*p) {
-            int b = (*p)->m_depthPlaced && (*p)->m_40;
+            int b = (*p)->m_depthPlaced && (*p)->m_depthKept;
             if (!b) {
               need2 = 1;
             }
@@ -913,7 +913,7 @@ int ScreenList::LinkOts() {
       for (; i >= 0; i--, p--) {
         Screen *t = *p;
 
-        if (t && t->m_used && t->m_44) {
+        if (t && t->m_used && t->m_drawn) {
           OtBuffer *o = t->m_ot;
           OtBuffer *q = prev->m_ot;
           P_TAG *a = (P_TAG *)o->Last(); // the first primitive
@@ -968,7 +968,7 @@ int ScreenList::Find(int last) {
         break;
       }
       e = m_items[i];
-      if (e && e->m_used && e->m_44) {
+      if (e && e->m_used && e->m_drawn) {
         r = i;
       }
       if (r != -1) {
@@ -980,7 +980,7 @@ int ScreenList::Find(int last) {
     for (i = 0; r == -1 && i < m_n; i++) {
       Screen *e = m_items[i];
 
-      if (e && e->m_used && e->m_44) {
+      if (e && e->m_used && e->m_drawn) {
         r = i;
       }
     }
