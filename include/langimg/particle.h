@@ -9,7 +9,26 @@
 // set of them, gParticles, of the kinds in gParticleDefs, spread by the table
 // of random fractions. Particles is a placeholder name.
 
-// What a particle is
+// The kinds of particles (gParticleDefs' size; Particles::Emit's kind indexes
+// it: racestep.cpp's emitters and its surface tables pick them)
+#define PARTICLES_KIND_COUNT 14
+// ParticleDef::m_blend's place in a sprite's second word (its u1, v1 and
+// tpage): the tpage's semi-transparency rate bits (GPU_DRAW_RATE_SHIFT), the
+// tpage the word's high half
+#define PARTICLE_DEF_BLEND_SHIFT 21
+// gRandomFractions' size (RandomFractions::s_next taken as a u8 wraps on it)
+#define RANDOM_FRACTIONS_COUNT 256
+
+// What a particle is. Its fields' scales: m_rate the count a step at full
+// strength (ONE), m_step and m_posSpread METRES() (a particle's position is
+// MotoBase::m_pos'), m_speed METRES_PER_SECOND() along the emitter's 4.12
+// direction, m_spread FIXED() of that direction, m_gravity FIXED() taken off
+// the velocity by the frame's 4.12 seconds (FIXED(9.81): the Earth's), m_drag
+// a FIXED() factor a frame (ONE: none), m_mid FIXED() of the life, m_life in
+// 4.12 seconds (the frame's length (m_frameMs << 12) / SECONDS(1) is taken off
+// it), the ramps (m_a the width's, m_b the height's) FIXED() factors of the
+// depth cue's scale. gParticleDefs' lives (1600, 2400 ...) aren't round in
+// seconds: left as numbers
 struct ParticleDef {
   short m_unused00; // no use as a field (only its place in the struct)
   short m_sprite;   // 0x02: its sprite (Vrm::s_table's index)
@@ -84,16 +103,16 @@ struct Particles {
 };
 
 extern Particles gParticles;
-extern ParticleDef gParticleDefs[14]; // the particles' kinds
+extern ParticleDef gParticleDefs[PARTICLES_KIND_COUNT]; // the particles' kinds
 
 // 256 random 4.12 fractions, made by its constructor (gRandomFractions, built
-// by particle.cpp's static initializer)
+// by particle.cpp's static initializer): rand()'s 0..32767 made 0..ONE
 struct RandomFractions {
-  short m_values[256];
+  short m_values[RANDOM_FRACTIONS_COUNT];
   static u16 s_next; // the next one taken
 
   RandomFractions() {
-    for (u32 i = 0; i < 256; i++) {
+    for (u32 i = 0; i < RANDOM_FRACTIONS_COUNT; i++) {
       m_values[i] = (rand() << 12) / 32767;
     }
   }

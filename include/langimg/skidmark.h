@@ -14,7 +14,19 @@
 #include "langimg/matrix.h"
 #include "langimg/vector.h"
 
-#define SKID_NONE -32000
+#define SKID_NONE -32000          // a node's link, a mark's first: none
+#define SKID_NODE_NO_MARK -1      // a node's mark: none (out of every mark)
+#define SKID_MARKS_MAX_NODES 1600 // SkidMarks::Alloc's most
+// A handle (SkidMarks::Start's and Add's): the node's index above the mark's,
+// or SKID_MARKS_NO_HANDLE (racestep.cpp's m_smoke when no mark is going on)
+#define SKID_MARKS_NO_HANDLE -1
+#define SKID_MARKS_HANDLE_NODE_SHIFT 16
+#define SKID_MARKS_HANDLE_MARK_MASK 0xFFFF
+#define SKID_MARKS_MAX_QUADS 200 // SkidMarks::DrawSeen's most a frame
+// The marks' sprite's semi-transparency: the tpage's rate 2 (the background
+// minus the mark, so they darken the ground), in the sprite's second word
+// (the tpage its high half, the rate at its GPU_DRAW_RATE_SHIFT)
+#define SKID_MARKS_SUBTRACT 0x400000
 
 // A node (0x38 bytes): linked to others by their distance in the array. Each
 // of its fields is the last two bytes of an 8-byte run: the six before each
@@ -34,30 +46,32 @@ struct SkidNode {
   u8 m_unused28[6];
   short m_prev; // 0x2E: to the previous, or SKID_NONE
   u8 m_unused30[6];
-  short m_mark; // 0x36: its mark, or -1
+  short m_mark; // 0x36: its mark, or SKID_NODE_NO_MARK
 
   // A node: unlinked, its next (or 0), linked after the node d away, and
-  // unlinked from its previous (its mark if it was the mark's first, else -1)
+  // unlinked from its previous (its mark if it was the mark's first, else
+  // SKID_NODE_NO_MARK)
   // or its next (that next)
   void Init();
   SkidNode *Next();
-  void Link(int d);
+  void Link(int offset);
   int UnlinkPrev();
   SkidNode *UnlinkNext();
 };
 
-// Three angles
-struct SkidAngles {
+// A mark's base: a point in 4096ths of the world's units (>> 12)
+struct SkidBase {
   short x, y, z;
 
-  inline void ToVector(Vector3 *d); // particle.cpp's
+  inline void ToVector(Vector3 *out); // particle.cpp's
 };
 
 // A mark (0x18 bytes): its position, its size and its newest node
 struct SkidMark {
   Vector3 m_pos;
-  int m_size;                // its size
-  SkidAngles m_normalAngles; // its ground's normal, as angles
+  int m_size;      // its size
+  SkidBase m_base; // its newest node's left end, >> 12: the nodes' offsets'
+                   // origin (SkidMarks::Place, DrawSeen)
   short m_first;
 
   // A mark: emptied, and its first node taken (SKID_NONE: none)
@@ -76,19 +90,21 @@ struct SkidMarks {
   short m_nextNode;
   short m_nextMark;
 
-  // The pool: emptied; given its memory (as many nodes as fit, 1600 at most;
-  // what's left returned); a mark freed, a node taken out, a node's two ends
-  // placed by the matrix (its mark's box grown to them), the next node
+  // The pool: emptied; given its memory (as many nodes as fit,
+  // SKID_MARKS_MAX_NODES at most; what's left returned); a mark freed, a node
+  // taken out, a node's two ends placed by the matrix (its mark's box grown to
+  // them), the next node
   void Reset();
   int Alloc(SkidNode *mem, u32 size);
   void FreeMark(int slot);
-  void FreeNode(int i);
+  void FreeNode(int node);
   void Advance();
-  void Place(Matrix *m, Vector3 *pos, int w, int slot);
-  // A mark started at pos (a is the wheel's matrix), and a node added to a
-  // handle's: the new handle (-1 when the handle's node was reused)
-  int Start(Matrix *m, Vector3 *pos, int c);
-  int Add(int handle, Matrix *m, Vector3 *pos, int c);
+  void Place(Matrix *matrix, Vector3 *pos, int width, int slot);
+  // A mark started at pos (matrix is the wheel's), and a node added to a
+  // handle's: the new handle (SKID_MARKS_NO_HANDLE when the handle's node was
+  // reused)
+  int Start(Matrix *matrix, Vector3 *pos, int width);
+  int Add(int handle, Matrix *matrix, Vector3 *pos, int width);
   // Drawn: the marks seen (a sphere around each, in front of the camera and
   // within the frustum) flagged in the scratchpad, then drawn
   void Draw();
