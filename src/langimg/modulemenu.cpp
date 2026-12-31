@@ -68,8 +68,8 @@ extern u8 gMenuPadHandlers[];
 extern s8 gMenuSkipRaceResult;
 
 CModuleMenu::CModuleMenu() {
-  m_life = LIFE_FOREVER;
-  m_display = NO_DISPLAY;
+  m_life = MODULE_LIFE_FOREVER;
+  m_display = MODULE_NO_DISPLAY;
   m_kind = KIND_MENU;
   m_padHandlers = gMenuPadHandlers;
   m_scene = 0;
@@ -738,7 +738,7 @@ int CModuleMenu::Frame() {
     }
     break;
   }
-  if (m_display != NO_DISPLAY) {
+  if (m_display != MODULE_NO_DISPLAY) {
     gDisplayTable.Get(m_display)->m_used |= DISPLAY_USED_BY_MODULE;
   }
   return 1;

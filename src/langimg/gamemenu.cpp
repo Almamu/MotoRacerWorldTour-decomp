@@ -190,8 +190,8 @@ void CModuleGameMenu::HideEntry(ScenePage *page, const char *name) {
 // -1 then takes $a1 as the original's.
 CModuleGameMenu::CModuleGameMenu() {
   m_keys.Init();
-  m_life = LIFE_FOREVER;
-  m_display = NO_DISPLAY;
+  m_life = MODULE_LIFE_FOREVER;
+  m_display = MODULE_NO_DISPLAY;
   m_captionTime = -1;
   m_scene = 0;
   m_kind = KIND_GAME_MENU;
@@ -656,7 +656,7 @@ int CModuleGameMenu::Frame() {
       !strncmp(page->m_name, "SCORE_RESULTS", sizeof("SCORE_RESULTS") - 1)) {
     m_mr3->HidePlaces();
   }
-  if (m_display != NO_DISPLAY) {
+  if (m_display != MODULE_NO_DISPLAY) {
     gDisplayTable.Get(m_display)->m_used |= DISPLAY_USED_BY_MODULE;
   }
   return 1;

@@ -234,7 +234,7 @@ int ModuleRunner::RunMessages() {
           if (module) {
             if (module->Create(msg->m_arg)) {
               if (gMr3ModuleRunner.Add(module, msg->m_subKind,
-                                       CModule::LIFE_FOREVER, msg->m_arg)) {
+                                       MODULE_LIFE_FOREVER, msg->m_arg)) {
                 if (module->SetDisplay(*msg->m_arg)) {
                   module->m_flags =
                       msg->m_moduleFlags | CModule::FLAG_FIRST_FRAME;
@@ -292,7 +292,7 @@ int ModuleRunner::RunMessages() {
 
                     if (adding &&
                         gMr3ModuleRunner.Add(module, m_slots.m_passes[i],
-                                             CModule::LIFE_FOREVER,
+                                             MODULE_LIFE_FOREVER,
                                              m_slots.m_args[i])) {
                       added++;
                       if (module->SetDisplay(*m_slots.m_args[i])) {
@@ -378,7 +378,7 @@ int ModuleRunner::Frame() {
 
     do {
       module = listNode->m_obj;
-      if (module->m_life != CModule::LIFE_FOREVER &&
+      if (module->m_life != MODULE_LIFE_FOREVER &&
           m_time - module->m_start >= module->m_life) {
         module->ClearDisplay();
         Remove(module);
@@ -686,7 +686,7 @@ int ModuleRunner::Start(CModule *module, int life, int *args) {
       module->Stop();
       module = 0;
     }
-    if (life != CModule::LIFE_FOREVER) {
+    if (life != MODULE_LIFE_FOREVER) {
       module->m_life = life;
     }
   }

@@ -5,6 +5,9 @@
 
 struct Motor;
 
+#define MOTOR_MAX_GEARS                                                        \
+  6 // the gearbox's gears (MotorParts::m_gearbox, the setups')
+
 // Two scales of the motor's values, in 4096ths
 struct MotorScale {
   u16 a, b;
@@ -17,7 +20,6 @@ struct MotorScale {
 // power curve
 struct MotorParts {
   enum {
-    MAX_GEARS = 6,        // the gearbox's gears (m_gearbox, the setups')
     PART_FINAL_DRIVE = 6, // m_choices' entries after the gears'
     PART_WHEEL,
     PART_COUNT

@@ -246,6 +246,14 @@ union SceneLayerColour {
 // the tiles drawn semi-transparent
 #define SCENE_LAYER_BLEND_TILES 3
 #define SCENE_LAYER_BLEND_SEMI_TRANSPARENT 4
+// A scene layer's sizes
+#define SCENE_LAYER_TILE_COUNT 4     // the tiles, 2 by 2 (m_tiles)
+#define SCENE_LAYER_COLOUR_COUNT 4   // the colours, 2 by 2 cells (m_colours)
+#define SCENE_LAYER_TILE_SIZE 64     // a tile's width and height, in pixels
+#define SCENE_LAYER_TILES_ACROSS 10  // the tiles drawn across the screen
+#define SCENE_LAYER_TILES_DOWN 6     // and down
+#define SCENE_LAYER_GRID_WIDTH 0x200 // the area the grid of colours covers
+#define SCENE_LAYER_GRID_HEIGHT 0x100
 
 // The scene's layer behind it (0x70 bytes; chunk_61c's functions): four tiled
 // images scrolled (mode 1), or a grid of quads in four colours faded from one
@@ -258,15 +266,6 @@ struct SceneLayer {
     MODE_COLOURS,        // the grid of colours
     MODE_COLOURS_UNDRAWN // the colours faded and scrolled, not drawn
   };
-  enum {
-    TILE_COUNT = 4,     // the tiles, 2 by 2 (m_tiles)
-    COLOUR_COUNT = 4,   // the colours, a block of 2 by 2 cells (m_colours)
-    TILE_SIZE = 64,     // a tile's width and height, in pixels
-    TILES_ACROSS = 10,  // the tiles drawn across the screen
-    TILES_DOWN = 6,     // and down
-    GRID_WIDTH = 0x200, // the area the grid of colours covers
-    GRID_HEIGHT = 0x100
-  };
 
   int m_mode;   // what it shows (MODE_*)
   int m_screen; // the screen it is drawn on (selected through the display's
@@ -275,18 +274,19 @@ struct SceneLayer {
   int m_scrollX, m_scrollY; // 0x10
   int m_cellW, m_cellH;     // 0x18: the colours' grid
   u8 m_tint[4];             // 0x20: the tiles' colour
-  SceneLayerColour m_colours[COLOUR_COUNT];
-  SceneLayerColour m_from[COLOUR_COUNT]; // 0x34: the colours faded from
-                                         // (chunk_69's flash sets them)
-  SceneLayerColour m_to[COLOUR_COUNT];   // 0x44: and to
-  int m_fadeTime;                        // 0x54: how long
+  SceneLayerColour m_colours[SCENE_LAYER_COLOUR_COUNT];
+  SceneLayerColour
+      m_from[SCENE_LAYER_COLOUR_COUNT]; // 0x34: the colours faded from
+                                        // (chunk_69's flash sets them)
+  SceneLayerColour m_to[SCENE_LAYER_COLOUR_COUNT]; // 0x44: and to
+  int m_fadeTime;                                  // 0x54: how long
   union {
     int m_fade;       // 0x58: how far, 16.16
     short m_fadeH[2]; // [1]: its whole part
   };
-  int m_blend;             // 0x5C: BLEND_* bits
-  int m_tiles[TILE_COUNT]; // 0x60: the tiles' images (where in VRAM, a
-                           // VrmTexture, chunk_61c)
+  int m_blend;                         // 0x5C: BLEND_* bits
+  int m_tiles[SCENE_LAYER_TILE_COUNT]; // 0x60: the tiles' images (where in
+                                       // VRAM, a VrmTexture, chunk_61c)
 
   // chunk_21: the scene's frame, its pages and its history
   // chunk_61c: the layer. Its four tiles' images (MODE_TILES)
