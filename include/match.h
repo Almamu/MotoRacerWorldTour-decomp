@@ -43,8 +43,8 @@
  * never loads anything into a register for it: no instruction at all. The
  * value still counts as used, so loop.c builds its givs from it and it stays
  * a spilled pseudo that reload rematerialises where the original does
- * (chunk_31's CollProbeFloor: the probe tables' pointers, kept live past both
- * loops). */
+ * (chunk_31's CamCollider::ProbeFloor: the probe tables' pointers, kept live
+ * past both loops). */
 #define KEEP_LIVE_G(x) __asm__ volatile("" : : "g"(x))
 
 /* A division with HI and LO driven by hand: the divide in one asm statement,

@@ -19,6 +19,10 @@
 struct CollEdge {
   short m_angle;
   short m_distance;
+
+  // A vector on x and z from the angle (an index of rcossin_tbl; negative:
+  // none, the zero vector), with s bits of fraction (plane.cpp)
+  void Direction(Vector3 *v, int s) const;
 };
 
 // A face (0x38 bytes). Its edges and split are `distance << 16 | angle`
@@ -84,8 +88,9 @@ struct CollPos {
   CollFace *m_lastFace; // the face before: set to m_face before it changes
                         // (-1 for a shadow's camera)
   Vector3 m_pos;        // 0x08
-  Vector3 m_sidePlane; // the face's side plane hit (chunk_30's CollProbeFloor);
-                       // otherwise only copied with the rest
+  Vector3 m_sidePlane;  // the face's side plane hit (chunk_30's
+                        // CamCollider::ProbeFloor); otherwise only copied with
+                        // the rest
 
   // Its constructor (made with no face) and destructor (chunk_04)
   CollPos();
@@ -123,15 +128,23 @@ inline CollFace *CollSurface::FaceAt(Vector3 *p) {
   return c;
 }
 
-// chunk_30's (self unread: its callers pass gCamCollider). v kept on the floor:
-// five probes around it walked from c to their faces; bit 0 when the centre one
-// is under the floor (v raised onto it), bit 1 when a side one is against a
-// wall (v moved to the nearest, n its plane's normal when not 0)
-int CollProbeFloor(void *self, Vector3 *v, CollPos *c, Vector3 *n);
-// The same, v then pushed back out along the wall's normal, flat (bit 1)
-int CollSlide(void *self, Vector3 *v, CollPos *c);
-// A camera's position kept above the floor and off the walls, walked from c
-// (its bike's walker, or its crashed rider's ground; chunks 29-30)
-int CameraKeepClear(void *self, struct Camera *cam, CollPos *c);
+// What keeps the cameras clear of the ground and walls (chunk_30's;
+// racecamera.cpp): its one object, gCamCollider, is only passed as this
+// (a word nothing reads)
+struct CamCollider {
+  int m_unused;
+
+  // v kept on the floor: five probes around it walked from c to their faces;
+  // bit 0 when the centre one is under the floor (v raised onto it), bit 1
+  // when a side one is against a wall (v moved to the nearest, n its plane's
+  // normal when not 0)
+  int ProbeFloor(Vector3 *v, CollPos *c, Vector3 *n);
+  // The same, v then pushed back out along the wall's normal, flat (bit 1)
+  int Slide(Vector3 *v, CollPos *c);
+  // A camera's position kept above the floor and off the walls, walked from c
+  // (its bike's walker, or its crashed rider's ground; chunks 29-30)
+  int KeepClear(struct Camera *cam, CollPos *c);
+};
+extern CamCollider gCamCollider;
 
 #endif

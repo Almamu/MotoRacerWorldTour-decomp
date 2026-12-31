@@ -73,7 +73,7 @@ struct UiList {
 
 // A point's x and y as a primitive's word. A macro, as the SDK's setXY0 and
 // friends: as an inline function its arguments are computed in another order
-// (SpriteDrawScaled, Dashboard::DrawSprite, TrackMapDraw)
+// (SpriteDrawScaled, Dashboard::DrawSprite, TrackMap::Draw)
 #define XY(x, y) (((x) & 0xFFFF) | ((y) << 16))
 
 // The texture slots' textures (gVrmTable's ids; uilist.cpp)

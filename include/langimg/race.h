@@ -180,7 +180,8 @@ struct RaceEntry {
   s8 m_nextGate;      // the next gate
   s8 m_index;         // its index in the race
   s8 m_playerIndex;   // its player's index (chunk_42)
-  s8 m_pastEnd;       // its section is the track's end (TrackFindPointBehind's)
+  s8 m_pastEnd;       // its section is the track's end
+                      // (TrackSections::FindPointBehind's)
   char *m_name;       // its name (chunk_24)
   char *m_recordName; // its team's m_initials (chunk_31), the name its
                       // record is made with (chunk_34)
@@ -347,6 +348,8 @@ struct TrackPathPoint {
   int Ahead(Vector3 *pos);
   // Point p's direction: (sin, 0, cos) of its angle (4.12)
   void Dir(Vector3 *out);
+  // Whether pos lies between points a and b (traffic.cpp; pos by value first)
+  static int Between(Vector3 pos, TrackPathPoint *a, TrackPathPoint *b);
 };
 // A section of the track (0x68 bytes; chunk_48's): its points, and the sections
 // around it
@@ -419,6 +422,11 @@ struct TrackSections {
              int f, TrackPathPoint *end);
   int WalkToNext(short *sec, short *pt, Vector3 *pos, int *dist, int dir,
                  int x);
+  // The last point of *pe at or behind x, from *pi on (deep: into the next or
+  // previous section); *pr how far x is ahead of it, *pflag set past the end
+  // (traffic.cpp; this only passed on)
+  int FindPointBehind(int deep, TrackSection **pe, int *pi, Vector3 *x, int *pr,
+                      int *pflag);
 };
 // An entry's time and lap at a gate (8 bytes)
 struct RaceSplit {

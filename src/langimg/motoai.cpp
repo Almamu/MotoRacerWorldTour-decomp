@@ -2096,7 +2096,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
       p.Set(m->m_pos);
       k = m->m_bodyColl->Move(&p);
       if (k >= 0) {
-        VecFromAngle(&m->m_bodyColl->m_face->m_edgeParts[k], &n, 0x1A);
+        m->m_bodyColl->m_face->m_edgeParts[k].Direction(&n, 0x1A);
       }
       if (k != -1) {
         m->Bounce(n, 0x666);

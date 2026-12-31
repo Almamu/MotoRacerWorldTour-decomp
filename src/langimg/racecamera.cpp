@@ -39,8 +39,7 @@
 
 extern int *gCameraViewDistances;
 extern int *gCamViewHeights;
-// collision.h's CameraKeepClear's self (never read)
-extern int gCamCollider;
+// collision.h's CamCollider::KeepClear's self (never read)
 // A scale's four weights for each of its kinds, and its sizes
 
 inline s8 *CModuleMr3::PlayerEntries() { return m_playerEntry; }
@@ -375,7 +374,7 @@ void CModuleMr3::CameraObject(int i) {
     p->m_pos.Set(v);
     // flag 0x1000000: read as a bike (its walker)
     if (c->m_flags & 0x1000000) {
-      CameraKeepClear(&gCamCollider, p, ((CobjetMotoHumain *)c)->m_bodyColl);
+      gCamCollider.KeepClear(p, ((CobjetMotoHumain *)c)->m_bodyColl);
     }
   }
 }
@@ -667,8 +666,6 @@ static inline void ForwardPoint(Matrix *t, Vector3 *out) {
   w.Set(0x3000, 0, 0);
   ApplyTrans(t, &w, out);
 }
-
-extern int gCamCollider;
 
 // v kept between lo and hi
 
@@ -1128,15 +1125,14 @@ void CModuleMr3::CameraFollow(int i) {
           p128 = &c->m_clearPush;
           if (bk->m_crashing) {
             // the crashed rider's ground: a CollPos's layout
-            CameraKeepClear(&gCamCollider, c, (CollPos *)&bk->m_crash.m_ground);
+            gCamCollider.KeepClear(c, (CollPos *)&bk->m_crash.m_ground);
             p128->vx = p128->vy = p128->vz = 0;
           } else {
             Vector3 e;
 
             *p104 += *p128;
             e = c->m_pos;
-            if (CameraKeepClear(&gCamCollider, c,
-                                bk->RiderBike()->m_bodyColl)) {
+            if (gCamCollider.KeepClear(c, bk->RiderBike()->m_bodyColl)) {
               Vector3 dd = *pF8 - e;
               Vector3 r;
 
@@ -1498,7 +1494,7 @@ char gNothingToTrackText[] = "NOTHING TO TRACK";
  * (maspsx_plus.py, "Commons"). gCamCollider is the object the collision helpers
  * get as their self (unread). The 0x6C bytes after the view's tables nothing
  * reads (a word, then 0x68 bytes on 8). */
-int gCamCollider;
+CamCollider gCamCollider;
 int *gCamViewHeights;
 int *gCameraViewDistances;
 int gCameraViewUnusedInt;
@@ -1543,9 +1539,9 @@ void CModuleMr3::UpdateFrustums() {
 
 void CModuleMr3::UseCamera(Camera *c) { gViewMatrix = &c->m_viewRot; }
 
-/* v moved by CollProbeFloor; when it hit (bit 1), pushed back out along the
- * normal, flat. */
-int CollSlide(void *o, Vector3 *v, CollPos *c) {
+/* v moved by CamCollider::ProbeFloor; when it hit (bit 1), pushed back out
+ * along the normal, flat. */
+int CamCollider::Slide(Vector3 *v, CollPos *c) {
   Vector3 d;
   Vector3 n;
   Vector3 a;
@@ -1556,7 +1552,7 @@ int CollSlide(void *o, Vector3 *v, CollPos *c) {
   int r;
 
   d = *v;
-  r = CollProbeFloor(o, &d, c, pn);
+  r = ProbeFloor(&d, c, pn);
   if (r & 2) {
     d -= *v;
     pa = &a;
@@ -1582,8 +1578,8 @@ struct ProbeOffset {
 /* The start of the file's .data (0x800C66EC): the probes' offsets, the race
  * kinds' flags by track and a level pointer chunk_27, 28, 36c, 69 and 71 read.
  * The two tables are const: their reads are unchanging, so sched2 may move
- * them over stores (CollProbeFloor), and at the file's -G5956 they are small
- * data all the same, so they stay in this file's data */
+ * them over stores (CamCollider::ProbeFloor), and at the file's -G5956 they are
+ * small data all the same, so they stay in this file's data */
 extern const ProbeOffset gCamProbeOffsets[5] = {
     {0, -11, 0}, {8, 0, 8}, {-8, 0, 8}, {-8, 0, -8}, {8, 0, -8}};
 extern const signed char gTrackWallProbes[20] = {0, 0, 0, 0, 1, 1, 0, 1, 1, 1,
@@ -1602,7 +1598,7 @@ TrackList *gTrackList = 0;
  * as spill registers, the original reloads everything through $t6), the
  * constant 1 tested (a pseudo that reload rematerialises), separate counters
  * for the loops, min and found declared in the second's block. */
-int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
+int CamCollider::ProbeFloor(Vector3 *v, CollPos *c, Vector3 *n) {
   int hit[5];
   P31 pos[5];
   CollPos w[5];
@@ -1629,7 +1625,7 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
     k = w[i].Move(&pos[i].v);
     hit[i] = k >= 0;
     if (k >= 0) {
-      VecFromAngle(&w[i].m_face->m_edgeParts[k], &w[i].m_sidePlane, 12);
+      w[i].m_face->m_edgeParts[k].Direction(&w[i].m_sidePlane, 12);
     }
   }
   if (one) {
@@ -1678,8 +1674,8 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
   return r;
 }
 
-int CameraKeepClear(void *a, Camera *b, CollPos *c) {
-  return CollSlide(a, &b->m_pos, c);
+int CamCollider::KeepClear(Camera *b, CollPos *c) {
+  return Slide(&b->m_pos, c);
 }
 
 // The bodies of the inlines called above: their copies end the file

@@ -547,7 +547,7 @@ int CModuleMr3::Draw() {
             DrawViewText(j);
             if (m_race->m_kind < Race::STATE_REPLAYING &&
                 !(m_race->m_mode & Race::MODES_TWO_PLAYERS) && m_map) {
-              TrackMapDraw(m_map);
+              m_map->Draw();
             }
           }
           if (fl.b8) {

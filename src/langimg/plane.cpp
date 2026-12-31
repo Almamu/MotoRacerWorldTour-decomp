@@ -9,11 +9,11 @@
  * chunk_66). */
 
 /* A vector from an angle's sine and cosine, with s bits of fraction. */
-void VecFromAngle(const CollEdge *e, Vector3 *v, int s) {
+void CollEdge::Direction(Vector3 *v, int s) const {
   int t = 0;
 
-  if (e->m_angle >= 0) {
-    t = *(int *)rcossin_tbl[e->m_angle]; // the pair read as one word
+  if (m_angle >= 0) {
+    t = *(int *)rcossin_tbl[m_angle]; // the pair read as one word
   }
   v->vx = ((t >> 16) << 18) >> (30 - s);
   v->vy = 0;

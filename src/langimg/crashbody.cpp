@@ -21,20 +21,20 @@
 
 /* A map's cell at a world cell's place; its row is unpacked into the
  * scratchpad (its number at 0x1F800000, the cells from 0x1F800004). */
-int TrackVisSectionCell(TrackVisSection *m, WorldCell *c) {
+int TrackVisSection::Cell(WorldCell *c) {
   int sh = 4;
   u8 *cells;
   int x;
   int y;
 
-  if (m->m_cellSize == 8) {
+  if (m_cellSize == 8) {
     sh = 3;
   }
   cells = (u8 *)0x1F800004;
   x = c->m_x >> sh;
   y = c->m_z >> sh;
   if (cells[-4] != y) {
-    TrackVisUnpackRow(&m->m_grid, y, (u8 *)0x1F800004);
+    m_grid.UnpackRow(y, (u8 *)0x1F800004);
     *(u8 *)0x1F800000 = y;
   }
   return cells[x];
@@ -71,18 +71,18 @@ int TrackVis::Cell(WorldCell *c) {
   TrackVisSection *s = m_sections[m_player];
 
   if (s) {
-    return TrackVisSectionCell(s, c);
+    return s->Cell(c);
   }
   return 1;
 }
 
 /* A row unpacked: runs of 0 or 0xFF, or all 0. */
-void TrackVisUnpackRow(TrackVisGrid *r, int row, u8 *out) {
-  int k = r->m_rows[row];
+void TrackVisGrid::UnpackRow(int row, u8 *out) {
+  int k = m_rows[row];
 
   if (k < 0) {
-    unsigned int w = r->m_width >> 4;
-    unsigned int n = r->m_width & 0xF;
+    unsigned int w = m_width >> 4;
+    unsigned int n = m_width & 0xF;
 
     while (w) {
       w--;
@@ -97,7 +97,7 @@ void TrackVisUnpackRow(TrackVisGrid *r, int row, u8 *out) {
       n--;
     }
   } else {
-    u8 *p = r->m_runs + k;
+    u8 *p = m_runs + k;
 
     k = *p++;
 
@@ -361,8 +361,8 @@ void CrashBody::Collide(CollSurface *surface) {
             a.vy = h;
           }
         } else {
-          VecFromAngle(&p->m_ground.m_face->m_edgeParts[r],
-                       &p->m_ground.m_normal, 14);
+          p->m_ground.m_face->m_edgeParts[r].Direction(&p->m_ground.m_normal,
+                                                       14);
           hit = 1;
         }
         c.SetDiff(b, a);
@@ -1113,7 +1113,7 @@ void CrashBody::Move() {
       // and the hit block's n $s2 (group D78b)
       // (docs/decomp.md, "Steering that stays")
       do {
-        VecFromAngle(&m_ground.m_face->m_edgeParts[r], pn, 14);
+        m_ground.m_face->m_edgeParts[r].Direction(pn, 14);
         hit = 1;
       } while (0);
     }

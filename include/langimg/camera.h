@@ -78,7 +78,8 @@ struct Camera {
   Vector3 m_chase;        // 0x104: the point it chases, behind the bike
   Vector3 m_lookOffset;   // eased: where it looks, from the bike
   Vector3 m_at;           // 0x11C: where it looks
-  Vector3 m_clearPush; // what keeps it clear of walls (CameraKeepClear), eased
+  Vector3 m_clearPush; // what keeps it clear of walls (CamCollider::KeepClear),
+                       // eased
   int m_unused134, m_unused138; // set to 0x1000, never read
   CameraLens *m_lens;           // 0x13C
   int m_pitch;                  // 0x140: its two angles (about x, then y)

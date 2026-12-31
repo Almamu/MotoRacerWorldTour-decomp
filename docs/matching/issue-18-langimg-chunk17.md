@@ -29,11 +29,11 @@ global (`gCockpitBlink`).
 
 ## Notes
 
-- **The scratchpad's address in a local.** `TrackVisSectionCell` keeps
+- **The scratchpad's address in a local.** `TrackVisSection::Cell` keeps
   0x1F800004 (the cells) in a saved register and reads the row's number
   as `cells[-4]`: `u8 *cells = (u8 *)0x1F800004; if (cells[-4] != y)
   ...; return cells[x];`. The call and the store use the constants.
-- **Each count from the field.** `TrackVisUnpackRow` splits a row's length
+- **Each count from the field.** `TrackVisGrid::UnpackRow` splits a row's length
   into 16-byte blocks and bytes; `w = r->m_00 >> 4; n = r->m_00 & 0xF;`
   matched, one variable masked in place didn't.
 - **A variable reused.** The same function's run count shares the row
@@ -69,11 +69,11 @@ global (`gCockpitBlink`).
 | `Cockpit::Draw` | matches | the rider drawn through its kind's pointer to member (group D76) |
 | `Cockpit::ResetPose` | matches | what the view looks at |
 | `Cockpit::PoseTo` | matches | what it looks at changed |
-| `TrackVisSectionCell` | matches | a map's cell |
+| `TrackVisSection::Cell` | matches | a map's cell |
 | `TrackVis::SetPlayer` | matches | the current list chosen |
 | `TrackVis::Follow` | matches | a list moved to a position |
 | `TrackVis::Cell` | matches | the current map's cell, or 1 |
-| `TrackVisUnpackRow` | matches | a row unpacked |
+| `TrackVisGrid::UnpackRow` | matches | a row unpacked |
 | `CrashBody::Step` | matches | four calls |
 | `CrashBody::Start` | matches | a shape (chunk_18's `Shape18`) set up on its bike (wave 4) |
 | `CrashBody::Matrix` | matches | eight words copied out |

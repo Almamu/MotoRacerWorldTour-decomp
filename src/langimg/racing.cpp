@@ -37,8 +37,7 @@ int CModuleMr3::EntryFollowTrack(int x, RaceEntry *b) {
     }
     sec = m_race->m_sections.SectionAt(b->m_sec);
     k = b->m_pastEnd;
-    if (TrackFindPointBehind(&m_race->m_sections, 1, &sec, &pt, &pos, &found,
-                             &k)) {
+    if (m_race->m_sections.FindPointBehind(1, &sec, &pt, &pos, &found, &k)) {
       b->m_pastLine = found;
       b->m_sec = sec->m_id;
       b->m_pt = pt;

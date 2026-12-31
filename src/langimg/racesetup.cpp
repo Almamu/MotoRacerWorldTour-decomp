@@ -627,7 +627,7 @@ int CModuleMr3::Start(int *args) {
   }
   CountEntries();
   if (m_map) {
-    TrackMapInit(m_map, 20, 150);
+    m_map->Init(20, 150);
   }
   gRace = 0;
   ((void (*)(CModuleMr3 *))RaceApplyOptions)(this);
