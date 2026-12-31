@@ -37,12 +37,18 @@ public:
   virtual void Place(Screen *s) = 0; // its place on the screen
 };
 
+// An item's place within it is in pixels, else a fraction of the screen
+#define HUD_PIXELS_MAX 0x1FF
+#define HUD_LIST_MAX_ITEMS 16 // HudList's places at most
+#define HUD_FEED_MAX_SLOTS 16 // a HudFeed's
+#define HUD_FEED_TEXT_GAP 10  // pixels between a feed's texts
+#define HUD_SPRITES 4         // gHudSprites
+
 // An item (0x48 bytes)
 class HudItem : public HudObject {
 public:
-  // 0x10: its place (within PIXELS_MAX: pixels; else a fraction of the
+  // 0x10: its place (within HUD_PIXELS_MAX: pixels; else a fraction of the
   // screen's size, << 12)
-  enum { PIXELS_MAX = 0x1FF };
   int m_x, m_y;
   int m_fromX,
       m_fromY; // 0x18: a move's start and end, shifted left by m_moveShift
@@ -117,9 +123,8 @@ struct HudTextPool {
   void Remove(int index);
 };
 
-// The list of the items shown (gHudVisibleList, up to 16)
+// The list of the items shown (gHudVisibleList, up to HUD_LIST_MAX_ITEMS)
 struct HudList {
-  enum { MAX_ITEMS = 16 };
   HudItem **m_items;
   int m_count;
   int m_free; // the first free place, or -1
@@ -162,10 +167,6 @@ struct HudFeedSlot {
 
 // A feed: a player's row of texts (0x20 bytes)
 struct HudFeed {
-  enum {
-    MAX_SLOTS = 16,
-    TEXT_GAP = 10 // pixels between two texts
-  };
   int m_count;          // places
   int m_screen;         // the player's
   int m_serial;         // the next text's number
@@ -194,7 +195,6 @@ struct HudFeed {
 
 extern HudList *gHudVisibleList;
 extern HudTextPool gHudTextObjects;
-const int HUD_SPRITES = 4;
 extern HudSprite gHudSprites[HUD_SPRITES];
 
 #endif
