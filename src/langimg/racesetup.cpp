@@ -341,7 +341,7 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
     p->SetMotion(m_race->m_settings->m_camMotion, gCamViewHeights,
                  gCameraViewDistances, 4);
     m_focal = m_race->m_settings->m_focal;
-    m_454 = m_race->m_settings->m_558;
+    m_unused454 = m_race->m_settings->m_unused558;
     m_camPitch[i] = p->m_pitch;
     m_camYaw[i] = p->m_yaw;
     m_camDistance[i] = -p->m_offset.vz;

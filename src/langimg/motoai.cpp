@@ -343,12 +343,12 @@ void MotoAi::Setup(CModuleMr3 *g, RaceEntry *b, int k) {
   s_breakGap = MULSHIFT(g->m_track->m_aiBreakGap, h, 12);
   s_slowAccel = MULSHIFT(g->m_track->m_aiSlowAccel, f, 12);
   s_followMargin = g->m_track->m_aiFollowMargin;
-  s_track15C = g->m_track->m_15C;
+  s_track15C = g->m_track->m_aiUnused15C;
   s_nearMax = g->m_track->m_aiNearMax;
   s_nearMin = g->m_track->m_aiNearMin;
   s_pressMax = MULSHIFT(g->m_track->m_aiPressMax, f, 12);
   s_pressMin = MULSHIFT(g->m_track->m_aiPressMin, f, 12);
-  s_track170 = MULSHIFT(g->m_track->m_170, f, 12);
+  s_track170 = MULSHIFT(g->m_track->m_aiUnused170, f, 12);
   switch (m_entry->m_info->m_category) {
   case 1:
     s_800CB46C = 1500;
@@ -1385,11 +1385,11 @@ void MotoAi::Copy(MotoAi *s, CModuleMr3 *g) {
   cd->m_ahead = cs->m_ahead;
   cd->m_behind = cs->m_behind;
   cd->m_n1.Set(cs->m_n1);
-  cd->m_d1 = cs->m_d1;
+  cd->m_n1Offset = cs->m_n1Offset;
   cd->m_s1 = cs->m_s1;
   cd->m_frac = cs->m_frac;
   cd->m_n2.Set(cs->m_n2);
-  cd->m_d2 = cs->m_d2;
+  cd->m_n2Offset = cs->m_n2Offset;
   cd->m_s2 = cs->m_s2;
   cd->m_sec1 = cs->m_sec1;
   cd->m_pt1 = cs->m_pt1;
@@ -1397,7 +1397,7 @@ void MotoAi::Copy(MotoAi *s, CModuleMr3 *g) {
   cd->m_pt2 = cs->m_pt2;
   cd->m_lastDist = cs->m_lastDist;
   cd->m_dist = cs->m_dist;
-  cd->m_58 = cs->m_58;
+  cd->m_unused58 = cs->m_unused58;
   cd->m_lane = cs->m_lane;
   cd->m_place = cs->m_place;
   cd->m_groupRank = cs->m_groupRank;

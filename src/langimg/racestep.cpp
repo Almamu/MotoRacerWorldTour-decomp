@@ -556,7 +556,7 @@ void CModuleMr3::BikeEffects() {
           } else if (!(f & 2) || !(dr < -0x333)) {
             b->m_smoke = -1;
           } else {
-            int c = b->m_53C;
+            int c = b->m_skidWidth;
             Matrix *mm = m->m_matp;
 
             if (m->m_wasBraking && b->m_smoke != -1) {

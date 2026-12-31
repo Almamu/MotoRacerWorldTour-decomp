@@ -5,6 +5,7 @@
 #include "langimg/anim.h"
 #include "langimg/crashbody.h"
 #include "langimg/matrix.h"
+#include "langimg/rider.h"
 #include "langimg/shadow.h"
 #include "langimg/timer.h"
 #include "langimg/vector.h"
@@ -18,7 +19,6 @@ struct MotoBase;
 struct MotoAi;
 struct CobjetMotoHumain;
 struct Cobjet;
-struct RiderState;
 struct HudText;
 
 struct CModuleMr3; // the race's module (mr3.h)
@@ -34,17 +34,17 @@ struct RacePos {
   RaceEntry *m_ahead;    // the entry one place ahead, or 0
   RaceEntry *m_behind;   // 0x10: the entry one place behind, or 0
   Vector3 m_n1;          // 0x14: the plane of the point behind (its heading)
-  int m_d1;              // 0x20: and its distance
+  int m_n1Offset;        // 0x20: and its offset (the plane's n.p + offset)
   int m_s1;              // 0x24: how far past it
   int m_frac;            // 0x28: between the two points (4.12)
   Vector3 m_n2;          // 0x2C: the plane of the point ahead
-  int m_d2;              // 0x38
+  int m_n2Offset;        // 0x38
   int m_s2;              // 0x3C: how far before it
   int m_sec1, m_pt1;     // 0x40: the point behind's section and index
   int m_sec2, m_pt2;     // 0x48: the point ahead's
   int m_lastDist;        // the last frame's m_dist
   int m_dist;            // 0x54: along the track
-  int m_58;              // only written, never read
+  int m_unused58;        // only cleared and copied, never read
   int m_lane;            // 0x5C: the racing line it follows (chunk_43)
   int m_place;           // 0x60: its place in the race (0 first)
   int m_groupRank;       // its place among its AI group
@@ -205,7 +205,7 @@ struct RaceEntry {
                    // MotoAi::Crash)
   s8 m_crashing;   // the rider is thrown off (m_crash); -1 to -3 getting up
   s8 m_crashDone;  // the crash ended: put back on the track next frame
-  u8 m_18B;        // only cleared (RaceEntry::ClearState), never read
+  u8 m_unused18B;  // only cleared (RaceEntry::ClearState), never read
   u8 m_pad18C[4];
   CrashBody m_crash; // 0x190: its rider thrown off (crashbody.h)
   SVECTOR
@@ -240,25 +240,21 @@ struct RaceEntry {
   s8 m_chains; // the chains to solve (CModuleMr3::BikeDraw's AnimSolveChains):
                // the track's sound byte, 0xF riding
   s8 m_trick;  // its trick's rider track (FIRST_TRICK_TRACK + the trick)
-  s8 m_3DE;    // FIRST_TRICK_TRACK + a bound on the trick asked for (nothing
-               // writes it)
+  // how many rider tracks it has (the tricks' are from FIRST_TRICK_TRACK on:
+  // a trick asked for must be below it; none, no fall tracks either); nothing
+  // writes it by name
+  s8 m_riderTrackCount;
   AnimTrack **m_riderTracks; // the rider's tracks
   HudText *m_trickText;      // the trick's points shown
-  int m_hits; // bits waiting (RaceEntry::AddHit, RaceEntry::TakeHit)
-  int m_3EC;  // 0x3EC-0x52F: the rider's state (rider.h's RiderState), from its
-              // first word
-  u8 m_3F0[4];
-  int m_poseSet; // m_anim set to a pose once (eased from then on)
-  u8 m_3F8[0x102];
-  // RiderState::m_lookBlend (0x1000 looking ahead) read through the entry
-  // (CobjetMotoHumain::Springs: the half springs while the rider looks back)
-  short m_lookBlend;
-  u8 m_4FC[0x34];
-  int m_neighbourTime;   // when its neighbour last changed
-  int m_534;             // func_80022CCC's sign by it (only ever set to 0)
-  int m_smoke;           // its smoke
-  int m_53C;             // only read (racestep), nothing sets it by name
-  int m_checkpoint;      // its path's point it's at (RaceEntry::Checkpoints)
+  int m_hits;          // bits waiting (RaceEntry::AddHit, RaceEntry::TakeHit)
+  RiderState m_rider;  // 0x3EC: the rider's pose state (rider.h)
+  int m_neighbourTime; // when its neighbour last changed
+  // RiderState::SetNeighbourTurn's turn is +0x320 when set, else -0x320 (only
+  // ever set to 0)
+  int m_neighbourTurnPositive;
+  int m_smoke;      // its smoke
+  int m_skidWidth;  // its skid marks' width (SkidMarks::Start, Add); only read
+  int m_checkpoint; // its path's point it's at (RaceEntry::Checkpoints)
   int m_bestCheckpoint;  // the furthest it reached
   Vector3 m_startPos;    // its start (chunk_38 puts it back there)
   SVECTOR m_startAngles; // and its angles
@@ -293,12 +289,12 @@ struct RaceEntry {
   int TakeHit();
   int Near(RaceEntry *b, Track *t, int w);
   void ShowLandingSpeed(int v);
-  // The race's path of checkpoints (an entry's m_55C, chunk_32): each frame the
-  // entry passes its next point (RaceEntry::PassCheckpoint), its best counted
-  // and the point's time given to the race (RaceEntry::ReachCheckpoint, the
-  // time left in m_1DF0); done at the last point. RaceEntry::Respawn puts the
-  // bike back at its last point after its time on surface 6; RaceEntry::Penalty
-  // adds 5 s once it's x off (x over 0xF00)
+  // The race's path of checkpoints (an entry's m_path, chunk_32): each frame
+  // the entry passes its next point (RaceEntry::PassCheckpoint), its best
+  // counted and the point's time given to the race (RaceEntry::ReachCheckpoint,
+  // the time left in m_1DF0); done at the last point. RaceEntry::Respawn puts
+  // the bike back at its last point after its time on surface 6;
+  // RaceEntry::Penalty adds 5 s once it's x off (x over 0xF00)
   int Checkpoints(CModuleMr3 *o);
   int PathDone();
   void ReachCheckpoint(int n, CModuleMr3 *o);
@@ -327,8 +323,6 @@ struct RaceEntry {
   CobjetMotoHumain *RiderBike() { return (CobjetMotoHumain *)m_bike; }
   // And as the object drawn (its matrix, models, palette and colour)
   Cobjet *BikeObject() { return (Cobjet *)m_bike; }
-  // The rider's state (m_3EC on: rider.h)
-  RiderState *Rider() { return (RiderState *)&m_3EC; }
   // m_crashStart and m_crashing read as one halfword: either set
   int Crashed() { return *(u16 *)&m_crashStart; }
 };
@@ -434,7 +428,7 @@ struct RaceSplit {
     m_lap = 0;
   }
 };
-// The race's settings (what its m_10 points at)
+// The race's settings (what its m_settings points at)
 struct RaceSettings {
   // The track's discipline (m_discipline; a track's type, gTrackTypes, is in
   // the same numbering). 4 is another off-road one, its name unknown
@@ -476,8 +470,8 @@ struct RaceSettings {
   };
   int m_camMotion[7]; // the cameras' motion (Camera::SetMotion's table entry)
   int m_focal;        // the views' focal length (CModuleMr3::m_focal)
-  int m_558;          // copied to the module's m_454 (a Screen's unnamed m_F4)
-  int m_camPitch;     // 0x55C: the cameras' pitch (CModuleMr3::CameraDefaults)
+  int m_unused558; // copied to the module's m_unused454 (a Screen's m_unusedF4)
+  int m_camPitch;  // 0x55C: the cameras' pitch (CModuleMr3::CameraDefaults)
   u8 m_pad560[4];
   int m_timeLimits[4]; // the time limits, in seconds, by gGameDifficulty
   char *m_trackName;   // the track's name (chunk_37b), then three more texts
@@ -545,7 +539,7 @@ struct Race {
   RaceInfo *m_info; // the bikes' data (the level's; each entry's m_info)
   RaceSettings *m_settings; // the track's settings (the level's)
   // the race's length in points: the lap's sections' points times the laps
-  // (one fewer with m_10's m_gridLap: m_toLine adds that one; chunk_37b)
+  // (one fewer with m_settings' m_gridLap: m_toLine adds that one; chunk_37b)
   short m_length;
   short m_racing;        // the entries racing
   int m_rankByPoints[5]; // the entries by points (Race::RankByPoints), -1 after
@@ -666,7 +660,7 @@ struct CModuleMr3;
 // places on it. Its AI entries (kind 0x44) are grouped by their m_group
 // (motobase.h), 5 a group. Track is a placeholder name.
 struct Track {
-  int m_00; // only written (Track::GroupAi clears it), never read
+  int m_unused00; // only written (Track::GroupAi clears it), never read
   u8 m_pad04[0xC];
   int m_linesPerGate; // racing lines per gate list
   int m_startLines;   // lines the bikes are spread over at the start
@@ -706,15 +700,15 @@ struct Track {
                           // its first is this far behind the leader
   int m_aiSlowAccel;      // scaled: flag 2's acceleration (and the slope's cap)
   int m_aiFollowMargin;   // flag 0x20: over m_target's speed
-  int m_15C;              // copied to MotoAi::s_track15C, never read
+  int m_aiUnused15C;      // copied to MotoAi::s_track15C, never read
   int m_aiNearMax;        // the player's bike nearer than these gaps: not
   int m_aiNearMin;        // m_far (MotoAi::PickLane)
-  int m_aiPressMax; // scaled: the gaps it presses the player within, ahead
-  int m_aiPressMin; // and behind (m_pressure)
-  int m_170;        // scaled into MotoAi::s_track170, never read
-  int m_aiSkill[3]; // by gGameDifficulty: the AI's settings' scale (4.12)
-  int m_magic;      // 0x12345678 (Track::GroupAi), never read
-  int m_rivalRange; // how near a rival counts
+  int m_aiPressMax;  // scaled: the gaps it presses the player within, ahead
+  int m_aiPressMin;  // and behind (m_pressure)
+  int m_aiUnused170; // scaled into MotoAi::s_track170, never read
+  int m_aiSkill[3];  // by gGameDifficulty: the AI's settings' scale (4.12)
+  int m_magic;       // 0x12345678 (Track::GroupAi), never read
+  int m_rivalRange;  // how near a rival counts
 
   // Its AI entries grouped by their m_group (at the level's start)
   void GroupAi(CModuleMr3 *w);

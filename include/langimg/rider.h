@@ -4,7 +4,7 @@
 // chunk_08's rider: the pose a race entry's rider takes on the bike, from the
 // bike's lean, speed and controls (riding, holding on, from the player's
 // input), eased towards it. Its state is the entry's (race.h's RaceEntry from
-// m_3EC), which chunk_38 passes. RiderState is a placeholder name.
+// m_rider), which chunk_38 passes. RiderState is a placeholder name.
 
 #include "common.h"
 #include "langimg/ease.h"
@@ -13,7 +13,8 @@
 struct RaceEntry;
 struct Pose;
 
-// A rider's pose state (RaceEntry::m_3EC to 0x52F, as chunk_38 passes it)
+// A rider's pose state (RaceEntry::m_rider, at the entry's 0x3EC; 0x144
+// bytes)
 struct RiderState {
   // m_jumpState: the rider's crouch at a landing
   enum {
@@ -23,7 +24,10 @@ struct RiderState {
     JUMP_DONE    // back up
   };
 
-  u8 m_unused00[0xC];
+  u8 m_unused00[8]; // nothing reads or writes them
+  // the entry's model set to a pose once, eased from then on
+  // (RaceEntry::Animate; cleared at a crash and by RaceEntry::Restart)
+  int m_poseSet;
   int m_holding;  // RiderState::AnimHold: holding the pose, until m_holdUntil
   int m_unused10; // only cleared (RiderState::Reset)
   u32 m_holdUntil;
@@ -85,8 +89,8 @@ struct RiderState {
   // The state reset; 1
   int Reset();
   // Empty in the shipped game. chunk_38 passes a turn of 0x320 or -0x320 (by
-  // RaceEntry::m_534) for 250 ms after the racer's neighbour changed, else 0:
-  // what it was for isn't known
+  // RaceEntry::m_neighbourTurnPositive) for 250 ms after the racer's neighbour
+  // changed, else 0: what it was for isn't known
   void SetNeighbourTurn(int turn);
 };
 

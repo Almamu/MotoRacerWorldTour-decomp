@@ -393,8 +393,9 @@ struct CModuleMr3 : CModuleKeep {
   // The HUD screens' cameras (by player, then screen 2's), placed at a matrix
   // and a position (chunk_37b's CModuleMr3::Start)
   Camera *m_hudCameras[3];
-  int m_focal; // the views' screens' focal length (the race's settings)
-  int m_454;   // and their m_F4
+  int m_focal;     // the views' screens' focal length (the race's settings)
+  int m_unused454; // and their m_unusedF4 (0x1000, or the settings'
+                   // m_unused558)
   struct TrackCamSet *m_trackCams; // the track's cameras (trackcam.h)
   struct TrackCam *m_trackCam;     // the track camera in use (trackcam.h)
   // the level's root 35: its first word -1 keeps the steps' sequences from
