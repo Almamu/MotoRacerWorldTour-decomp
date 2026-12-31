@@ -240,6 +240,12 @@ struct Pose {
   PoseAngles *GetAngles(int id);
   // s's entries copied in (by id or directly), the rest set to the defaults
   void CopyFrom(Pose *s);
+  // n position or angles entries copied, or cleared (CopyFrom's;
+  // scenelayer.cpp)
+  static void CopyPositions(PosePosition *d, PosePosition *s, int n);
+  static void ClearPositions(PosePosition *d, int n);
+  static void CopyAngles(PoseAngles *d, PoseAngles *s, int n);
+  static void ClearAngles(PoseAngles *d, int n);
   // Its root position (entry 2), widened (racebikes.cpp)
   Vector3 RootPosition();
 
@@ -307,11 +313,6 @@ extern PoseAngles gPoseDefaultAngles;     // the default angles entry
 int SquaredLength3(int x, int y, int z);
 int Length3(int x, int y, int z);
 u32 SqrtRound(u32 x);
-// chunk_61c's: n entries copied or cleared
-void PosePositionsCopy(PosePosition *d, PosePosition *s, int n);
-void PosePositionsClear(PosePosition *d, int n);
-void PoseAnglesCopy(PoseAngles *d, PoseAngles *s, int n);
-void PoseAnglesClear(PoseAngles *d, int n);
 extern "C" {
 void PoseInitDefaults(void);
 }
