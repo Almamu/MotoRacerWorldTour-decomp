@@ -47,14 +47,14 @@ void HudItem::Place(Screen *screen) {
   int top = screen->m_top;
   int left = screen->m_left;
 
-  if ((u32)(placeX + PIXELS_MAX) >= 2 * PIXELS_MAX + 1) {
+  if ((u32)(placeX + HUD_PIXELS_MAX) >= 2 * HUD_PIXELS_MAX + 1) {
     placeX = ((placeX >> 12) * innerW) >> 12;
   }
   {
     int screenY; // in a variable of its own (scaled in place, placeY's copy
                  // is missing)
 
-    if ((u32)(placeY + PIXELS_MAX) >= 2 * PIXELS_MAX + 1) {
+    if ((u32)(placeY + HUD_PIXELS_MAX) >= 2 * HUD_PIXELS_MAX + 1) {
       screenY = ((placeY >> 12) * innerH) >> 12;
     } else {
       screenY = placeY;
@@ -304,8 +304,8 @@ HudList::HudList() {
 
 void HudList::Alloc(int count) {
   if (count > 0) {
-    if (count > MAX_ITEMS) {
-      count = MAX_ITEMS;
+    if (count > HUD_LIST_MAX_ITEMS) {
+      count = HUD_LIST_MAX_ITEMS;
     }
     m_items = new HudItem *[count];
     m_count = count;
@@ -488,7 +488,7 @@ void HudList::Draw(int id) {
         Screen *view;
 
         if (!set) {
-          Camera::SetGteMatrix(0, Camera::SCALE_ONE / 2);
+          Camera::SetGteMatrix(0, CAMERA_SCALE_ONE / 2);
           set = 1;
         }
         if (cam != id) {
@@ -537,8 +537,8 @@ void HudFeed::Free() {
 void HudFeed::Alloc(int count) {
   HudFeedSlot *slots;
 
-  if (count > MAX_SLOTS) {
-    count = MAX_SLOTS;
+  if (count > HUD_FEED_MAX_SLOTS) {
+    count = HUD_FEED_MAX_SLOTS;
   }
   m_count = count;
   slots = new HudFeedSlot[count];
@@ -640,14 +640,14 @@ void HudFeed::SlotShown(HudFeedSlot *slot, int now) {
           next->m_state <= HudFeedSlot::STATE_SHOWN) {
         HudText *text = next->m_item;
 
-        next->m_x = next->m_x - (TEXT_GAP + slot->m_rect.w);
+        next->m_x = next->m_x - (HUD_FEED_TEXT_GAP + slot->m_rect.w);
         next->m_item->MoveTo(next->m_x, text->m_y, 0, 90); // over 90 ms
       }
     }
     if (slot == m_last && slot == m_first) {
       m_nextX = 0;
     } else {
-      m_nextX = m_nextX - (TEXT_GAP + slot->m_rect.w);
+      m_nextX = m_nextX - (HUD_FEED_TEXT_GAP + slot->m_rect.w);
     }
   }
 }
@@ -747,7 +747,7 @@ int HudFeed::Add(const char *text, int life, int font, int col, int align,
                            ->TextWidth(last->m_item->m_text);
       m_nextX = 0;
       if (last) {
-        m_nextX = last->m_x + last->m_rect.w + TEXT_GAP;
+        m_nextX = last->m_x + last->m_rect.w + HUD_FEED_TEXT_GAP;
       }
     }
   }

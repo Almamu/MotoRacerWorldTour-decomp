@@ -53,6 +53,8 @@ inline void Matrix::ScaleRowY(CameraLens *l) {
 // (Camera::SetMotion, from a table's entry and the view's height and distance):
 // what the race's players' cameras (CModuleMr3's m_cameras, chunk_30) follow
 // their bike by. Camera is a placeholder name.
+#define CAMERA_SCALE_ONE 0x100000 // Camera::SetGteMatrix's scale of 1.0
+
 struct Camera {
   // The player's choice of view (m_viewKind; CModuleMr3::SetCameraView)
   enum {
@@ -140,8 +142,7 @@ struct Camera {
   inline int Lod(Vector3 *pos);
   static inline void ViewToWorld(Vector3 *pos, Matrix *m);
   // chunk_52a's: the GTE's matrix, the view's (gViewMatrix) or m's through it
-  // (m 0: the view's), the translation scaled (1.0 is SCALE_ONE)
-  enum { SCALE_ONE = 0x100000 };
+  // (m 0: the view's), the translation scaled (1.0 is CAMERA_SCALE_ONE)
   static void SetGteMatrix(Matrix *m, int scale);
 };
 extern Camera *gCamera; // the camera in use
