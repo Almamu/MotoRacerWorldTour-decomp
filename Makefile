@@ -887,6 +887,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/draw_env.o \
 	$(BUILD)/langimg/src/langimg/draw_colour.o \
 	$(BUILD)/langimg/src/langimg/font.o \
+	$(BUILD)/langimg/src/langimg/keytable.o \
 	$(BUILD)/langimg/src/langimg/racepanel.o \
 	$(BUILD)/langimg/src/langimg/dashboard.o \
 	$(BUILD)/langimg/src/langimg/trackmap.o \

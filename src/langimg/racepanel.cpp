@@ -80,48 +80,6 @@ struct Ctor12 {
   Ctor12() {}
 };
 
-/* key's index in the list, or -1. */
-int KeyTable::Find(Font *key) {
-  int index = -1;
-  int i;
-
-  if (m_keys) {
-    i = 0;
-    while (index == -1) {
-      if (i >= m_count) {
-        break;
-      }
-      if (m_keys[i] == key) {
-        index = i;
-      }
-      i++;
-    }
-  }
-  return index;
-}
-
-/* The list's first empty place, or -1. */
-int KeyTable::FirstFree() {
-  int index = -1;
-  int i;
-
-  if (m_keys) {
-    i = 0;
-    while (index == -1) {
-      if (i >= m_count) {
-        break;
-      }
-      if (!m_keys[i]) {
-        index = i;
-      }
-      i++;
-    }
-  }
-  return index;
-}
-
-Font *KeyTable::Key(int i) { return m_keys[i]; }
-
 /* The value at (x, y): a binary search of x's spans for y. */
 int KernTable::Get(short first, short second) {
   KernSpan *spans;
