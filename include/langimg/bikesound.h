@@ -64,7 +64,7 @@ struct BikeSoundB : BikeSound {
 };
 
 // A set's sample lists (BikeSoundA::m_sampleNext, NEXT_*)
-#define BIKESOUND_SAMPLE_LISTS 6
+#define BIKE_SOUND_SAMPLE_LISTS 6
 
 // The first kind (0x40 bytes), the dirt bikes' (the other categories)
 struct BikeSoundA : BikeSound {
@@ -97,8 +97,8 @@ struct BikeSoundA : BikeSound {
                      // starts then
   int m_gripTime;    // when it last gripped (the free wheel starts 51 ms
                      // on); never written (0)
-  s8 m_sampleNext[BIKESOUND_SAMPLE_LISTS]; // the sample lists' next
-                                           // (gBikeSoundSets')
+  s8 m_sampleNext[BIKE_SOUND_SAMPLE_LISTS]; // the sample lists' next
+                                            // (gBikeSoundSets')
 
   void Setup();
   void Reset();

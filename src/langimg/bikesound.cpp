@@ -393,8 +393,8 @@ struct SampleList {
 // wheel's
 // gBikeSoundSets' rows (BikeSoundSet::SET_*) and the bikes in each
 // (gGameState.m_bike)
-#define BIKESOUND_SETS 4
-#define BIKESOUND_BIKES 2
+#define BIKE_SOUND_SETS 4
+#define BIKE_SOUND_BIKES 2
 
 struct BikeSoundSet {
   // The sets' rows (gBikeSoundSets' first index), by the race's kind
@@ -409,7 +409,7 @@ struct BikeSoundSet {
 };
 // The sets by race kind (motocross, supercross, freestyle, the others; the
 // bikes share the last two) and bike (gGameState.m_bike)
-extern BikeSoundSet gBikeSoundSets[BIKESOUND_SETS][BIKESOUND_BIKES];
+extern BikeSoundSet gBikeSoundSets[BIKE_SOUND_SETS][BIKE_SOUND_BIKES];
 
 // A list's next sample (-1 when empty), the index stepped round
 inline int SampleList::Next(s8 *next) {
@@ -689,7 +689,7 @@ int gDefaultShiftLoops[6] = {0, 101, 145, 250, 282, 388};
 int gDefaultLandingLoops[6] = {0, 101, 145, 250, 282, 388};
 int gDefaultDecelLoops[1] = {0};
 int gDefaultFreeWheelLoops[6] = {0, 101, 145, 250, 282, 388};
-BikeSoundSet gBikeSoundSets[BIKESOUND_SETS][BIKESOUND_BIKES] = {
+BikeSoundSet gBikeSoundSets[BIKE_SOUND_SETS][BIKE_SOUND_BIKES] = {
     {{{gMotocrossBike0LowLoops, 1},
       {gMotocrossBike0HighLoops, 2},
       {gMotocrossBike0ShiftLoops, 2},

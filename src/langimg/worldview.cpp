@@ -33,10 +33,10 @@ PiecePool::PiecePool() { memset(this, 0, sizeof(PiecePool)); }
 // Free, then GCC's test of the delete flag
 PiecePool::~PiecePool() { PiecePool::Free(); }
 
-/* count items of size bytes (up to WORLDVIEW_POOL_MAX_ITEMS). */
+/* count items of size bytes (up to WORLD_VIEW_POOL_MAX_ITEMS). */
 void PiecePool::Alloc(int count, int size) {
-  if (count > WORLDVIEW_POOL_MAX_ITEMS) {
-    count = WORLDVIEW_POOL_MAX_ITEMS;
+  if (count > WORLD_VIEW_POOL_MAX_ITEMS) {
+    count = WORLD_VIEW_POOL_MAX_ITEMS;
   }
   if (count < 0) {
     count = 0;
@@ -227,8 +227,8 @@ void WorldView::Setup(int blockCount, int sectorCount, int flatCount,
   m_blocks.IdTable::Alloc(sectorCount < blockCount ? sectorCount : blockCount,
                           blockCount, blocks, mesh->m_points);
   m_sectors.NodePool::Alloc(sectorCount);
-  m_flat.PiecePool::Alloc(flatCount, WORLDVIEW_FLAT_NODE_SIZE);
-  m_shaded.PiecePool::Alloc(shadedCount, WORLDVIEW_SHADED_NODE_SIZE);
+  m_flat.PiecePool::Alloc(flatCount, WORLD_VIEW_FLAT_NODE_SIZE);
+  m_shaded.PiecePool::Alloc(shadedCount, WORLD_VIEW_SHADED_NODE_SIZE);
 }
 
 void WorldView::Free() {
@@ -254,10 +254,10 @@ void WorldView::BeginFrame() {
 /* A view drawn: the GTE's far colour and depth cueing cleared around its
  * parts (chunk_61's WorldView::DrawSectors last), then its pools' use brought
  * up to date (half of each in use, the most) and its load, the most of their
- * shares and the frame's two times' (WORLDVIEW_LOAD_ALL: all). The last maximum
- * is taken in the quotient's variable (drawLoad) against a copy of the first
- * (loadCopy = vsyncLoad), and the copy kept with a dead loadCopy = 0 at the
- * end: loadCopy then lives past the end of the CSE block, longer than
+ * shares and the frame's two times' (WORLD_VIEW_LOAD_ALL: all). The last
+ * maximum is taken in the quotient's variable (drawLoad) against a copy of the
+ * first (loadCopy = vsyncLoad), and the copy kept with a dead loadCopy = 0 at
+ * the end: loadCopy then lives past the end of the CSE block, longer than
  * vsyncLoad, so its register is the one the test and the move use (without it
  * the copy is propagated away, 20 off; the maximum in loadCopy: 4 off, the
  * quotient in $a1). The zeros for the GTE are constant operands: the
@@ -296,13 +296,13 @@ void WorldView::Draw() {
   }
   shadedCount = m_shaded.m_n;
   flatLoad =
-      m_flat.m_n ? m_flatHalf * (2 * WORLDVIEW_LOAD_ALL) / m_flat.m_n : 0;
+      m_flat.m_n ? m_flatHalf * (2 * WORLD_VIEW_LOAD_ALL) / m_flat.m_n : 0;
   shadedDivisor = (short)shadedCount;
   shadedLoad = shadedDivisor
-                   ? m_shadedHalf * (2 * WORLDVIEW_LOAD_ALL) / shadedDivisor
+                   ? m_shadedHalf * (2 * WORLD_VIEW_LOAD_ALL) / shadedDivisor
                    : 0;
   count = (short)sectorCount;
-  sectorLoad = count ? inUse * WORLDVIEW_LOAD_ALL / count : 0;
+  sectorLoad = count ? inUse * WORLD_VIEW_LOAD_ALL / count : 0;
   if (shadedLoad < flatLoad) {
     shadedLoad = flatLoad;
   }
@@ -317,13 +317,13 @@ void WorldView::Draw() {
   }
   gWorldViewFrameLines =
       count * DISPLAY_LINES_PER_FRAME - DISPLAY_LINES_PER_FRAME / 4;
-  vsyncLoad = gDisplay->m_vsync * WORLDVIEW_LOAD_ALL / gWorldViewFrameLines;
+  vsyncLoad = gDisplay->m_vsync * WORLD_VIEW_LOAD_ALL / gWorldViewFrameLines;
   if (vsyncLoad < poolLoad) {
     vsyncLoad = poolLoad;
   }
   {
     int drawLoad =
-        gDisplay->m_drawTime * WORLDVIEW_LOAD_ALL / gWorldViewFrameLines;
+        gDisplay->m_drawTime * WORLD_VIEW_LOAD_ALL / gWorldViewFrameLines;
 
     loadCopy = vsyncLoad;
     if (drawLoad < loadCopy) {
@@ -358,7 +358,7 @@ void WorldView::ReleaseOld() {
   int parity = frame & 1;
 
   if (entry) {
-    int stale = frame - WORLDVIEW_PARITIES;
+    int stale = frame - WORLD_VIEW_PARITIES;
 
     do {
       int release = 0;
@@ -388,7 +388,7 @@ void WorldView::ReleaseOld() {
           entry->m_gt4[parity] = 0;
         }
         entry->m_done[parity] = 0;
-        if (frame - entry->m_frame >= WORLDVIEW_PARITIES) {
+        if (frame - entry->m_frame >= WORLD_VIEW_PARITIES) {
           entry->m_frame = stale;
           release = 1;
         }
@@ -463,7 +463,7 @@ void WorldView::AddSector(WorldCell *cell, int visList) {
       entry->m_failed = 0;
       entry->m_done[0] = 0;
       entry->m_done[1] = 0;
-      entry->m_frame = frame - WORLDVIEW_PARITIES; // not seen
+      entry->m_frame = frame - WORLD_VIEW_PARITIES; // not seen
       entry->m_pointCount = sector->m_pointCount;
       entry->m_faceCount = sector->m_faceCount;
       entry->m_ft3[0] = 0;

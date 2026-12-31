@@ -178,7 +178,7 @@ s8 Sfx::s_flagEmitters =
 
 void Sfx::Init(void) {
   gSndWorld.InitSpu();
-  CdAudio::SetFadeSteps(CDAUDIO_DEFAULT_FADE);
+  CdAudio::SetFadeSteps(CD_AUDIO_DEFAULT_FADE);
 }
 
 void Sfx::Quit(void) { gSndWorld.Quit(); }

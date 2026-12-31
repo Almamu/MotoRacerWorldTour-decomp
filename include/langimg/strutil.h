@@ -28,7 +28,7 @@ struct NameItem {
   char m_name[1];
 };
 // The most of a name NameList::Find compares
-#define NAMELIST_NAME_LENGTH 256
+#define NAME_LIST_NAME_LENGTH 256
 
 struct NameList {
   NameItem **m_items;

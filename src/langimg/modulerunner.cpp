@@ -149,7 +149,7 @@ int ModuleRunner::RunMessages() {
         if (msg->m_free || msg->m_pass != pass) {
           continue;
         }
-        if (msg->m_delay != MODULEMSG_NO_DELAY &&
+        if (msg->m_delay != MODULE_MSG_NO_DELAY &&
             msg->m_postTime + msg->m_delay < gTimer.m_now.m_t) {
           continue;
         }

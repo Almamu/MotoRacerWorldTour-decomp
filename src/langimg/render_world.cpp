@@ -753,12 +753,12 @@ void World::Draw() {
 
 /* The index of the item with this name (any case), or -1. */
 int NameList::Find(const char *name) {
-  char upper[NAMELIST_NAME_LENGTH + 1];
+  char upper[NAME_LIST_NAME_LENGTH + 1];
   int found = -1;
   int i;
 
-  strncpy(upper, name, NAMELIST_NAME_LENGTH);
-  upper[NAMELIST_NAME_LENGTH] = 0;
+  strncpy(upper, name, NAME_LIST_NAME_LENGTH);
+  upper[NAME_LIST_NAME_LENGTH] = 0;
   strupr(upper);
   if (m_items) {
     for (i = 0; found == -1 && i < m_count; i++) {

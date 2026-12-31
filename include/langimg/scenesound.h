@@ -147,14 +147,14 @@ struct SceneSoundList {
 
 // A player's set's voices and sounds playing, and the sets (one for each
 // player)
-#define SCENESOUND_MAX_VOICES 16
-#define SCENESOUND_MAX_LISTS 16
-#define SCENESOUND_MAX_SETS 2
+#define SCENE_SOUND_SET_MAX_VOICES 16
+#define SCENE_SOUND_SET_MAX_LISTS 16
+#define SCENE_SOUNDS_MAX_SETS 2
 
 // A player's set (0x4C0 bytes): 16 voices and 16 sounds
 struct SceneSoundSet {
-  SceneSoundVoice m_voices[SCENESOUND_MAX_VOICES];
-  SceneSoundList m_lists[SCENESOUND_MAX_LISTS];
+  SceneSoundVoice m_voices[SCENE_SOUND_SET_MAX_VOICES];
+  SceneSoundList m_lists[SCENE_SOUND_SET_MAX_LISTS];
 
   void Setup();
   void Stop();
@@ -187,7 +187,7 @@ struct SceneSoundData {
 
 // The scene's sounds: the players' two sets and what they share
 struct SceneSounds {
-  SceneSoundSet m_sets[SCENESOUND_MAX_SETS];
+  SceneSoundSet m_sets[SCENE_SOUNDS_MAX_SETS];
   SceneSoundData *m_data;
   int m_pad984;  // nothing reads it
   short *m_byId; // by the engine's sound id, the sound, or -1
