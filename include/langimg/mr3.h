@@ -205,7 +205,8 @@ struct Mr3ScriptStep {
     KIND_SEQ,       // the steps' sequence 8 run to its end
     KIND_WAIT_OVER, // m_length ms, then until the race is over
     KIND_WAIT_SEQS, // until the sequences have ended
-    KIND_WAIT_HUD   // until the HUD's texts 3 and 4 are gone
+    KIND_WAIT_HUD   // until the HUD's end texts are gone
+                    // (CModuleMr3::HUD_END_TEXT)
   };
 
   int m_kind; // KIND_*
@@ -288,6 +289,9 @@ struct Mr3Restarts {
 struct CModuleMr3 : CModuleKeep {
   // How many players a race has (the per-player arrays: m_cameras, m_camMode)
   enum { PLAYER_COUNT = 2 };
+  // The HUD's id of the first player's end text (CModuleMr3::ShowFinish's
+  // message; each player's this plus the player)
+  enum { HUD_END_TEXT = 3 };
   // The players' cameras' modes (m_camMode; CModuleMr3::CameraUpdate)
 
   enum {
