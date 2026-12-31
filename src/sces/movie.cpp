@@ -15,42 +15,42 @@
  * global here has an initialiser: GCC writes one without it at the end of
  * the file's data, and the handlers' tables, which have callbacks, come
  * between them. The words nothing reads are named by their address. */
-u_long *gMovieVlcBuf0 = 0;
-u_long *gMovieVlcBuf1 = 0;
-int gMovieWidth = 0;
-int gMovieHeight = 0;
-int gMovieFramesShown = 0;
-u_long gMovieFrame = 0;
+u_long *Movie::s_vlcBuf0 = 0;
+u_long *Movie::s_vlcBuf1 = 0;
+int Movie::s_width = 0;
+int Movie::s_height = 0;
+int Movie::s_framesShown = 0;
+u_long Movie::s_frame = 0;
 int D_8014D0D8 = 1500;
 int D_8014D0DC = 0;
 int D_8014D0E0 = 0;
-u_long gMovieMaxFrame = 0;
+u_long Movie::s_maxFrame = 0;
 int D_8014D0E8 = 0;
 int D_8014D0EC = 0;
-int gMovieStopped = 0;
-int gMovieSkipped = 0;
+int Movie::s_stopped = 0;
+int Movie::s_skipped = 0;
 /* The movie's handlers: two buttons (digital and analog 5 and 12) end it,
- * through MovieKeyStop and MovieKeySkip. The second port has none. */
-PadHandler gMoviePads[2] = {
+ * through Movie::KeyStop and Movie::KeySkip. The second port has none. */
+PadHandler Movie::s_pads[2] = {
     {0,
      0,
-     {0, 0, 0, 0, 0, (PadCallback)MovieKeyStop, 0, 0, 0, 0, 0, 0,
-      (PadCallback)MovieKeySkip},
-     {0, 0, 0, 0, 0, (PadCallback)MovieKeyStop, 0, 0, 0, 0, 0, 0,
-      (PadCallback)MovieKeySkip}},
+     {0, 0, 0, 0, 0, (PadCallback)Movie::KeyStop, 0, 0, 0, 0, 0, 0,
+      (PadCallback)Movie::KeySkip},
+     {0, 0, 0, 0, 0, (PadCallback)Movie::KeyStop, 0, 0, 0, 0, 0, 0,
+      (PadCallback)Movie::KeySkip}},
 };
-u_long *gMovieRing = 0;
-DECENV gMovieDec = {};
-CdlLOC gMovieLoc = {0};
-DISPENV gMovieDisp[2] = {};
-DRAWENV gMovieDraw[2] = {};
-int gMovieEnding = 0;
+u_long *Movie::s_ring = 0;
+DECENV Movie::s_dec = {};
+CdlLOC Movie::s_loc = {0};
+DISPENV Movie::s_disp[2] = {};
+DRAWENV Movie::s_draw[2] = {};
+int Movie::s_ending = 0;
 int D_8014D344 = 0;
-int gMovieShown = 0;
-int gMovieVolume = 0;
-MovieEntry *gMovieTable = 0;
-u_long gMovieLastFrame = 0;
-int gMovieId = 0;
+int Movie::s_shown = 0;
+int Movie::s_volume = 0;
+MovieEntry *Movie::s_table = 0;
+u_long Movie::s_lastFrame = 0;
+int Movie::s_id = 0;
 /* The language choice's handler: four buttons move (LanguageDown...),
  * one takes the language (LanguageSelect). */
 PadHandler gLanguagePad = {
@@ -72,17 +72,17 @@ u32 *gLanguageOut = 0;
 static u_short gSliceBuf[0x2D00];
 
 /* Stops feeding the decoder: no more MDEC or CD callbacks. */
-static inline void StopCallbacks(void) {
+inline void Movie::StopCallbacks(void) {
   DecDCToutCallback(0);
   CdDataCallback(0);
   CdReadyCallback(0);
 }
 
 /* Fades the music out, as many steps as the CD audio's volume. */
-static inline void FadeOut(void) {
+inline void Movie::FadeOut(void) {
   int v;
 
-  for (v = gMovieVolume >> 15; v >= 0; v--) {
+  for (v = s_volume >> 15; v >= 0; v--) {
     SsSetMVol(v, v);
   }
 }
@@ -100,7 +100,7 @@ extern const char retryMsg[];
  * pad cut it short or the stream says so, 0 when it ran to its end and -1
  * when it couldn't be played. It starts over when a frame doesn't come.
  * Unless keepScreen, it sets up the movie screen first. */
-int MoviePlay(int id, MovieEntry *movies, int unused, int keepScreen) {
+int Movie::Play(int id, MovieEntry *movies, int unused, int keepScreen) {
   CdlFILE file;
   u_long buf[0x200];
   DPSHEADER *hdr;
@@ -110,13 +110,13 @@ int MoviePlay(int id, MovieEntry *movies, int unused, int keepScreen) {
   int r;
   int v;
 
-  gMovieStopped = 0;
-  gMovieSkipped = 0;
-  gMovieId = id;
-  gMovieTable = movies;
-  gMovieRing = (u_long *)malloc(0x10000);
-  if (gMovieRing == 0) {
-    printf("No Memory to play movie %s \n", gMovieTable[id].name);
+  s_stopped = 0;
+  s_skipped = 0;
+  s_id = id;
+  s_table = movies;
+  s_ring = (u_long *)malloc(0x10000);
+  if (s_ring == 0) {
+    printf("No Memory to play movie %s \n", s_table[id].name);
     return -1;
   }
   goto start;
@@ -128,15 +128,15 @@ retry:
   CdControlB(CdlPause, 0, 0);
   printf(retryMsg);
 start:
-  gMovieVolume = 0x4D0000;
+  s_volume = 0x4D0000;
   SsSetSerialVol(0, 0x9A, 0x9A);
-  gMovieMaxFrame = 0;
-  sprintf(path, "\\CINE\\%s", gMovieTable[id].name);
+  s_maxFrame = 0;
+  sprintf(path, "\\CINE\\%s", s_table[id].name);
   StrUpper(path);
   strcat(path, ";1");
   if (CdSearchFile(&file, path) == 0) {
-    printf("Error to open a file %s on CD \n", gMovieTable[id].name);
-    free(gMovieRing);
+    printf("Error to open a file %s on CD \n", s_table[id].name);
+    free(s_ring);
     return -1;
   }
   CdControlB(CdlSeekL, (u_char *)&file, 0);
@@ -147,7 +147,7 @@ start:
   if (hdr->id != DPSHEADER::ID_DPS && hdr->type != DPSHEADER::TYPE_DPS) {
     printf("%s is not Dps File\n", path);
     printf("ID %04x Type %04x\n", hdr->id, hdr->type);
-    free(gMovieRing);
+    free(s_ring);
     return -1;
   }
   {
@@ -156,24 +156,23 @@ start:
   }
   CdIntToPos(CdPosToInt(&file.pos) + 5, &file.pos);
   VSync(0);
-  gMovieLastFrame = hdr->frames;
-  gMovieLoc.minute = file.pos.minute;
-  gMovieLoc.second = file.pos.second;
-  gMovieLoc.sector = file.pos.sector;
+  s_lastFrame = hdr->frames;
+  s_loc.minute = file.pos.minute;
+  s_loc.second = file.pos.second;
+  s_loc.sector = file.pos.sector;
   if (keepScreen == 0) {
-    MovieScreenInit(320, 256);
+    ScreenInit(320, 256);
   }
-  strSetDefDecEnv(
-      &gMovieDec,
-      (gMovieDraw[0].clip.w >> 1) + gMovieDraw[0].ofs[0] - hdr->width / 2,
-      (gMovieDraw[0].clip.h >> 1) + gMovieDraw[0].ofs[1] - hdr->height / 2,
-      (gMovieDraw[1].clip.w >> 1) + gMovieDraw[1].ofs[0] - hdr->width / 2,
-      (gMovieDraw[1].clip.h >> 1) + gMovieDraw[1].ofs[1] - hdr->height / 2,
-      hdr->width, hdr->height);
-  strInit(&gMovieLoc, gMovieLastFrame, strCallback, gMovieTable[id].unk10);
-  gMovieFramesShown = 0;
-  gMovieFrame = 0;
-  r = strNextVlc(&gMovieDec);
+  strSetDefDecEnv(&s_dec,
+                  (s_draw[0].clip.w >> 1) + s_draw[0].ofs[0] - hdr->width / 2,
+                  (s_draw[0].clip.h >> 1) + s_draw[0].ofs[1] - hdr->height / 2,
+                  (s_draw[1].clip.w >> 1) + s_draw[1].ofs[0] - hdr->width / 2,
+                  (s_draw[1].clip.h >> 1) + s_draw[1].ofs[1] - hdr->height / 2,
+                  hdr->width, hdr->height);
+  strInit(&s_loc, s_lastFrame, strCallback, s_table[id].unk10);
+  s_framesShown = 0;
+  s_frame = 0;
+  r = strNextVlc(&s_dec);
   if (r == -2) {
     skipped = 1;
   }
@@ -183,10 +182,9 @@ start:
   SetDispMask(1);
   if (r == 0) {
     for (;;) {
-      DecDCTin(gMovieDec.vlcbuf[gMovieDec.vlcid], 3);
-      DecDCTout((u_long *)gMovieDec.imgbuf,
-                gMovieDec.slice.w * gMovieDec.slice.h / 2);
-      r = strNextVlc(&gMovieDec);
+      DecDCTin(s_dec.vlcbuf[s_dec.vlcid], 3);
+      DecDCTout((u_long *)s_dec.imgbuf, s_dec.slice.w * s_dec.slice.h / 2);
+      r = strNextVlc(&s_dec);
       if (r == -1) {
         goto retry;
       }
@@ -197,21 +195,21 @@ start:
       if (r == -3) {
         break;
       }
-      strSync(&gMovieDec, 0);
+      strSync(&s_dec, 0);
       VSync(0);
-      gMovieShown = gMovieDec.rectid ^ 1;
-      MovieShowBuffer(gMovieShown);
-      InputPoll(gMoviePads, 0);
-      if (gMovieTable[id].unk14) {
-        if ((int)gMovieFrame > 60) {
-          if (gMovieSkipped) {
+      s_shown = s_dec.rectid ^ 1;
+      ShowBuffer(s_shown);
+      InputPoll(s_pads, 0);
+      if (s_table[id].unk14) {
+        if ((int)s_frame > 60) {
+          if (s_skipped) {
             StopCallbacks();
             FadeOut();
             printf("Out by Keyh\n");
             skipped = 1;
             break;
           }
-          if (gMovieStopped) {
+          if (s_stopped) {
             StopCallbacks();
             FadeOut();
             printf("Out by KeyRdown");
@@ -220,42 +218,42 @@ start:
         }
       } else {
         InputBothButtons();
-        if (gMovieSkipped) {
+        if (s_skipped) {
           StopCallbacks();
           FadeOut();
           printf("Out by Keyh\n");
           skipped = 1;
           break;
         }
-        if (gMovieStopped) {
+        if (s_stopped) {
           StopCallbacks();
           FadeOut();
           printf("Out by KeyRdown");
           break;
         }
       }
-      if (gMovieEnding == 1) {
+      if (s_ending == 1) {
         StopCallbacks();
         param[0] = CdlModeRT | CdlModeSF;
         CdControlB(CdlSetmode, param, 0);
         printf("Wait END\n");
-        if (gMovieTable[id].unk10 == 1) {
+        if (s_table[id].unk10 == 1) {
           do {
             CdReady(0, 0);
-            CdGetSector(gMovieRing, 0x200);
-            hdr = (DPSHEADER *)gMovieRing;
+            CdGetSector(s_ring, 0x200);
+            hdr = (DPSHEADER *)s_ring;
           } while (hdr->width != DPSHEADER::END_WIDTH ||
                    hdr->height != DPSHEADER::END_HEIGHT);
         }
         printf("Out cine sound\n");
         SsSetMVol(0, 0);
-        for (v = gMovieVolume >> 15; v >= 0; v--) {
+        for (v = s_volume >> 15; v >= 0; v--) {
           SsSetSerialVol(0, v, v);
         }
         printf("Out end scene\n");
         break;
       }
-      gMovieFramesShown++;
+      s_framesShown++;
     }
   }
   SsSetSerialVol(0, 0, 0);
@@ -263,38 +261,38 @@ start:
   CdControlB(CdlSetmode, param, 0);
   CdControlB(CdlPause, 0, 0);
   SsSetMVol(127, 127);
-  free(gMovieRing);
+  free(s_ring);
   return skipped;
 }
 
 /* The screen for movies: 24-bit display, two w x h buffers one above the
  * other, both cleared. */
-void MovieScreenInit(int w, int h) {
+void Movie::ScreenInit(int w, int h) {
   RECT rect;
   DRAWENV *draw;
 
   ResetGraph(3);
   SetGraphDebug(0);
-  SetDefDispEnv(&gMovieDisp[0], 0, 0, w, h);
-  SetDefDispEnv(&gMovieDisp[1], 0, 256, w, h);
+  SetDefDispEnv(&s_disp[0], 0, 0, w, h);
+  SetDefDispEnv(&s_disp[1], 0, 256, w, h);
   SetVideoMode(1);
-  gMovieDisp[0].screen.x = gMovieDisp[1].screen.x = 0;
-  gMovieDisp[0].screen.y = gMovieDisp[1].screen.y = 14;
-  SetDefDrawEnv(&gMovieDraw[0], 0, 0, w, h);
-  draw = &gMovieDraw[1];
+  s_disp[0].screen.x = s_disp[1].screen.x = 0;
+  s_disp[0].screen.y = s_disp[1].screen.y = 14;
+  SetDefDrawEnv(&s_draw[0], 0, 0, w, h);
+  draw = &s_draw[1];
   SetDefDrawEnv(draw, 0, 256, w, h);
-  gMovieDisp[0].screen.w = gMovieDisp[1].screen.w = 256;
-  gMovieDisp[0].screen.h = gMovieDisp[1].screen.h = 256;
-  gMovieDraw[0].isbg = gMovieDraw[1].isbg = 0;
-  gMovieDraw[0].dtd = gMovieDraw[1].dtd = 0;
-  gMovieDraw[0].r0 = 0;
-  gMovieDraw[0].g0 = 0;
-  gMovieDraw[0].b0 = 0;
+  s_disp[0].screen.w = s_disp[1].screen.w = 256;
+  s_disp[0].screen.h = s_disp[1].screen.h = 256;
+  s_draw[0].isbg = s_draw[1].isbg = 0;
+  s_draw[0].dtd = s_draw[1].dtd = 0;
+  s_draw[0].r0 = 0;
+  s_draw[0].g0 = 0;
+  s_draw[0].b0 = 0;
   draw->r0 = 0;
   draw->g0 = 0;
   draw->b0 = 0;
-  gMovieDisp[0].isrgb24 = 1;
-  gMovieDisp[1].isrgb24 = 1;
+  s_disp[0].isrgb24 = 1;
+  s_disp[1].isrgb24 = 1;
   rect.x = 0;
   rect.y = 0;
   rect.w = 480;
@@ -309,8 +307,8 @@ void MovieScreenInit(int w, int h) {
   DrawSync(0);
   ClearImage(&rect, 0, 0, 0);
   DrawSync(0);
-  PutDispEnv(&gMovieDisp[gMovieShown]);
-  PutDrawEnv(&gMovieDraw[gMovieShown ^ 1]);
+  PutDispEnv(&s_disp[s_shown]);
+  PutDrawEnv(&s_draw[s_shown ^ 1]);
   VSync(0);
 }
 
@@ -322,18 +320,18 @@ void strCallback(void) {
     StCdIntrFlag = 0;
   }
   DrawSync(0);
-  LoadImage(&gMovieDec.slice, (u_long *)gMovieDec.imgbuf);
+  LoadImage(&Movie::s_dec.slice, (u_long *)Movie::s_dec.imgbuf);
   DrawSync(0);
-  gMovieDec.slice.x += gMovieDec.slice.w;
-  if (gMovieDec.slice.x <
-      gMovieDec.rect[gMovieDec.rectid].x + gMovieDec.rect[gMovieDec.rectid].w) {
-    DecDCTout((u_long *)gMovieDec.imgbuf,
-              gMovieDec.slice.w * gMovieDec.slice.h / 2);
+  Movie::s_dec.slice.x += Movie::s_dec.slice.w;
+  if (Movie::s_dec.slice.x < Movie::s_dec.rect[Movie::s_dec.rectid].x +
+                                 Movie::s_dec.rect[Movie::s_dec.rectid].w) {
+    DecDCTout((u_long *)Movie::s_dec.imgbuf,
+              Movie::s_dec.slice.w * Movie::s_dec.slice.h / 2);
   } else {
-    gMovieDec.isdone = 1;
-    gMovieDec.rectid ^= 1;
-    gMovieDec.slice.x = gMovieDec.rect[gMovieDec.rectid].x;
-    gMovieDec.slice.y = gMovieDec.rect[gMovieDec.rectid].y;
+    Movie::s_dec.isdone = 1;
+    Movie::s_dec.rectid ^= 1;
+    Movie::s_dec.slice.x = Movie::s_dec.rect[Movie::s_dec.rectid].x;
+    Movie::s_dec.slice.y = Movie::s_dec.rect[Movie::s_dec.rectid].y;
   }
 }
 
@@ -351,23 +349,24 @@ u_long *strNext(DECENV *dec) {
       return 0;
     }
   }
-  max = gMovieMaxFrame;
+  max = Movie::s_maxFrame;
   if (max < sector->frameCount) {
     max = sector->frameCount;
   }
-  gMovieMaxFrame = max;
-  gMovieFrame = sector->frameCount;
-  if (gMovieTable[gMovieId].unk10 == 1) {
-    if (sector->frameCount >= gMovieLastFrame - 5) {
-      gMovieEnding = 1;
+  Movie::s_maxFrame = max;
+  Movie::s_frame = sector->frameCount;
+  if (Movie::s_table[Movie::s_id].unk10 == 1) {
+    if (sector->frameCount >= Movie::s_lastFrame - 5) {
+      Movie::s_ending = 1;
     }
   } else {
-    if (sector->frameCount >= gMovieLastFrame - 5) {
-      gMovieEnding = 1;
+    if (sector->frameCount >= Movie::s_lastFrame - 5) {
+      Movie::s_ending = 1;
     }
-    if (sector->frameCount >= gMovieLastFrame - 11) {
-      gMovieVolume -= 0xCC000;
-      SsSetSerialVol(0, (gMovieVolume * 2) >> 16, (gMovieVolume * 2) >> 16);
+    if (sector->frameCount >= Movie::s_lastFrame - 11) {
+      Movie::s_volume -= 0xCC000;
+      SsSetSerialVol(0, (Movie::s_volume * 2) >> 16,
+                     (Movie::s_volume * 2) >> 16);
     }
   }
   if (sector->type != StHEADER::TYPE_MDEC) {
@@ -379,23 +378,23 @@ u_long *strNext(DECENV *dec) {
     printf("header is wrong!\n");
     return 0;
   }
-  if (gMovieWidth != sector->width || gMovieHeight != sector->height) {
-    gMovieWidth = sector->width;
-    gMovieHeight = sector->height;
-    dec->rect[0].x = gMovieDraw[0].ofs[0] +
-                     (gMovieDraw[0].clip.w * 3 / 2 >> 1) -
-                     (gMovieWidth * 3 / 2 >> 1);
-    dec->rect[0].y = gMovieDraw[0].ofs[1] + (gMovieDraw[0].clip.h >> 1) -
-                     (gMovieHeight >> 1);
-    dec->rect[1].x = gMovieDraw[1].ofs[0] +
-                     (gMovieDraw[1].clip.w * 3 / 2 >> 1) -
-                     (gMovieWidth * 3 / 2 >> 1);
-    dec->rect[1].y = gMovieDraw[1].ofs[1] + (gMovieDraw[1].clip.h >> 1) -
-                     (gMovieHeight >> 1);
+  if (Movie::s_width != sector->width || Movie::s_height != sector->height) {
+    Movie::s_width = sector->width;
+    Movie::s_height = sector->height;
+    dec->rect[0].x = Movie::s_draw[0].ofs[0] +
+                     (Movie::s_draw[0].clip.w * 3 / 2 >> 1) -
+                     (Movie::s_width * 3 / 2 >> 1);
+    dec->rect[0].y = Movie::s_draw[0].ofs[1] + (Movie::s_draw[0].clip.h >> 1) -
+                     (Movie::s_height >> 1);
+    dec->rect[1].x = Movie::s_draw[1].ofs[0] +
+                     (Movie::s_draw[1].clip.w * 3 / 2 >> 1) -
+                     (Movie::s_width * 3 / 2 >> 1);
+    dec->rect[1].y = Movie::s_draw[1].ofs[1] + (Movie::s_draw[1].clip.h >> 1) -
+                     (Movie::s_height >> 1);
   }
-  dec->rect[0].w = dec->rect[1].w = gMovieWidth * 3 / 2;
-  dec->rect[0].h = dec->rect[1].h = gMovieHeight;
-  dec->slice.h = gMovieHeight;
+  dec->rect[0].w = dec->rect[1].w = Movie::s_width * 3 / 2;
+  dec->rect[0].h = dec->rect[1].h = Movie::s_height;
+  dec->slice.h = Movie::s_height;
   return addr;
 }
 
@@ -455,9 +454,9 @@ int strNextVlc(DECENV *dec) {
 void strInit(CdlLOC *loc, int unused, StrCallback callback, int mode) {
   DecDCTReset(0); /* DecDCTReset(0) in the sample */
   VlcInit();
-  gMovieEnding = 0;
+  Movie::s_ending = 0;
   DecDCToutCallback(callback);
-  StSetRing(gMovieRing, 32);
+  StSetRing(Movie::s_ring, 32);
   StSetStream(1, 1, 0xFFFFFFFF, 0, 0);
   strKickCD(loc, mode);
 }
@@ -473,8 +472,8 @@ void strSetDefDecEnv(DECENV *dec, int x0, int y0, int x1, int y1, int w,
   dec->imgbuf = gSliceBuf;
   dec->rect[1].x = x1;
   dec->slice.x = x0;
-  dec->vlcbuf[0] = gMovieVlcBuf0;
-  dec->vlcbuf[1] = gMovieVlcBuf1;
+  dec->vlcbuf[0] = Movie::s_vlcBuf0;
+  dec->vlcbuf[1] = Movie::s_vlcBuf1;
   dec->slice.y = y0;
   dec->rect[0].w = w * 3;
   dec->rect[0].h = h;
@@ -486,20 +485,20 @@ void strSetDefDecEnv(DECENV *dec, int x0, int y0, int x1, int y1, int w,
 }
 
 /* Shows buffer id and draws into the other one. */
-void MovieShowBuffer(int id) {
-  PutDispEnv(&gMovieDisp[id]);
-  PutDrawEnv(&gMovieDraw[id ^ 1]);
+void Movie::ShowBuffer(int id) {
+  PutDispEnv(&s_disp[id]);
+  PutDrawEnv(&s_draw[id ^ 1]);
 }
 
-void MovieKeySkip(int *key) {
+void Movie::KeySkip(int *key) {
   if (*key == 0xFF) {
-    gMovieSkipped = 1;
+    s_skipped = 1;
   }
 }
 
-void MovieKeyStop(int *key) {
+void Movie::KeyStop(int *key) {
   if (*key == 0xFF) {
-    gMovieStopped = 1;
+    s_stopped = 1;
   }
 }
 
