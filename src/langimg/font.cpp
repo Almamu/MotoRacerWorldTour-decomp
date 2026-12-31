@@ -2,6 +2,7 @@
 #include "common.h"
 #include "langimg/frame.h"
 #include "langimg/ui.h"
+#include "langimg/units.h"
 #include "langimg/vrm.h"
 #include "match.h"
 #include <libgpu.h>
@@ -556,7 +557,8 @@ void Font::Draw(const char *text, int x, int y, RECT *box) {
           int top = icon->m_v0;
 
           packet[1] =
-              (GPU_SPRT << GPU_CODE_SHIFT) | 0x808080; // the neutral colour
+              (GPU_SPRT << GPU_CODE_SHIFT) |
+              RGB(FONT_GREY_NEUTRAL, FONT_GREY_NEUTRAL, FONT_GREY_NEUTRAL);
           packet[3] = *(u16 *)icon | icon->m_clut << 16;
           width = right - left + 1;
           iconHeight = bottom - top + 1;
@@ -724,11 +726,11 @@ int Font::FromSymbol(s8 character) {
   return character;
 }
 
-/* Up by 32 to past 128, then down by 32 to below 0. */
+/* Up by 32 to past FONT_GREY_NEUTRAL, then down by 32 to below 0. */
 void Font::BlinkUpdate(void) {
   if (!s_blinkFalling) {
     s_blinkGrey += 32;
-    if (s_blinkGrey > 128) {
+    if (s_blinkGrey > FONT_GREY_NEUTRAL) {
       s_blinkFalling = 1;
     }
   } else {

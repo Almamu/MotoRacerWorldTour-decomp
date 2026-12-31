@@ -410,9 +410,10 @@ void CardTask::DrawGaugeAt(int x, int y, int fill) {
     // left with $a1).
     u_long *frame = (u_long *)gPacketNext;
 
-    frame[0] = 0x06000000;
+    frame[0] = 6 << GPU_TAG_LEN_SHIFT;
     frame[6] = GPU_POLYLINE_END;
-    frame[1] = ((GPU_LINE_F4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT | 0x808000);
+    frame[1] =
+        ((GPU_LINE_F4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT | RGB(0, 128, 128));
     frame[2] = XY(x, y - 7);
     frame[3] = XY(x + CARD_TASK_GAUGE_WIDTH, y - 7);
     frame[4] = XY(x + CARD_TASK_GAUGE_WIDTH, y + 5);
@@ -431,7 +432,7 @@ void CardTask::DrawGaugeAt(int x, int y, int fill) {
     u_long lineMode; // the line's mode word
 
     drawMode = (u_long *)gPacketNext;
-    drawMode[7] = 0x01000000;
+    drawMode[7] = 1 << GPU_TAG_LEN_SHIFT;
     drawMode += 7;
     drawMode[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER |
                    1 << GPU_DRAW_RATE_SHIFT);
@@ -462,7 +463,7 @@ void CardTask::DrawGaugeAt(int x, int y, int fill) {
     {
       u_long *tag = next + 2;
 
-      *tag = 0x03000000;
+      *tag = 3 << GPU_TAG_LEN_SHIFT;
     }
     drawMode[1] = lineMode;
     drawMode[2] = XY(x, y - 7);
@@ -476,7 +477,7 @@ void CardTask::DrawGaugeAt(int x, int y, int fill) {
     register u_long *barMode asm("$2");
 
     drawMode = (u_long *)gPacketNext;
-    drawMode[4] = 0x01000000;
+    drawMode[4] = 1 << GPU_TAG_LEN_SHIFT;
     drawMode += 4;
     drawMode[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER |
                    1 << GPU_DRAW_RATE_SHIFT);
@@ -495,16 +496,16 @@ void CardTask::DrawGaugeAt(int x, int y, int fill) {
       {
         u_long *tag = next + 2;
 
-        *tag = 0x05000000;
+        *tag = 5 << GPU_TAG_LEN_SHIFT;
       }
-      bar[1] = (GPU_POLY_F4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT | 0x40; // red
+      bar[1] = (GPU_POLY_F4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT | RGB(64, 0, 0);
       bar[2] = XY(x, y - 7);
       bar[3] = XY(x + fill, y - 7);
       bar[4] = XY(x, y + 5);
       bar[5] = XY(x + fill, y + 5);
       ADD_PRIM(gOt + 1, gPacketNext);
       bar = (u_long *)gPacketNext;
-      bar[6] = 0x01000000;
+      bar[6] = 1 << GPU_TAG_LEN_SHIFT;
       bar += 6;
       bar[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER |
                 1 << GPU_DRAW_RATE_SHIFT);
@@ -519,17 +520,17 @@ void CardTask::DrawGaugeAt(int x, int y, int fill) {
       {
         u_long *tag = next + 2;
 
-        *tag = 0x05000000;
+        *tag = 5 << GPU_TAG_LEN_SHIFT;
       }
       bar[1] = (GPU_POLY_F4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT |
-               0x2000; // green, full
+               RGB(0, 32, 0); // full
       bar[2] = XY(x, y - 7);
       bar[3] = XY(x + fill, y - 7);
       bar[4] = XY(x, y + 5);
       bar[5] = XY(x + fill, y + 5);
       ADD_PRIM(gOt + 1, gPacketNext);
       bar = (u_long *)gPacketNext;
-      bar[6] = 0x01000000;
+      bar[6] = 1 << GPU_TAG_LEN_SHIFT;
       bar += 6;
       bar[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER |
                 1 << GPU_DRAW_RATE_SHIFT);
@@ -545,7 +546,7 @@ void CardTask::DrawGaugeAt(int x, int y, int fill) {
   }
   DELAY_SLOT_BARRIER();
   lastMode = *(u_long *volatile *)&gPacketNext;
-  lastMode[0] = 0x01000000;
+  lastMode[0] = 1 << GPU_TAG_LEN_SHIFT;
   lastMode[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER |
                  1 << GPU_DRAW_RATE_SHIFT);
   {
@@ -1076,17 +1077,17 @@ void SndPreview::Update(void) {
   int now = gTimer.m_now.m_t;
 
   if (s_on) {
-    if ((u32)(now - s_stopTime) > 100) {
-      int volume = 0x3F; // the group's volume, 0 to 0x3F
+    if ((u32)(now - s_stopTime) > SECONDS(0.1)) {
+      int volume = SFX_CHANNEL_VOLUME_MAX; // the master's: at full
       int handle;
 
       if (!s_master) {
-        volume = s_volume * 63 / 100;
+        volume = s_volume * SFX_CHANNEL_VOLUME_MAX / 100;
       }
-      Sfx::SetVolume(4, volume);
+      Sfx::SetVolume(Sfx::CHANNEL_SPECIAL, volume);
       handle = s_handle;
       if (handle == -1) {
-        handle = s_handle = Sfx::Play(10, VOLUME(100));
+        handle = s_handle = Sfx::Play(Sfx::SOUND_TICTIC, VOLUME(100));
       }
       gSndWorld.SetVolume(handle, VOLUME(100));
     }
@@ -1193,9 +1194,9 @@ void WorldPage::EndDraw(Scene *scene) {
       end = &ends[1];
       Cobjet::ScreenPosition(&gCamera->m_view, marker, (long *)end);
       p = (u_long *)gPacketNext;
-      p[0] = 0x06000000;
+      p[0] = 6 << GPU_TAG_LEN_SHIFT;
       p[6] = GPU_POLYLINE_END;
-      p[1] = (GPU_LINE_F4 << GPU_CODE_SHIFT | 0xFFFFFF);
+      p[1] = (GPU_LINE_F4 << GPU_CODE_SHIFT | RGB(255, 255, 255));
       p[2] = ((ends[1].vx - 2) & 0xFFFF) | ((end->vy - 1) << 16);
       p[3] = ((end->vy - 1) << 16) | 0x118;
       p[4] = (start->vy << 16) | 0x118;
