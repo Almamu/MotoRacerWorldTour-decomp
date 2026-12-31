@@ -2,6 +2,8 @@
 #ifndef _LIBAPI_H_
 #define _LIBAPI_H_
 
+#include <kernel.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -25,6 +27,10 @@ long read(long fd, void *buf, long n);
 long write(long fd, void *buf, long n);
 long erase(char *name);
 long format(char *name);
+/* A directory's first file matching name ("bu00:*") and the next one, into
+ * d: d, or 0 when there is none */
+struct DIRENTRY *firstfile(char *name, struct DIRENTRY *d);
+struct DIRENTRY *nextfile(struct DIRENTRY *d);
 
 #ifdef __cplusplus
 }

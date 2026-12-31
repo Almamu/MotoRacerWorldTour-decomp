@@ -9,6 +9,7 @@
 // split (each through its own address), so they're arrays used as [0].
 
 #include "common.h"
+#include <kernel.h>
 
 // A card file's title (0x40 bytes of Shift-JIS)
 union CardTitle {
@@ -43,9 +44,7 @@ struct CardHeader {
 // A file of the directory: what firstfile and nextfile give (a DIRENTRY),
 // then its title and its header's first 0x200 bytes (0x268 bytes)
 struct CardFile {
-  char m_name[0x18];       // its name
-  int m_size;              // its size
-  u8 m_direntryRest[0xC];  // the DIRENTRY's next, head and system words
+  DIRENTRY m_entry;        // its name and size
   CardTitle m_title;       // its title, from the header (empty until read)
   u8 m_header[4];          // its header's first 0x200 bytes are read here
   CardTitle m_headerTitle; // (the header's title)
