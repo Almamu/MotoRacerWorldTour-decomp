@@ -22,6 +22,9 @@
 
 struct Traffic;
 
+// Traffic::s_patternScripts: a pattern's entry with no car
+#define TRAFFIC_NO_SCRIPT 0xFFFF
+
 // A car (0xCC bytes)
 struct TrafficCar {
   // Its script's steps (m_step; s_scriptNext says which follows which)
@@ -81,15 +84,15 @@ struct TrafficCar {
   CollPos m_coll;             // 0xAC: where it is on the collision surface
 
   // A car: cleared, moved each frame, spawned on a pattern's script near racer
-  // t (n of the pattern's cars before it in prev), its script started (its
+  // (index of the pattern's cars before it in prev), its script started (its
   // steps timed by the distances and its speed, placed on the track, a random
   // colour), its parts hidden, made to brake
   void Reset();
-  void Update(Traffic *g, Track *t);
-  void Spawn(Traffic *g, int pattern, int script, MotoBase *t, int speed, int n,
-             TrafficCar **prev, int lane, int wave, Track *tr);
-  void Start(int script, int unused, int n, TrafficCar **prev, Traffic *g,
-             Track *t);
+  void Update(Traffic *pool, Track *track);
+  void Spawn(Traffic *pool, int pattern, int script, MotoBase *racer, int speed,
+             int index, TrafficCar **prev, int lane, int wave, Track *track);
+  void Start(int script, int unused, int index, TrafficCar **prev,
+             Traffic *pool, Track *track);
   void Hide();
   inline int EnterLane(); // the next lane taken (STEP_TO_NEXT_LANE)
   void Brake(int unused);
@@ -111,51 +114,51 @@ struct Traffic {
     PATTERN_NONE = 6 // m_pattern: none chosen yet
   };
 
-  int m_dt;               // the frame's time (4.12 seconds)
-  int m_seed;             // 0x04: the random seed
-  int m_unused08;         // only written, never read
-  int m_racerCount;       // 0x0C
-  int m_pattern;          // 0x10: the pattern to spawn next (or PATTERN_NONE)
-  RaceEntry *m_racers[5]; // 0x14
-  int m_wave;             // 0x28: counts the spawns
-  int m_enabled;          // 0x2C
-  int m_carCount;         // 0x30
-  TrafficCar *m_cars;     // 0x34
-  int m_laneCount;        // 0x38: the lanes cars run in
-  int m_firstLane;        // 0x3C
-  int m_gap;              // 0x40: the room a spawn needs around it
-  int m_reachAhead;       // 0x44: a car this far from a racer is kept
-  int m_reachBehind;      // 0x48
-  int m_nearest;          // 0x4C: the nearest a car moves aside from
-  int m_spawnAt;          // 0x50: where the last spawn was, from its racer
+  int m_dt;         // the frame's time (4.12 seconds)
+  int m_seed;       // 0x04: the random seed
+  int m_unused08;   // only written, never read
+  int m_racerCount; // 0x0C
+  int m_pattern;    // 0x10: the pattern to spawn next (or PATTERN_NONE)
+  RaceEntry *m_racers[RACE_MAX_ENTRIES]; // 0x14
+  int m_wave;                            // 0x28: counts the spawns
+  int m_enabled;                         // 0x2C
+  int m_carCount;                        // 0x30
+  TrafficCar *m_cars;                    // 0x34
+  int m_laneCount;                       // 0x38: the lanes cars run in
+  int m_firstLane;                       // 0x3C
+  int m_gap;         // 0x40: the room a spawn needs around it
+  int m_reachAhead;  // 0x44: a car this far from a racer is kept
+  int m_reachBehind; // 0x48
+  int m_nearest;     // 0x4C: the nearest a car moves aside from
+  int m_spawnAt;     // 0x50: where the last spawn was, from its racer
 
   // The pool: set up at the race's start (its racers, its cars cleared), each
   // frame (a pattern spawned near a racer at random, the cars moved, those out
-  // of reach freed), a pattern spawned near t if there's room (behind it with
-  // side), a free car at random, how many are free
-  void Reset(Race *r);
-  void Update(Track *t);
-  int Spawn(int pattern, MotoBase *t, Track *tr, int side);
+  // of reach freed), a pattern spawned near racer if there's room (behind it
+  // with behind), a free car at random, how many are free
+  void Reset(Race *race);
+  void Update(Track *track);
+  int Spawn(int pattern, MotoBase *racer, Track *track, int behind);
   TrafficCar *FreeCar(Traffic *rng); // rng: the pool again, for its seed
   int FreeCount(int unused);
   // The racers and the cars: the AI's bike steered around the cars ahead, a
-  // bike pushed by the cars it runs into (and told to brake, 0x490, for one
-  // ahead), the pattern's stretch along the track, whether a stretch is clear
-  // (of the cars but skip, and with racers of the racers), the car ahead moving
-  // aside, the car nearest ahead, the cars close ahead braking (4 or more of
-  // them: 1)
-  void Avoid(MotoBase *w, Track *t);
-  void Collide(RaceEntry *w);
-  void PatternSpan(int pattern, int *lo, int *hi);
-  int IsClear(int lo, int hi, Track *t, int m, int racers, TrafficCar *skip,
-              int skipWave, int lane);
-  void MakeWay(RaceEntry *w, Track *t);
-  TrafficCar *NearestAhead(int *best, RaceEntry *w, Track *t);
-  int BrakeBehind(RaceEntry *w, Track *t);
+  // bike pushed by the cars it runs into (and an AI bike told to stop,
+  // MotoAi::BEHAVIOUR_TRAFFIC_STOP, for one ahead), the pattern's stretch along
+  // the track, whether a stretch is clear (of the cars but skip, and with
+  // racers of the racers), the car ahead moving aside, the car nearest ahead,
+  // the cars close ahead braking (4 or more of them: 1)
+  void Avoid(MotoBase *bike, Track *track);
+  void Collide(RaceEntry *entry);
+  void PatternSpan(int pattern, int *minDist, int *maxDist);
+  int IsClear(int from, int to, Track *track, int margin, int racers,
+              TrafficCar *skip, int skipWave, int lane);
+  void MakeWay(RaceEntry *entry, Track *track);
+  TrafficCar *NearestAhead(int *best, RaceEntry *entry, Track *track);
+  int BrakeBehind(RaceEntry *entry, Track *track);
 
   // The patterns (traffic.cpp's .data), by pattern: how many cars, how many
-  // lanes, each car's script (TrafficCar::SCRIPT_*, 0xFFFF none); and each
-  // lane's speed
+  // lanes, each car's script (TrafficCar::SCRIPT_*, TRAFFIC_NO_SCRIPT none);
+  // and each lane's speed
   static const int s_patternCars[PATTERN_COUNT]; // only read
   static int s_patternLanes[PATTERN_COUNT];
   static int s_patternScripts[PATTERN_COUNT][4];
