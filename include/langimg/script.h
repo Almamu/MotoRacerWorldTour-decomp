@@ -106,6 +106,9 @@ struct ScriptVars {
     return r;
   }
 };
+// Script::Eval's stack of values (not checked)
+#define SCRIPT_STACK_SIZE 256
+
 // A script: its operations and variables
 struct Script {
   // Why Eval stopped (m_error)
