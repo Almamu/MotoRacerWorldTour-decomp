@@ -855,7 +855,7 @@ void RacePanel::SetRacers(CModuleMr3 *module) {
   m_racers[0] = '/';
   count = 0;
   end = &module->m_race->m_entries[0];
-  entry = &module->m_race->m_entries[Race::MAX_ENTRIES - 1];
+  entry = &module->m_race->m_entries[RACE_MAX_ENTRIES - 1];
   do {
     // m_bits.m_racing, as a shift of the word (the bit-field builds otherwise)
     if (((u32)entry->m_flags >> 6) & 1) {
