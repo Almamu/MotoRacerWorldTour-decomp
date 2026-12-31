@@ -106,9 +106,12 @@ struct LaneCandidate {
   int sec;
   int dist;
   int pt;
+
+  // The 16 candidates emptied
+  static inline void ClearAll(LaneCandidate *c);
 };
 
-static inline void ClearCandidates(LaneCandidate *c) {
+inline void LaneCandidate::ClearAll(LaneCandidate *c) {
   int j;
 
   for (j = 0; j < 16; j++) {
@@ -146,7 +149,7 @@ int TrackSections::WalkToNext(short *sec, short *pt, Vector3 *pos, int *dist,
     register int m asm("$3") = -1;
     KEEP_LIVE(m);
   }
-  ClearCandidates(c);
+  LaneCandidate::ClearAll(c);
   switch (dir) {
   case 0:
     k = &e->m_behind;
@@ -274,13 +277,6 @@ int TrackSections::FindPointBehind(int deep, TrackSection **pe, int *pi,
 extern int gTrackAroundGuard1, gTrackAroundGuard2;
 extern Vec4Padded gTrackAroundNormal1, gTrackAroundNormal2;
 
-static inline Vector3 *SetVec(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-  return v;
-}
-
 /* Whether p lies between two sections a and b: in front of a's start and behind
  * b's, and inside the planes through their front and back points, upright along
  * the sections. */
@@ -303,10 +299,10 @@ int TrackPathPoint::Between(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
       d2.Set(t);
       d1.Normalize();
       d2.Normalize();
-      c.SetCross(d1, *(SetVec(&u, 0, 0x1000, 0)));
+      c.SetCross(d1, *u.SetTo(0, 0x1000, 0));
       t.SetShl(c, 2);
       n1.Set(t);
-      c.SetCross(d2, *(SetVec(&u2, 0, 0x1000, 0)));
+      c.SetCross(d2, *u2.SetTo(0, 0x1000, 0));
       t.SetShl(c, 2);
       n2.Set(t);
     }
@@ -354,63 +350,52 @@ void TrafficCar::Reset() {
   Hide();
 }
 
-static inline int EnterLane(TrafficCar *o) {
-  if (o->m_step == TrafficCar::STEP_TO_NEXT_LANE) {
-    o->m_lane++;
+inline int TrafficCar::EnterLane() {
+  if (m_step == STEP_TO_NEXT_LANE) {
+    m_lane++;
     return 1;
   }
   return 1;
 }
 
-static inline void SetRotYSinCos(Matrix *r, int sn, int cs) {
-  r->m[1][1] = 0x1000;
-  r->m[0][1] = r->m[1][0] = 0;
-  r->m[1][2] = r->m[2][1] = 0;
-  r->t[0] = r->t[1] = r->t[2] = 0;
+inline void Matrix::SetRotationY(int cs, int sn) {
+  m[1][1] = 0x1000;
+  m[0][1] = m[1][0] = 0;
+  m[1][2] = m[2][1] = 0;
+  t[0] = t[1] = t[2] = 0;
   // sn stored, then negated in place for m[2][0] after the cosine's stores: the
   // original's one register for sn and -sn (group D49)
-  r->m[0][2] = sn;
+  m[0][2] = sn;
   sn = -sn;
-  r->m[2][2] = cs;
-  r->m[0][0] = cs;
-  r->m[2][0] = sn;
+  m[2][2] = cs;
+  m[0][0] = cs;
+  m[2][0] = sn;
 }
 
-static inline void SetRotZSinCos(Matrix *r, int sn, int cs) {
-  r->m[2][2] = 0x1000;
-  r->m[0][2] = r->m[2][0] = 0;
-  r->m[1][2] = r->m[2][1] = 0;
-  r->m[1][1] = cs;
-  r->m[0][0] = cs;
-  r->m[0][1] = -sn;
-  r->m[1][0] = sn;
-}
-
-// o = r * m, m's translation rotated by r and moved by o's, then m copied to o,
-// giving m's translation a register of its own after the rotation and
-// returning it, for TrafficCar::Update's second product (group D46). A
-// workaround: t pinned to the original's $s2 (group D49). Unpinned, it was the
-// block's busiest call-crossing local and took $s0, which pushed the sine table
-// and its + 2 to $s1 and $s2 (the original's $s0 and $s1); the pin also keeps
-// the copy that CSE otherwise folds back into the frame address (an OPAQUE did
-// that before).
-static inline long *MulIntoTrans(Matrix *o, Matrix *r, Matrix *m) {
+// This times r through m, put back in this, m's translation given a register of
+// its own after the rotation and returned, for TrafficCar::Update's second
+// product (group D46). A workaround: t pinned to the original's $s2 (group
+// D49). Unpinned, it was the block's busiest call-crossing local and took $s0,
+// which pushed the sine table and its + 2 to $s1 and $s2 (the original's $s0
+// and $s1); the pin also keeps the copy that CSE otherwise folds back into the
+// frame address (an OPAQUE did that before).
+inline long *Matrix::PostMultiply(Matrix *r, Matrix *m) {
   register long *t asm("$18");
 
-  o->Mul(r, m);
+  Mul(r, m);
   ((Vector3 *)r->t)->RotateGte((Vector3 *)m->t);
   t = m->t;
-  *((Vector3 *)t) += *((Vector3 *)o->t);
-  *o = *m;
+  *((Vector3 *)t) += *((Vector3 *)this->t);
+  *this = *m;
   return t;
 }
 
 // The same through m's translation given as mt
-static inline void MulIntoAt(Matrix *o, Matrix *r, Matrix *m, long *mt) {
-  o->Mul(r, m);
+inline void Matrix::PostMultiply(Matrix *r, Matrix *m, long *mt) {
+  Mul(r, m);
   ((Vector3 *)r->t)->RotateGte((Vector3 *)mt);
-  *((Vector3 *)mt) += *((Vector3 *)o->t);
-  *o = *m;
+  *((Vector3 *)mt) += *((Vector3 *)t);
+  *this = *m;
 }
 
 /* A car each frame: moved aside when asked (its script restarted, 1 or 2 by its
@@ -421,7 +406,7 @@ static inline void MulIntoAt(Matrix *o, Matrix *r, Matrix *m, long *mt) {
  * ground under it, and its matrix built from the direction, tilted by the turn.
  */
 // Matched in group D49 (24 aligned to 0): m.t pinned in MulIntoTrans,
-// SetRotYSinCos's sine negated in place, and the second rotation's sine and
+// SetRotationY's sine negated in place, and the second rotation's sine and
 // cosine block locals of their own. Before, group D46: m.t in a saved register
 // and r.t computed at each use, as the original; &r through a local passed to
 // both products (&m computed at each call, as the original) took it from 77;
@@ -484,7 +469,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
       if (m_stepEnd == -1) {
         break;
       }
-      if (!EnterLane(this)) {
+      if (!EnterLane()) {
         break;
       }
       m_stepStart = now;
@@ -664,8 +649,8 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
       // kept r.t in a saved register, one too many for m.t's); m.t in a
       // register from the first VecAdd on, as the original's $s2 (group D46, 26
       // to 24 aligned with cs read first below)
-      SetRotYSinCos(&r, sn, cs);
-      mt = MulIntoTrans(&m_mat, &r, &m);
+      r.SetRotationY(cs, sn);
+      mt = m_mat.PostMultiply(&r, &m);
       {
         // Locals of their own, not the first rotation's cs and sn again (group
         // D49, 13 to 0 aligned): with one pseudo for both rotations' cosines
@@ -673,9 +658,9 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
         int c2 = rcossin_tbl[a & 0xFFF][1];
         int s2 = rcossin_tbl[a & 0xFFF][0];
 
-        SetRotZSinCos(&r, s2, c2);
+        r.SetRotationZ(c2, s2);
       }
-      MulIntoAt(&m_mat, &r, &m, mt);
+      m_mat.PostMultiply(&r, &m, mt);
     }
   }
 }
@@ -1021,12 +1006,6 @@ void Traffic::Avoid(MotoBase *w, Track *t) {
   }
 }
 
-// Where ref's point is, by m
-static inline void PlaceRef(Matrix *m, ModelMesh *ref, Vector3 *v) {
-  m->Rotate(&ref->m_unusedCentre, v);
-  *v += *((Vector3 *)m->t);
-}
-
 // Each car in use near w: within its box, w is pushed away; ahead within reach,
 // w's 0x490 set to 8.
 void Traffic::Collide(RaceEntry *w) {
@@ -1058,7 +1037,7 @@ void Traffic::Collide(RaceEntry *w) {
         mat.Rotate(&m->m_pos, &d2);
         d2 += *((Vector3 *)mat.t);
         em = &e->m_mat;
-        PlaceRef(em, ref, &v);
+        em->Apply(&ref->m_unusedCentre, &v);
         if (!m->m_human) {
           int hi = 0x400;
           int lo = 0x400;

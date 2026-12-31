@@ -402,11 +402,11 @@ inline void Camera::YawPitchView(Matrix *yawTurn, Matrix *out) {
 }
 
 // The eye: the offset turned by turn and moved by trans, then aimed from at
-static inline void EyeFrom(Matrix *turn, Vector3 *offset, Vector3 *trans,
-                           Vector3 *at, Vector3 *eye) {
+inline void Camera::EyeFrom(Matrix *turn, Vector3 *trans, Vector3 *at,
+                            Vector3 *eye) {
   Vector3 turned;
 
-  turn->Rotate(offset, &turned);
+  turn->Rotate(&m_offset, &turned);
   turned += *trans;
   eye->SetSum(*at, turned);
 }
@@ -434,7 +434,7 @@ void CModuleMr3::CameraAtPoint(int i) {
     Vector3 eye;
     Vector3 *eyeOut = &eye;
 
-    EyeFrom(&out, &camera->m_offset, out.Trans(), &point, eyeOut);
+    camera->EyeFrom(&out, out.Trans(), &point, eyeOut);
     camera->m_pos.Set(eye);
   }
   camera->LookAt(&point);
@@ -528,23 +528,22 @@ void CModuleMr3::CameraBody(int i) {
 
 // A rotation about y (its angle in a local of its own, so the call's
 // argument is computed straight into $a1)
-static inline void YawRotation(Matrix *r, int yaw) {
+inline void Matrix::YawRotation(int yaw) {
   SVector angles;
 
   angles.vx = 0;
   angles.vy = yaw;
   angles.vz = 0;
-  r->Rotation(&angles);
+  Rotation(&angles);
 }
 
 // The matrix turned by half a turn about y into out (through
 // MatRotationSV (0x8004FE58), the half turn in turn), its translation added to
 // trans
-static inline void HalfTurn(Matrix *in, long *trans, Matrix *out,
-                            Matrix *turn) {
-  YawRotation(turn, DEGREES(180));
+inline void Matrix::HalfTurn(long *trans, Matrix *out, Matrix *turn) {
+  turn->YawRotation(DEGREES(180));
   turn->t[0] = turn->t[1] = turn->t[2] = 0;
-  in->Mul(turn, out);
+  Mul(turn, out);
   ((Vector3 *)turn->t)->RotateGte((Vector3 *)out->t);
   *((Vector3 *)out->t) += *((Vector3 *)trans);
 }
@@ -586,7 +585,7 @@ void CModuleMr3::CameraRearView(int i) {
       Matrix out;
       Matrix turn;
 
-      HalfTurn(&camera->m_matrix, camera->m_matrix.t, &out, &turn);
+      camera->m_matrix.HalfTurn(camera->m_matrix.t, &out, &turn);
       camera->m_matrix = out;
     }
     camera->m_pos.Set(bike->m_pos);
@@ -604,22 +603,22 @@ void CModuleMr3::CameraRearView(int i) {
 }
 
 // The camera's matrix: the transpose of rotation, its translation cleared
-static inline void CameraMatrixFromRotation(Camera *camera, Matrix *rotation) {
+inline void Camera::MatrixFromRotation(Matrix *rotation) {
   Matrix inverse;
 
   inverse.Inverse(rotation);
-  camera->m_matrix = inverse;
-  camera->m_matrix.t[0] = camera->m_matrix.t[1] = camera->m_matrix.t[2] = 0;
+  m_matrix = inverse;
+  m_matrix.t[0] = m_matrix.t[1] = m_matrix.t[2] = 0;
 }
 
-// The offset (0, 0x1000, 0) turned by turn, moved by trans and added to pos
-static inline void EyeOffsetAdd(Matrix *turn, Vector3 *trans, Vector3 *pos) {
+// The offset (0, 0x1000, 0) turned by turn, moved by trans and added to m_pos
+inline void Camera::AddEyeOffset(Matrix *turn, Vector3 *trans) {
   Vector3 turned, up;
 
   up.Set(0, FIXED(1), 0);
   turn->Rotate(&up, &turned);
   turned += *trans;
-  *pos += turned;
+  m_pos += turned;
 }
 
 void CModuleMr3::CameraEyeView(int i) {
@@ -640,49 +639,35 @@ void CModuleMr3::CameraEyeView(int i) {
     angles = bike->m_angles;
     Cockpit::Angles(&angles, &headAngles, &bike->m_cockpitPitch);
     rotation.RotationYXZ(&angles);
-    CameraMatrixFromRotation(camera, &rotation);
+    camera->MatrixFromRotation(&rotation);
     camera->m_pos.Set(bike->m_pos);
     {
       Matrix headTurn;
 
       headTurn.RotationYXZ(&headAngles);
       headTurn.t[0] = headTurn.t[1] = headTurn.t[2] = 0;
-      EyeOffsetAdd(&headTurn, (Vector3 *)headTurn.t, &camera->m_pos);
+      camera->AddEyeOffset(&headTurn, (Vector3 *)headTurn.t);
     }
   }
 }
 
-// m turned by the angles, with no translation. Called with a bare &swingTurn,
-// so (with ApplyTrans) every use of the matrix's address is an inline's and is
-// built fresh at each call (addiu $a0, $sp, 0xA0), as the original's; a direct
-// call made it one pseudo kept in a saved register (D80b)
-static inline void RotationNoTrans(Matrix *m, SVector *angles) {
-  m->Rotation(angles);
-  m->t[0] = m->t[1] = m->t[2] = 0;
-}
-// Matrix::Apply with the translation taken from m inside: &m->t is formed
-// after Matrix::Rotate, just before VecAdd, as the original's (D80b)
-static inline void ApplyTrans(Matrix *m, Vector3 *point, Vector3 *out) {
-  m->Rotate(point, out);
-  *out += *(m->Trans());
-}
-// out = (0x3000, 0, 0) turned by turn, plus its translation. Its ahead is an
+// out = (0x3000, 0, 0) turned by this, plus its translation. Its ahead is an
 // inline's frame (16 bytes, not a Vector3's 12), which makes the free stack
 // space after this block 4 bytes bigger: lookAt's slot then leaves 0x90 free to
 // the kind arms, the next block and the eye block, as the original's (D80b)
-static inline void ForwardPoint(Matrix *turn, Vector3 *out) {
+inline void Matrix::ForwardPoint(Vector3 *out) {
   Vector3 ahead;
 
   ahead.Set(FIXED(3), 0, 0);
-  ApplyTrans(turn, &ahead, out);
+  Apply(&ahead, out);
 }
 
 // Matched in group D80b (76 aligned to 0): the eye block's matrix through
-// one-call inlines (RotationNoTrans, ApplyTrans) so its address is built fresh
-// at each call; the stack slots from 0x90 up the original's (ForwardPoint's
-// inline frame, the kind arms' behind first, an unused SVector after
-// swingTurn); pointer locals for the addresses the original keeps in saved
-// registers, set in its order; the m_placed block's do around VecMulToK
+// one-call inlines (Matrix::RotationNoTrans, Matrix::Apply) so its address is
+// built fresh at each call; the stack slots from 0x90 up the original's
+// (ForwardPoint's inline frame, the kind arms' behind first, an unused SVector
+// after swingTurn); pointer locals for the addresses the original keeps in
+// saved registers, set in its order; the m_placed block's do around VecMulToK
 // dropped, so the copy before it is scheduled into its arguments. Group D80 (81
 // -> 76 aligned): the two clamps' tails kept apart (KEEP_LIVE), as the
 // original's. Group D71c (85 -> 81 aligned): the chain's non-kind-0 arms share
@@ -849,7 +834,7 @@ void CModuleMr3::CameraFollow(int i) {
             Vector3 forwardPoint;
             Vector3 *aheadOut = &ahead;
 
-            ForwardPoint(&crashTurn, &forwardPoint);
+            crashTurn.ForwardPoint(&forwardPoint);
             aheadOut->SetSum(forwardPoint, bike->m_pos);
           }
           pos.Set(ahead);
@@ -887,7 +872,7 @@ void CModuleMr3::CameraFollow(int i) {
         Vector3 *lookOut = &look;
 
         front.Set(0, 0, FIXED(0.75));
-        ApplyTrans(&heading, &front, &behind);
+        heading.Apply(&front, &behind);
         raise.Set(0, camera->m_height, 0);
         new (lookOut) Vector3(behind + raise);
         lookOffset = &camera->m_lookOffset;
@@ -1132,13 +1117,13 @@ void CModuleMr3::CameraFollow(int i) {
           Vector3 *swungLookAtOut;
 
           swingAngles.Set(0, camera->m_yaw + camera->m_swing.m_value, 0);
-          RotationNoTrans(&swingTurn, &swingAngles);
+          swingTurn.RotationNoTrans(&swingAngles);
           eyeOut = &eye;
-          ApplyTrans(&swingTurn, &eyeOffset, &turned);
+          swingTurn.Apply(&eyeOffset, &turned);
           new (eyeOut) Vector3(pos + turned);
           turned.SetDiff(pos, lookAt);
           swungLookAtOut = &swungLookAt;
-          ApplyTrans(&swingTurn, &turned, &turnedBack);
+          swingTurn.Apply(&turned, &turnedBack);
           swungLookAtOut->SetDiff(pos, turnedBack);
           lookAt.Set(swungLookAt);
           eyePos->Set(eye);
@@ -1305,38 +1290,6 @@ void CModuleMr3::CameraChase(int i) {
   }
 }
 
-// A turn about z by an angle (4.12), from the sine table
-static inline void SetRotZ(Matrix *m, int angle) {
-  int cosine = rcossin_tbl[angle & 0xFFF][1];
-  int sine = rcossin_tbl[angle & 0xFFF][0];
-
-  m->m[2][2] = ONE;
-  m->m[2][0] = 0;
-  m->m[0][2] = 0;
-  m->m[2][1] = 0;
-  m->m[1][2] = 0;
-  m->m[1][1] = cosine;
-  m->m[0][0] = cosine;
-  m->m[0][1] = -sine;
-  m->m[1][0] = sine;
-}
-
-// A turn about y by an angle (4.12), from the sine table
-static inline void SetRotY(Matrix *m, int angle) {
-  int cosine = rcossin_tbl[angle & 0xFFF][1];
-  int sine = rcossin_tbl[angle & 0xFFF][0];
-
-  m->m[1][1] = ONE;
-  m->m[1][0] = 0;
-  m->m[0][1] = 0;
-  m->m[2][1] = 0;
-  m->m[1][2] = 0;
-  m->m[0][2] = sine;
-  m->m[2][2] = cosine;
-  m->m[0][0] = cosine;
-  m->m[2][0] = -sine;
-}
-
 inline void Camera::MoveBy(Matrix *out, Matrix *turn) {
   ((Vector3 *)m_matrix.t)->RotateGte((Vector3 *)out->t);
   *((Vector3 *)out->t) += *((Vector3 *)turn->t);
@@ -1368,7 +1321,7 @@ void CModuleMr3::CameraPath(int i) {
       u.v = trackCam->m_pos;
       camera->m_pos.Set(u.v);
       u.a.SetYaw(trackCam->m_yaw);
-      SetRotY(&camera->m_matrix, u.a.vy);
+      camera->m_matrix.SetRotationY(u.a.vy);
       if (!yawSpan) {
         roll = trackCam->m_rollMax;
       } else {
@@ -1376,7 +1329,7 @@ void CModuleMr3::CameraPath(int i) {
                    yawSpan +
                trackCam->m_rollMin;
       }
-      SetRotZ(&rollTurn, roll);
+      rollTurn.SetRotationZ(roll);
       rollTurn.Mul(&camera->m_matrix, &out);
       camera->MoveBy(&out, &rollTurn);
       camera->m_matrix = out;
