@@ -192,7 +192,7 @@ struct HudContext {
   int m_frame;  // the frame count, for blinking
 
   // gHudContext's six settings stored (whether the first four are all set),
-  // and cleared (dashboard.cpp)
+  // and cleared (racehud.cpp)
   static int Set(Race *race, RaceEntry *entry, int index, Screen *screen,
                  int player, int frame);
   static void Clear();
@@ -249,7 +249,7 @@ extern HudLayoutList *gHudLayouts; // an SDF variable
 
 // A marker on the map's edge (gMapMarkers): its kind, the racer's index and
 // place, where it is; its distance, colour and the next in the list. Only
-// dashboard.cpp (the map's) makes and reads them.
+// mapmarker.cpp (the map's) makes and reads them.
 #define MAP_MARKER_WHO_NONE 0xF // who: no racer (MapMarker::Reset)
 // the edge markers' distance from the screen's
 #define MAP_MARKER_EDGE_MARGIN 15

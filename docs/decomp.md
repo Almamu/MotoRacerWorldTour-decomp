@@ -429,7 +429,7 @@ byte. So a class's functions are written as its methods whatever its name
   fewer, with a reference getter too). And a pointer without an initializer
   that isn't the first of its file's `.sbss`: GCC 2.91 writes a class's
   uninitialised static members before the file's other uninitialised
-  globals (`gHudLayouts`, dashboard.cpp's fourth, would move to the front).
+  globals (`gHudLayouts`, racehud.cpp's fourth, would move to the front).
 - **Virtual functions.** A class whose vtable entries are its methods has
   them as `virtual` methods, overrides in its subclasses, and GCC writes its
   vtable ("Vtables", below): no `VtEntry` table, no method named by its
@@ -530,7 +530,7 @@ Those still hand-written, and what was tried:
   stays lui/addiu, as ASPSX never wrote an `la` from `$gp`), and scene_module
   at -G1024 reads `gMr3ModuleRunner.m_time` and `m_nextId` as unsplit
   accesses (lui), the original's.
-- dashboard.cpp's `DashboardStaticInit` (no sentry: the file has no
+- mr3pic.cpp's `DashboardStaticInit` (the static initializer of racehud.cpp to mr3pic.cpp) (no sentry: the file has no
   -fconserve-space) clears gHudContext and calls `Dashboard::Init` on
   gDashboard. Tried: `HudContext()` and `Dashboard()` (Init from
   gDashboardDef) as real constructors give its code, but GCC builds the
@@ -641,14 +641,14 @@ the game's own classes (MotoBase, MotoAi):
   each byte store into `m_seats` (a volatile stood in), traffic's time read
   stays above the car's stores. Two declarations mattered: `Vrm::s_table` is
   declared `[]` (as 292 words it is small at -G5956 and racedraw's la
-  differs), and `gRaceFont0` is a `Font *[4]` defined in dashboard.cpp
+  differs), and `gRaceFont0` is a `Font *[4]` defined in racehud.cpp
   (declared in racepanel.h, #1617: racepanel and racesetup at -G5956 read it
   as the table, `RacePanel::InitFonts`'s four `$gp` stores `gRaceFont0[0]` to
   `[3]`; `gRaceFont1` to `gRaceFont3`, second names, are gone). racesetup, racepanel and raceplaces are -G5956 too (#1617): what
   looked like medium tables the original splits were a pointer and local
   initializers. racesetup matches as it is. racepanel's `RacePanel::UpdateRow`
   takes `HudContext *h = &gHudContext` after its early return (the split la
-  and two offsets), as dashboard.cpp's functions do. raceplaces' music tables
+  and two offsets), as racehud.cpp's functions do. raceplaces' music tables
   are `RaceReset`'s locals initialized from constants: GCC writes such a
   constant once (the replay's, read twice, is one copy) in the file's data
   where the function is compiled. Its address is a constant's label, which
@@ -962,7 +962,7 @@ The types still defined in a source file are its own, each with a comment
 saying why it stays (#99): the layout of data only that file defines and
 reads (raceslots.cpp's `TrackMemBudget`, main.cpp's `PadLayout`,
 bikesound.cpp's `SampleList`/`BikeSoundSet`, cardpages.cpp's `GameModeName`,
-racebikes.cpp's `AnimChannelList`, dashboard.cpp's `MapMarker`, raceplaces.cpp's
+racebikes.cpp's `AnimChannelList`, mapmarker.cpp's `MapMarker`, raceplaces.cpp's
 `MusicTable`), a function's own state passed between that file's functions
 (frustum.cpp's `TriSpan`, `RunCursor`, `FacePair`; traffic.cpp's `LaneCandidate`), or a
 codegen helper: a wrapper copied as one block (`SdfClassList`, `Chars`,
@@ -1381,11 +1381,11 @@ object's disassembly that differ, against main at #1615): render.cpp
 SubdivTri 4, SubdivQuad 6, FaceOnScreen 6, SplitEdge 26, MidVertex 36
 (top) / 6 (end), DrawQuad 84 / 6 (ProjectVertex's went, #1617); frustum.cpp
 Cobjet::ScreenPosition 4, the other two 54 / 14; font.cpp 14; anim.cpp 46 /
-76; dashboard.cpp 2; racepanel.cpp 2; cardpages.cpp 8; particle.cpp 36.
+76; mapmarker.cpp 2; racepanel.cpp 2; cardpages.cpp 8; particle.cpp 36.
 Each sits in a cluster of pins, OPAQUEs and KEEP_LIVEs tuned together
 (the comments at each site), so no single statement order replaces one.
 In the two 2-line cases, one instruction moves by one place. In
-dashboard.cpp's arrow it's the colour word's `or`, against the pinned
+mapmarker.cpp's arrow it's the colour word's `or`, against the pinned
 `$a1` set. In racepanel.cpp's gauge rectangle it's the left's load,
 against the pinned bottom and right. With those three unpinned, every
 order of the loads, with the stores as now or `d[2] = d[3] = b - 1`, is

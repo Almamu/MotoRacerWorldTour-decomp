@@ -41,7 +41,7 @@ int gHudColours[23] = {
     0xC000C0, 0x00C0C0, 0xFFFFFF, 0xC0C0C0, 0x808080, 0x505050, 0x000000,
 };
 // clang-format on
-int gRacerColours[4] = {0x808080, 0x00FFFF, 0x008080, 0xC0C000};
+u32 gRacerColours[4] = {0x808080, 0x00FFFF, 0x008080, 0xC0C000};
 int gSignImages[1] = {-1};
 int gWrongWaySigns[2] = {22, 23};
 DashboardDef gDashboardDef = {
