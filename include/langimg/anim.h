@@ -19,14 +19,27 @@
 // A textured face (0x1C bytes): its three or four points' offsets in the
 // scratchpad (the fourth 0xFFFF, negative, for a triangle), its UVs and flags
 struct AnimFace {
+  // m_flags' bits and fields
+  enum {
+    FLAG_ENV_MAPPED = 0x400, // drawn twice: environment-mapped, then textured
+    FLAG_KEEP_POINT0 = 0x40000,  // its points projected kept in the model's
+    FLAG_KEEP_POINT1 = 0x80000,  // projected points, for the faces that
+    FLAG_KEEP_POINT2 = 0x100000, // share them
+    FLAG_KEEP_POINT3 = 0x200000,
+    DEPTH_X_SHIFT = 14, // the depth step from the matrix's x (an index)
+    DEPTH_Z_SHIFT = 22, // and from its z
+    DEPTH_INDEX_MASK = 7
+  };
+  enum { NO_POINT = 0xFFFF }; // a triangle's fourth point
+
   u32 m_p01;
   int m_p23;
   u32 m_unused08; // never read
   int m_uv0Clut;  // the first UV and the CLUT
   int m_uv1Page;  // the second UV and the page
   u32 m_uv23;     // the third UV (and the fourth's, a quad's)
-  u32 m_flags;    // flags: 0x40000-0x200000 the points to keep (bits 14-16 and
-                  // 22-24 index the depths' table), 11-12 a bias
+  u32 m_flags;    // FLAG_*, the depth steps' indices (DEPTH_*_SHIFT) and in
+                  // bits 11-12 a bias
 };
 
 // A model's part: where its channel puts it, and its points and faces
@@ -177,7 +190,9 @@ struct Anim {
 
 // The model's own ordering table
 struct AnimOt {
-  u_long *m_ot;     // its 0x200 entries, from gPacketNext, linked into gOt
+  enum { LENGTH = 0x200 }; // its entries
+
+  u_long *m_ot;     // its LENGTH entries, from gPacketNext, linked into gOt
   u_long *m_otUsed; // m_ot again: the one drawn into
   int m_unused08, m_unused0C; // set to 0x100 and 0x80, never read
   int m_nearest;              // its nearest depth
@@ -215,12 +230,16 @@ struct PoseAngles {
 // A pose (0x1C bytes): each channel's angles and position, by id or indexed
 // directly, with a default for a missing id
 struct Pose {
-  // A channel's flag byte (m_flags; 1 is set too, meaning unclear)
-  enum { FLAG_EASE_POSITION = 4 }; // its position eased (EaseOffset)
+  // A channel's flag byte (m_flags)
+  enum {
+    FLAG_POSED = 1,        // its angles blended (Blend, Blend4)
+    FLAG_EASE_POSITION = 4 // its position eased (EaseOffset) or blended too
+  };
+  enum { COUNT_DIRECT = -1 }; // m_posCount, m_angleCount: indexed directly
 
   u8 m_count;      // how many channels (read signed in places: (s8))
-  s8 m_posCount;   // how many position entries (-1: indexed directly)
-  s8 m_angleCount; // how many angles entries (-1: indexed directly)
+  s8 m_posCount;   // how many position entries (or COUNT_DIRECT)
+  s8 m_angleCount; // how many angles entries (or COUNT_DIRECT)
   s8 m_direct;     // indexed directly
   PoseAngles *m_angles;
   s8 *m_angleIds; // the angles entries' ids

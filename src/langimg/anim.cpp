@@ -700,8 +700,8 @@ void Anim::SetAnglesListed(Pose *pose, int enabled, int *channelIds) {
 }
 
 /* The channels listed set from the tables: their angles, and their
- * positions eased towards the 8-byte entries where both the channel's flag
- * 0x40 and the table's flag 4 are set. */
+ * positions eased towards the 8-byte entries where both the channel's
+ * FLAG_OFFSET and the pose's FLAG_EASE_POSITION are set. */
 void Anim::EasePoseListed(Pose *pose, int enabled, int *channelIds) {
   if (enabled) {
     PosePosition zeroPosition;
@@ -1063,11 +1063,11 @@ void Anim::DrawKind0(Matrix *view) {
   table->m_unused0C = 0x80;
   otBase = (int)gPacketNext;
   table->m_ot = (u_long *)otBase;
-  gPacketNext = (u8 *)((u_long *)otBase + 0x200);
-  ClearOTagR((u_long *)otBase, 0x200);
+  gPacketNext = (u8 *)((u_long *)otBase + AnimOt::LENGTH);
+  ClearOTagR((u_long *)otBase, AnimOt::LENGTH);
   otEntry = gOt + depthSlot;
   *table->m_ot = *otEntry;
-  *otEntry = (u_long)(table->m_ot + 0x1FF) & 0xFFFFFF;
+  *otEntry = (u_long)(table->m_ot + AnimOt::LENGTH - 1) & 0xFFFFFF;
   packet = (u_long *)gPacketNext;
   table->m_nearest = nearest - 0x80;
   table->m_otUsed = table->m_ot;
@@ -1084,7 +1084,8 @@ void Anim::DrawKind0(Matrix *view) {
       int faceCount;
       u32 points01, points23;
 
-      if (flags & 0x30) {
+      if (flags &
+          (AnimChannel::FLAG_NO_POSITION | AnimChannel::FLAG_FROM_PARENT)) {
         continue;
       }
       if ((flags & m_mask) != m_mask) {
@@ -1117,20 +1118,20 @@ void Anim::DrawKind0(Matrix *view) {
         points01 = face[1].m_p01;
         faceFlags = face->m_flags;
         points23 = face[1].m_p23;
-        if (faceFlags & 0x40000) {
+        if (faceFlags & AnimFace::FLAG_KEEP_POINT0) {
           GTE_SWC2(12, 0, projected + point0);
           GTE_SWC2(17, 4, projected + point0);
         }
-        if (faceFlags & 0x80000) {
+        if (faceFlags & AnimFace::FLAG_KEEP_POINT1) {
           GTE_SWC2(13, 0, projected + point1);
           GTE_SWC2(18, 4, projected + point1);
         }
-        if (faceFlags & 0x100000) {
+        if (faceFlags & AnimFace::FLAG_KEEP_POINT2) {
           GTE_SWC2(14, 0, projected + point2);
           GTE_SWC2(19, 4, projected + point2);
         }
         GTE_CFC2(gteFlag, 31);
-        if (point3 == 0xFFFF) {
+        if (point3 == AnimFace::NO_POINT) {
           // D91: the bias and the second flag a pair per arm: block-local, the
           // flag tried over the add before it takes the original's $v1
           int faceBias, depthFlag;
@@ -1149,7 +1150,7 @@ void Anim::DrawKind0(Matrix *view) {
           GTE_NCLIP();
           // D91: prim copied before the mfc2, as the original's (in the
           // lw's delay, not the branch's)
-          packet[1] = colorWord | 0x24000000;
+          packet[1] = colorWord | GPU_POLY_FT3 << GPU_CODE_SHIFT;
           prim = packet;
           GTE_MFC2(winding, 24);
           if (winding <= 0) {
@@ -1181,7 +1182,7 @@ void Anim::DrawKind0(Matrix *view) {
           GTE_CFC2(depthFlag, 31);
           if (!(depthFlag & 0x12)) {
             depth -= ownOt.m_nearest;
-            if (!(depth & 0x200)) {
+            if (!(depth & AnimOt::LENGTH)) {
               // D71c: the clamp on a copy of depth (the original's copy in the
               // branch's delay slot), here and in the three other clamps
               int slot = depth;
@@ -1200,10 +1201,10 @@ void Anim::DrawKind0(Matrix *view) {
           u_long *prim;
 
           GTE_NCLIP();
-          packet[1] = colorWord | 0x2C000000;
+          packet[1] = colorWord | GPU_POLY_FT4 << GPU_CODE_SHIFT;
           prim = packet;
           GTE_MFC2(winding, 24);
-          if (winding <= 0 && !(faceFlags & 0x200000)) {
+          if (winding <= 0 && !(faceFlags & AnimFace::FLAG_KEEP_POINT3)) {
             continue;
           }
           GTE_SWC2(12, 8, prim);
@@ -1225,7 +1226,7 @@ void Anim::DrawKind0(Matrix *view) {
             packet[5] = uvPage;
           }
           GTE_SWC2(14, 24, prim);
-          if (faceFlags & 0x200000) {
+          if (faceFlags & AnimFace::FLAG_KEEP_POINT3) {
             GTE_SWC2(14, 0, projected + point3);
             GTE_SWC2(19, 4, projected + point3);
           }
@@ -1251,7 +1252,7 @@ void Anim::DrawKind0(Matrix *view) {
           GTE_CFC2(depthFlag, 31);
           if (!(depthFlag & 0x12)) {
             depth -= ownOt.m_nearest;
-            if (!(depth & 0x200)) {
+            if (!(depth & AnimOt::LENGTH)) {
               int slot = depth;
 
               if (slot >= otLength - 5) {
@@ -1367,12 +1368,12 @@ void Anim::DrawKind0(Matrix *view) {
       GTE_LWC2(19, 4, projected + point2);
       // D97: the indices first and winding, depth, faceBias, prim per arm, as
       // the channel faces
-      if (point3 == 0xFFFF) {
+      if (point3 == AnimFace::NO_POINT) {
         int winding, depth, faceBias, slot;
         u_long *prim;
 
         GTE_NCLIP();
-        packet[1] = colorWord | 0x24000000;
+        packet[1] = colorWord | GPU_POLY_FT3 << GPU_CODE_SHIFT;
         prim = packet;
         GTE_MFC2(winding, 24);
         if (winding <= 0) {
@@ -1408,7 +1409,7 @@ void Anim::DrawKind0(Matrix *view) {
         // original's $a1 and the sum $v0 (10 aligned without, here and in the
         // quad arm)
         KEEP_LIVE(depth);
-        if (!(faceBias & 0x200)) {
+        if (!(faceBias & AnimOt::LENGTH)) {
           slot = faceBias;
           if (slot >= otLength - 5) {
             slot = otLength - 6;
@@ -1430,7 +1431,7 @@ void Anim::DrawKind0(Matrix *view) {
         proj3 = projected + point3;
         GTE_LWC2(14, 0, proj3);
         GTE_CMD("nclip");
-        packet[1] = colorWord | 0x2C000000;
+        packet[1] = colorWord | GPU_POLY_FT4 << GPU_CODE_SHIFT;
         if (winding <= 0) {
           int quadWinding;
 
@@ -1463,7 +1464,7 @@ void Anim::DrawKind0(Matrix *view) {
         faceBias >>= 27;
         faceBias = depth + faceBias - ownOt.m_nearest;
         KEEP_LIVE(depth);
-        if (!(faceBias & 0x200)) {
+        if (!(faceBias & AnimOt::LENGTH)) {
           slot = faceBias;
           if (slot >= otLength - 5) {
             slot = otLength - 6;
@@ -1571,12 +1572,12 @@ void Anim::DrawKind1(Matrix *view) {
   spad = (AnimScratch *)0x1F800000;
   lastGroup = groupCount - 1;
   step = chanCount + lastGroup;
-  spad->m_triCode = m_color | 0x24000000;
+  spad->m_triCode = m_color | GPU_POLY_FT3 << GPU_CODE_SHIFT;
   // The scale computed here and copied into its own variable where it's
   // first used (the original's addu $t2/$t1 there): CSE keeps the copy as
   // scale lives past the depth clamp's branches.
   unitScale = 0x1000 << shift;
-  spad->m_quadCode = m_color | 0x2C000000;
+  spad->m_quadCode = m_color | GPU_POLY_FT4 << GPU_CODE_SHIFT;
   negBias = -m_depthBias;
   // size is the face loop's packet size too (one variable, the original's
   // $t0 in both): the loop's references give it the priority to take $t0
@@ -1631,11 +1632,11 @@ void Anim::DrawKind1(Matrix *view) {
   table->m_unused0C = 0x80;
   otBase = (int)gPacketNext;
   table->m_ot = (u_long *)otBase;
-  gPacketNext = (u8 *)((u_long *)otBase + 0x200);
-  ClearOTagR((u_long *)otBase, 0x200);
+  gPacketNext = (u8 *)((u_long *)otBase + AnimOt::LENGTH);
+  ClearOTagR((u_long *)otBase, AnimOt::LENGTH);
   otEntry = gOt + depthSlot;
   *table->m_ot = *otEntry;
-  *otEntry = (u_long)(table->m_ot + 0x1FF) & 0xFFFFFF;
+  *otEntry = (u_long)(table->m_ot + AnimOt::LENGTH - 1) & 0xFFFFFF;
   drawn = 0;
   packet = (u_long *)gPacketNext;
   table->m_nearest = nearest - 0x80;
@@ -1653,7 +1654,8 @@ void Anim::DrawKind1(Matrix *view) {
         Matrix *chanMat;
         int triples;
 
-        if (flags & 0x30) {
+        if (flags &
+            (AnimChannel::FLAG_NO_POSITION | AnimChannel::FLAG_FROM_PARENT)) {
           goto faces;
         }
         if ((flags & m_mask) != m_mask) {
@@ -1847,10 +1849,12 @@ void Anim::DrawKind1(Matrix *view) {
           // The tables' sums into depth (the original's $a3), then slot
           // twice: the subtraction's own register, then the mask
           GTE_MFC2(depth, 7);
-          depth += depthsX[(flags >> 14) & 7];
-          depth += depthsZ[(flags >> 22) & 7];
+          depth += depthsX[(flags >> AnimFace::DEPTH_X_SHIFT) &
+                           AnimFace::DEPTH_INDEX_MASK];
+          depth += depthsZ[(flags >> AnimFace::DEPTH_Z_SHIFT) &
+                           AnimFace::DEPTH_INDEX_MASK];
           slot = depth + ((int)((flags << 19) & 0xC0000000) >> 27);
-          slot = (slot - ownOt.m_nearest) & 0x1FF;
+          slot = (slot - ownOt.m_nearest) & (AnimOt::LENGTH - 1);
           ADD_PRIM(ot + slot, packet);
         }
         packet = (u_long *)((u8 *)packet + size);
@@ -1926,10 +1930,12 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
   GTE_CTC2(view->t[0], 13);
   GTE_CTC2(view->t[1], 14);
   GTE_CTC2(view->t[2], 15);
-  *(int *)0x1F8003F0 = m_color | 0x24000000;
-  *(int *)0x1F8003F4 = m_color | 0x2C000000;
-  *(int *)0x1F8003F8 = ((m_color & 0xFEFEFE) >> 1) | 0x26000000;
-  *(int *)0x1F8003FC = ((m_color & 0xFEFEFE) >> 1) | 0x2E000000;
+  *(int *)0x1F8003F0 = m_color | GPU_POLY_FT3 << GPU_CODE_SHIFT;
+  *(int *)0x1F8003F4 = m_color | GPU_POLY_FT4 << GPU_CODE_SHIFT;
+  *(int *)0x1F8003F8 = ((m_color & 0xFEFEFE) >> 1) |
+                       (GPU_POLY_FT3 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT;
+  *(int *)0x1F8003FC = ((m_color & 0xFEFEFE) >> 1) |
+                       (GPU_POLY_FT4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT;
   *(short *)0x1F8003EE = gEnvMap.m_texture->m_tpage + 0x20;
   *(short *)0x1F8003EC = gEnvMap.m_texture->m_clut;
   *(short *)0x1F8003E8 = gEnvMap.m_uv.t[0];
@@ -2011,11 +2017,11 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
   table->m_unused0C = 0x80;
   otBase = (int)gPacketNext;
   table->m_ot = (u_long *)otBase;
-  gPacketNext = (u8 *)((u_long *)otBase + 0x200);
-  ClearOTagR((u_long *)otBase, 0x200);
+  gPacketNext = (u8 *)((u_long *)otBase + AnimOt::LENGTH);
+  ClearOTagR((u_long *)otBase, AnimOt::LENGTH);
   otEntry = gOt + depthSlot;
   *table->m_ot = *otEntry;
-  *otEntry = (u_long)(table->m_ot + 0x1FF) & 0xFFFFFF;
+  *otEntry = (u_long)(table->m_ot + AnimOt::LENGTH - 1) & 0xFFFFFF;
   drawn = 0;
   packet = (u_long *)gPacketNext;
   table->m_nearest = nearest - 0x80;
@@ -2033,7 +2039,8 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
         Matrix *chanMat;
         int count;
 
-        if (flags & 0x30) {
+        if (flags &
+            (AnimChannel::FLAG_NO_POSITION | AnimChannel::FLAG_FROM_PARENT)) {
           goto faces;
         }
         if ((flags & m_mask) != m_mask) {
@@ -2192,7 +2199,7 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
         GTE_LWC2(13, 0, proj1);
         proj2 = (SVector *)(scratch + offset2);
         GTE_LWC2(14, 0, proj2);
-        twice = face->m_flags & 0x400;
+        twice = face->m_flags & AnimFace::FLAG_ENV_MAPPED;
         if (offset3 < 0) {
           int winding;
 
@@ -2330,15 +2337,17 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
         // index) a barrier that stayed first after reload, where the original
         // computes depthsZ's first
         GTE_MFC2(depth, 7);
-        depth += depthsX[(flags >> 14) & 7];
-        depth += depthsZ[(flags >> 22) & 7];
+        depth += depthsX[(flags >> AnimFace::DEPTH_X_SHIFT) &
+                         AnimFace::DEPTH_INDEX_MASK];
+        depth += depthsZ[(flags >> AnimFace::DEPTH_Z_SHIFT) &
+                         AnimFace::DEPTH_INDEX_MASK];
         faceBias = ((int)((flags << 19) & 0xC0000000)) >> 27;
         {
           // The sum's last steps in a variable set twice (group D62,
           // Anim::DrawKind1's form): the original's $v1/$v0 for them, where in
           // one expression they stayed in depth's $a3
           int slot = depth + faceBias;
-          slot = (slot - ownOt.m_nearest) & 0x1FF;
+          slot = (slot - ownOt.m_nearest) & (AnimOt::LENGTH - 1);
           u_long *otEntry = ot + slot;
 
           ADD_PRIM(otEntry, packet);
@@ -2636,7 +2645,7 @@ PosePosition *Pose::GetPosition(int id) {
   int found = 0;
   int i;
 
-  if (m_posCount == -1) {
+  if (m_posCount == Pose::COUNT_DIRECT) {
     return &m_positions[id];
   }
   if (m_posCount == 0) {
@@ -2656,7 +2665,7 @@ PoseAngles *Pose::GetAngles(int id) {
   int found = 0;
   int i;
 
-  if (m_angleCount == -1) {
+  if (m_angleCount == Pose::COUNT_DIRECT) {
     return &m_angles[id];
   }
   if (m_angleCount == 0) {
@@ -2677,7 +2686,7 @@ PoseAngles *Pose::GetAngles(int id) {
 void Pose::CopyFrom(Pose *source) {
   int i;
 
-  if (source->m_posCount == -1) {
+  if (source->m_posCount == Pose::COUNT_DIRECT) {
     CopyPositions(m_positions, source->m_positions, (s8)source->m_count);
   } else {
     for (i = 0; i < (s8)source->m_count; i++) {
@@ -2692,7 +2701,7 @@ void Pose::CopyFrom(Pose *source) {
       positions[i].vz = z;
     }
   }
-  if (source->m_angleCount == -1) {
+  if (source->m_angleCount == Pose::COUNT_DIRECT) {
     CopyAngles(m_angles, source->m_angles, (s8)source->m_count);
   } else {
     for (i = 0; i < (s8)source->m_count; i++) {
@@ -2798,7 +2807,7 @@ void Pose::Blend4(int blendArg, int weightArg, Pose *poseA, Pose *poseB,
       srcD = zeroAngles;
     }
     chanFlags = *flags++;
-    if (chanFlags & 1) {
+    if (chanFlags & Pose::FLAG_POSED) {
       // pairX, pairY and pairZ hold the first word's fields too (group D96):
       // set again in the next block, they outlive the subtractions, which then
       // take registers of their own, and the first word's fields can be read
@@ -2926,8 +2935,8 @@ void Pose::Blend4(int blendArg, int weightArg, Pose *poseA, Pose *poseB,
         srcD = &zeroPosition;
       }
       posFlags = *flags++;
-      if (posFlags & 1) {
-        if (posFlags & 4) {
+      if (posFlags & Pose::FLAG_POSED) {
+        if (posFlags & Pose::FLAG_EASE_POSITION) {
           dest->vx = MULSHIFT(MULSHIFT((int)srcA->vx, blend, 12) +
                                   MULSHIFT((int)srcB->vx, blendRest, 12),
                               weight, 12) +
@@ -2956,7 +2965,7 @@ void Pose::Blend4(int blendArg, int weightArg, Pose *poseA, Pose *poseB,
 
 /* Two poses blended into this one by blend (12 bits): each channel's angles,
  * the difference taken the short way round, and its position where the flags
- * say so (the table's flag 4), through the GTE's interpolation. It needs the
+ * say so (FLAG_EASE_POSITION), through the GTE's interpolation. It needs the
  * chunk's -fmove-all-movables (262 off without: the bitfield masks are
  * hoisted). The angles' default is declared as two entries: as one (4 bytes,
  * a register's size) its stack slot is given after the positions' default,
@@ -3018,7 +3027,7 @@ void Pose::Blend(unsigned int blend, Pose *from, Pose *to) {
       }
     }
     chanFlags = *flags++;
-    if (chanFlags & 1) {
+    if (chanFlags & Pose::FLAG_POSED) {
       PoseAngles packedTo = *(PoseAngles *)dst;
       PoseAngles packedFrom = *(PoseAngles *)src;
       int x = packedTo.m_x << 2;
@@ -3103,8 +3112,8 @@ void Pose::Blend(unsigned int blend, Pose *from, Pose *to) {
         }
       }
       posFlags = *flags++;
-      if (posFlags & 1) {
-        if (posFlags & 4) {
+      if (posFlags & Pose::FLAG_POSED) {
+        if (posFlags & Pose::FLAG_EASE_POSITION) {
           int z, x, y, deltaX, deltaY, deltaZ;
 
           x = src->vx;
