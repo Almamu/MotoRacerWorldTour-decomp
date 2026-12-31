@@ -10,6 +10,8 @@
 
 #include "common.h"
 #include "langimg/singleton.h"
+#include <libetc.h>
+#include <sys/types.h>
 
 struct WorldCell;
 
@@ -28,10 +30,15 @@ struct TrackVisGrid {
 };
 
 // A section, one of a list: its range of the track's progress
-// The scratchpad (SCRATCHPAD) as TrackVisSection::Cell uses it: the unpacked
-// row's number, then its cells
-#define TRACK_VIS_SPAD_ROW 0x0
-#define TRACK_VIS_SPAD_CELLS 0x4
+// The scratchpad (getScratchAddr(0)) as TrackVisSection::Cell uses it: the
+// unpacked row's number, then its cells
+struct TrackVisScratch {
+  u8 m_row;
+  u8 m_unused01[3];
+  u8 m_cells[0x3FC];
+};
+// (a constant: its fields' addresses fold)
+TrackVisScratch *const gTrackVisScratch = (TrackVisScratch *)getScratchAddr(0);
 
 struct TrackVisSection {
   TrackVisSection *m_prev;

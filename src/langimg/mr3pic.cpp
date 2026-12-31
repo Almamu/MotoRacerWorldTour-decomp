@@ -2,9 +2,9 @@
 #include "langimg/font.h"
 #include "langimg/mr3.h"
 #include "langimg/racehud.h"
-#include "langimg/spadstack.h"
 #include "langimg/ui.h"
 #include <inline_c.h>
+#include <libetc.h>
 
 /* The pictures (Mr3Pic): a flat model on the screen and its two lines of
  * text, placed, moved along and drawn; GCC 2.91.66, -G5956, split addresses,
@@ -114,7 +114,7 @@ void Mr3Pic::Draw() {
     SVector *point = mesh->m_points;
     // A workaround (group D19): the count pinned to $t4, the original's (84 to
     // 62 aligned with the faces' base pinned, which d now replaces).
-    points = (u32 *)SCRATCHPAD;
+    points = (u32 *)getScratchAddr(0);
     register int count asm("$12") = mesh->m_pointCount;
 
     do {
@@ -128,8 +128,8 @@ void Mr3Pic::Draw() {
     } while (--count);
   }
   {
-    points = (u32 *)SCRATCHPAD; // the points' pointer again: the original's $t0
-                                // (group D29)
+    points = (u32 *)getScratchAddr(0); // the points' pointer again: the
+                                       // original's $t0 (group D29)
     u_long *orderingTable = gOt;
     u_long *packet = (u_long *)gPacketNext;
     FaceQuad *face =

@@ -4,9 +4,9 @@
 #include "langimg/frame.h"
 #include "langimg/mr3.h"
 #include "langimg/screen.h"
-#include "langimg/spadstack.h"
 #include "langimg/vecmath.h"
 #include <inline_c.h>
+#include <libetc.h>
 #include <libgpu.h>
 #include <memory.h>
 #include <stdlib.h>
@@ -852,9 +852,10 @@ void WorldView::PlacePoints() {
 }
 
 /* A strip's points projected into the scratchpad: for each index, the point's
- * screen position and depth, 8 bytes apart from 0x1F800000. The loop is entered
- * at its projection (the goto): each pass stores the last point's results and
- * loads the next one while the GTE works, as the original does. */
+ * screen position and depth, 8 bytes apart from the scratchpad's start. The
+ * loop is entered at its projection (the goto): each pass stores the last
+ * point's results and loads the next one while the GTE works, as the original
+ * does. */
 void WorldView::Project(SVector *points, short *indices, int count) {
   int *out;
   SVector *point;
@@ -866,7 +867,7 @@ void WorldView::Project(SVector *points, short *indices, int count) {
   GTE_LWC2(0, 0, point);
   GTE_LWC2(1, 4, point);
   i = *indices++;
-  out = (int *)SCRATCHPAD - 2; // the loop steps on before each store
+  out = (int *)getScratchAddr(0) - 2; // the loop steps on before each store
   goto start;
   do {
     GTE_SWC2(14, 0, out);

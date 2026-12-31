@@ -320,14 +320,14 @@ void terminate(void) {}
 
 u16 Swap16(u16 value) { return (value >> 8) | (value << 8); }
 
-/* The CRC table copied to the scratchpad (0x1F800000), which gCrcTable then
+/* The CRC table copied to the scratchpad, which gCrcTable then
  * points at, unless the stack (a local's address) is at 0x1800xxxx. */
 void CrcTableToScratchpad(void) {
   int here;
 
   if (((int)&here >> 16) != 0x1800) {
     u32 *src = gCrcTableData;
-    u32 *dst = (u32 *)0x1F800000;
+    u32 *dst = (u32 *)getScratchAddr(0);
     int i;
 
     gCrcTable[0] = dst;

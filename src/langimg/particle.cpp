@@ -6,7 +6,6 @@
 #include "langimg/loading.h"
 #include "langimg/race.h"
 #include "langimg/skidmark.h"
-#include "langimg/spadstack.h"
 #include "langimg/timer.h"
 #include "langimg/ui.h"
 #include "langimg/units.h"
@@ -14,6 +13,7 @@
 #include "match.h"
 #include "mulshift.h"
 #include <inline_c.h>
+#include <libetc.h>
 #include <libgpu.h>
 #include <libgte.h>
 #include <sys/types.h>
@@ -1350,8 +1350,8 @@ int SkidMarks::Add(int handle, Matrix *matrix, Vector3 *pos, int width) {
 
 /* The slots seen, in the scratchpad, then drawn. */
 void SkidMarks::Draw() {
-  Cull((u8 *)SCRATCHPAD);
-  DrawSeen((u8 *)SCRATCHPAD);
+  Cull((u8 *)getScratchAddr(0));
+  DrawSeen((u8 *)getScratchAddr(0));
 }
 
 /* Which slots the camera sees: a sphere 1.5 times the slot's size, in

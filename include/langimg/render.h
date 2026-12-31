@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "langimg/svector.h"
+#include <libetc.h>
 #include <libgte.h>
 #include <sys/types.h>
 
@@ -90,6 +91,15 @@ struct RenderState {
   // the scratchpad's state (render_world.cpp)
   static int FaceIsFront(SVector *pointA, SVector *pointB, SVector *pointC);
 };
+
+// The scratchpad (getScratchAddr(0)) while World::Draw's models are drawn: the
+// state, then the vertices it hands out (RenderState::m_freeVtx)
+struct RenderScratch {
+  RenderState m_state;
+  RenderVertex m_vertices[1]; // as many as fit
+};
+// (a constant: its fields' addresses fold)
+RenderScratch *const gRenderScratch = (RenderScratch *)getScratchAddr(0);
 
 // Edges longer than this are split (RenderState::m_splitLength; the race's
 // setup sets it: 80, 190 with two views)
