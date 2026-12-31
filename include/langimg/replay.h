@@ -45,6 +45,18 @@ struct ReplayInputWords {
 
 // The controls' recorder (0x458 bytes)
 struct ReplayInput {
+  // The events' kinds (AddEvent's first argument, the second its value), the
+  // first player's; nothing reads them back
+  enum {
+    EVENT_PLACE = 1,        // its place changed (the new one)
+    EVENT_CRASH = 2,        // its rider crashed
+    EVENT_TRICK = 4,        // a trick playing (the trick)
+    EVENT_TRICK_POINTS = 6, // a trick's points given
+    EVENT_GATE = 7,         // a gate passed (the next one; raceclock.cpp)
+    EVENT_LAP = 8,          // the line passed (the lap begun)
+    EVENT_RACE_OVER = 9     // the race over (0)
+  };
+
   u32 m_recorded;    // frames recorded (up to 8000)
   u32 m_played;      // frames played
   int m_hasControls; // the frame's controls set (ReplayInput::SetControls)
