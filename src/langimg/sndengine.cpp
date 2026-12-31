@@ -49,20 +49,20 @@ u16 SndNoteRate(SndNote *note) {
 }
 
 /* Clears the voices' bookkeeping, reserved voices left out of use. The
- * voice is a pointer stepped before the index (SndSlotsCollect): unk4 is then
- * reached through unkA's pointer. */
+ * voice is a pointer stepped before the index (SndSlotsCollect): started is
+ * then reached through flags' pointer. */
 void SndVoicesReset(int reserved) {
   int i;
   Voice *v;
 
   gSndKeyOff = 0;
   gSndVoicesOn = 0;
-  gSndVoiceCount = 24 - reserved;
+  gSndVoiceCount = SND_VOICES - reserved;
   v = gSndVoices;
-  for (i = 0; i < 24; v++, i++) {
-    v->unk0 = 0;
-    v->unk4 = 0;
-    v->unkA = 0;
+  for (i = 0; i < SND_VOICES; v++, i++) {
+    v->note = 0;
+    v->started = 0;
+    v->flags = 0;
     v->owner = 0;
   }
 }
@@ -84,18 +84,18 @@ int SndVoicesStop(void) {
   int mask = 0;
   int i;
 
-  for (i = gSndVoiceCount; i < 24; i++) {
+  for (i = gSndVoiceCount; i < SND_VOICES; i++) {
     int bit = 1 << i;
     s8 none = -1; /* set in the loop, so GCC hoists it before the addresses */
 
-    VOICE(i)->unk0 = 0;
+    SndVoice(i)->note = 0;
     mask |= bit;
-    if (VOICE(i)->owner) {
-      VOICE(i)->owner->voice = none;
-      VOICE(i)->owner = 0;
+    if (SndVoice(i)->owner) {
+      SndVoice(i)->owner->voice = none;
+      SndVoice(i)->owner = 0;
     }
-    if (VOICE(i)->unkA & 1) {
-      VOICE(i)->unkA &= ~1;
+    if (SndVoice(i)->flags & Voice::FLAG_LFO) {
+      SndVoice(i)->flags &= ~Voice::FLAG_LFO;
       SpuSetPitchLFOVoice(SpuOff, bit);
     }
   }
@@ -113,19 +113,19 @@ int SndVoicesStop(void) {
 void SndVoicesUpdate(void) {
   int i;
 
-  for (i = gSndVoiceCount; i < 24; i++) {
+  for (i = gSndVoiceCount; i < SND_VOICES; i++) {
     s8 none = -1; /* set in the loop, so GCC hoists it before the addresses */
     int bit = 1;  /* likewise */
 
     if (!((gSndVoicesOn >> i) & 1) && !((gSndKeyOn >> i) & 1) &&
-        VOICE(i)->unk0) {
-      VOICE(i)->unk0 = 0;
-      if (VOICE(i)->owner) {
-        VOICE(i)->owner->voice = none;
-        VOICE(i)->owner = 0;
+        SndVoice(i)->note) {
+      SndVoice(i)->note = 0;
+      if (SndVoice(i)->owner) {
+        SndVoice(i)->owner->voice = none;
+        SndVoice(i)->owner = 0;
       }
-      if (VOICE(i)->unkA & 1) {
-        VOICE(i)->unkA &= ~1;
+      if (SndVoice(i)->flags & Voice::FLAG_LFO) {
+        SndVoice(i)->flags &= ~Voice::FLAG_LFO;
         SpuSetPitchLFOVoice(SpuOff, bit << i);
       }
     }
@@ -143,7 +143,7 @@ void SndVoicesUpdate(void) {
  * each), and marks the ones that have just been released to be keyed
  * off. */
 int SndVoicesStatus(void) {
-  s8 status[24];
+  s8 status[SND_VOICES];
   int mask;
   int count;
   int i;
@@ -151,7 +151,7 @@ int SndVoicesStatus(void) {
   SpuGetAllKeysStatus((char *)status);
   mask = 0;
   count = 0;
-  for (i = 0; i < 24; i++) {
+  for (i = 0; i < SND_VOICES; i++) {
     int s = status[i];
     int fresh = 0;
 
@@ -204,13 +204,13 @@ int SndInit(int nearDist, int farDist, int reserved) {
 void SndFreeAll(void) {
   int i;
 
-  for (i = 0; i < 30; i++) {
-    gSndSlots[i].unk6 = 0;
+  for (i = 0; i < SND_SLOTS; i++) {
+    gSndSlots[i].flags = 0;
     gSndSlots[i].Free();
   }
   SndVoicesReset(gSndVoicesReserved);
   gSndVoicesOn = 0;
-  memset(gSndKeyStatus, 0, 24);
+  memset(gSndKeyStatus, 0, sizeof(gSndKeyStatus));
 }
 
 /* Turns the reverb on: type, and depth from -128 to 127. */
@@ -297,6 +297,8 @@ int SndFreeBank(void) {
  * aligned off). */
 /* Compares a name with a directory entry's, ignoring case: 0 if equal.
  * The byte is range-checked unsigned, then compared sign-extended. */
+// A macro, not an inline function: through one the comparison's registers
+// come out otherwise (39 of 45 instructions)
 #define LOWER(c) ((u32)((c) - 'A') < 26 ? (s8)(c) + 0x20 : (s8)(c))
 int SndDirCompare(const char *name, DirEntry *entry) {
   const u8 *a = (const u8 *)name;
@@ -386,15 +388,16 @@ void SndSetOutput(int mode) {
 
 /* The old chunk_00b: the notes */
 
-/* Finds a voice (two neighbouring ones for a stereo note) for a note:
- * a free one, else the one with the lowest priority below level, taken
- * from its sound. Returns it (the higher of the two), or -1. */
+/* Finds a voice (two neighbouring ones for a pitch-modulated note,
+ * SndNote::FLAG_LFO: the first modulates the second) for a note: a free one,
+ * else the one with the lowest priority below level, taken from its sound.
+ * Returns it (the higher of the two), or -1. */
 int SndNoteFindVoice(SndNote *note, int level) {
   int voice = -1;
   u16 flags = note->flags;
   int n;
   int lfo;
-  int stereo;
+  int modulated;
   int i;
   int first;
   u32 mask;
@@ -403,21 +406,21 @@ int SndNoteFindVoice(SndNote *note, int level) {
   int bestPri;
   Voice *v;
 
-  if (flags & 0x800) {
+  if (flags & SndNote::FLAG_FIXED_VOICE) {
     voice = gSndFixedVoice;
     if (voice != -1) {
-      VOICE(voice)->unk0 = (int)note;
-      VOICE(voice)->unk4 = gSndNotesStarted++;
-      VOICE(voice)->unkA |= 2;
+      SndVoice(voice)->note = note;
+      SndVoice(voice)->started = gSndNotesStarted++;
+      SndVoice(voice)->flags |= Voice::FLAG_FIXED;
     }
     goto end;
   }
   n = 1;
   first = gSndVoiceCount;
   lfo = 0;
-  stereo = (u16)(flags & 0x400);
+  modulated = (u16)(flags & SndNote::FLAG_LFO);
   mask = 1 << first;
-  if (stereo) {
+  if (modulated) {
     n = 2;
     lfo = 1;
     mask = 3 << first;
@@ -427,23 +430,23 @@ int SndNoteFindVoice(SndNote *note, int level) {
   best = -1;
   bestPri = 0x40000000;
   v = &gSndVoices[first];
-  for (i = first; i < 24; v++, i++) {
-    int free = v->unk0 == 0;
-    u16 f = v->unkA;
+  for (i = first; i < SND_VOICES; v++, i++) {
+    int free = v->note == 0;
+    u16 f = v->flags;
     int pri = 0;
 
     if (!free) {
-      pri = (f & 3) ? 0x40000000 : v->unk8;
+      pri = (f & 3) ? 0x40000000 : v->priority;
     }
-    if (stereo) {
-      int free2 = v[-1].unk0 == 0;
-      u16 f2 = v[-1].unkA;
+    if (modulated) {
+      int free2 = v[-1].note == 0;
+      u16 f2 = v[-1].flags;
       int pri2;
 
       free = free && free2;
       pri2 = 0;
       if (!free2) {
-        pri2 = (f2 & 3) ? 0x40000000 : v[-1].unk8;
+        pri2 = (f2 & 3) ? 0x40000000 : v[-1].priority;
       }
       if (pri < pri2) {
         pri = pri2;
@@ -462,27 +465,27 @@ int SndNoteFindVoice(SndNote *note, int level) {
   if (found == -1) {
     if (bestPri < level) {
       v = &gSndVoices[best];
-      if (v->unk0) {
-        v->unk0 = 0;
+      if (v->note) {
+        v->note = 0;
         if (v->owner) {
           v->owner->voice = found;
           v->owner = 0;
         }
-        if (v->unkA & 1) {
-          v->unkA &= ~1;
+        if (v->flags & Voice::FLAG_LFO) {
+          v->flags &= ~Voice::FLAG_LFO;
           SpuSetPitchLFOVoice(SpuOff, 1 << best);
         }
       }
-      if (stereo && v[-1].unk0) {
+      if (modulated && v[-1].note) {
         int prev = best - 1;
 
-        VOICE(prev)->unk0 = 0;
-        if (VOICE(prev)->owner) {
-          VOICE(prev)->owner->voice = -1;
-          VOICE(prev)->owner = 0;
+        SndVoice(prev)->note = 0;
+        if (SndVoice(prev)->owner) {
+          SndVoice(prev)->owner->voice = -1;
+          SndVoice(prev)->owner = 0;
         }
-        if (VOICE(prev)->unkA & 1) {
-          VOICE(prev)->unkA &= ~1;
+        if (SndVoice(prev)->flags & Voice::FLAG_LFO) {
+          SndVoice(prev)->flags &= ~Voice::FLAG_LFO;
           SpuSetPitchLFOVoice(SpuOff, 1 << prev);
         }
       }
@@ -495,10 +498,10 @@ int SndNoteFindVoice(SndNote *note, int level) {
   voice = found;
   gSndVoicesOn |= mask;
   v = &gSndVoices[found];
-  v->unkA |= lfo;
+  v->flags |= lfo;
   do {
-    v->unk0 = (int)note;
-    v->unk4 = gSndNotesStarted++;
+    v->note = note;
+    v->started = gSndNotesStarted++;
     v--;
   } while (--n);
 end:
@@ -531,15 +534,15 @@ s8 SndNoteStartVoice(SlotVoice *sv, SndNote *note, int pitch, int left,
   addr = ((u16 *)*(u8 **)(vab + 0x1C))[t->vag] << 3;
   attr.volume.left = l;
   attr.volume.right = rt;
-  level = (ABS(l) + ABS(rt)) >> 1;
-  again = sv->unk1;
+  level = (SndAbs(l) + SndAbs(rt)) >> 1;
+  again = sv->restarted;
   flags = note->flags;
   if (!again) {
     voice = SndNoteFindVoice(note, level);
   }
   sv->voice = voice;
   if (voice == -1) {
-    if (flags & 0x400) {
+    if (flags & SndNote::FLAG_LFO) {
       sv[1].voice = voice;
     }
   } else {
@@ -553,7 +556,7 @@ s8 SndNoteStartVoice(SlotVoice *sv, SndNote *note, int pitch, int left,
 
     gSndVoices[voice].owner = sv;
     vp = &gSndVoices[voice];
-    vp->unk8 = level;
+    vp->priority = level;
     shift = t->shift;
     if (pitch < 0) {
       p = -pitch;
@@ -564,23 +567,24 @@ s8 SndNoteStartVoice(SlotVoice *sv, SndNote *note, int pitch, int left,
       p = (shift + 30) * p >> 6;
     }
     attr.pitch = p;
-    rev = vp->unkA;
+    rev = vp->flags;
     on = 0;
     bit = 1 << voice;
-    if ((t->mode & 4) || (gSndReverb && ((flags & 4) || gSndReverbAll))) {
+    if ((t->mode & 4) ||
+        (gSndReverb && ((flags & SndNote::FLAG_REVERB) || gSndReverbAll))) {
       on = 1;
       rev |= 4;
     } else {
       rev &= ~4;
     }
-    vp->unkA = rev;
+    vp->flags = rev;
     SpuSetReverbVoice(on, bit);
     mask = SPU_VOICE_VOLL | SPU_VOICE_VOLR | SPU_VOICE_PITCH;
     if (!again) {
       u16 start = (u16)note->start;
 
       if (start != 0xFFFF) {
-        if (flags & 0x10) {
+        if (flags & SndNote::FLAG_LOOP) {
           mask = SPU_VOICE_VOLL | SPU_VOICE_VOLR | SPU_VOICE_PITCH |
                  SPU_VOICE_LSAX;
           attr.loop_addr = (addr + note->loop) << 4;
@@ -591,7 +595,7 @@ s8 SndNoteStartVoice(SlotVoice *sv, SndNote *note, int pitch, int left,
       mask |= SPU_VOICE_WDSA | SPU_VOICE_ADSR_ADSR1 | SPU_VOICE_ADSR_ADSR2;
       attr.adsr1 = t->adsr1;
       attr.adsr2 = t->adsr2;
-      if (flags & 0x400) {
+      if (flags & SndNote::FLAG_LFO) {
         SpuSetPitchLFOVoice(SpuOn, bit);
         SlotVoice *n = &sv[1];
 
@@ -693,7 +697,7 @@ int SndNotePlay3D(SndNote *note, int vol, int pitch, int *place,
   int pan;
 
   vol = (u32)(vol * SndVolumeAt(place[1])) >> 7;
-  if (note->flags & 0x200) {
+  if (note->flags & SndNote::FLAG_NOT_PANNED) {
     pan = 64;
   } else {
     pan = place[0] << 20 >> 20;
@@ -721,15 +725,15 @@ int SndNotePlay3D(SndNote *note, int vol, int pitch, int *place,
 /* Plays a sound's notes, placed at `at` as heard from `from`; returns
  * whether any voice started. */
 int SndPlay3D(u32 handle, int vol, int pitch, Vector3 *from, Vector3 *at,
-              int angle, int unkA, int flag) {
+              int angle, int start, int flag) {
   int n = 0;
   SoundSlot *slot = SndSlotOf(handle);
 
   if (slot) {
     int place[2];
     SndNote *note = gSndNotes;
-    int i = slot->unk0;
-    int again = slot->unk4 != 0;
+    int i = slot->sound;
+    int again = slot->voiceCount != 0;
 
     SndPlaceFrom(from, at, angle, place);
     do {
@@ -737,15 +741,15 @@ int SndPlay3D(u32 handle, int vol, int pitch, Vector3 *from, Vector3 *at,
 
       note += i;
       sv = &slot->voices[n];
-      sv[0].unk1 = again;
-      sv[1].unk1 = again;
-      note->start = unkA;
+      sv[0].restarted = again;
+      sv[1].restarted = again;
+      note->start = start;
       note->flags |= flag;
       n += SndNotePlay3D(note, vol, pitch, place, sv);
       note->flags &= ~flag;
       i = note->next;
-    } while (i != 0xFF);
-    slot->unk4 = n;
+    } while (i != SND_NOTE_END);
+    slot->voiceCount = n;
   }
   return n != 0;
 }
@@ -754,14 +758,14 @@ int SndPlay3D(u32 handle, int vol, int pitch, Vector3 *from, Vector3 *at,
  * asks for it, else panned; returns whether any voice started. */
 /* Plays a sound's notes: in stereo on two voices each where the note
  * asks for it, else panned; returns whether any voice started. */
-int SndPlay(u32 handle, int vol, int pan, int pitch, int unkA) {
+int SndPlay(u32 handle, int vol, int pan, int pitch, int start) {
   int n = 0;
   SoundSlot *slot = SndSlotOf(handle);
 
   if (slot) {
     SndNote *note = gSndNotes;
-    int again = slot->unk4 != 0;
-    int i = slot->unk0;
+    int again = slot->voiceCount != 0;
+    int i = slot->sound;
 
     do {
       u8 end = 0xFF; /* in the loop: kept in a register */
@@ -769,10 +773,10 @@ int SndPlay(u32 handle, int vol, int pan, int pitch, int unkA) {
 
       note += i;
       sv = &slot->voices[n];
-      sv[0].unk1 = again;
-      sv[1].unk1 = again;
-      note->start = unkA;
-      if (note->flags & 0x100) {
+      sv[0].restarted = again;
+      sv[1].restarted = again;
+      note->start = start;
+      if (note->flags & SndNote::FLAG_STEREO) {
         if (!again) {
           n += SndNotePlayStereo(note, vol, pitch, sv);
         }
@@ -784,7 +788,7 @@ int SndPlay(u32 handle, int vol, int pan, int pitch, int unkA) {
         break;
       }
     } while (1);
-    slot->unk4 = n;
+    slot->voiceCount = n;
   }
   return n != 0;
 }
@@ -792,16 +796,16 @@ int SndPlay(u32 handle, int vol, int pan, int pitch, int unkA) {
 /* Keys off the voices of a sound, and those of the notes chained after it
  * while they're marked to follow. */
 void SndSlotKeyOff(SoundSlot *slot) {
-  SndNote *note = gSndNotes + slot->unk0;
+  SndNote *note = gSndNotes + slot->sound;
   int i;
 
   while (1) {
     u8 end = 0xFF; /* in the loop: kept in a register */
 
-    for (i = 0; i < slot->unk4; i++) {
+    for (i = 0; i < slot->voiceCount; i++) {
       SndVoiceKeyOff(slot->voices[i].voice);
     }
-    if (!(note->flags & 1)) {
+    if (!(note->flags & Voice::FLAG_LFO)) {
       break;
     }
     if (note->next == end) {
@@ -830,7 +834,7 @@ int SndSlotsFree(void) {
   int i;
 
   SndVoicesStop();
-  for (i = 0; i < 30; i++) {
+  for (i = 0; i < SND_SLOTS; i++) {
     gSndSlots[i].Free();
   }
   return 1;
@@ -870,7 +874,7 @@ int SndIsPlaying(u32 handle) {
   SoundSlot *p = SndSlotOf(handle);
 
   if (p) {
-    r = p->unk4 != 0;
+    r = p->voiceCount != 0;
   }
   return r;
 }
@@ -887,18 +891,18 @@ int SndSlotsCollect(int unused) {
   SoundSlot *slot;
 
   slot = gSndSlots;
-  for (i = 0; i < 30; slot++, i++) {
-    if (!(slot->unk6 & 1)) {
+  for (i = 0; i < SND_SLOTS; slot++, i++) {
+    if (!(slot->flags & SND_SLOT_KEEP)) {
       SlotVoice *v = slot->voices;
 
       all = -1;
-      for (j = 0; j < slot->unk4; j++, v++) {
+      for (j = 0; j < slot->voiceCount; j++, v++) {
         all &= v->voice;
       }
       if (all == -1) {
         slot->Free();
       }
-      if (slot->unk0 == -1) {
+      if (slot->sound == -1) {
         r = i;
         break;
       }
@@ -913,24 +917,24 @@ void SndVoicesCollect(int playing) {
   int i;
   SoundSlot *slot = gSndSlots;
 
-  for (i = 0; i < 30; slot++, i++) {
+  for (i = 0; i < SND_SLOTS; slot++, i++) {
     SlotVoice *sv = slot->voices;
     int all = -1;
 
-    if (slot->unk4 != 0) {
+    if (slot->voiceCount != 0) {
       int j;
 
-      for (j = 0; j < slot->unk4; sv++, j++) {
+      for (j = 0; j < slot->voiceCount; sv++, j++) {
         int v = sv->voice;
 
         if (v != -1 && !((playing >> v) & 1)) {
-          VOICE(v)->unk0 = 0;
-          if (VOICE(v)->owner) {
-            VOICE(v)->owner->voice = -1;
-            VOICE(v)->owner = 0;
+          SndVoice(v)->note = 0;
+          if (SndVoice(v)->owner) {
+            SndVoice(v)->owner->voice = -1;
+            SndVoice(v)->owner = 0;
           }
-          if (VOICE(v)->unkA & 1) {
-            VOICE(v)->unkA &= ~1;
+          if (SndVoice(v)->flags & Voice::FLAG_LFO) {
+            SndVoice(v)->flags &= ~Voice::FLAG_LFO;
             SpuSetPitchLFOVoice(SpuOff, 1 << v);
           }
         }
@@ -950,7 +954,7 @@ SoundSlot *SndSlotOf(u32 handle) {
 
   if (handle != (u32)-1) {
     slot = &gSndSlots[handle & 0x1F];
-    if (slot->unk2 == handle >> 16 && slot->unk0 != -1) {
+    if (slot->serial == handle >> 16 && slot->sound != -1) {
       r = slot;
     }
   }
@@ -982,16 +986,16 @@ int SndStart(int id) {
       } while (0);
       {
         register int s asm("$6") = gSndSerial;
-        register int f asm("$2") = slot->unk6;
+        register int f asm("$2") = slot->flags;
 
-        slot->unk0 = id;
-        slot->unk4 = 0;
+        slot->sound = id;
+        slot->voiceCount = 0;
         do {
         } while (0);
         h |= s << 16;
-        slot->unk2 = s;
+        slot->serial = s;
         s = (s + 1) & 0xFFFF;
-        slot->unk6 = f | 1;
+        slot->flags = f | SND_SLOT_KEEP;
         gSndSerial = s;
       }
     }
@@ -1005,10 +1009,10 @@ int SndStart(int id) {
  * ".bss"). The voices and the slots are on 8: the word after gSndVoicesPlaying
  * is the slots' alignment. */
 int gSndVoicesOn, gSndSerial, gSndVoicesReserved, gSndKeyOff;
-s8 gSndKeyStatus[24];
-Voice gSndVoices[24];
+s8 gSndKeyStatus[SND_VOICES];
+Voice gSndVoices[SND_VOICES];
 int gSndVoicesPlaying;
-SoundSlot gSndSlots[30];
+SoundSlot gSndSlots[SND_SLOTS];
 
 /* The engine's globals, this file's .data (0x800C46F0, where $gp points): at
  * the end, after the functions that read them through sound.h's declarations.
@@ -1037,7 +1041,7 @@ s8 gSndReverb = 0;
 s8 gSndReverbAll = 0;
 int D_800C4740 = 0;
 SndNote *gSndNotes = 0;
-int gSndVoiceCount = 24;
+int gSndVoiceCount = SND_VOICES;
 int gSndNotesStarted = 0;
 u8 gSndPanMono[0x80] = {
     0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F,
