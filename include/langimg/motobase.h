@@ -32,11 +32,18 @@ public:
     OFF_ROAD_LOOSE = 0x2     // loose ground: the grip cut to 0x333
   };
   // m_motorKind (its motor's Motor::m_kind; MotoAi::Reset's from the race's
-  // RaceInfo::m_category). 3 is a motor with no gears to change
-  // (CobjetMotoHumain: its gear's top speed is the bike's), 2 unknown
+  // RaceInfo::m_category). The data's motors have them: the menus' three
+  // classes of 16 (CModuleMenu's TrackClassTable) are the speed class's
+  // (kind 0, 6 gears), the supercross class's (kind 2, 5 gears, 101 km/h at
+  // the top) and the motocross class's (kind 1, 5 gears); the race data's
+  // trial bikes (4 gears, 72 km/h) are kind 3
   enum {
-    MOTOR_ROAD, // the road bikes' (categories 5 and 6)
-    MOTOR_DIRT  // the dirt bikes' (categories 1 to 4)
+    MOTOR_ROAD,       // the road bikes' (categories 5 and 6)
+    MOTOR_DIRT,       // the dirt bikes' (categories 1 to 4): motocross
+    MOTOR_SUPERCROSS, // the supercross bikes'
+    MOTOR_TRIAL       // the trial bikes': no gears to change (CobjetMotoHumain:
+                // its gear's top speed is the bike's, its engine speed the
+                // wheel's)
   };
   // How far ahead and behind PlaceColl places m_aheadColl and m_behindColl
   // (and the wheels' positions)

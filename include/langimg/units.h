@@ -37,7 +37,13 @@
 // SpeedInUnits (strutil.cpp) shows them: x * 36 / 0xA000 km/h (x * 3.6 / 4096)
 // and x * 85 / 0x26000 mph. KMH(72) == 0x14000 (exact for multiples of 9 km/h).
 #define KMH(kmh) ((kmh) * 0xA000 / 36)
+#define MPH(mph) ((mph) * 0x26000 / 85)
 #define METRES_PER_SECOND(mps) FIXED(mps)
+
+// Distances: 4.12 metres, the positions shifted down by 5 (MotoBase::m_pos
+// is in 1/32 of them): the dragster's 400 m timer (CobjetMotoHumain::
+// SpeedTimers) adds up the steps' lengths so to METRES(400) == 0x190000.
+#define METRES(m) FIXED(m)
 
 // Times: gTimer's clock (m_now, m_gameTime) and the frames' lengths
 // (m_frameMs) are in milliseconds (timer.h; the dragster's 400 m message,
