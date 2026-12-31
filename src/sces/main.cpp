@@ -96,9 +96,9 @@ int main(void) {
   Graphics::Flip();
   VSync(20);
   Graphics::Flip();
-  InputInit(0, 1);
-  InputSetStopAtFirst(1);
-  InputSetModes(INPUT_MODE_DIGITAL | INPUT_MODE_ANALOG);
+  Input::Init(0, 1);
+  InputEvents::SetStopAtFirst(1);
+  Input::SetModes(INPUT_MODE_DIGITAL | INPUT_MODE_ANALOG);
   Sound::MenuVabTransfer();
   Sound::ReverbOff();
   Sound::ReverbOn();
@@ -133,7 +133,7 @@ int main(void) {
   Graphics::End();
   Sound::End();
   SsQuit();
-  InputQuit();
+  Input::Quit();
   StopCallback();
   (*gGameEntry)();
   return 0;

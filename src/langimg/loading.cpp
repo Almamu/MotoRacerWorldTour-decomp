@@ -136,10 +136,10 @@ int Game::Init(void) {
   gGameState.Reset();
   ResetCallback();
   InitGeom();
-  InputInit(0, 2);
+  Input::Init(0, 2);
   // bit 2 is set too: nothing reads it
-  InputSetModes(INPUT_MODE_DIGITAL | INPUT_MODE_ANALOG | 2);
-  InputSetRumbleModes(INPUT_RUMBLE_ACTUATORS);
+  Input::SetModes(INPUT_MODE_DIGITAL | INPUT_MODE_ANALOG | 2);
+  InputRumble::SetModes(INPUT_RUMBLE_ACTUATORS);
   Cd::Start(0);
   CdAudio::SetWaitCallback((void (*)(int))Loading::DrawSpinner);
   s_initDone = on;

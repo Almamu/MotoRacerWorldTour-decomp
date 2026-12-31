@@ -36,7 +36,7 @@ void Rumble::Stop() {
   s_motorsOn = 0;
   for (i = 0; i < RUMBLE_PADS; i++) {
     s_enabled[i] = 0;
-    InputRumble(i, 0);
+    InputRumble::Set(i, 0);
   }
 }
 
@@ -49,12 +49,12 @@ void Rumble::OnVSync(void) {
   for (i = 0; i < RUMBLE_PADS; i++) {
     if (on) {
       if (Rumble::s_enabled[i]) {
-        InputRumble(i,
-                    Rumble::s_patterns[Rumble::s_pattern[i]][Rumble::s_step] |
-                        (Rumble::s_strength[i] << 8));
+        InputRumble::Set(
+            i, Rumble::s_patterns[Rumble::s_pattern[i]][Rumble::s_step] |
+                   (Rumble::s_strength[i] << 8));
       }
     } else if (Rumble::s_enabled[i]) {
-      InputRumble(i, 0);
+      InputRumble::Set(i, 0);
     }
   }
   Rumble::s_step = (Rumble::s_step + 1) & (RUMBLE_PATTERN_STEPS - 1);

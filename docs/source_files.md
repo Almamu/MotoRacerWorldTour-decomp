@@ -552,8 +552,8 @@ headers.
 
 What the tables above counted as libgte's `PATCHGTE` and libcard's `END`
 "and what follows" isn't Sony's: it's the developers' own pad and memory
-card layer, which the game's code calls (`InputReleaseAll`, `InputPoll`,
-`InputRumble`, ...), linked after libgte and libcard and
+card layer, which the game's code calls (`InputEvents::ReleaseAll`, `InputEvents::Poll`,
+`InputRumble::Set`, ...), linked after libgte and libcard and
 before libpad, as if it were one of Sony's libraries. It starts the pads (`PadInitDirect`, `PadSetAct`) and, in
 the game, the memory cards (`InitCARD`, `StartCARD`, `_bu_init`); reads
 each port's buffer (`PadBuf`, 34 bytes) and type; scales the analog sticks
@@ -563,12 +563,16 @@ the vibration motors. In the game it's two objects (9 functions after
 `PATCHGTE`, 17 after libcard), in the boot executable one (23 functions,
 an older version without the memory cards).
 
-The game's copy is C built with **GCC 2.91.66, `-G0`, signed char and
-maspsx**, the boot executable's settings: the game's `InputSetMainMode` and `InputPortBuf` come
+The game's copy is C++ built with **GCC 2.91.66, `-G0`, signed char and
+maspsx**, the boot executable's settings: the game's `Input::SetMainMode` and `Input::PortBuffer` come
 out as written with it, 2.95.2 and Sony's GNU toolchain are tens of
 instructions off. The modules are in `src/<target>/input/`, and the
 Makefile builds them (`INPUT_MODULES`) by Sony's modules' rule, with `MODULE_GCC` (the compiler, `tools/gcc-<this>`)
-and `MODULE_CFLAGS` instead of the GNU toolchain. It starts and stops
+and `MODULE_CFLAGS` instead of the GNU toolchain (for C++, that GCC's
+`cc1plus` with the game's `CXXFLAGS`, and maspsx's `--space-to-bss`: cc1plus
+writes an uninitialized global as `.space` in `.data`). The C the layer was
+first matched as compiles to the same code as C++ with both GCCs, function
+for function (#2040). It starts and stops
 libpad's communication by the SDK's `PadStartCom` and `PadStopCom`, which
 follow it in both executables: libpad's PADENTRY's wrappers of PADMAIN's
 `_padStartCom` and `_padStopCom` (`lib/psyq/src/libpad/padcom.c`, byte for
@@ -577,28 +581,28 @@ byte 4.3's and 4.4's, Sony's toolchain as the rest of libpad; #2040).
 The boot executable's copy is an older build, with **GCC 2.8.1, `-G0`,
 signed char and maspsx** (`INPUT_281` in the Makefile: `MODULE_GCC :=
 2.8.1-psx`, the compiler the heap's modules use the cc1 of). Its functions
-are the game's C, with the boot executable's symbols, and 2.91.66 gets
+are the game's, with the boot executable's symbols, and 2.91.66 gets
 most of them wrong in the same few ways: the registers it allocates
-(`InputPortBuf` keeps its flag in `$v1`, as if it scheduled after
+(`Input::PortBuffer` keeps its flag in `$v1`, as if it scheduled after
 reload, which changes 2.91.66's local allocation), a field's offset folded
 into the symbol (`la t+4; addu i` where the original has `addu t, i; sb
-4(...)`), a pointer per field in its loops (`InputSetAnalogScale`), a load moved
-above a store to another global (`InputCheckPort`). 2.8.1 gets them as the
-game's C has them. Sony's binutils `as` after 2.8.1's cc1 is right but for
-`InputAnalogEvents`, where it puts a load's `nop` before a loop's label and the
+4(...)`), a pointer per field in its loops (`InputSticks::SetScale`), a load moved
+above a store to another global (`Input::CheckPort`). 2.8.1 gets them as the
+source has them. Sony's binutils `as` after 2.8.1's cc1 is right but for
+`InputEvents::Analog`, where it puts a load's `nop` before a loop's label and the
 original (maspsx) after it. A few differ from the game's: the event
-functions `InputDigitalEvents` and `InputAnalogEvents` take no test flag (their
+functions `InputEvents::Digital` and `InputEvents::Analog` take no test flag (their
 callers leave `$a3` as it is), set the event's value before updating the
 port's buttons, and read the handler's table into a local first;
-`InputStart` has its loop's bound 2 in a variable. The last two,
-`InputBothButtons` (both ports' buttons, in `paddig.c`; the game has none)
-and `InputInit` (the game's `InputInit`, in `padquit.c`), each
+`Input::Start` has its loop's bound 2 in a variable. The last two,
+`InputButtons::ReadBoth` (both ports' buttons, in `paddig.cpp`; the game has none)
+and `Input::Init` (the game's `Input::Init`, in `padquit.cpp`), each
 copy a constant from a register that already holds it: 2.91.66 never did,
 2.8.1 does as written.
 
 | | Game | Boot |
 |---|---|---|
-| Matching | 26 of 26: `pad.c` (9), `padact.c` (3), `padana.c` (2), `padrel.c` (2), `padsel.c` (4), `padpoll.c`, `padtypes.c` (2), `padvib.c` (3) | 23 of 23: `padinfo.c`, `padmode.c`, `padinit.c`, `padstop.c` (2), `padport.c` (3), `paddig.c` (2), `padact.c` (3), `padana.c`, `padquit.c` (2), `paddev.c`, `padrel.c`, `padaev.c`, `padarel.c`, `padmask.c`, `padsel.c`, `padpoll.c` |
+| Matching | 26 of 26: `pad.cpp` (9), `padact.cpp` (3), `padana.cpp` (2), `padrel.cpp` (2), `padsel.cpp` (4), `padpoll.cpp`, `padtypes.cpp` (2), `padvib.cpp` (3) | 23 of 23: `padinfo.cpp`, `padmode.cpp`, `padinit.cpp`, `padstop.cpp` (2), `padport.cpp` (3), `paddig.cpp` (2), `padact.cpp` (3), `padana.cpp`, `padquit.cpp` (2), `paddev.cpp`, `padrel.cpp`, `padaev.cpp`, `padarel.cpp`, `padmask.cpp`, `padsel.cpp`, `padpoll.cpp` |
 | Left | none | none |
 
 How they matched: [docs/matching/issue-97-psyq-input.md](matching/issue-97-psyq-input.md).
@@ -606,15 +610,22 @@ How they matched: [docs/matching/issue-97-psyq-input.md](matching/issue-97-psyq-
 One header, `include/input.h`, declares the layer for both builds and for the
 game's code that calls it: its types (a port's buffer, `PadBuf`; the
 controllers found, `InputPads`; a handler, `InputHandler`, and its event,
-`Ev`; the analog state, `InputAnalog`), its constants and its data, the
-uninitialized globals in their objects' `.bss` order (GCC writes a file's in
-the order they're first declared). Where the boot executable's older build
+`Ev`; the analog state, `InputAnalog`), its constants, and its classes, all
+static members (one set of pads): `Input` (starting and stopping, the ports'
+buffers, the controllers found and their modes), `InputSticks` (the analog
+sticks' centre, dead zone and scale, and their state read), `InputButtons`
+(a port's buttons read), `InputEvents` (the handlers' events, the frame's
+poll) and `InputRumble` (the motors). Their data is the objects': the
+initialized members in the order they're defined, the uninitialized ones
+declared in the reverse of their `.bss` order (cc1plus writes them in the
+reverse of their declaration order), so the classes too; in the game
+`InputButtons`' `.bss` is `padtypes.cpp`'s, the second object's last. Where the boot executable's older build
 differs from the game's (its event functions' missing test flag, where
-InputButtons' result lies in its `.bss`), `TARGET_SCES` (the Makefile's
+`InputButtons::Read`'s result lies in its `.bss`), `TARGET_SCES` (the Makefile's
 `sces_DEFINES`; the game's objects get `TARGET_LANGIMG`) picks its form. The
 modules whose source is the same in both builds are one file in
 `src/common/input/`, built into each executable with its own settings:
-`padact.c` (the sticks' scale, centre and dead zone; GCC 2.8.1 and 2.91.66
+`padact.cpp` (the sticks' scale, centre and dead zone; GCC 2.8.1 and 2.91.66
 build it alike).
 
 None of it is Sony's (#1896): compared instruction by instruction with every

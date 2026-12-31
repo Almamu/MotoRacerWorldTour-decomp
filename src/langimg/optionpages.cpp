@@ -76,7 +76,7 @@ void ScreenPosPage::Start(Scene *scene, int) {
   scene->SetKey(4, 0, KeyLeft);
   scene->SetKey(3, 0, KeyRight);
   scene->m_image = 1;
-  InputSetPortCount(1);
+  Input::SetPortCount(1);
   scene->m_light = 0x85;
 }
 
@@ -95,7 +95,7 @@ void ScreenPosPage::Close(Scene *scene, int forward) {
   display->m_x = settings->m_screenX;
   display->m_y = settings->m_screenY;
   display->ApplySettings();
-  InputSetPortCount(2);
+  Input::SetPortCount(2);
 }
 
 void SoundPage::ActionMasterVolume(Scene *scene, int why, Widget *widget) {

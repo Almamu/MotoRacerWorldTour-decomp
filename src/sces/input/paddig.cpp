@@ -1,13 +1,14 @@
 /* The boot executable's copy of the developers' pad layer
  * (docs/source_files.md, "The pad layer"): port p's buttons, if its
- * controller's type is one the modes taken allow (the game's InputButtons), and
- * both ports' together.  GCC 2.8.1, as the Makefile says. */
+ * controller's type is one the modes taken allow (the game's
+ * InputButtons::Read), and both ports' together.  GCC 2.8.1, as the Makefile
+ * says. */
 
 #include "input.h"
 
 /* Port p's buttons (a pressed one's bit set), or 0; with digital set, only a
  * digital controller's. */
-unsigned short *InputButtons(int port, int digital) {
+unsigned short *InputButtons::Read(int port, int digital) {
   PadBuf *buf;
   int type;
   int flags;
@@ -15,12 +16,12 @@ unsigned short *InputButtons(int port, int digital) {
   int high;
   int low;
 
-  buf = InputPortBuf(port);
+  buf = Input::PortBuffer(port);
   if (buf == 0) {
     return 0;
   }
   type = buf->type >> INPUT_TYPE_SHIFT;
-  flags = gInputModes;
+  flags = Input::s_modes;
   if (digital) {
     if (type == INPUT_TYPE_DIGITAL) {
       taken = flags & INPUT_MODE_DIGITAL;
@@ -41,22 +42,22 @@ unsigned short *InputButtons(int port, int digital) {
   }
   high = buf->data.bytes[1] << 8;
   low = buf->data.bytes[0];
-  gInputButtonsRead = ~(high | low);
-  return &gInputButtonsRead;
+  s_buttons = ~(high | low);
+  return &s_buttons;
 }
 
 /* Both ports' buttons: port 1's in the high half, port 0's in the low. */
-int InputBothButtons(void) {
+int InputButtons::ReadBoth(void) {
   unsigned short *buttons;
   int bits;
 
-  buttons = InputButtons(1, 0);
+  buttons = Read(1, 0);
   bits = 0;
   if (buttons != 0) {
     bits = *buttons;
   }
   bits <<= 16;
-  buttons = InputButtons(0, 0);
+  buttons = Read(0, 0);
   if (buttons != 0) {
     bits |= *buttons;
   }

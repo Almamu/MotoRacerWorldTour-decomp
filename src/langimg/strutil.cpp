@@ -430,7 +430,7 @@ void Dxr::Run(const char *name) {
   Relocate(code, (u32 *)(code + (overlay[0] >> 2 << 2)));
   CdAudio::End();
   Sfx::Quit();
-  InputStop();
+  Input::Stop();
   display->ClearCallbacks();
   StopCallback();
   FlushCache();
@@ -441,7 +441,7 @@ void Dxr::Run(const char *name) {
   if (overlay) {
     free(overlay);
   }
-  InputInit(0, 2);
+  Input::Init(0, 2);
   CdInit();
   CdAudio::Start(0);
   SetDispMask(0);

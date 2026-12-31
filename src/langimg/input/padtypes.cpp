@@ -4,33 +4,39 @@
 
 #include "input.h"
 
-int InputNoneHeld(void) {
+/* The second object's last .bss (0x800DE418-0x800DE420), after padana's:
+ * Read's result and two words nothing reads. */
+unsigned short InputButtons::s_buttons;
+unsigned short InputButtons::s_spare;
+int InputButtons::s_spareWord;
+
+int InputEvents::NoneHeld(void) {
   int i;
   int anyHeld;
 
   anyHeld = 0;
-  if (gInputReady == 0) {
+  if (Input::s_ready == 0) {
     return 0;
   }
-  for (i = 0; i < gInputPortCount; i++) {
-    if ((gInputPollMask >> i) & 1) {
-      switch (gInputPads.type[i]) {
+  for (i = 0; i < Input::s_portCount; i++) {
+    if ((s_pollMask >> i) & 1) {
+      switch (Input::s_pads.type[i]) {
       case INPUT_TYPE_DIGITAL:
-        if (gInputModes & INPUT_MODE_DIGITAL) {
-          if (InputDigitalEvents(i, 0, 0, 1)) {
+        if (Input::s_modes & INPUT_MODE_DIGITAL) {
+          if (Digital(i, 0, 0, 1)) {
             anyHeld = 1;
           }
         }
         break;
       case INPUT_TYPE_ANALOG:
-        if (gInputModes & INPUT_MODE_ANALOG) {
-          if (InputAnalogEvents(i, 0, 0, 1)) {
+        if (Input::s_modes & INPUT_MODE_ANALOG) {
+          if (Analog(i, 0, 0, 1)) {
             anyHeld = 1;
           }
         }
         break;
       default:
-        gInputLastPads = InputCheckPort(i);
+        s_lastPads = Input::CheckPort(i);
         break;
       }
     }
@@ -38,7 +44,7 @@ int InputNoneHeld(void) {
   return anyHeld ^ 1;
 }
 
-unsigned short *InputButtons(int port, int digital) {
+unsigned short *InputButtons::Read(int port, int digital) {
   PadBuf *buf;
   int type;
   int flags;
@@ -46,12 +52,12 @@ unsigned short *InputButtons(int port, int digital) {
   int high;
   int low;
 
-  buf = InputPortBuf(port);
+  buf = Input::PortBuffer(port);
   if (buf == 0) {
     return 0;
   }
   type = buf->type >> INPUT_TYPE_SHIFT;
-  flags = gInputModes;
+  flags = Input::s_modes;
   if (digital) {
     if (type != INPUT_TYPE_DIGITAL) {
       return 0;
@@ -71,6 +77,6 @@ unsigned short *InputButtons(int port, int digital) {
   }
   high = buf->data.bytes[1] << 8;
   low = buf->data.bytes[0];
-  gInputButtonsRead = ~(high | low);
-  return &gInputButtonsRead;
+  s_buttons = ~(high | low);
+  return &s_buttons;
 }

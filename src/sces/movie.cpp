@@ -199,7 +199,7 @@ start:
       VSync(0);
       s_shown = s_dec.rectid ^ 1;
       ShowBuffer(s_shown);
-      InputPoll(s_pads, 0);
+      InputEvents::Poll(s_pads, 0);
       if (s_table[id].unk14) {
         if ((int)s_frame > MOVIE_SKIP_AFTER_FRAMES) {
           if (s_skipped) {
@@ -217,7 +217,7 @@ start:
           }
         }
       } else {
-        InputBothButtons();
+        InputButtons::ReadBoth();
         if (s_skipped) {
           StopCallbacks();
           FadeOut();
@@ -797,7 +797,7 @@ void LanguageChoice::Run(void) {
   *(u32 *)0x80010000 = 0x12345670;
   s_out = (u32 *)0x80010004;
   do {
-    InputPoll(&s_pad, &choice);
+    InputEvents::Poll(&s_pad, &choice);
     DrawSync(0);
     rect.y = (Graphics::s_bufferId ^ 1) << 8;
     LoadImage(&rect, (u_long *)gWorkBuf0);

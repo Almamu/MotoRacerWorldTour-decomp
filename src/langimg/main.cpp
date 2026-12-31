@@ -174,11 +174,11 @@ void ConfigPage::Show(Scene *scene) {
       // off without)
       do {
         // the second motor full, the first on
-        InputRumble(i, ((int *)((u8 *)vibrations + (i << 2)))[0] * 0xFF01);
+        InputRumble::Set(i, ((int *)((u8 *)vibrations + (i << 2)))[0] * 0xFF01);
       } while (0);
       pageData->m_vibrationTime[i]--;
     } else {
-      InputRumble(i, 0);
+      InputRumble::Set(i, 0);
     }
     m_buttonsShown[i]->m_flags |= Cobjet::FLAG_SHOWN;
     if (m_padTypes[i] == ConfigPage::PAD_DIGITAL) {
@@ -239,7 +239,7 @@ void ConfigPage::Show(Scene *scene) {
         m_buttons[j + i * CONFIG_PAGE_BUTTON_SLOTS]->m_sprite = 0;
       }
     }
-    if (InputCanRumble(i)) {
+    if (InputRumble::Can(i)) {
       m_vibration[i][0]->m_flags |= Cobjet::FLAG_SHOWN;
       m_vibration[i][1]->m_flags |= Cobjet::FLAG_SHOWN;
     } else {
@@ -314,7 +314,7 @@ void ConfigPage::Start(Scene *scene, int) {
   ConfigPage *pageData = (ConfigPage *)scene->m_page->m_data;
   MenuVars *menuVars = &src->m_menu;
   // the types are signed chars (lb)
-  InputPads *pads = InputFindPads();
+  InputPads *pads = Input::FindPads();
   int padCount = pads->count;
   int i;
 
