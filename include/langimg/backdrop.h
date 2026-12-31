@@ -15,6 +15,8 @@
 // A face of its models (28 bytes): its points' indices first, as
 // Backdrop::DrawTris/Quads read them, then its colour (or with Gouraud shading
 // the colours' address), texture and flags, as Backdrop::DrawFace reads them
+#define BACKDROP_TEXTURE_SLOTS 14 // the faces' texture slots (gFaceTextures)
+
 struct BackdropFace {
   int m_p01; // its first two points (16 bits each)
   union {
@@ -35,9 +37,19 @@ struct BackdropFace {
   enum { FLAG_TEXTURED = 1, FLAG_GOURAUD = 4, POINTS_SHIFT = 27 };
   u32 m_flags; // FLAG_*
 
+  // m_tpage before SetTexturePage: a slot below BACKDROP_TEXTURE_SLOTS, or
+  // one of these
+  enum {
+    TPAGE_OTHER_FRAME = 0x40, // the frame buffer not being drawn to
+    TPAGE_NONE = 0xFFFF
+  };
+
   // Its texture page set from its slot (m_tpage; uilist.cpp)
   void SetTexturePage();
 };
+
+// The texture slots' textures (Vrm::s_table's ids; uilist.cpp)
+extern int gFaceTextures[BACKDROP_TEXTURE_SLOTS];
 
 // A clipped vertex, 20 bytes: the view-space point (the screen position at 0
 // once projected)
