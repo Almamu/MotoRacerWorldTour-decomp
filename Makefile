@@ -48,11 +48,11 @@ sces_G      := 0
 
 # maspsx's flags for every object of a target compiled with it, after the
 # object's own (tools/maspsx_plus.py; docs/decomp.md, "Linking"). The game:
-# each file's data in the small data (.sdata), but the CD audio library's and the
+# each file's data in the small data (.sdata), but the CD audio's and the
 # -G0 files', which come before it (.data), and their uninitialized globals
 # .bss.
 langimg_MASPSXFLAGS := --data-as-sdata
-build/langimg/lib/cdaudio/langimg/cdaudio.o: langimg_MASPSXFLAGS := --space-to-bss
+build/langimg/src/langimg/cdaudio.o: langimg_MASPSXFLAGS := --space-to-bss
 # The game's -G0 files (no $gp in their code: the rumble's, the frame's, the
 # game state's, the CD reader's, the memory card's, the timer's): their data
 # .data, in link order before the libraries', their uninitialized globals
@@ -74,7 +74,7 @@ sces_CFLAGS       := -fsigned-char
 # The original wasn't built with -Wall -Werror: its empty functions declared
 # int (the game's printf, the boot executable's CdDaReadToc and CdReadVolume)
 # have no return statement, and their callers read whatever $v0 holds. Their
-# files without -Wreturn-type (as the sound library's sndlistener, below).
+# files without -Wreturn-type (as the sound engine's sndlistener, below).
 langimg.strutil_CFLAGS := $(langimg_G0_CFLAGS) -Wno-return-type
 sces.system_CFLAGS := $(sces_CFLAGS) -Wno-return-type
 # maspsx for the game's code: divisions without ASPSX's checks, and the
@@ -83,29 +83,30 @@ sces.system_CFLAGS := $(sces_CFLAGS) -Wno-return-type
 # "Commons").
 build/langimg/src/%.o: OBJ_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$(langimg.$(notdir $*)_SMALL)
 
-# Libraries (lib/<name>/<target>/, docs/libraries.md) built with another
-# compiler or flags than the rest of their target (a setting that's set,
-# even to nothing, replaces the target's): LIB_<name>_GCC, LIB_<name>_CFLAGS,
-# LIB_<name>_G (-G), and maspsx's flags from LIB_<name>_MASPSXFLAGS.
-LIBS             := $(notdir $(wildcard lib/*))
-# The game's sound engine: the game's flags, divisions without checks, and its
-# arrays small data to cc1 (-G1024 there; maspsx keeps -G8, -G0 for the
-# handles' file, sndworld): an la then costs what an addiu does, so CSE leaves
-# each field's address its own la.
-LIB_sound_CFLAGS := $(langimg_CFLAGS) -G1024
-LIB_sound_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks
+# The game's sound engine (sndengine, sndlistener, sndworld): the game's
+# flags, divisions without checks, and its arrays small data to cc1 (-G1024
+# there; maspsx keeps -G8, -G0 for the handles' file, sndworld): an la then
+# costs what an addiu does, so CSE leaves each field's address its own la
+# (docs/source_files.md, "The sound engine").
+SOUND_CFLAGS := $(langimg_CFLAGS) -G1024
+SOUND_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks
+langimg.sndengine_CFLAGS := $(SOUND_CFLAGS)
+langimg.sndengine_MASPSXFLAGS = $(SOUND_MASPSXFLAGS)
 # SndEmitterFacingVolume has no return statement (its callers read the volume
 # it leaves in $v0), and returning anything gives the computation other
 # registers: its file is built without -Wreturn-type.
-build/langimg/lib/sound/langimg/sndlistener.o: OBJ_CFLAGS = $(LIB_sound_CFLAGS) -Wno-return-type
+langimg.sndlistener_CFLAGS := $(SOUND_CFLAGS) -Wno-return-type
+langimg.sndlistener_MASPSXFLAGS = $(SOUND_MASPSXFLAGS)
 # SndWorldAddNote has none either (its callers read the note SndWorldNoteNumber
 # left in $v0).
-build/langimg/lib/sound/langimg/sndworld.o: OBJ_CFLAGS = $(LIB_sound_CFLAGS) -Wno-return-type
+langimg.sndworld_CFLAGS := $(SOUND_CFLAGS) -Wno-return-type
+langimg.sndworld_MASPSXFLAGS = $(SOUND_MASPSXFLAGS)
 langimg.sndworld_G := 0
-# The game's CD audio: GCC 2.91.66, split addresses, no $gp.
-LIB_cdaudio_GCC    := 2.91.66-psx
-LIB_cdaudio_CFLAGS :=
-LIB_cdaudio_G      := 0
+# The game's CD audio (cdaudio): GCC 2.91.66, split addresses, no $gp, its
+# divisions with ASPSX's checks (docs/source_files.md, "The CD audio").
+langimg.cdaudio_CFLAGS :=
+langimg.cdaudio_G := 0
+langimg.cdaudio_MASPSXFLAGS = $(MASPSXFLAGS)
 
 # The warnings every C and C++ file is built with, by every compiler here
 # (GCC 2.91.66, 2.95.2 and 2.8.1, Sony's cygnus-2.7.2 cc1s): -Wall, which
@@ -151,17 +152,19 @@ $(foreach t,langimg sces,$(foreach m,cdread iso9660 sys bios,build/$(t)/%/libcd/
 build/langimg/%/libc2/strlen.o build/sces/%/libc2/strlen.o \
   build/langimg/%/libc2/atoi.o build/sces/%/libc2/prnt.o \
   build/langimg/%/libgte/ratan.o: MODULE_CC1 := $(PSYQ_CC1_PRE)
-# A module of a library built with one of the executables' compilers instead
-# (tools/gcc-<MODULE_GCC>, its cc1 given MODULE_CFLAGS, then maspsx): the
-# developers' pad and memory card layer (lib/psyq/<target>/input/, not Sony's
-# code), with the boot executable's GCC 2.91.66, -G0 and signed char.
-INPUT_MODULES := $(foreach f,$(wildcard lib/psyq/*/input/*.c),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o))
+# The developers' pad and memory card layer (src/<target>/input/, and
+# src/common/input/ for the modules both executables build from one source;
+# the game's code, linked among Sony's modules; docs/source_files.md, "The pad
+# layer"), built by the modules' rule below with one of the executables'
+# compilers (tools/gcc-<MODULE_GCC>, its cc1 given MODULE_CFLAGS, then
+# maspsx): the boot executable's GCC 2.91.66, -G0 and signed char.
+INPUT_MODULES := $(foreach t,langimg sces,$(patsubst %.c,build/$(t)/%.o,$(wildcard src/$(t)/input/*.c src/common/input/*.c)))
 $(INPUT_MODULES): MODULE_GCC := 2.91.66-psx
 $(INPUT_MODULES): MODULE_CFLAGS := -G0 -fsigned-char
 # But the wrappers of PadStartCom and PadStopCom (padcom), with Sony's GNU
 # toolchain as the rest here: 2.91.66 and 2.8.1 put their $$sp restore in the
 # jr's delay slot, that as before the jr.
-INPUT_GNU := build/langimg/lib/psyq/langimg/input/padcom.o build/sces/lib/psyq/sces/input/padcom.o
+INPUT_GNU := build/langimg/src/common/input/padcom.o build/sces/src/common/input/padcom.o
 $(INPUT_GNU): MODULE_GCC :=
 $(INPUT_GNU): MODULE_CFLAGS :=
 # The heap (InitHeap, malloc, free, ...; no SDK release has it) with GCC 2.8.1's
@@ -173,7 +176,7 @@ HEAP_MODULES := build/langimg/%/heap/heap.o build/langimg/%/heap/calloc.o \
 $(HEAP_MODULES): MODULE_CC1 := $(PSYQ_CC1_281)
 $(HEAP_MODULES): $(PSYQ_CC1_281)
 # The boot executable's copy of the pad layer (but its padcom) is an older
-# build than the game's: GCC 2.8.1 and maspsx (docs/libraries.md, "input").
+# build than the game's: GCC 2.8.1 and maspsx (docs/source_files.md, "The pad layer").
 # 2.91.66 allocates its registers otherwise, folds a field's offset into the
 # symbol and makes a pointer per field in its loops; Sony's as puts a load's
 # nop before a loop's label where the original has it after.
@@ -283,8 +286,9 @@ PSYQ_NO_RETURN := $(foreach t,langimg sces,build/$(t)/%/libcd/c_008.o build/$(t)
   build/$(t)/%/libcard/init.o)
 $(PSYQ_NO_RETURN): MODULE_CFLAGS += -Wno-return-type
 
-# A source file built unlike the rest of its library or target: <target>.<chunk>_GCC,
-# _CFLAGS, _G and _MASPSXFLAGS replace its library's or target's, the same way.
+# A source file built unlike the rest of its target: <target>.<chunk>_GCC,
+# _CFLAGS, _G and _MASPSXFLAGS replace its target's (a setting that's set, even
+# to nothing, replaces it).
 # The game's files all take langimg_CFLAGS (the -G0 ones langimg_G0_CFLAGS) but
 # these (docs/source_files.md, "One command line", has the survey):
 # - without GCSE: SceneBindPages (scene_bind, part of the scene's file with scene),
@@ -539,7 +543,7 @@ langimg.canimside_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.canimvertex_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.cockpit_SMALL := gCockpitBlink
 langimg.hud_SMALL := gReplayDesyncs,_11SceneSounds.s_sounds,_3Sfx.s_horn,_3Sfx.s_twoPlayers,_3Sfx.s_flagEmitters,gHudTextObjects,__sngHudSprites,__sngHudTextObjects,_3Sfx.s_kind,_3Sfx.s_track,_3Sfx.s_raceBike
-CHUNK_SETTINGS = $(foreach t,$(TARGETS),$(addprefix $(t).,$(basename $(notdir $(wildcard src/$(t)/*.c src/$(t)/*.cpp lib/*/$(t)/*.c lib/*/$(t)/*.cpp)))))
+CHUNK_SETTINGS = $(foreach t,$(TARGETS),$(addprefix $(t).,$(basename $(notdir $(wildcard src/$(t)/*.c src/$(t)/*.cpp)))))
 
 # -O2; the C++ has no exceptions (but display, whose CFLAGS come after) and no RTTI.
 # DEBUGFLAGS: -g with make debug, which changes no byte of the executables.
@@ -552,6 +556,10 @@ CPPFLAGS    := -nostdinc -D__GNUC__=2 -Dmips -D__mips__ -I include -I src $(pats
 ifeq ($(NON_MATCHING),1)
 CPPFLAGS    += -DNON_MATCHING
 endif
+# Each executable's macro, for the code both build where their builds differ
+# (the pad layer's include/input.h)
+langimg_DEFINES := -DTARGET_LANGIMG
+sces_DEFINES    := -DTARGET_SCES
 MASPSXFLAGS := --aspsx-version=2.79 --expand-div
 ASFLAGS     := -EL -march=r3000 -mtune=r3000 -mabi=32 -no-pad-sections -O1 -G0 -I include
 # Every object's sections get 4-byte alignment, as the original's are laid
@@ -655,23 +663,23 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/src/libgte/msc00.o \
 	$(BUILD)/sces/lib/psyq/src/libgte/reg13.o \
 	$(BUILD)/sces/lib/psyq/src/libgte/patchgte.o \
-	$(BUILD)/sces/lib/psyq/sces/input/padinfo.o \
-	$(BUILD)/sces/lib/psyq/sces/input/padmode.o \
-	$(BUILD)/sces/lib/psyq/sces/input/padinit.o \
-	$(BUILD)/sces/lib/psyq/sces/input/padstop.o \
-	$(BUILD)/sces/lib/psyq/sces/input/padport.o \
-	$(BUILD)/sces/lib/psyq/sces/input/paddig.o \
-	$(BUILD)/sces/lib/psyq/sces/input/padact.o \
-	$(BUILD)/sces/lib/psyq/sces/input/padana.o \
-	$(BUILD)/sces/lib/psyq/sces/input/padquit.o \
-	$(BUILD)/sces/lib/psyq/sces/input/paddev.o \
-	$(BUILD)/sces/lib/psyq/sces/input/padrel.o \
-	$(BUILD)/sces/lib/psyq/sces/input/padaev.o \
-	$(BUILD)/sces/lib/psyq/sces/input/padarel.o \
-	$(BUILD)/sces/lib/psyq/sces/input/padmask.o \
-	$(BUILD)/sces/lib/psyq/sces/input/padsel.o \
-	$(BUILD)/sces/lib/psyq/sces/input/padpoll.o \
-	$(BUILD)/sces/lib/psyq/sces/input/padcom.o \
+	$(BUILD)/sces/src/sces/input/padinfo.o \
+	$(BUILD)/sces/src/sces/input/padmode.o \
+	$(BUILD)/sces/src/sces/input/padinit.o \
+	$(BUILD)/sces/src/sces/input/padstop.o \
+	$(BUILD)/sces/src/sces/input/padport.o \
+	$(BUILD)/sces/src/sces/input/paddig.o \
+	$(BUILD)/sces/src/common/input/padact.o \
+	$(BUILD)/sces/src/sces/input/padana.o \
+	$(BUILD)/sces/src/sces/input/padquit.o \
+	$(BUILD)/sces/src/sces/input/paddev.o \
+	$(BUILD)/sces/src/sces/input/padrel.o \
+	$(BUILD)/sces/src/sces/input/padaev.o \
+	$(BUILD)/sces/src/sces/input/padarel.o \
+	$(BUILD)/sces/src/sces/input/padmask.o \
+	$(BUILD)/sces/src/sces/input/padsel.o \
+	$(BUILD)/sces/src/sces/input/padpoll.o \
+	$(BUILD)/sces/src/common/input/padcom.o \
 	$(BUILD)/sces/lib/psyq/src/libpad/pdent2.o \
 	$(BUILD)/sces/lib/psyq/src/libpad/padentry.o \
 	$(BUILD)/sces/lib/psyq/src/libpad/padmain.o \
@@ -826,11 +834,11 @@ langimg_LDSYMS := $(PSYQ_LDSYMS) --defsym=__psyq_text_start=SndSetCdVolume__FiSc
 langimg_LOAD    := 0x80011800
 langimg_ENTRY   := __SN_ENTRY_POINT
 langimg_OBJECTS := \
-	$(BUILD)/langimg/lib/sound/langimg/sndengine.o \
-	$(BUILD)/langimg/lib/sound/langimg/sndlistener.o \
-	$(BUILD)/langimg/lib/sound/langimg/sndworld.o \
+	$(BUILD)/langimg/src/langimg/sndengine.o \
+	$(BUILD)/langimg/src/langimg/sndlistener.o \
+	$(BUILD)/langimg/src/langimg/sndworld.o \
 	$(BUILD)/langimg/src/langimg/ctors.o \
-	$(BUILD)/langimg/lib/cdaudio/langimg/cdaudio.o \
+	$(BUILD)/langimg/src/langimg/cdaudio.o \
 	$(BUILD)/langimg/src/langimg/uilist.o \
 	$(BUILD)/langimg/src/langimg/cobjet.o \
 	$(BUILD)/langimg/src/langimg/frustum.o \
@@ -948,7 +956,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/src/libgte/cstbl.o \
 	$(BUILD)/langimg/lib/psyq/src/libgte/ratan.o \
 	$(BUILD)/langimg/lib/psyq/src/libgte/patchgte.o \
-	$(BUILD)/langimg/lib/psyq/langimg/input/pad.o \
+	$(BUILD)/langimg/src/langimg/input/pad.o \
 	$(BUILD)/langimg/lib/psyq/src/libapi/c112.o \
 	$(BUILD)/langimg/lib/psyq/src/libcard/init.o \
 	$(BUILD)/langimg/lib/psyq/src/libcard/a74.o \
@@ -956,14 +964,14 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/src/libcard/a76.o \
 	$(BUILD)/langimg/lib/psyq/src/libcard/patch.o \
 	$(BUILD)/langimg/lib/psyq/src/libcard/end.o \
-	$(BUILD)/langimg/lib/psyq/langimg/input/padact.o \
-	$(BUILD)/langimg/lib/psyq/langimg/input/padana.o \
-	$(BUILD)/langimg/lib/psyq/langimg/input/padrel.o \
-	$(BUILD)/langimg/lib/psyq/langimg/input/padsel.o \
-	$(BUILD)/langimg/lib/psyq/langimg/input/padpoll.o \
-	$(BUILD)/langimg/lib/psyq/langimg/input/padtypes.o \
-	$(BUILD)/langimg/lib/psyq/langimg/input/padvib.o \
-	$(BUILD)/langimg/lib/psyq/langimg/input/padcom.o \
+	$(BUILD)/langimg/src/common/input/padact.o \
+	$(BUILD)/langimg/src/langimg/input/padana.o \
+	$(BUILD)/langimg/src/langimg/input/padrel.o \
+	$(BUILD)/langimg/src/langimg/input/padsel.o \
+	$(BUILD)/langimg/src/langimg/input/padpoll.o \
+	$(BUILD)/langimg/src/langimg/input/padtypes.o \
+	$(BUILD)/langimg/src/langimg/input/padvib.o \
+	$(BUILD)/langimg/src/common/input/padcom.o \
 	$(BUILD)/langimg/lib/psyq/src/libpad/padentry.o \
 	$(BUILD)/langimg/lib/psyq/src/libpad/padmain.o \
 	$(BUILD)/langimg/lib/psyq/src/libpad/padcmd.o \
@@ -1068,7 +1076,7 @@ langimg_WORD    := 0x0009F720
 
 # Objects are rebuilt when the compile flags change (NON_MATCHING=1 and back).
 FLAGS_STAMP := $(BUILD)/flags.txt
-FLAGS_NOW   := $(CPPFLAGS) $(CC1FLAGS) $(PSYQ_CFLAGS) $(CXXFLAGS) $(MASPSXFLAGS) $(langimg_G) $(sces_G) $(langimg_MASPSXFLAGS) $(sces_MASPSXFLAGS) $(langimg_CFLAGS) $(langimg_G0_CFLAGS) $(sces_CFLAGS) $(foreach l,$(LIBS),$(l):$(LIB_$(l)_GCC):$(LIB_$(l)_CFLAGS):$(LIB_$(l)_G):$(LIB_$(l)_MASPSXFLAGS)) $(foreach c,$(CHUNK_SETTINGS),$(c):$($(c)_GCC):$($(c)_CFLAGS):$($(c)_G):$($(c)_MASPSXFLAGS):$($(c)_SMALL))
+FLAGS_NOW   := $(CPPFLAGS) $(langimg_DEFINES) $(sces_DEFINES) $(CC1FLAGS) $(PSYQ_CFLAGS) $(CXXFLAGS) $(MASPSXFLAGS) $(langimg_G) $(sces_G) $(langimg_MASPSXFLAGS) $(sces_MASPSXFLAGS) $(langimg_CFLAGS) $(langimg_G0_CFLAGS) $(sces_CFLAGS) $(foreach c,$(CHUNK_SETTINGS),$(c):$($(c)_GCC):$($(c)_CFLAGS):$($(c)_G):$($(c)_MASPSXFLAGS):$($(c)_SMALL))
 $(shell mkdir -p $(BUILD); echo '$(FLAGS_NOW)' | cmp -s - $(FLAGS_STAMP) || echo '$(FLAGS_NOW)' > $(FLAGS_STAMP))
 
 #### Rules ####
@@ -1118,13 +1126,14 @@ debug:
 # The PsyQ modules (docs/libraries.md): each library's modules are objects
 # of their own, which <target>_OBJECTS lists in link order, from
 # lib/psyq/src/<library>/: C or hand-written assembly (Sony's BIOS call
-# stubs, libsn's startup, ...: <module>.s); the developers' pad layer from
-# lib/psyq/<target>/input/.
-psyq_objects = $(filter $(BUILD)/$(1)/lib/psyq/%,$($(1)_OBJECTS))
+# stubs, libsn's startup, ...: <module>.s); and with them, by the same
+# rules, the game's pad layer, src/<target>/input/ and src/common/input/
+# (INPUT_MODULES, above).
+psyq_objects = $(filter $(BUILD)/$(1)/lib/psyq/% $(BUILD)/$(1)/src/$(1)/input/% $(BUILD)/$(1)/src/common/input/%,$($(1)_OBJECTS))
 LIB_MODULES_S := $(foreach t,$(TARGETS),$(foreach o,$(call psyq_objects,$(t)),$(if $(wildcard $(o:$(BUILD)/$(t)/%.o=%.s)),$(o))))
 LIB_MODULES_C := $(filter-out $(LIB_MODULES_S),$(foreach t,$(TARGETS),$(call psyq_objects,$(t))))
 LIB_MODULES := $(LIB_MODULES_C) $(LIB_MODULES_S)
-SRC_OBJECTS := $(foreach t,$(TARGETS),$(patsubst %,$(BUILD)/$(t)/%.o,$(basename $(wildcard src/$(t)/*.c src/$(t)/*.cpp lib/*/$(t)/*.c lib/*/$(t)/*.cpp)))) $(LIB_MODULES)
+SRC_OBJECTS := $(foreach t,$(TARGETS),$(patsubst %,$(BUILD)/$(t)/%.o,$(basename $(wildcard src/$(t)/*.c src/$(t)/*.cpp)))) $(LIB_MODULES)
 objects: $(SRC_OBJECTS)
 
 # The shift test (docs/decomp.md, "Shifting"): relinks the objects with
@@ -1193,7 +1202,7 @@ as_deps = { cat $(1:.o=.as); tr -s ' \\' '\n\n' < $(1:.o=.as) | grep . | tail -n
 
 # Objects of each target live under build/<target>/.
 # OBJ_GCC, OBJ_CFLAGS, OBJ_G and OBJ_MASPSXFLAGS are each object's compiler
-# and flags (OBJ_CPPFLAGS: a C object's own include paths, set on it alone): its target's, its library's (LIB_<name>_*) or its chunk's
+# and flags (OBJ_CPPFLAGS: a C object's own include paths, set on it alone): its target's or its chunk's
 # (<target>.<chunk>_*).
 define target_rules
 $(BUILD)/$(1)/%.o: OBJ_GCC = $($(1)_GCC)
@@ -1212,14 +1221,14 @@ $(BUILD)/$(1)/%.o: %.s
 # as the INCLUDE_ASM ones (<object>.as.d).
 $(BUILD)/$(1)/%.o: %.cpp $(call gcc_dir,$($(1)_GCC))/cc1 $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
-	$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(OBJ_GCC)) -MD $$(@:.o=.d) -lang-c++ -D__cplusplus -D__GNUG__=2 -D_LANGUAGE_C_PLUS_PLUS $$< | $$(call gcc_dir,$$(OBJ_GCC))/cc1plus $(CC1FLAGS) -G$$(OBJ_G) $(CXXFLAGS) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) $$($(1)_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) $$(call AS_MD,$$@) -o $$@
+	$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $($(1)_DEFINES) $$(call gcc_minor,$$(OBJ_GCC)) -MD $$(@:.o=.d) -lang-c++ -D__cplusplus -D__GNUG__=2 -D_LANGUAGE_C_PLUS_PLUS $$< | $$(call gcc_dir,$$(OBJ_GCC))/cc1plus $(CC1FLAGS) -G$$(OBJ_G) $(CXXFLAGS) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) $$($(1)_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) $$(call AS_MD,$$@) -o $$@
 	@$$(call as_deps,$$@)
 	$(ALIGN_CC) $$(OBJ_OBJCOPY) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
 
 $(BUILD)/$(1)/%.o: %.c $(call gcc_dir,$($(1)_GCC))/cc1 $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
-	$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $$(OBJ_CPPFLAGS) $$(call gcc_minor,$$(OBJ_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(OBJ_GCC))/cc1 $(CC1FLAGS) -G$$(OBJ_G) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) $$($(1)_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) $$(call AS_MD,$$@) -o $$@
+	$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $($(1)_DEFINES) $$(OBJ_CPPFLAGS) $$(call gcc_minor,$$(OBJ_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(OBJ_GCC))/cc1 $(CC1FLAGS) -G$$(OBJ_G) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) $$($(1)_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) $$(call AS_MD,$$@) -o $$@
 	@$$(call as_deps,$$@)
 	$(ALIGN_CC) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
@@ -1230,7 +1239,7 @@ $(foreach t,$(TARGETS),$(eval $(call target_rules,$(t))))
 define module_rules
 $(filter $(BUILD)/$(1)/%,$(LIB_MODULES_C)): $(BUILD)/$(1)/%.o: %.c $(PSYQ_CC1) $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
-	$$(if $$(MODULE_GCC),$$(call gcc_dir,$$(MODULE_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(MODULE_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(MODULE_GCC))/cc1 $(CC1FLAGS) $$(MODULE_CFLAGS) | $(MASPSX) $(MASPSXFLAGS) -G0 | $(AS) $(ASFLAGS) -o $$@,$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -DVERSION=$$(PSYQ_VERSION) -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) $$(if $$(MODULE_MASPSX),| $(MASPSX) $$(MODULE_MASPSX) -G0 | $(AS) $(ASFLAGS) -o $$@,$$(if $$(filter $(PSYQ_CC1) $(PSYQ_CC1_PRE),$$(or $$(MODULE_CC1),$(PSYQ_CC1))),| cat - lib/psyq/pad16.s) | $(PSYQ_AS) -EL -G 0 $$(if $$(PSYQ_TEXT_PAD),--defsym psyq_text_pad=$$(PSYQ_TEXT_PAD)) -I include -o $$@))
+	$$(if $$(MODULE_GCC),$$(call gcc_dir,$$(MODULE_GCC))/cpp $(CPPFLAGS) $($(1)_DEFINES) $$(call gcc_minor,$$(MODULE_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(MODULE_GCC))/cc1 $(CC1FLAGS) $$(MODULE_CFLAGS) | $(MASPSX) $(MASPSXFLAGS) -G0 | $(AS) $(ASFLAGS) -o $$@,$(PSYQ_CPP) $(CPPFLAGS) $($(1)_DEFINES) -D__GNUC_MINOR__=7 -DVERSION=$$(PSYQ_VERSION) -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) $$(if $$(MODULE_MASPSX),| $(MASPSX) $$(MODULE_MASPSX) -G0 | $(AS) $(ASFLAGS) -o $$@,$$(if $$(filter $(PSYQ_CC1) $(PSYQ_CC1_PRE),$$(or $$(MODULE_CC1),$(PSYQ_CC1))),| cat - lib/psyq/pad16.s) | $(PSYQ_AS) -EL -G 0 $$(if $$(PSYQ_TEXT_PAD),--defsym psyq_text_pad=$$(PSYQ_TEXT_PAD)) -I include -o $$@))
 	$(OBJCOPY) -R .mdebug --set-section-alignment .rdata=4 $$@
 	$(ALIGN4) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
@@ -1246,14 +1255,9 @@ $(filter $(BUILD)/$(1)/%,$(LIB_MODULES_S)): $(BUILD)/$(1)/%.o: %.s $(PSYQ_CC1) $
 
 endef
 $(foreach t,$(TARGETS),$(eval $(call module_rules,$(t))))
-$(foreach t,$(TARGETS),$(foreach l,$(LIBS),\
-  $(if $(filter-out undefined,$(origin LIB_$(l)_GCC)),$(eval $(BUILD)/$(t)/lib/$(l)/%.o: OBJ_GCC = $(LIB_$(l)_GCC)))\
-  $(if $(filter-out undefined,$(origin LIB_$(l)_CFLAGS)),$(eval $(BUILD)/$(t)/lib/$(l)/%.o: OBJ_CFLAGS = $(LIB_$(l)_CFLAGS)))\
-  $(if $(filter-out undefined,$(origin LIB_$(l)_MASPSXFLAGS)),$(eval $(BUILD)/$(t)/lib/$(l)/%.o: OBJ_MASPSXFLAGS = $(LIB_$(l)_MASPSXFLAGS)))\
-  $(if $(filter-out undefined,$(origin LIB_$(l)_G)),$(eval $(BUILD)/$(t)/lib/$(l)/%.o: OBJ_G = $(LIB_$(l)_G)))))
 # A chunk's own settings, on its object's exact path (which wins over the
 # patterns above).
-chunk_objects = $(foreach s,$(wildcard src/$(1)/$(2).c src/$(1)/$(2).cpp lib/*/$(1)/$(2).c lib/*/$(1)/$(2).cpp),$(BUILD)/$(1)/$(basename $(s)).o)
+chunk_objects = $(foreach s,$(wildcard src/$(1)/$(2).c src/$(1)/$(2).cpp),$(BUILD)/$(1)/$(basename $(s)).o)
 $(foreach c,$(CHUNK_SETTINGS),$(foreach v,GCC CFLAGS G MASPSXFLAGS,\
   $(if $(filter-out undefined,$(origin $(c)_$(v))),$(foreach o,$(call chunk_objects,$(word 1,$(subst ., ,$(c))),$(word 2,$(subst ., ,$(c)))),\
     $(eval $(o): OBJ_$(v) = $($(c)_$(v)))))))

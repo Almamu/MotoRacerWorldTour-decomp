@@ -6,11 +6,11 @@
 // and the axes, as the pad's handlers set them, and a ring of the keys pressed,
 // which the button sequences (the tricks' combinations, gBikeCombos) follow.
 // CModuleMr3::RaceEntryControls hands them to the bike each frame; the replay
-// records them (replay.h's ReplayInput). The handlers (pad2.h's H tables: the
-// chunk's gPadConfig0 to gPadConfig7, the players' at gMr3PadHandlers) get the
-// pad layer's event (pad2.h's Ev: its value first, 0xFF pressed, 0 let go, or
-// the axis' value), the race module and the player's index. BikeControls is a
-// placeholder name.
+// records them (replay.h's ReplayInput). The handlers (input.h's InputHandler
+// tables: the chunk's gPadConfig0 to gPadConfig7, the players' at
+// gMr3PadHandlers) get the pad layer's event (input.h's Ev: its value first,
+// 0xFF pressed, 0 let go, or the axis' value), the race module and the player's
+// index. BikeControls is a placeholder name.
 
 #include "common.h"
 #include "input.h"
@@ -131,13 +131,13 @@ struct BikeControls {
   void Buttons(Ev *e);
 };
 
-// A table of pad handlers (pad2.h's H, 0x98 bytes) as the game's copies them:
-// its id (a pointer to the player's index), its handler for the pad's type,
-// then the digital buttons' 15, and the analog pad's 16 buttons, 4 axes and its
-// any-change handler. gPadConfigs points to the eight configurations
-// (gPadConfig0 to gPadConfig7); CModuleMr3::ApplyOptions copies the chosen
-// ones' halves into the players' tables (gMr3PadHandlers, the first of which
-// the race module polls)
+// A table of pad handlers (input.h's InputHandler, 0x98 bytes) as the game's
+// copies them: its id (a pointer to the player's index), its handler for the
+// pad's type, then the digital buttons' 15, and the analog pad's 16 buttons, 4
+// axes and its any-change handler. gPadConfigs points to the eight
+// configurations (gPadConfig0 to gPadConfig7); CModuleMr3::ApplyOptions copies
+// the chosen ones' halves into the players' tables (gMr3PadHandlers, the first
+// of which the race module polls)
 typedef void (*PadEventHandler)(Ev *ev, CModuleMr3 *o, int *i);
 struct PadDigitalHandlers {
   PadEventHandler m_f[15];

@@ -3,8 +3,8 @@
 // globals were first declared, and the original has sfx.h's first
 #include "langimg/sfx.h"
 
-#include "cdaudio.h"
 #include "langimg/bikesound.h"
+#include "langimg/cdaudio.h"
 #include "langimg/gamestate.h"
 #include "langimg/motobase.h"
 #include "langimg/replay.h"
@@ -794,7 +794,7 @@ void BikeSounds::Update(RaceEntry *entry) {
   MotoBase *bike;
   int playerIndex;
 
-  world->emitterFlags = 0x24E6; // the engine's emitter flags (lib/sound)
+  world->emitterFlags = 0x24E6; // the engine's emitter flags (sndengine.cpp)
   // m_cockpitView and m_eyeView tested together, as one word
   if (*(u32 *)&entry->m_cockpitView & 0xFF00FF) {
     SndListener *camera = world->listener;
@@ -884,7 +884,7 @@ void BikeSounds::Update(RaceEntry *entry) {
   if (bike->m_landVolume) {
     bike->m_landVolume = 0;
   }
-  gSndWorld.emitterFlags = 0x48E; // the rider's emitter flags (lib/sound)
+  gSndWorld.emitterFlags = 0x48E; // the rider's emitter flags (sndengine.cpp)
   gSndWorld.SetPlace(&entry->m_crash.m_riderPos,
                      &entry->m_crash.m_moveVelocity);
   if (entry->m_crashing) {

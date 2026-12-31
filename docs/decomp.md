@@ -32,7 +32,7 @@ What git holds and what it doesn't:
 | Code                          | Compiler                           | Language |
 |-------------------------------|------------------------------------|----------|
 | `LANGIMG.DAT` (`src/langimg`) | GCC 2.91.66, PlayStation build | C++ |
-| `LANGIMG.DAT`'s sound engine (`lib/sound`) | GCC 2.91.66, PlayStation build | C++ (or C) |
+| `LANGIMG.DAT`'s sound engine (`src/langimg/snd*.cpp`) | GCC 2.91.66, PlayStation build | C++ (or C) |
 | `SCES_030.37` (`src/sces`)    | GCC 2.91.66 (egcs 1.1.2), PlayStation build | C++      |
 | Sony's libraries in both (`lib/psyq`) | not identified yet ([libraries.md](libraries.md)) | C |
 
@@ -145,8 +145,8 @@ files: once the code was decompiled, they were re-cut into them (#100).
   [source_files.md](source_files.md) has the table, the evidence, and ("The
   files' names") where each old chunk went. The issues, the matching
   write-ups (docs/matching/) and older comments use the old names. The sound
-  and CD audio libraries' sources (lib/, docs/libraries.md) keep their
-  chunks' names.
+  engine's and the CD audio's sources (sndengine.cpp ... cdaudio.cpp,
+  "Built apart" there) are named the same way.
 - The library code after it is Sony's modules, each its own object and
   chunk (`libspu/s_ini`: `lib/psyq/<target>/libspu/s_ini.c`, or
   `lib/psyq/src/...` for one the executable links as it is), listed in the
@@ -257,7 +257,7 @@ Each file's data has to be exactly the original's bytes there, in order.
   `gRevsSpeedTables`, raceslots' `gTrackMemBudgets`) are declared with their
   sizes, small data to their files' -G1024 or -G5956 (#1816).
 - **Who defines a global** is told by where it sits, not by who reads it:
-  the data between two of a chunk's own is that file's too. lib/sound's
+  the data between two of a chunk's own is that file's too. the sound engine's
   engine globals (0x800C46F0-0x800C48D0, read by chunks 00, 00b and 01 in
   no order) are chunk_00's; chunk_02b's and chunk_02d's words are chunk_02d's
   (one file, docs/matching/issue-3-langimg-chunk02.md); the fonts' table
@@ -320,7 +320,7 @@ Each file's data has to be exactly the original's bytes there, in order.
 - **The data before the libraries'** (0x800B8734-0x800BCF5C) isn't the
   chunks' per-file data: it's the `.data` of the files built with `-G0`
   (no `$gp` in their code, their strings in `.rodata`), in link order: the
-  CD audio library's (lib/cdaudio's cdaudio.cpp), then the game's rumble
+  CD audio library's (the CD audio's cdaudio.cpp), then the game's rumble
   (chunk_44b), display frame (chunk_52), game state (chunk_71b), memory
   card (chunk_73), timer (chunk_74b) and what follows it (chunk_74c). Each is built with `-G0` and
   maspsx_plus.py's `--space-to-bss`
@@ -738,7 +738,7 @@ the game's own classes (MotoBase, MotoAi):
   where it's not inlined.
 - **A vtable's address.** GCC splits it into `%hi`/`%lo`, which the scheduler
   can move apart; the original's are one `la` each (a small-data symbol to
-  cc1): canim's files build with `-G1024` for cc1 (as lib/sound does).
+  cc1): canim's files build with `-G1024` for cc1 (as the sound engine does).
   cobjet.cpp is built so too: its angle cache's tables and matrix stack
   are plain arrays (defined before their readers, the stack static), each
   address one `la`.
@@ -944,7 +944,7 @@ tracks' records, the race's seats, mode, points and ranks) and `vrm.h` (chunk_65
 planes on a camera's lens, culling and ground cells, and `gFrustum`) and `hud.h` (chunks
 44-45's HUD: its items, texts and sprites, placed on a screen and moved, the
 list of those shown, `gHudVisibleList`, and the players' feeds of texts) and `sfx.h` (chunks
-45c-47's sounds on lib/sound: its world, `gSndWorld`, the banks loaded, sounds
+45c-47's sounds on the sound engine: its world, `gSndWorld`, the banks loaded, sounds
 played and stopped, the volumes; and the engine's functions as the game calls
 them, `sound.h`'s own declarations clashing with vecmath.h's) and `replay.h` (chunks
 45c and 47's recorders of a bike's controls and of its path, `ReplayInput` and
@@ -953,7 +953,7 @@ few bits packed into words) and `scenesound.h` (chunks 45c-46's scene's sounds: 
 its players' sets, the sounds playing and their voices) and `bikesound.h` (chunks
 46-47's bikes' sounds: `BikeSound` and its two kinds, `gSfxMotoSounds`) and `track.h` (the track's sections' points, race.h's `TrackPathPoint`: their edges and directions, a section's points, `TrackSection::Walk`) and `ease.h` (chunk_45b's eased value: `Ease`, a value moved towards its target, `Ease::Step`) and `rumble.h`
 (chunk_44's pad vibration: `Rumble`, the pads' patterns and strengths, `Rumble::Update`) and
-`racepanel.h` (chunk_56's race panel: `RacePanel`, the texts the race's HUD shows, the level's behind `RacePanel::Get()`) and `cockpit.h` (chunk_17's cockpit view: `Cockpit`, a racer's first-person view, its model's needles, digits, gauge and poses, and the camera at its eye) and `trackvis.h` (chunk_17's track visibility: `TrackVis`, each player's sections by the track's progress, their grids of cells, `TrackVis::s_instance`) and `crashbody.h` (chunk_17b's crash body: `CrashBody`, the rider flying off as a rigid body of a few points, `CrashPoint`s, on its `RaceEntry`) and `canim.h` (canim.cpp's scene animations, what `gCobjetAnims` holds: `CanimBase`, their placeholder base, and the class table's `CanimMove`, `CanimMoveCamera`, `CanimSide` and `CanimVertex` on it, their rings of keys and clocks; cobjet.h includes it) and `font.h` (chunk_55's fonts: `Font`, its texts measured and drawn with their kerning, the colour and alignment the `gFont` globals set, chunk_56's kerning tables of the language's file, `KernTables::s_instance`, and the table of keys and values the fonts are kept in, `KeyTable`, `gFontTable`) and `picture.h` (chunk_58's pictures: `WorkBuf`, the work buffer they are decoded in, `WorkBuf::DecodePicture`, a BS picture through the MDEC into VRAM, and the texts in the language played, `gTexts`, `Texts::Get`) and `music.h` (chunks 72d and 74c's music: lib/cdaudio's player wrapped, `Cd::MusicPlay`, `Cd::MusicStop`, `Cd::MusicUpdate`, and one track played, stopped and ended, `Music::Play`, `Music::Stop`, `Music::Ended`) and `motobase.h` (chunk_41's bikes' base class, `MotoBase`, a placeholder name, a `Cobjet`: the fields bike.h's `CobjetMotoHumain` and chunk_42's AI bike share, and that bike, `MotoAi`; their methods) and `envmap.h` (chunk_54c's environment map: `EnvMap`, a texture laid over a model, its UVs from the normals as seen from a light; the one drawn with, and `EnvMap::SetMatrix`) and `rider.h` (chunk_08's rider: `RiderState`, the pose on the bike, `RiderState::AnimRide`, `RiderState::Reset`; the state is the race entry's from `m_3EC`) and `sprite.h` (chunk_51's sprites: a texture drawn aligned at a place, `SpriteDraw`, `SpriteDrawScaled`, in the mode, level and colour the `gSprite` globals set) and `faceanim.h` (chunk_38's texture animation of a model's faces: `FaceAnim`, frames in rows on the texture, `FaceAnimSetFrame`; the cockpit's digits and gauges) and `trackcam.h` (chunks 61-61b's track cameras: `TrackCam`, a camera set along the track with the zone it applies in, and `TrackCamSet`, CModuleMr3's list of them) and `mesh.h` (the models: `Model`, what gModels holds, its `ModelMesh` of points and faces and their `ModelCells`, made, freed and given their arrays by chunk_56's `ModelMesh::Init` to `ModelMesh::Part`, and the faces the drawers of chunks 52, 52a and 54c take) and `traffic.h` (chunk_48's Traffic mode: `Traffic`, the race module's pool of `TrafficCar`s, each on a script of steps along the lanes, spawned in patterns near the racers) and `shadow.h` (chunk_56's shadows: `Shadow`, a patch of four textured quads, a `ModelMesh` of `ShadowQuad`s, mesh.h's `MeshFace`, laid on the ground under a racer) and `controls.h` (chunk_38's players' controls: `BikeControls`, the buttons and axes the pad's handlers set and the ring of keys the button sequences follow, the handlers themselves, and the tables of them, `PadHandlers`, the options copy into the players' with `CModuleMr3::ApplyOptions`) and `racehud.h` (chunk_57's parts of the race HUD: `RaceGap`, the time gap to the next racer, `TrickMsg`, the tricks' messages, `HudLayout`, the layouts of `HudLabel`s picked by chunk_56's `HudLayoutFind` from `gHudLayouts`, and `HudContext`, what the HUD is drawn for). A caller
+`racepanel.h` (chunk_56's race panel: `RacePanel`, the texts the race's HUD shows, the level's behind `RacePanel::Get()`) and `cockpit.h` (chunk_17's cockpit view: `Cockpit`, a racer's first-person view, its model's needles, digits, gauge and poses, and the camera at its eye) and `trackvis.h` (chunk_17's track visibility: `TrackVis`, each player's sections by the track's progress, their grids of cells, `TrackVis::s_instance`) and `crashbody.h` (chunk_17b's crash body: `CrashBody`, the rider flying off as a rigid body of a few points, `CrashPoint`s, on its `RaceEntry`) and `canim.h` (canim.cpp's scene animations, what `gCobjetAnims` holds: `CanimBase`, their placeholder base, and the class table's `CanimMove`, `CanimMoveCamera`, `CanimSide` and `CanimVertex` on it, their rings of keys and clocks; cobjet.h includes it) and `font.h` (chunk_55's fonts: `Font`, its texts measured and drawn with their kerning, the colour and alignment the `gFont` globals set, chunk_56's kerning tables of the language's file, `KernTables::s_instance`, and the table of keys and values the fonts are kept in, `KeyTable`, `gFontTable`) and `picture.h` (chunk_58's pictures: `WorkBuf`, the work buffer they are decoded in, `WorkBuf::DecodePicture`, a BS picture through the MDEC into VRAM, and the texts in the language played, `gTexts`, `Texts::Get`) and `music.h` (chunks 72d and 74c's music: the CD audio's player wrapped, `Cd::MusicPlay`, `Cd::MusicStop`, `Cd::MusicUpdate`, and one track played, stopped and ended, `Music::Play`, `Music::Stop`, `Music::Ended`) and `motobase.h` (chunk_41's bikes' base class, `MotoBase`, a placeholder name, a `Cobjet`: the fields bike.h's `CobjetMotoHumain` and chunk_42's AI bike share, and that bike, `MotoAi`; their methods) and `envmap.h` (chunk_54c's environment map: `EnvMap`, a texture laid over a model, its UVs from the normals as seen from a light; the one drawn with, and `EnvMap::SetMatrix`) and `rider.h` (chunk_08's rider: `RiderState`, the pose on the bike, `RiderState::AnimRide`, `RiderState::Reset`; the state is the race entry's from `m_3EC`) and `sprite.h` (chunk_51's sprites: a texture drawn aligned at a place, `SpriteDraw`, `SpriteDrawScaled`, in the mode, level and colour the `gSprite` globals set) and `faceanim.h` (chunk_38's texture animation of a model's faces: `FaceAnim`, frames in rows on the texture, `FaceAnimSetFrame`; the cockpit's digits and gauges) and `trackcam.h` (chunks 61-61b's track cameras: `TrackCam`, a camera set along the track with the zone it applies in, and `TrackCamSet`, CModuleMr3's list of them) and `mesh.h` (the models: `Model`, what gModels holds, its `ModelMesh` of points and faces and their `ModelCells`, made, freed and given their arrays by chunk_56's `ModelMesh::Init` to `ModelMesh::Part`, and the faces the drawers of chunks 52, 52a and 54c take) and `traffic.h` (chunk_48's Traffic mode: `Traffic`, the race module's pool of `TrafficCar`s, each on a script of steps along the lanes, spawned in patterns near the racers) and `shadow.h` (chunk_56's shadows: `Shadow`, a patch of four textured quads, a `ModelMesh` of `ShadowQuad`s, mesh.h's `MeshFace`, laid on the ground under a racer) and `controls.h` (chunk_38's players' controls: `BikeControls`, the buttons and axes the pad's handlers set and the ring of keys the button sequences follow, the handlers themselves, and the tables of them, `PadHandlers`, the options copy into the players' with `CModuleMr3::ApplyOptions`) and `racehud.h` (chunk_57's parts of the race HUD: `RaceGap`, the time gap to the next racer, `TrickMsg`, the tricks' messages, `HudLayout`, the layouts of `HudLabel`s picked by chunk_56's `HudLayoutFind` from `gHudLayouts`, and `HudContext`, what the HUD is drawn for). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
 holds an `Anim`, chunk_38's bike an `AnimTrackPlayer`); one that only passes
 a pointer casts it at the call.
@@ -1738,7 +1738,7 @@ same with `cc1`. Each object's compiler and flags can differ
 | 0x800A7084–0x800B716C | 0x95894     | PsyQ startup code and libraries (`lib_00`–`lib_07`)   |
 | 0x800B716C–0x800B71D8 | 0xA597C     | constructor list (19 static initialisers) and destructor list (8), `src/langimg/ctors.s` |
 | 0x800B71D8–0x800B8734 | 0xA59E8     | `.rodata`: strings and jump tables, by file           |
-| 0x800B8734–0x800BCF5C | 0xA6F44     | data: lib/cdaudio's cdaudio.cpp, then the game's `-G0` files' (chunk_44b, 52, 71b, 73, 74b, 74c) |
+| 0x800B8734–0x800BCF5C | 0xA6F44     | data: the CD audio's cdaudio.cpp, then the game's `-G0` files' (chunk_44b, 52, 71b, 73, 74b, 74c) |
 | 0x800BCF5C–0x800C46F0 | 0xAB76C     | the PsyQ libraries' data                              |
 | 0x800C46F0–0x800C9F48 | 0xB2F00     | small data (`$gp` = 0x800C46F0)                       |
 | 0x800C9F48–0x800CC4C8 | –           | small bss (`.sbss`, cleared by the entry point)       |

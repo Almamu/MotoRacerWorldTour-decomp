@@ -84,7 +84,7 @@ public:
   static int s_reading[];           // a CD read is going on
   static CdReadHook *s_readHook[1]; // called on what ReadSectors read
 
-  // The CD started: CdInit, then lib/cdaudio's CdDaStart and CdDaReadToc, and
+  // The CD started: CdInit, then cdaudio.cpp's CdDaStart and CdDaReadToc, and
   // ReadVolume; -1 if one fails
   static int Start(int errorCallback);
   static void ReadingBegin(void);
@@ -108,7 +108,7 @@ public:
   // was opened, and for the last CD_RESTART_TRIES tries
   static int ReadRawRetry(int sector, u32 *buf, int sectorCount);
 
-  // The game's wrappers of lib/cdaudio's player (chunk_72d):
+  // The game's wrappers of cdaudio.cpp's player (chunk_72d):
   // count tracks of a list played (mode: CDDA_*, cdaudio.h); 1
   static int MusicPlay(int *tracks, int count, int mode);
   // Stops playing, waiting for the drive if wait; 1 when it was playing

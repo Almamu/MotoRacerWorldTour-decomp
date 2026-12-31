@@ -174,9 +174,9 @@ def cmd_runs(m, args):
 def cmd_uses(m, args):
     t = m.target
     srcs = {os.path.basename(p).rsplit('.', 1)[0]: open(p).read()
-            for p in glob.glob(f'{ROOT}/src/{t}/*.c*') + glob.glob(f'{ROOT}/lib/*/{t}/*.c*')}
+            for p in glob.glob(f'{ROOT}/src/{t}/*.c*') + glob.glob(f'{ROOT}/src/{t}/input/*.c') + glob.glob(f'{ROOT}/src/common/input/*.c')}
     hdrs = {os.path.basename(p): open(p).read()
-            for p in glob.glob(f'{ROOT}/include/{t}/*.h') + glob.glob(f'{ROOT}/lib/*/include/*.h')}
+            for p in glob.glob(f'{ROOT}/include/{t}/*.h') + glob.glob(f'{ROOT}/include/*.h')}
     for a, size, s, k, o in m.rows():
         uses = []
         word = re.compile(r'\b' + re.escape(s) + r'\b')

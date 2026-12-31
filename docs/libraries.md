@@ -1,196 +1,15 @@
 # Libraries (`lib/`)
 
-Code that was built separately from the executable it's linked into (a
-library, with its own compiler or flags) lives under `lib/`, one directory
-per library, so it can have its own build settings. The executables' own
-code stays in `src/`.
+Sony's PsyQ libraries, the code the executables link after their own, live
+under `lib/psyq/`, with their own build settings. The game's code stays in
+`src/` and `include/`, the parts of it built with other compilers or flags
+too: the sound engine, the CD audio and the developers' pad and memory card
+layer, which the original links among Sony's modules
+(docs/source_files.md, "Built apart").
 
 | Library | What | Where | Compiler and flags |
 |---|---|---|---|
-| [`lib/sound/`](../lib/sound) | The game's sound engine: SPU voices, VAB banks, reverb, sound slots; and the 3D sounds' emitters and listeners | `LANGIMG.DAT` 0x80011820-0x80014CB8 (sndengine.cpp, sndlistener.cpp, sndworld.cpp; once chunk_00 to chunk_01) | GCC 2.91.66, the game's flags (`-fmove-all-movables -fwritable-strings`, split addresses), cc1 with `-G1024` (maspsx `-G8`), divisions without checks; chunk_01 with `-G0` |
-| [`lib/cdaudio/`](../lib/cdaudio) | The game's CD audio: music tracks from the disc, fades, the drive's callback | `LANGIMG.DAT` 0x80014CB8-0x80015798 (cdaudio.cpp; once chunk_01b) | GCC 2.91.66, `-G0`, split addresses, divisions with checks |
-| [`lib/psyq/`](../lib/psyq) | Sony's PsyQ runtime libraries, from the startup code on | `LANGIMG.DAT` 0x800A7084-0x800B71D8 (lib_00-lib_07), `SCES_030.37` 0x80136B4C-0x8014C224 (lib_00-lib_10) | C (or Sony's hand-written assembly) built with Sony's GNU toolchain (cygnus-2.7.2-970404 and binutils 2.8's as, "Modules in C" below); the developers' pad layer among them with GCC 2.91.66 in the game and GCC 2.8.1 in the boot executable ("input" below), the heap with GCC 2.8.1's cc1 (its largest free block with 2.95.2's) |
-
-## Layout
-
-```
-lib/<name>/include/          the library's headers, on every file's include path
-lib/<name>/<target>/<chunk>  its chunks, as src/<target>/ has the executable's
-```
-
-A library's code is split into chunks like the rest (docs/decomp.md,
-"Chunks"): a source file, one object. Only where the source lives differs;
-every tool finds it there (`tools/paths.py`).
-
-Both executables' objects are listed in the Makefile (`langimg_OBJECTS`,
-`sces_OBJECTS`, docs/decomp.md "Linking"), with the `lib/` paths
-(`build/langimg/lib/sound/langimg/sndengine.o`); `tools/chunks.py check`
-fails if the list doesn't link a source's object.
-
-## Build settings
-
-The Makefile gives a library its own settings with four variables, each
-optional (the executable's apply otherwise):
-
-```make
-LIB_cdaudio_GCC       := 2.91.66-psx                           # tools/gcc-<this>
-LIB_sound_CFLAGS      := $(langimg_CFLAGS) -G1024              # cc1/cc1plus flags
-LIB_sound_MASPSXFLAGS  = $(MASPSXFLAGS) --div-no-checks        # maspsx's
-LIB_cdaudio_G         := 0                                     # -G, for cc1 and maspsx
-```
-
-A setting that's set, even to nothing (`LIB_x_CFLAGS :=`), replaces the
-target's; one that isn't set leaves the target's.
-
-A chunk built unlike the rest of its library (another source file of it,
-with other options) has its own, which replace its library's the same
-way: `<target>.<chunk>_GCC`, `_CFLAGS`, `_G` and `_MASPSXFLAGS`, the chunk
-listed in `CHUNK_SETTINGS`:
-
-```make
-langimg.chunk_01_G := 0
-CHUNK_SETTINGS := langimg.chunk_01
-```
-
-`-G` tells where small data is: the game's own code and the sound
-engine's chunk_00 reach the small globals through `$gp` (`-G8`), the
-sound engine's chunk_01 and the CD audio with `lui` (`-G0`). Every setting
-needs evidence, written here: code of the library that only matches with
-it, and no matched function that stops matching.
-
-## Moving a chunk into a library
-
-```sh
-mkdir -p lib/<name>/<target>
-git mv src/<target>/<chunk>.cpp lib/<name>/<target>/
-# in the Makefile's <target>_OBJECTS: build/<target>/src/... -> build/<target>/lib/<name>/...
-make                                # still OK
-tools/chunks.py check
-```
-
-Its headers go to `lib/<name>/include/` (`#include "<header>.h"`; the
-directory is on the include path). If the library starts or ends inside
-a source file, that file is cut first, as chunk_01 was at 0x80014CB8 (the
-CD audio): the functions from the address on (with the data and read-only
-data they own) move to a new source file, whose object goes right after
-the first's in `<target>_OBJECTS`, and `make` must still say OK; then the
-new file moves into `lib/` as above, settings included.
-
-## sound: the game's sound engine
-
-The first chunk of the game, 43 functions: voices (24), sound slots (30,
-20 bytes each, handles of slot number and serial), the VAB tone table,
-reverb, CD audio volume, the volume curve by distance and 3D placement.
-35 match and 8 are parked
-(docs/matching/issue-1-langimg-sound.md).
-
-**Compiler: GCC 2.91.66**, the boot executable's, not the game's 2.95.2:
-
-- `SndSlotOf` (a handle to its slot) compiles to the original only
-  with 2.91.66; with 2.95.2 the registers come out differently throughout.
-  `SndNoteRate` (a VAB tone's field) too: 2.95.2 gets within two
-  instructions in every form tried.
-- Every other function of the chunk matched so far matches with either.
-- Loops in it (`SndVoicesReset`, `SndSlotsFree`) keep their counter and
-  walk the fields with separate pointers, the way 2.91.66 compiles them;
-  2.95.2 reduces them to one count-down pointer.
-
-**Divisions without checks.** The game's own code divides with ASPSX
-2.79's divide-by-zero and overflow checks (`--expand-div`); the sound
-engine's divisions (`SndVolumeAt`, `SndNoteChainLength`) are a bare `div`
-and `mflo`, with a `nop` before the next instruction that reads the
-result. `tools/maspsx_plus.py --div-no-checks` assembles them that way.
-So its assembler was another one, or ASPSX with other options.
-
-**Addresses unsplit** (`-mno-split-addresses`), as in the rest of the game
-(docs/matching_techniques.md, "Unsplit addresses"): with split ones,
-`SndSetOutput` gets a `lui` in a branch delay slot the original doesn't
-have. But `SndVolumeAt` only matches with split addresses, and
-`SndSlotsFree` only with `-fno-rerun-cse-after-loop`, which breaks
-`SndDirFind`, `SndVoicesStop`, `SndVoicesUpdate` and `SndEmitter::FacingVolume`: the
-library may be several files built with different flags
-(matching_techniques.md, "When a flag fixes one function and breaks
-another"). Compiling every function both ways puts the conflicts in
-ranges: the voice code (to `SndSetOutput`) needs unsplit addresses and
-the second CSE pass, the note code from `SndNoteFindVoice` wants split
-addresses, the slot code around `SndSlotsFree` no second pass, the 3D
-code the second pass (the table is in issue-1-langimg-sound.md, "The
-flags, function by function"). So chunk_00 is cut into one chunk per
-supposed file (group D1), each with its own flags:
-
-| Chunk | From | What | Flags (besides the library's) |
-|---|---|---|---|
-| chunk_00 | 0x80011820 | voices, banks | the library's |
-| chunk_00b | 0x800121F4 | notes: voices found and started, the volume by distance | split addresses |
-| chunk_00c | 0x80012F40 | sound slots | the library's (was `-fno-rerun-cse-after-loop`, below) |
-| chunk_00d | 0x80013440 | the listener (3D) | the library's |
-
-Today's files: chunk_00 (with 00b and 00c) is `sndengine.cpp`, chunk_00d `sndlistener.cpp`, chunk_01 `sndworld.cpp`, and lib/cdaudio's chunk_01b `cdaudio.cpp` (#100). The tables here keep the old chunk names as history.
-
-(chunk_00, 00b and 00c are one object now, chunk_00, built with split
-addresses (`langimg.chunk_00_CFLAGS`): their `.sbss` words interleave, so they
-are one file (docs/source_files.md). The one function of chunk_00 that
-changed with split addresses, `SndSetOutput`, takes its two tables through
-small aliases (`extern int D_800C4750s asm("gSndPanMono")`), so each address
-is one `la` again. chunk_00d still builds with the library's flags.)
-
-With that `SndVolumeAt` and `SndSlotsFree` match as they were parked,
-and every matched function still matches. The cuts are at the first
-function that needs a flag and the last before one that can't have it,
-except chunk_00b/chunk_00c: `SndSlotKeyOff` and `SndStop` match
-either way, and the cut is put before `SndStop`, the first that
-takes a slot's handle. chunk_00c ends before the empty `SndWorld::PreInit`,
-where the listener's code starts (`SndEmitter::FacingVolume` needs the second CSE
-pass).
-
-**The arrays are small data to cc1** (group D1b): the sound engine's
-loops load each field's address with its own `la` (`la D_800CA0FE` for
-`&gSndSlots[0].unk6`), where CSE derives them from one (`addiu $a0, $v0,
-6`). It does that only when the `addiu` is cheaper, and mips.h costs an
-`la` one instruction when the symbol is small data to cc1 (its size up to
-cc1's `-G`), two otherwise. With `-G1024` given to cc1 only (maspsx keeps
-`-G8`, so the arrays are still reached with `lui`/`addiu`; `-G600`, the
-slot array's size, is the least that works) `SndFreeAll` matches, and
-no function of the library changes. chunk_00c's `-fno-rerun-cse-after-loop`
-was doing the same for `SndSlotsFree` (CSE's second pass is the one that
-merged its `la`s) and is gone: with the `-G`, everything in chunk_00c
-matches with the library's flags. So chunk_00c may well be one file with
-chunk_00 or chunk_00d; it stays cut until something says where.
-
-**Every loop invariant hoisted** (group D1c): `SndVoicesCollect` compares
-its slots' voices with -1 and clears the kept flag with an `and` of -2,
-both loaded into `$a3` where they're used: loop.c hoisted them out of the
-slot loop, the pseudos got no saved register (all nine are taken through
-the call in the loop) and reload rematerialised them. GCC judges a
-one-insn constant in that loop not worth moving; with
-`-fmove-all-movables` (as many of the game's chunks have it) it matches,
-and no matched function of the library changes, so the library has it.
-
-That it was built apart, with the compiler the boot executable uses,
-suggests a library Delphine kept and reused rather than code written for
-this game.
-
-**Its 3D part belongs to it.** `SndPlaceFrom`, `SndListener::Place` and
-`SndEmitter::FacingVolume` place sounds around a listener with the game's vector
-functions and libgte's `ratan2`; their divisions have no checks either,
-so they were assembled with the rest of the library, not with the game.
-
-**chunk_01 belongs to it**, built with `-G0`: the 3D sounds' emitters and
-listeners (a `SndWorld`), the note map and the emitters' frame. It only
-matches with 2.91.66, reaches the engine's small globals with `lui`, and
-ends at 0x80014CB8, where the CD audio starts (docs/matching/issue-2-langimg-chunk01.md).
-
-## cdaudio: the game's CD audio
-
-The second part of the old chunk_01 (now chunk_01b): playing the music
-tracks from the disc through libcd, fading them, and the drive's ready
-callback. GCC 2.91.66 as the sound engine, but with split addresses (`lui`
-in branch delay slots, `CdDaSetFadeSteps`), no `$gp`, and ASPSX's checks on
-its divisions (`CdDaUpdate`): the boot executable's settings.
-`CdDaEnded`, `CdDaSetVolume`, `CdDaSetFadeSteps` and `CdDaSetWaitCallback` only
-match with split addresses. It declares the sound engine's `SndSetCdVolume`
-with `short` parameters where the engine has `s8` ones, so it had its own
-headers.
+| [`lib/psyq/`](../lib/psyq) | Sony's PsyQ runtime libraries, from the startup code on | `LANGIMG.DAT` 0x800A7084-0x800B71D8 (lib_00-lib_07), `SCES_030.37` 0x80136B4C-0x8014C224 (lib_00-lib_10) | C (or Sony's hand-written assembly) built with Sony's GNU toolchain (cygnus-2.7.2-970404 and binutils 2.8's as, "Modules in C" below), the heap with GCC 2.8.1's cc1 (its largest free block with 2.95.2's) |
 
 ## psyq: Sony's libraries
 
@@ -233,8 +52,9 @@ libetc's `INTR`, libspu's `SPU`, libcd's `BIOS` and `SYS` and libpress
 are releases' function by function (but for a few of libcd's).
 
 Every module of `lib/psyq/<target>/lib_*.c` is C or Sony's hand-written
-assembly ("Modules in C" below), the developers' pad layer and the heap
-among them. That code wasn't decompiled by hand: it's adapted from the
+assembly ("Modules in C" below), the heap among them (the developers' pad
+layer, linked among them, is the game's code: docs/source_files.md, "The pad
+layer"). That code wasn't decompiled by hand: it's adapted from the
 open-source decompilations of PsyQ, module by module ("Modules in C"
 below); the releases' objects are a close reference for what it does.
 
@@ -311,7 +131,7 @@ the executable has it. (Until #1525 the modules were joined into
 was still disassembly, that asm was compiled between the modules.)
 
 The modules that aren't Sony's define their data in C too: the developers'
-pad layer (below) and the heap. The chunk's object then has `.data` or
+pad layer (docs/source_files.md, "The pad layer") and the heap. The chunk's object then has `.data` or
 `.bss`, which `ld` lays out where the module is in the Makefile's list (while
 the libraries' data was disassembly, splat's config cut it around each
 such chunk, the piece before it linked before the chunk, the rest after).
@@ -488,9 +308,9 @@ the builds', and where the game's 4.3 build and the boot executable's 4.4
 build differ from each other, it's by `VERSION` (CdMix and CD_vol, which
 4.4's build lacks; libgpu SYS's functions each build lacks; PADENTRY's
 PadGetState, which 4.4's build has from 4.7's PDENT2; the stamps). No
-module has a per-executable file: only the developers' pad layer
-(`lib/psyq/<target>/input/`), two builds of their own code, does. It
-defines its data:
+module has a per-executable file (the developers' pad layer, two builds of
+their own code linked among the modules, has: `src/<target>/input/`). Each
+module defines its data:
 
 - **Flags**: as psy-q-decomp's `config/gnu.txt` builds 4.3's: libspu and
   libsnd with `-O3` (`PSYQ_O3_MODULES`, Makefile), the modules it lists
@@ -639,7 +459,7 @@ defines its data:
 | libsnd `UT_KEY` (`SsUtKeyOn`), `VS_VH2` (`SsVabOpenHead` and its allocator) | | lib_07, lib_09 | psy-q-decomp has no file for them: written here from 4.4's objects, as its `ut_keyv.c` and `vs_vh.c` (`UT_KEY` whole matches the object; the boot executable's copy without `SsUtKeyOff`, and no padding, as `UT_REV`'s) |
 
 No open-source decompilation with a licence has the rest (the pad layer
-after libgte and libcard isn't Sony's, "input" below).
+after libgte and libcard isn't Sony's: docs/source_files.md, "The pad layer").
 The 16-byte function after
 libapi's `A66` is libapi `PAD`'s `ReadInitPadFlag` (libcard's `InitCARD`
 calls it; it returns the first word of PAD's `.data`, with PAD's 0x1F801040
@@ -674,68 +494,6 @@ linked there as `.text.startup`), which it kept apart: the game's link sets
 `__psyq_text_start` to the first function after them (the sound engine's
 `SndSetCdVolume`); the boot executable has none, and its link sets it to
 `_ftext`.
-
-### input: the developers' pad layer
-
-What the tables above counted as libgte's `PATCHGTE` and libcard's `END`
-"and what follows" isn't Sony's: it's the developers' own pad and memory
-card layer, which the game's code calls (`InputReleaseAll`, `InputPoll`,
-`InputRumble`, ...), linked as a library after libgte and libcard and
-before libpad. It starts the pads (`PadInitDirect`, `PadSetAct`) and, in
-the game, the memory cards (`InitCARD`, `StartCARD`, `_bu_init`); reads
-each port's buffer (`PadBuf`, 34 bytes) and type; scales the analog sticks
-(a centre, a dead zone and a divisor per axis and port); hands every
-button's press and release to a handler's table of callbacks; and drives
-the vibration motors. In the game it's two objects (9 functions after
-`PATCHGTE`, 19 after libcard), in the boot executable one (25 functions,
-an older version without the memory cards).
-
-The game's copy is C built with **GCC 2.91.66, `-G0`, signed char and
-maspsx**, the boot executable's settings: the game's `InputSetMainMode` and `InputPortBuf` come
-out as written with it, 2.95.2 and Sony's GNU toolchain are tens of
-instructions off. The modules are in `lib/psyq/<target>/input/`, and the
-Makefile builds them with `MODULE_GCC` (the compiler, `tools/gcc-<this>`)
-and `MODULE_CFLAGS` instead of the GNU toolchain. Two modules are the
-exception, with Sony's GNU toolchain: the wrappers of `PadStartCom` and
-`PadStopCom` in both executables (`padcom.c`: 2.91.66 and 2.8.1 put
-their `addiu $sp` in the `jr`'s delay slot, that `as` before the `jr`).
-
-The boot executable's copy is an older build, with **GCC 2.8.1, `-G0`,
-signed char and maspsx** (`INPUT_281` in the Makefile: `MODULE_GCC :=
-2.8.1-psx`, the compiler the heap's modules use the cc1 of). Its functions
-are the game's C, with the boot executable's symbols, and 2.91.66 gets
-most of them wrong in the same few ways: the registers it allocates
-(`InputPortBuf` keeps its flag in `$v1`, as if it scheduled after
-reload, which changes 2.91.66's local allocation), a field's offset folded
-into the symbol (`la t+4; addu i` where the original has `addu t, i; sb
-4(...)`), a pointer per field in its loops (`InputSetAnalogScale`), a load moved
-above a store to another global (`InputCheckPort`). 2.8.1 gets them as the
-game's C has them. Sony's binutils `as` after 2.8.1's cc1 is right but for
-`InputAnalogEvents`, where it puts a load's `nop` before a loop's label and the
-original (maspsx) after it. A few differ from the game's: the event
-functions `InputDigitalEvents` and `InputAnalogEvents` take no test flag (their
-callers leave `$a3` as it is), set the event's value before updating the
-port's buttons, and read the handler's table into a local first;
-`InputStart` has its loop's bound 2 in a variable. The last two,
-`InputBothButtons` (both ports' buttons, in `paddig.c`; the game has none)
-and `InputInit` (the game's `InputInit`, in `padquit.c`), each
-copy a constant from a register that already holds it: 2.91.66 never did,
-2.8.1 does as written.
-
-| | Game | Boot |
-|---|---|---|
-| Matching | 28 of 28: `pad.c` (9), `padact.c` (3), `padana.c` (2), `padrel.c` (2), `padsel.c` (4), `padpoll.c`, `padtypes.c` (2), `padvib.c` (3), `padcom.c` (2) | 25 of 25: `padinfo.c`, `padmode.c`, `padinit.c`, `padstop.c` (2), `padport.c` (3), `paddig.c` (2), `padact.c` (3), `padana.c`, `padquit.c` (2), `paddev.c`, `padrel.c`, `padaev.c`, `padarel.c`, `padmask.c`, `padsel.c`, `padpoll.c`, `padcom.c` (2) |
-| Left | none | none |
-
-How they matched: [docs/matching/issue-97-psyq-input.md](matching/issue-97-psyq-input.md).
-
-None of it is Sony's (#1896): compared instruction by instruction with every
-function of the 4.3, 4.4 and 4.7 releases' LIBPAD, LIBETC, LIBCARD, LIBAPI,
-LIBGTE, LIBMCRD, LIBTAP and LIBGUN, no function comes close (the
-`PadStartCom`/`PadStopCom` wrappers only share the shape of any call
-wrapper). It calls libpad and libcard by their SDK declarations
-(`lib/psyq/include/libpad.h`, `libcard.h`), its states and terms by libpad's
-names (`PadStateStable`, `InfoModeCurExID`, ...).
 
 `lib/psyq/include/` declares what the executables' own code calls, in one
 header per library as the SDK has them (`libapi.h` with `kernel.h`, `libcard.h`, `libpad.h`, `libetc.h`, `libgpu.h`,

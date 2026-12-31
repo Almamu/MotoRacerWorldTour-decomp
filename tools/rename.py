@@ -154,7 +154,7 @@ def field_test():
 
 def target_files(target):
     """Every file a symbol of target can be spelled in."""
-    src = [ROOT / "src" / target, ROOT / "include" / target]
+    src = [ROOT / "src" / target, ROOT / "src" / "common", ROOT / "include" / target]
     src += sorted((ROOT / "lib").glob(f"*/{target}")) + sorted((ROOT / "lib").glob("*/include"))
     for d in src:
         yield from (p for p in d.rglob("*") if p.suffix in (".c", ".cpp", ".h", ".s") and p.is_file())

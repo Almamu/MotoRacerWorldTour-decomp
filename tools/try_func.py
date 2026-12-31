@@ -95,9 +95,12 @@ def make_line(obj):
 def compile_cmd(target, src, out, defines, gcc=None, cflags=""):
     """The Makefile's command for this chunk, pointed at src and out."""
     rel = src.relative_to(ROOT) if src.is_relative_to(ROOT) else src
-    if src.is_relative_to(ROOT / "lib" / "psyq") and src.parent.parent.name in (target, "src"):
-        # A PsyQ module (lib/psyq/<target>/<library>/<module>.c, or
-        # lib/psyq/src/...), with its own object and command
+    if (src.is_relative_to(ROOT / "lib" / "psyq" / "src")
+            or src.is_relative_to(ROOT / "src" / target / "input")
+            or src.is_relative_to(ROOT / "src" / "common" / "input")):
+        # A PsyQ module (lib/psyq/src/<library>/<module>.c) or one of the pad
+        # layer's (src/<target>/input/<module>.c), with its own object and
+        # command
         chunk_src = rel
         line = make_line(f"build/{target}/{rel.with_suffix('.o').as_posix()}")
     else:

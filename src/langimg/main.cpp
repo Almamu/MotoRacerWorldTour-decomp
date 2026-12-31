@@ -301,9 +301,9 @@ void ConfigPage::Start(Scene *m, int) {
   MenuVarBuf *src = (MenuVarBuf *)m->m_varBuf;
   ConfigPage *s = (ConfigPage *)m->m_page->m_data;
   MenuVars *q = &src->m_menu;
-  // the types read signed (lb): input.h's are plain chars, unsigned here
-  PadTypes *o = InputFindPads();
-  int n = o->n;
+  // the types are signed chars (lb)
+  InputPads *o = InputFindPads();
+  int n = o->count;
   int i;
 
   if (n >= 3) {
@@ -312,8 +312,8 @@ void ConfigPage::Start(Scene *m, int) {
   q->m_padLayouts[0] = d->m_padLayouts[0];
   q->m_padLayouts[1] = d->m_padLayouts[1];
   for (i = 0; i < n; i++) {
-    s->m_padTypes[i] = (s8)o->type[i];
-    if ((s8)o->type[i] != ConfigPage::PAD_ANALOG) {
+    s->m_padTypes[i] = o->type[i];
+    if (o->type[i] != ConfigPage::PAD_ANALOG) {
       src->m_menu.m_padLayouts[i] = d->m_padLayouts[i];
     } else {
       src->m_menu.m_padLayouts[i] = d->m_padLayouts[2 + i];

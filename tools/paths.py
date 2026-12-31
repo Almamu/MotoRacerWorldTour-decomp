@@ -1,10 +1,11 @@
 """Where a chunk's source and object live, and what the build says of them.
 
 A chunk is one object of an executable, one source file: the game's code in
-src/<target>/<chunk>.c(pp) (or .s, hand-written assembly), a library's in
-lib/<library>/<target>/<chunk>.c(pp) (docs/libraries.md), and each PsyQ
-module, lib/psyq/<target>/<library>/<module>.c (or .s, or lib/psyq/src/'s
-own), the chunk <library>/<module>. The Makefile's
+src/<target>/<chunk>.c(pp) (or .s, hand-written assembly), its pad layer's
+modules src/<target>/input/<module>.c (the chunk input/<module>; those both
+executables build from one source in src/common/input/), and each
+PsyQ module, lib/psyq/src/<library>/<module>.c (or .s), the chunk
+<library>/<module> (docs/libraries.md). The Makefile's
 <target>_OBJECTS lists the objects in link order. The build is the original
 byte for byte, so its ELF and link map (build/<target>.elf, .map) give the
 original's addresses.
@@ -58,14 +59,17 @@ def chunk_sources(target):
     """Every chunk source of target, src/ and lib/ (the PsyQ modules of its
     own among them)."""
     out = sorted((ROOT / "src" / target).glob("*.c*"))
+    out += sorted((ROOT / "src" / target).glob("input/*.c"))
+    out += sorted((ROOT / "src" / "common").glob("input/*.c"))
     modules = sorted(p for p in (ROOT / "lib").glob(f"*/{target}/*/*") if p.suffix in (".c", ".s"))
     return out + list(library_sources(target).values()) + modules
 
 
 def chunk_name(target, src):
-    """A chunk's name: its source's stem, or <library>/<module> for a PsyQ
-    module (lib/psyq/<target>/<library>/<module>.c, lib/psyq/src/...)."""
-    for base in [ROOT / "lib" / p.name / target for p in (ROOT / "lib").iterdir()] + [ROOT / "lib" / "psyq" / "src"]:
+    """A chunk's name: its source's stem, input/<module> for the pad layer's
+    (src/<target>/input/<module>.c), or <library>/<module> for a PsyQ
+    module (lib/psyq/src/<library>/<module>.c)."""
+    for base in [ROOT / "lib" / p.name / target for p in (ROOT / "lib").iterdir()] + [ROOT / "lib" / "psyq" / "src", ROOT / "src" / target, ROOT / "src" / "common"]:
         if src.is_relative_to(base):
             return src.relative_to(base).with_suffix("").as_posix()
     return src.stem

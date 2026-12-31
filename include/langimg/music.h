@@ -2,7 +2,7 @@
 #define LANGIMG_MUSIC_H
 
 /* The music: one CD track played, stopped, and whether it has ended
- * (chunk_74c), on the game's wrappers of lib/cdaudio's player (Cd::Music*,
+ * (chunk_74c), on the game's wrappers of cdaudio.cpp's player (Cd::Music*,
  * archive.h). */
 
 class Music {

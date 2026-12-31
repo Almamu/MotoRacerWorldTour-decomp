@@ -114,7 +114,7 @@ void *Graphics::s_primBuf = 0;
 int Graphics::s_otSize = 0;
 int Cd::s_reading = 0;
 
-/* The game's CD audio's CdDaReadToc (lib/cdaudio), empty in this build; the
+/* The game's CD audio's CdDaReadToc (cdaudio.cpp), empty in this build; the
  * caller (Cd::Start) tests what it returns: whatever $v0 holds, as the original
  * has no return statement (the file is built with -Wno-return-type). */
 int CdDaReadToc(void) {}
@@ -123,7 +123,7 @@ int CdDaReadToc(void) {}
  * statement either). */
 int Cd::ReadVolume(void) {}
 
-/* The game's CD audio's CdDaStart (lib/cdaudio, its argument the error
+/* The game's CD audio's CdDaStart (cdaudio.cpp, its argument the error
  * callback), empty in this build. */
 void CdDaStart(int arg) {}
 

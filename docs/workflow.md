@@ -16,7 +16,7 @@ Read the function's C (its source file: `grep -w <name> build/<target>.sym`
 gives its address, `build/<target>.map` the object at that address), its
 callers and its callees (`grep -rl <name> src/ lib/ include/`), and what's
 known about the globals and structs it uses (`include/`,
-`lib/*/include/`). The original's instructions are
+`lib/psyq/include/`). The original's instructions are
 `tools/try_func.py <function> -v` (or `tools/diff_func.py <function>
 --all`, against your copy of the game). Work out what it does before
 writing anything.
@@ -26,8 +26,8 @@ writing anything.
 
 ## 2. Write it
 
-Change the function in its source file (`src/<target>/` or
-`lib/<library>/<target>/`), or in a scratch copy of it (step 4).
+Change the function in its source file (`src/<target>/`, or
+`lib/psyq/src/<library>/` for Sony's), or in a scratch copy of it (step 4).
 
 - Use C++ where the code shows it (`this` in `$a0`, vtable calls, mangled
   callee names); classes go in a header.
@@ -88,7 +88,7 @@ Iterate on the C until the instructions match. Keep a scratch copy of the
 chunk (same file name) and compare versions of the function side by side:
 
 ```sh
-cp lib/sound/langimg/sndengine.cpp /tmp/v/sndengine.cpp   # edit it
+cp src/langimg/sndengine.cpp /tmp/v/sndengine.cpp   # edit it
 tools/try_func.py <function> /tmp/v/sndengine.cpp
 ```
 
