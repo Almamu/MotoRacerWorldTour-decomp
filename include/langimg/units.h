@@ -15,6 +15,21 @@
 // so the cast truncates as theirs did.
 #define FIXED(x) ((int)((x) * ONE))
 
+// 4.12 rounded to the nearest: some of the game's constants are the rounded
+// value, not FIXED()'s truncated one (2 pi is 25735.93 in 4.12: the game's
+// 0x6488, FIXED(2 * PI) would be 0x6487). For values >= 0.
+#define FIXED_ROUND(x) ((int)((x) * ONE + 0.5))
+
+// The mathematical constants the game uses, and their 4.12 forms. The game
+// has both kinds: FIXED_TWO_PI, FIXED_PI and FIXED_HALF_PI are the rounded
+// ones (0x6488, 0x3244, 0x1922: bike.cpp's turns to radians, crashbody.cpp's
+// half turn); where it truncates (bike.cpp's 0x3243, Motor's 0x1921) the code
+// says FIXED(PI), FIXED(PI / 2).
+#define PI 3.14159265358979323846
+#define FIXED_TWO_PI FIXED_ROUND(2 * PI)  // 0x6488 (25735.93 rounded)
+#define FIXED_PI FIXED_ROUND(PI)          // 0x3244 (12867.96 rounded)
+#define FIXED_HALF_PI FIXED_ROUND(PI / 2) // 0x1922 (6433.98 rounded)
+
 // 16-bit fixed point (16.16, 0x10000 = 1.0): the timer's rates (Timer::m_fps,
 // m_avgFps).
 #define FIXED16(x) ((int)((x) * 65536))
@@ -55,7 +70,8 @@
 // Times: gTimer's clock (m_now, m_gameTime) and the frames' lengths
 // (m_frameMs) are in milliseconds (timer.h; the dragster's 400 m message,
 // bike.cpp, prints a time as t / 1000 seconds and t % 1000 / 10 hundredths).
-#define SECONDS(s) ((s) * 1000)
+// An int constant, so a time under a second (SECONDS(0.5) == 500) is one too.
+#define SECONDS(s) ((int)((s) * 1000))
 
 // Volumes (Sfx::Play's, SndWorld::SetVolume's): 0 to 0x7F at full, as the
 // sound library's. VOLUME(100) == 0x7F (exact only for 0 and 100).
