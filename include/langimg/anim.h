@@ -5,6 +5,7 @@
 #include "langimg/camera.h"
 #include "langimg/matrix.h"
 #include "langimg/svector.h"
+#include "langimg/units.h"
 #include "langimg/vector.h"
 #include <libgte.h>
 #include <sys/types.h>
@@ -307,7 +308,7 @@ struct AnimTrack {
 };
 
 // how long it blends in from m_from
-#define ANIM_TRACK_PLAYER_BLEND_IN_TIME 100
+#define ANIM_TRACK_PLAYER_BLEND_IN_TIME SECONDS(0.1)
 
 // What plays a track
 struct AnimTrackPlayer {

@@ -3,6 +3,7 @@
 #include "langimg/backdrop.h"
 #include "langimg/envmap.h"
 #include "langimg/frame.h"
+#include "langimg/spadstack.h"
 #include "langimg/ui.h"
 #include "langimg/units.h"
 #include "langimg/vecmath.h"
@@ -792,7 +793,7 @@ void Anim::SetModel(AnimModel *model) {
       u32 matAddress = part->m_matrix;
 
       chan->m_part = part;
-      if ((matAddress >> 16) == 0x1F80) {
+      if ((matAddress >> 16) == SCRATCHPAD >> 16) {
         chan->m_mat = (Matrix *)matAddress;
       } else if (matAddress) {
         chan->m_mat = nextMat;
@@ -1573,7 +1574,7 @@ void Anim::DrawKind1(Matrix *view) {
   chanCount = m_count;
   shift = model->m_shift;
   points = model->m_points;
-  spad = (AnimScratch *)0x1F800000;
+  spad = (AnimScratch *)SCRATCHPAD;
   lastGroup = groupCount - 1;
   step = chanCount + lastGroup;
   spad->m_triCode = m_color | GPU_POLY_FT3 << GPU_CODE_SHIFT;
@@ -1680,7 +1681,7 @@ void Anim::DrawKind1(Matrix *view) {
           triples = part->m_pointTriples;
           if (triples) {
             SVector *point = points + part->m_firstPoint;
-            int *prim = (int *)(0x1F800000 + part->m_firstProj);
+            int *prim = (int *)(SCRATCHPAD + part->m_firstProj);
             // xyWord1 declared before zWord0: their priorities tie,
             // and the lower pseudo gets the earlier register
             int xyWord0, xyWord1, zWord0, zWord1;
@@ -1745,7 +1746,7 @@ void Anim::DrawKind1(Matrix *view) {
     faces: // the skipped channels go through the face loop's test with
            // faceCount 0
     {
-      u8 *scratch = (u8 *)0x1F800000;
+      u8 *scratch = (u8 *)SCRATCHPAD;
 
       for (; faceCount != 0; face++, faceCount--) {
         u8 *proj0;
@@ -1919,7 +1920,7 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
   int otBase; // the division's constant, then the packet table (as
               // Anim::DrawKind1)
 
-  spad = (u8 *)0x1F800000;
+  spad = (u8 *)SCRATCHPAD;
   GTE_CFC2(savedZsf3, 29);
   GTE_CFC2(savedZsf4, 30);
   GTE_CTC2(0, 27);
@@ -2174,7 +2175,7 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
     faces: // the skipped channels go through the face loop's test with
            // faceCount 0
     {
-      u8 *scratch = (u8 *)0x1F800000;
+      u8 *scratch = (u8 *)SCRATCHPAD;
 
       for (; faceCount != 0; face++, faceCount--) {
         // The triangle's tag first: loop.c hoists it before the tables, between

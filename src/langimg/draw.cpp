@@ -47,7 +47,7 @@ void Camera::SetGteMatrix(Matrix *matrix, int scale) {
     view = gViewMatrix;
     GTE_SET_ROT_V(view);
   }
-  if (scale == 0x100000) {
+  if (scale == CAMERA_SCALE_ONE) {
     x = view->t[0] >> 4;
     y = view->t[1] >> 4;
     z = view->t[2] >> 4;
