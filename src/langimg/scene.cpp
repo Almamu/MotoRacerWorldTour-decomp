@@ -779,7 +779,7 @@ int WidgetList::Active(int flag) {
   for (i = 0; i < m_count; i++) {
     Widget *widget = m_widgets[i];
 
-    if (widget->m_flags & Widget::STATE_BITS &&
+    if (widget->m_flags & WIDGET_STATE_BITS &&
         widget->m_object->m_flags & Cobjet::FLAG_SHOWN) {
       int active = 1;
       CobjetText *text;
@@ -826,7 +826,7 @@ void WidgetList::TextNext(Scene *scene) {
   for (i = 0; i < m_count; i++) {
     Widget *widget = m_widgets[i];
 
-    if (widget->m_flags & Widget::STATE_BITS &&
+    if (widget->m_flags & WIDGET_STATE_BITS &&
         widget->m_action == Widget::ACTION_TEXT) {
       Cobjet *object = widget->m_object;
       CobjetText *text;
@@ -851,7 +851,7 @@ void WidgetList::TextPrev(Scene *scene) {
   for (i = 0; i < m_count; i++) {
     Widget *widget = m_widgets[i];
 
-    if (widget->m_flags & Widget::STATE_BITS &&
+    if (widget->m_flags & WIDGET_STATE_BITS &&
         widget->m_action == Widget::ACTION_TEXT) {
       Cobjet *object = widget->m_object;
       CobjetText *text;
@@ -878,7 +878,7 @@ void WidgetList::LetterUp(Scene *scene) {
   for (i = 0; i < m_count; i++) {
     Widget *widget = m_widgets[i];
 
-    if (widget->m_flags & Widget::STATE_BITS &&
+    if (widget->m_flags & WIDGET_STATE_BITS &&
         widget->m_action == Widget::ACTION_TEXT) {
       Cobjet *object = widget->m_object;
       CobjetText *text;
@@ -905,7 +905,7 @@ void WidgetList::LetterDown(Scene *scene) {
   for (i = 0; i < m_count; i++) {
     Widget *widget = m_widgets[i];
 
-    if (widget->m_flags & Widget::STATE_BITS &&
+    if (widget->m_flags & WIDGET_STATE_BITS &&
         widget->m_action == Widget::ACTION_TEXT) {
       Cobjet *object = widget->m_object;
       CobjetText *text;
@@ -973,7 +973,7 @@ void WidgetList::FocusNext(Scene *scene) {
       model = *object->m_lods;
     }
     tries++;
-    if (m_widgets[m_focus]->m_flags & Widget::STATE_BITS &&
+    if (m_widgets[m_focus]->m_flags & WIDGET_STATE_BITS &&
         (flags & 2 || model == -1)) {
       break;
     }
@@ -1070,7 +1070,7 @@ void WidgetList::FocusPrev(Scene *scene) {
       model = *object->m_lods;
     }
     tries++;
-    if (m_widgets[m_focus]->m_flags & Widget::STATE_BITS &&
+    if (m_widgets[m_focus]->m_flags & WIDGET_STATE_BITS &&
         (flags & 2 || model == -1)) {
       break;
     }
@@ -1353,7 +1353,7 @@ void ScenePage::RunRules(int a) {
           ((WidgetWord *)widget)->m_state = 0;
           break;
         case 4:
-          ((WidgetWord *)widget)->m_state = Widget::STATE_PRESSABLE;
+          ((WidgetWord *)widget)->m_state = WIDGET_STATE_PRESSABLE;
           break;
         case 6:
           ((WidgetWord *)widget)->m_greyed = 1;
@@ -2513,7 +2513,7 @@ void Scene::Press(WidgetList *list) {
     return;
   }
   widget = list->m_widgets[list->m_focus];
-  if ((widget->m_flags & Widget::STATE_BITS) != Widget::STATE_PRESSABLE) {
+  if ((widget->m_flags & WIDGET_STATE_BITS) != WIDGET_STATE_PRESSABLE) {
     return;
   }
   m_pageSound = widget->m_sounds[4];
@@ -3344,8 +3344,8 @@ void Scene::DrawButtons() {
         WidgetList *list = page->GroupList(i, 0);
 
         if (list && list->m_count &&
-            (list->m_widgets[list->m_focus]->m_flags & Widget::STATE_BITS) ==
-                Widget::STATE_PRESSABLE) {
+            (list->m_widgets[list->m_focus]->m_flags & WIDGET_STATE_BITS) ==
+                WIDGET_STATE_PRESSABLE) {
           found = 1;
         }
       }
@@ -3369,7 +3369,7 @@ void Scene::DrawButtons() {
             for (j = 0; j < list->m_count; j++) {
               Widget *widget = list->m_widgets[j];
 
-              if ((widget->m_flags & Widget::STATE_BITS) &&
+              if ((widget->m_flags & WIDGET_STATE_BITS) &&
                   widget->m_action == Widget::ACTION_TEXT) {
                 CobjetText *text;
 

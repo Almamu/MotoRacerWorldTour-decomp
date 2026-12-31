@@ -16,6 +16,10 @@ struct VrmChunk {
   int m_hash;   // its name's hash
 };
 
+// Draw's align: its bits across and down (VrmTexture::ALIGN_*)
+#define VRM_TEXTURE_ALIGN_ACROSS 0xF0
+#define VRM_TEXTURE_ALIGN_DOWN 0xF00
+
 // A texture, a BLKS chunk's descriptor (docs/formats/vrm.md; Vrm::s_table's
 // entries): laid out as a POLY_FT4's texture fields, the corners' u and v, the
 // CLUT and the page (more follows: its palettes). A model's faces keep the same
@@ -29,14 +33,13 @@ struct VrmTexture {
   u8 m_u3, m_v3;
 
   // Draw's and DrawScaled's align: where (x, y) is on the sprite, across
-  // (ALIGN_ACROSS's bits) and down (ALIGN_DOWN's); 0 is its top left
+  // (VRM_TEXTURE_ALIGN_ACROSS's bits) and down (VRM_TEXTURE_ALIGN_DOWN's); 0 is
+  // its top left
   enum {
-    ALIGN_CENTRE = 0x10, // centred on x
-    ALIGN_RIGHT = 0x20,  // left of x
-    ALIGN_ACROSS = 0xF0,
+    ALIGN_CENTRE = 0x10,  // centred on x
+    ALIGN_RIGHT = 0x20,   // left of x
     ALIGN_MIDDLE = 0x100, // centred on y
-    ALIGN_BOTTOM = 0x200, // above y
-    ALIGN_DOWN = 0xF00
+    ALIGN_BOTTOM = 0x200  // above y
   };
 
   // Drawn at (x, y) as a sprite (sprite.h; chunk_51's), at its size, or

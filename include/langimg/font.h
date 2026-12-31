@@ -30,6 +30,16 @@ struct FontPair {
 #define FONT_TAB_SPACES 2     // a tab's width, in spaces
 #define FONT_KERN_NONE 0xFFFF // Font::m_kernScale without a kerning table
 
+// s_flags' parts: the lines' alignment (ALIGN_*), x's and y's anchors
+// (ANCHOR_*), the drawer (DRAWER_*)
+#define FONT_ALIGN_MASK 0xF
+#define FONT_ANCHOR_X_MASK 0xF0
+#define FONT_ANCHOR_Y_MASK 0xF00
+#define FONT_DRAWER_MASK 0xF000
+// s_mode's semi-transparency rate (and, without MODE_SEMI_TRANS and
+// MODE_COLOUR, the grey's channels: GREY_*)
+#define FONT_MODE_RATE_MASK 3
+
 // A font (a .Vrm's FNTS chunk)
 struct Font {
   // s_flags: how a text is placed
@@ -37,21 +47,15 @@ struct Font {
     ALIGN_LEFT, // each line of the text aligned on the widest
     ALIGN_CENTRE,
     ALIGN_RIGHT,
-    ALIGN_MASK = 0xF,
-    ANCHOR_X_MIDDLE = 0x10, // x is the text's middle
-    ANCHOR_X_RIGHT = 0x20,  // x is its right
-    ANCHOR_X_MASK = 0xF0,
+    ANCHOR_X_MIDDLE = 0x10,  // x is the text's middle
+    ANCHOR_X_RIGHT = 0x20,   // x is its right
     ANCHOR_Y_MIDDLE = 0x100, // y is the text's middle
     ANCHOR_Y_BOTTOM = 0x200, // y is its bottom
-    ANCHOR_Y_MASK = 0xF00,
-    BLINK_EDITING = 0x8000, // Font::DrawEditing's character blinks
-    DRAWER_KERNED = 0,      // Font::DrawText's drawer: Font::DrawKerned
-    DRAWER_MASK = 0xF000
+    BLINK_EDITING = 0x8000,  // Font::DrawEditing's character blinks
+    DRAWER_KERNED = 0        // Font::DrawText's drawer: Font::DrawKerned
   };
   // s_mode
   enum {
-    MODE_RATE_MASK = 3, // the semi-transparency's rate (and the grey's channels
-                        // without MODE_SEMI_TRANS and MODE_COLOUR)
     MODE_SEMI_TRANS = 4,
     MODE_COLOUR = 8, // s_colour, not s_grey
     // Without MODE_SEMI_TRANS and MODE_COLOUR, the grey's channels (the rate's

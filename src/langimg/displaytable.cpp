@@ -30,7 +30,7 @@ int VrmTexture::Draw(int align, int x, int y) {
   int height = m_v2 - m_v0 + 1;
   u_long *packet;
 
-  switch (align & ALIGN_ACROSS) {
+  switch (align & VRM_TEXTURE_ALIGN_ACROSS) {
   case ALIGN_CENTRE:
     x -= width / 2;
     break;
@@ -38,7 +38,7 @@ int VrmTexture::Draw(int align, int x, int y) {
     x -= width;
     break;
   }
-  switch (align & ALIGN_DOWN) {
+  switch (align & VRM_TEXTURE_ALIGN_DOWN) {
   case ALIGN_MIDDLE:
     y -= height / 2;
     break;
@@ -65,7 +65,7 @@ int VrmTexture::Draw(int align, int x, int y) {
     packet[1] = (GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT | (grey << 16) |
                 (grey << 8) | grey;
   } else {
-    switch (gSpriteMode & Font::MODE_RATE_MASK) {
+    switch (gSpriteMode & FONT_MODE_RATE_MASK) {
     case 0: {
       int grey = gSpriteLevel;
 
@@ -106,7 +106,7 @@ int VrmTexture::Draw(int align, int x, int y) {
     u16 *tpage = &m_tpage;
 
     *tpage &= ~GPU_DRAW_RATE;
-    *tpage |= (gSpriteMode & Font::MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
+    *tpage |= (gSpriteMode & FONT_MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
   }
   {
     u_long *modePacket = (u_long *)gPacketNext;
@@ -150,7 +150,7 @@ int VrmTexture::DrawScaled(int align, int x, int y, int scaleX, int scaleY,
     width = (m_u1 - m_u0 + 1) * scaleX / 4096;
     height = (m_v2 - m_v0 + 1) * scaleY / 4096;
   }
-  switch (align & ALIGN_ACROSS) {
+  switch (align & VRM_TEXTURE_ALIGN_ACROSS) {
   case ALIGN_CENTRE:
     x -= width / 2;
     break;
@@ -158,7 +158,7 @@ int VrmTexture::DrawScaled(int align, int x, int y, int scaleX, int scaleY,
     x -= width;
     break;
   }
-  switch (align & ALIGN_DOWN) {
+  switch (align & VRM_TEXTURE_ALIGN_DOWN) {
   case ALIGN_MIDDLE:
     y -= height / 2;
     break;
@@ -167,7 +167,7 @@ int VrmTexture::DrawScaled(int align, int x, int y, int scaleX, int scaleY,
     break;
   }
   m_tpage &= ~GPU_DRAW_RATE;
-  m_tpage |= (gSpriteMode & Font::MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
+  m_tpage |= (gSpriteMode & FONT_MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
   packet = (u_long *)gPacketNext;
   packet[0] = 9 << GPU_TAG_LEN_SHIFT;
   if (gSpriteMode & Font::MODE_COLOUR) {
@@ -187,7 +187,7 @@ int VrmTexture::DrawScaled(int align, int x, int y, int scaleX, int scaleY,
     packet[1] = (GPU_POLY_FT4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT |
                 (grey << 16) | (grey << 8) | grey;
   } else {
-    switch (gSpriteMode & Font::MODE_RATE_MASK) {
+    switch (gSpriteMode & FONT_MODE_RATE_MASK) {
     case 0: {
       int grey = gSpriteLevel;
 

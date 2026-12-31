@@ -135,7 +135,7 @@ void StandPage::BdVitesseOpen(Scene *scene, int) {
     ((WidgetWord *)stand->m_gear6Stepper)->m_state = 0;
     stand->m_gear6Object->m_flags &= ~Cobjet::FLAG_SHOWN;
   } else {
-    ((WidgetWord *)stand->m_gear6Stepper)->m_state = Widget::STATE_PRESSABLE;
+    ((WidgetWord *)stand->m_gear6Stepper)->m_state = WIDGET_STATE_PRESSABLE;
     stand->m_gear6Object->m_flags |= Cobjet::FLAG_SHOWN;
   }
   for (i = 0; i < MotorParts::MAX_GEARS; i++) {
@@ -811,7 +811,7 @@ void StartPage::Handle(Scene *scene) {
     }
     ((CobjetVFonts *)twoPlayers->m_object)->m_colour = twoPlayers->m_grey;
   } else {
-    ((WidgetWord *)twoPlayers)->m_state = Widget::STATE_PRESSABLE;
+    ((WidgetWord *)twoPlayers)->m_state = WIDGET_STATE_PRESSABLE;
     ((WidgetWord *)twoPlayers)->m_greyed = 0;
     if (list->m_focus != 2) {
       ((CobjetVFonts *)twoPlayers->m_object)->m_colour = 0x7F7F7F;

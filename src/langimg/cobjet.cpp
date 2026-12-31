@@ -75,7 +75,7 @@ static inline void ClearParts(Cobjet *object) {
 
 /* The object reset: position, its own identity matrix (row by row: the
  * diagonal, the translation, then the other two, the later first), its
- * parts and links cleared, colour Model::COLOUR_NEUTRAL. */
+ * parts and links cleared, colour MODEL_COLOUR_NEUTRAL. */
 void Cobjet::Init() {
   m_pos.Zero();
   m_matp = 0;
@@ -93,7 +93,7 @@ void Cobjet::Init() {
   m_top = TOP_CHILD;
   ClearParts(this);
   m_palette = 0;
-  m_color = Model::COLOUR_NEUTRAL;
+  m_color = MODEL_COLOUR_NEUTRAL;
   m_tree = 0;
 }
 
