@@ -50,7 +50,7 @@ their flags, the parts are `<file>_<part>.cpp`.
 | chunk_44b | src/langimg/rumble.cpp (`-G0`) |
 | chunk_44c | src/langimg/hud.cpp (the HUD: chunk_44c and chunk_45's head) |
 | chunk_45b | src/langimg/ease.cpp (the eased value, `-fno-gcse`) |
-| chunk_45c | src/langimg/scenesound.cpp (replay input, the sound effects, the scene's sounds) |
+| chunk_45c | src/langimg/replayinput.cpp (replay input), src/langimg/sfx.cpp (the sound effects), src/langimg/scenesound.cpp (the scene's sounds) |
 | chunk_46 | src/langimg/bikesound.cpp |
 | chunk_46b | src/langimg/replaypath.cpp |
 | chunk_48 | src/langimg/traffic.cpp (the track's groups and the traffic along it) |
@@ -365,7 +365,9 @@ Addresses are `.text`; data is the per-file `.sdata` unless said otherwise.
 | 0x80069A28-0x80069F50 | the rumble (`-G0`) | `.data` 0x800B8788, `.bss` 0x800D11A8 | `-G0` | rumble |
 | 0x80069F50-0x8006BB70 | the HUD | 0x800C769C-0x800C7764: the items' vtables; .sbss 0x800CB478-0x800CB5D0 | its static initializer and finalizer, GCC's (`_GLOBAL_.I.__7HudItem`), then the items' `IsUsed` (deferred inlines: only the vtables name them) | hud (was chunk_44c and chunk_45's head; chunk_45 matches with chunk_44c's `-fmove-all-movables`) |
 | 0x8006BB70-0x8006BD78 | an eased value (`Ease::Ease`, `Ease::Reset`, `Ease::Step`) | none | after the HUD's last inline; called from many files, so not the HUD's inlines | ease (was chunk_45's tail and chunk_45b, built with chunk_45b's `-fno-gcse`) |
-| 0x8006BD78-0x8006E054 | replay input, the sound effects, the scene's sounds | 0x800C7764-0x800C7F94 (`gReplayDesyncs`, the sound names and banks, ..., the word `SceneSounds::Update` reads); .sbss 0x800CB5D0-0x800CB5D8 | the next file's colours start at 0x800C7F94 | scenesound (was chunk_45c and chunk_46's head; chunk_45c matches with chunk_46's `-fmove-all-movables`) |
+| 0x8006BD78-0x8006C750 | replay input (ReplayEvent, ReplayInput) | 0x800C7764 (`gReplayDesyncs`) | the classes' data is in their order, so each is its own object (#1895) | replayinput (was chunk_45c's head) |
+| 0x8006C750-0x8006CC40 | the sound effects (Sfx) | 0x800C7768-0x800C7F8E (the sound names and banks, the volumes, `SceneSounds::s_sounds` among the effects' words, the reverbs) | | sfx (was chunk_45c) |
+| 0x8006CC40-0x8006E054 | the scene's sounds | 0x800C7F90 (`SceneSounds::s_player`, the word `SceneSounds::Update` reads); .sbss 0x800CB5D0-0x800CB5D8 | the next file's colours start at 0x800C7F94 | scenesound (was chunk_45c's tail and chunk_46's head; all three match with chunk_46's `-fmove-all-movables`) |
 | 0x8006E054-0x8006FC70 | the bikes' sounds | 0x800C7F94-0x800C8450 (the colours, the bike sounds' tables, their vtables); .sbss 0x800CB5D8-0x800CB850, `.bss` `gSndWorld` | colours; ends with `SfxStaticInit` | bikesound |
 | 0x8006FC70-0x8007142C | the replay paths | `gReplayPathSpare`, a word nothing reads, after the vtables that end the file before | after the bike sounds' static initializer; called from chunk_28, 36, 37, 38 (not inlines) | replaypath (was chunk_46's tail, the old chunk_47's) |
 | 0x8007142C-0x80074510 | the track's groups and a pool of entries along it | 0x800C8454-0x800C873C (`gTrackAroundGuard1`, the tables); .sbss 0x800CB850-0x800CB870 | the old chunk_49 reads chunk_48's tables (`Traffic::s_patternCars`, which chunk_48 reads too); the animations' data starts right after them; both parts build with `-fmove-all-movables` | traffic (was chunk_48 and chunk_49) |

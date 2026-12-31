@@ -65,7 +65,7 @@ void SndSetOutput(int mode);
 class Sfx {
 public:
   // The sounds' ids (Play's), named as the banks' name tables name them
-  // (s_menuNames, s_raceNames and the bikes' sets, scenesound.cpp); 71, 82 and
+  // (s_menuNames, s_raceNames and the bikes' sets, sfx.cpp); 71, 82 and
   // 91 have no name. SOUND_NONE: a table's entry without one.
   enum {
     SOUND_NONE = -1,
@@ -235,7 +235,7 @@ private:
   static SfxReverb *Reverbs(void);
 
 public:
-  // scenesound.cpp's .sdata: the tables (their sizes SFX_RACE_NAMES ...)
+  // sfx.cpp's .sdata: the tables (their sizes SFX_RACE_NAMES ...)
   static NoteDef
       s_raceNames[SFX_RACE_NAMES]; // the names every race's bank adds
   static NoteDef s_dirtBikeNames[SFX_DIRT_BIKE_NAMES];
