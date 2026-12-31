@@ -489,12 +489,15 @@ int DisplayBase::Restore() {
   return 1;
 }
 
-int DisplayBase::MakeScreens(int a, int b, int c, int e, int f, int g, int h,
-                             int i, ...) {
+int DisplayBase::MakeScreens(int lead, int rows, int rowLen, int screens,
+                             int width, int height, int otKind, int flags,
+                             ...) {
   va_list ap;
 
-  va_start(ap, i);
-  return m_screens.Make(a, b, c, e, f, g, h, i | 0x20, ap);
+  va_start(ap, flags);
+  // 0x20: a flag Make doesn't test
+  return m_screens.Make(lead, rows, rowLen, screens, width, height, otKind,
+                        flags | 0x20, ap);
 }
 
 /* The screens laid out (ScreenList::SetLayout). */

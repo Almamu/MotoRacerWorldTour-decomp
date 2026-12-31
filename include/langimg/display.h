@@ -31,9 +31,16 @@ struct ScreenList {
     MAKE_BACKWARDS = 0x10, // the screens made from the last one
     MAKE_OT_SECOND = 0x40  // and its second value, after MAKE_OT's
   };
-  // m_layout: SetLayout's modes (0 to 3, by the race's screens; their
-  // meaning isn't named yet), or none
-  enum { LAYOUT_NONE = -1 };
+  // m_layout: SetLayout's modes, or none (CModuleMr3::Attach picks one by
+  // the players and gGameState's split mode)
+  enum {
+    LAYOUT_NONE = -1,
+    LAYOUT_ONE_ROW,     // one row of screens, the one player's
+    LAYOUT_TILED,       // every screen over the whole area
+    LAYOUT_ABOVE_BELOW, // two rows, one above the other
+    LAYOUT_SIDE_BY_SIDE // two rows side by side
+  };
+  enum { OT_LINKED = 1 }; // m_otKind: the screens' tables linked (LinkOts)
 
   int m_n;           // m_leadCount + m_rows * m_rowLen
   int m_leadCount;   // the screens before the rows
@@ -46,22 +53,23 @@ struct ScreenList {
   Screen *m_screens; // the screens themselves
   int m_layout; // 0x28: the screens' layout (ScreenList::SetLayout's mode), or
                 // LAYOUT_NONE
-  int m_otKind; // passed to Screen::AllocOt; 1: the screens' tables linked
-                // (ScreenList::LinkOts)
+  int m_otKind; // passed to Screen::AllocOt; OT_LINKED
   OtBuffer *m_ots; // the ordering tables Display::Flip draws
   int m_cur;       // 0x34
 
-  // chunk_58's: the constructor and destructor; the list made (a screens
-  // before b rows of c, each n, w by h; k and fl and the arguments give the
-  // edges' and the rows' screens their values); the screens laid out in mode
+  // chunk_58's: the constructor and destructor; the list made (lead screens
+  // before rows rows of rowLen, screens of them, width by height; otKind and
+  // flags and the arguments give the edges' and the rows' screens their
+  // values); the screens laid out in mode
   // (unless they are already and force is 0), resized, deleted, one made anew;
   // brought up to date (unless skipped); their ordering tables cleared (each
   // frame's start) and linked after each other (its end); one by index
   ScreenList();
   ~ScreenList();
-  int Make(int a, int b, int c, int n, int w, int h, int k, int fl, va_list ap);
+  int Make(int lead, int rows, int rowLen, int screens, int width, int height,
+           int otKind, int flags, va_list ap);
   int SetLayout(int force, int mode, va_list ap);
-  int Resize(int w, int h);
+  int Resize(int width, int height);
   int Free();
   Screen *NewScreen(int i);
   int Place(int all, int skip1, int skip2);
@@ -72,7 +80,7 @@ struct ScreenList {
   Screen *Get(int i);            // m_items[i]
   int Find(int last);
   int Select(int i);
-  int CurrentRect(RECT *r); // the selected screen's, if placed
+  int CurrentRect(RECT *rect); // the selected screen's, if placed
 };
 
 // What's called each vertical blank (gVSyncHook, chunk_52's)
@@ -124,9 +132,10 @@ public:
   virtual int FreePackets();
   // Screen i selected and made the one drawn to
   virtual Screen *SelectScreen(int i);
-  // Its screens made (ScreenList::Make, with i | 0x20); it returns Make's
+  // Its screens made (ScreenList::Make, with flags | 0x20); it returns Make's
   // result, which loading.cpp reads
-  int MakeScreens(int a, int b, int c, int e, int f, int g, int h, int i, ...);
+  int MakeScreens(int lead, int rows, int rowLen, int screens, int width,
+                  int height, int otKind, int flags, ...);
   // The screens laid out in mode (ScreenList::SetLayout)
   int SetLayout(int force, int mode, va_list ap);
 };
