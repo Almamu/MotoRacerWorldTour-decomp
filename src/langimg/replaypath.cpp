@@ -4,6 +4,7 @@
 #include "langimg/scenesound.h"
 #include "langimg/sfx.h"
 #include "langimg/timer.h"
+#include "langimg/units.h"
 #include "langimg/vecmath.h"
 #include "mulshift.h"
 #include <inline_c.h>
@@ -33,22 +34,22 @@ ReplayPath::~ReplayPath() {
 }
 
 void ReplayPath::Alloc() {
-  BitStream *c = &m_stream;
+  BitStream *stream = &m_stream;
 
-  if (!c->HasBuffer()) {
-    c->Alloc(0x2800, 0, 0, 0, 0);
+  if (!stream->HasBuffer()) {
+    stream->Alloc(BUFFER_SIZE, 0, 0, 0, 0);
   }
 }
 
 void ReplayPath::Free() {
-  BitStream *c = &m_stream;
+  BitStream *stream = &m_stream;
 
-  if (c->HasBuffer()) {
-    c->Free();
+  if (stream->HasBuffer()) {
+    stream->Free();
   }
 }
 
-int ReplayPath::HasRoom() { return m_stream.Left() < 0x1C; }
+int ReplayPath::HasRoom() { return m_stream.Left() < MIN_ROOM; }
 
 int ReplayPath::HasFrames() { return m_read < m_written - 1; }
 
@@ -59,7 +60,7 @@ ReplayPath *ReplayPath::Copy(ReplayPath *src) {
     m_stream.Copy(&src->m_stream);
     m_written = src->m_written;
     m_raceTime = src->m_raceTime;
-    for (i = 0; i < 8; i++) {
+    for (i = 0; i < MAX_LAPS; i++) {
       m_lapTimes[i] = src->m_lapTimes[i];
     }
     Rewind();
@@ -70,8 +71,8 @@ ReplayPath *ReplayPath::Copy(ReplayPath *src) {
 /* The frames written cleared. */
 void ReplayPath::ClearWritten() { m_written = 0; }
 
-void ReplayPath::Reset(int a) {
-  Vector3 z;
+void ReplayPath::Reset(int all) {
+  Vector3 zero;
   int i;
 
   m_ticks = 0;
@@ -80,15 +81,15 @@ void ReplayPath::Reset(int a) {
   m_time = 0;
   m_step = 0;
   m_playTime = 0;
-  z.Zero();
-  m_posHist.m_value.Copy(z);
+  zero.Zero();
+  m_posHist.m_value.Copy(zero);
   m_posHist.m_diff.Set(m_posHist.m_value);
-  z.Zero();
-  m_angHist.m_value.Copy(z);
+  zero.Zero();
+  m_angHist.m_value.Copy(zero);
   m_angHist.m_diff.Set(m_angHist.m_value);
-  if (a) {
+  if (all) {
     m_raceTime = NO_RACE_TIME;
-    for (i = 0; i < 8; i++) {
+    for (i = 0; i < MAX_LAPS; i++) {
       m_unused114 = -1;
     }
   }
@@ -105,56 +106,64 @@ void ReplayPath::Rewind() {
   m_stream.Open(BitStream::MODE_READ);
 }
 
-/* A frame written: each part a bit (present or not), then its values. */
-void ReplayPath::WriteFrame(ReplayPathFrame *f) {
-  BitStream *s = &m_stream;
+/* A frame written: each part a bit (present or not), then its values (each
+ * in the first of its widths that holds it, BitStream::WriteVar's; 0x20 the
+ * whole word). */
+void ReplayPath::WriteFrame(ReplayPathFrame *frame) {
+  BitStream *stream = &m_stream;
   int has;
 
-  has = f->m_stepChange != 0;
-  s->Write(1, has);
+  has = frame->m_stepChange != 0;
+  stream->Write(1, has);
   if (has) {
-    s->WriteVar(f->m_stepChange, 4, 7, 0x20, BitStream::WIDTHS_END);
+    stream->WriteVar(frame->m_stepChange, 4, 7, 0x20, BitStream::WIDTHS_END);
   }
-  has = (f->m_pos.vx | f->m_pos.vy | f->m_pos.vz | f->m_angles.vx |
-         f->m_angles.vy | f->m_angles.vz) != 0;
-  s->Write(1, has);
+  has = (frame->m_pos.vx | frame->m_pos.vy | frame->m_pos.vz |
+         frame->m_angles.vx | frame->m_angles.vy | frame->m_angles.vz) != 0;
+  stream->Write(1, has);
   if (has) {
-    s->WriteVar(f->m_pos.vx, 4, 7, 10, 0x20, BitStream::WIDTHS_END);
-    s->WriteVar(f->m_pos.vy, 4, 7, 10, 0x20, BitStream::WIDTHS_END);
-    s->WriteVar(f->m_pos.vz, 4, 7, 10, 0x20, BitStream::WIDTHS_END);
-    s->WriteVar(f->m_angles.vx, 3, 5, 7, 9, 0x20, BitStream::WIDTHS_END);
-    s->WriteVar(f->m_angles.vy, 3, 5, 7, 9, 0x20, BitStream::WIDTHS_END);
-    s->WriteVar(f->m_angles.vz, 3, 5, 7, 9, 0x20, BitStream::WIDTHS_END);
+    stream->WriteVar(frame->m_pos.vx, 4, 7, 10, 0x20, BitStream::WIDTHS_END);
+    stream->WriteVar(frame->m_pos.vy, 4, 7, 10, 0x20, BitStream::WIDTHS_END);
+    stream->WriteVar(frame->m_pos.vz, 4, 7, 10, 0x20, BitStream::WIDTHS_END);
+    stream->WriteVar(frame->m_angles.vx, 3, 5, 7, 9, 0x20,
+                     BitStream::WIDTHS_END);
+    stream->WriteVar(frame->m_angles.vy, 3, 5, 7, 9, 0x20,
+                     BitStream::WIDTHS_END);
+    stream->WriteVar(frame->m_angles.vz, 3, 5, 7, 9, 0x20,
+                     BitStream::WIDTHS_END);
   }
   m_written++;
 }
 
 /* A frame read back, its absent parts zero. */
-void ReplayPath::ReadFrame(ReplayPathFrame *f) {
+void ReplayPath::ReadFrame(ReplayPathFrame *frame) {
   if (m_stream.Read(1)) {
-    f->m_stepChange = m_stream.ReadVar(4, 7, 0x20, BitStream::WIDTHS_END);
+    frame->m_stepChange = m_stream.ReadVar(4, 7, 0x20, BitStream::WIDTHS_END);
   } else {
-    f->m_stepChange = 0;
+    frame->m_stepChange = 0;
   }
   if (m_stream.Read(1)) {
-    f->m_pos.vx = m_stream.ReadVar(4, 7, 10, 0x20, BitStream::WIDTHS_END);
-    f->m_pos.vy = m_stream.ReadVar(4, 7, 10, 0x20, BitStream::WIDTHS_END);
-    f->m_pos.vz = m_stream.ReadVar(4, 7, 10, 0x20, BitStream::WIDTHS_END);
-    f->m_angles.vx = m_stream.ReadVar(3, 5, 7, 9, 0x20, BitStream::WIDTHS_END);
-    f->m_angles.vy = m_stream.ReadVar(3, 5, 7, 9, 0x20, BitStream::WIDTHS_END);
-    f->m_angles.vz = m_stream.ReadVar(3, 5, 7, 9, 0x20, BitStream::WIDTHS_END);
+    frame->m_pos.vx = m_stream.ReadVar(4, 7, 10, 0x20, BitStream::WIDTHS_END);
+    frame->m_pos.vy = m_stream.ReadVar(4, 7, 10, 0x20, BitStream::WIDTHS_END);
+    frame->m_pos.vz = m_stream.ReadVar(4, 7, 10, 0x20, BitStream::WIDTHS_END);
+    frame->m_angles.vx =
+        m_stream.ReadVar(3, 5, 7, 9, 0x20, BitStream::WIDTHS_END);
+    frame->m_angles.vy =
+        m_stream.ReadVar(3, 5, 7, 9, 0x20, BitStream::WIDTHS_END);
+    frame->m_angles.vz =
+        m_stream.ReadVar(3, 5, 7, 9, 0x20, BitStream::WIDTHS_END);
   } else {
     {
-      Vector3 v;
+      Vector3 zero;
 
-      v.Zero();
-      f->m_pos.Set(v);
+      zero.Zero();
+      frame->m_pos.Set(zero);
     }
     {
-      SVector sv;
+      SVector zeroAngles;
 
-      sv.Zero();
-      f->m_angles = sv;
+      zeroAngles.Zero();
+      frame->m_angles = zeroAngles;
     }
   }
   m_read++;
@@ -173,98 +182,98 @@ void ReplayPath::ReadFrame(ReplayPathFrame *f) {
 // $s5, which the prologue saves, as the original's frame. As a pseudo it took
 // $v1 (or $a2), the histories' words shifted a register and the stores came out
 // in another order. ReplayHist::FromValue, inlined
-inline void ReplayHist::PushValue(Vector3 *v) {
+inline void ReplayHist::PushValue(Vector3 *value) {
   m_last.Set(m_value);
   m_lastDiff.Set(m_diff);
-  m_value.Set(*v);
+  m_value.Set(*value);
   m_diff.Set(m_value - m_last);
   m_diff2.Set(m_diff - m_lastDiff);
 }
-void ReplayPath::Record(int dt, Vector3 pos, SVector ang) {
-  ReplayPathFrame f;
-  Vector3 p;
-  SVector a;
-  int e;
+void ReplayPath::Record(int elapsed, Vector3 pos, SVector ang) {
+  ReplayPathFrame frame;
+  Vector3 scaledPos;
+  SVector scaledAngles;
+  int step;
 
   if (!m_stream.HasBuffer() || HasRoom()) {
     return;
   }
-  m_time += dt;
+  m_time += elapsed;
   if (m_ticks == 0) {
-    ReplayPathFrame *pf = &f;
-    register int old asm("$12"); // the original's $t4 (see above)
+    ReplayPathFrame *frameRef = &frame;
+    register int lastStep asm("$12"); // the original's $t4 (see above)
 
-    p = pos;
-    a = ang;
-    p.MulFix(0x32);
-    a.vx >>= 4;
-    a.vy >>= 4;
-    a.vz >>= 4;
-    m_posHist.PushValue(&p);
+    scaledPos = pos;
+    scaledAngles = ang;
+    scaledPos.MulFix(FIXED(50.0 / 4096)); // read back by Play's 4096 / 50
+    scaledAngles.vx >>= 4;
+    scaledAngles.vy >>= 4;
+    scaledAngles.vz >>= 4;
+    m_posHist.PushValue(&scaledPos);
     {
-      Vector3 t;
+      Vector3 wide;
 
-      t.vx = a.vx;
-      t.vy = a.vy;
-      t.vz = a.vz;
-      m_angHist.FromValue(&t);
+      wide.vx = scaledAngles.vx;
+      wide.vy = scaledAngles.vy;
+      wide.vz = scaledAngles.vz;
+      m_angHist.FromValue(&wide);
     }
-    f.m_pos.Set(m_posHist.m_diff2);
+    frame.m_pos.Set(m_posHist.m_diff2);
     {
-      SVector sv;
+      SVector diffAngles;
 
-      sv.Set(m_angHist.m_diff2);
-      f.m_angles = sv;
+      diffAngles.Set(m_angHist.m_diff2);
+      frame.m_angles = diffAngles;
     }
-    e = m_time - m_lastTime;
-    old = m_step;
-    m_lastStep = old;
-    m_step = e;
+    step = m_time - m_lastTime;
+    lastStep = m_step;
+    m_lastStep = lastStep;
+    m_step = step;
     m_lastTime = m_time;
-    f.m_stepChange = e - old;
-    WriteFrame(pf);
+    frame.m_stepChange = step - lastStep;
+    WriteFrame(frameRef);
     m_ticks = FRAME_TICKS;
   }
   m_ticks--;
 }
 
 // The last frame read made the one before
-inline void ReplayPath::KeepLastFrame(Vector3 *pv, Vector3 *cv) {
+inline void ReplayPath::KeepLastFrame(Vector3 *lastPos, Vector3 *pos) {
   m_last.m_stepChange = m_frame.m_stepChange;
-  pv->Set(*cv);
+  lastPos->Set(*pos);
   m_last.m_angles = m_frame.m_angles;
 }
 
 // ReplayHist::FromDiff (a history pushed, the sums from the newest change)
-inline void ReplayHist::PushDiff(Vector3 *v) {
+inline void ReplayHist::PushDiff(Vector3 *diff2) {
   m_last.Set(m_value);
   m_lastDiff.Set(m_diff);
-  m_diff2.Set(*v);
+  m_diff2.Set(*diff2);
   m_diff.Set(m_diff2 + m_lastDiff);
   m_value.Set(m_diff + m_last);
 }
 
 // The angle pushed through its history as a long vector
-inline void ReplayHist::PushAngleDiff(SVector *a) {
-  Vector3 t;
+inline void ReplayHist::PushAngleDiff(SVector *angles) {
+  Vector3 wide;
 
-  t.vx = a->vx;
-  t.vy = a->vy;
-  t.vz = a->vz;
-  FromDiff(&t);
+  wide.vx = angles->vx;
+  wide.vy = angles->vy;
+  wide.vz = angles->vz;
+  FromDiff(&wide);
 }
 
 // The angle history's newest as the angle
-inline void ReplayHist::GetAngle(SVector *a) {
+inline void ReplayHist::GetAngle(SVector *out) {
   int x = m_value.vx;
   int y = m_value.vy;
   int z = m_value.vz;
-  SVector sv;
+  SVector angles;
 
-  sv.vx = x;
-  sv.vy = y;
-  sv.vz = z;
-  *a = sv;
+  angles.vx = x;
+  angles.vy = y;
+  angles.vz = z;
+  *out = angles;
 }
 
 // The frames' position and angle go to the inlines as their own addresses
@@ -275,15 +284,15 @@ inline void ReplayHist::GetAngle(SVector *a) {
 // words go through ints, which keeps the original's lw and lh.
 /* The replay player, each tick: frames read up to the time reached, the
  * position and angle interpolated between the last two. */
-int ReplayPath::Play(int dt, Vector3 *pos, SVector *ang) {
-  int r = 0;
-  Vector3 *pv, *cv;
-  SVector *ca;
+int ReplayPath::Play(int elapsed, Vector3 *pos, SVector *ang) {
+  int played = 0;
+  Vector3 *lastPos, *framePos;
+  SVector *frameAngles;
 
   if (m_stream.HasBuffer() && !HasRoom()) {
-    m_playTime += dt;
+    m_playTime += elapsed;
     while (m_time < m_playTime && !HasRoom()) {
-      int d, e;
+      int lastStep, step;
 
       KeepLastFrame(&m_last.m_pos, &m_frame.m_pos);
       ReadFrame(&m_frame);
@@ -291,70 +300,72 @@ int ReplayPath::Play(int dt, Vector3 *pos, SVector *ang) {
       m_angHist.PushAngleDiff(&m_frame.m_angles);
       m_frame.m_pos.Set(m_posHist.m_value);
       m_angHist.GetAngle(&m_frame.m_angles);
-      m_frame.m_pos.MulFix(0x51EB8);
-      m_frame.m_angles <<= 4; // back to its scale
+      m_frame.m_pos.MulFix(FIXED(4096.0 / 50)); // Record's 50 / 4096 undone
+      m_frame.m_angles <<= 4;                   // back to its scale
       if (m_read == 1) {
         KeepLastFrame(&m_last.m_pos, &m_frame.m_pos);
       }
-      d = m_step;
-      e = m_frame.m_stepChange + d;
-      m_lastStep = d;
-      m_step = e;
+      lastStep = m_step;
+      step = m_frame.m_stepChange + lastStep;
+      m_lastStep = lastStep;
+      m_step = step;
       m_lastTime = m_time;
-      m_time += e;
+      m_time += step;
     }
-    pv = &m_last.m_pos;
-    cv = &m_frame.m_pos;
-    ca = &m_frame.m_angles;
+    lastPos = &m_last.m_pos;
+    framePos = &m_frame.m_pos;
+    frameAngles = &m_frame.m_angles;
     {
-      int k = ((m_playTime - m_lastTime) << 12) / (m_time - m_lastTime);
+      int blend = ((m_playTime - m_lastTime) << 12) / (m_time - m_lastTime);
       int x, y, z;
-      int px, py, pz;
-      SVector *pa;
+      int lastX, lastY, lastZ;
+      SVector *lastAngles;
 
       {
-        int ax = pv->vx;
-        int ay = pv->vy;
-        int az = pv->vz;
-        int bx = cv->vx;
-        int by = cv->vy;
-        int bz = cv->vz;
+        int fromX = lastPos->vx;
+        int fromY = lastPos->vy;
+        int fromZ = lastPos->vz;
+        int toX = framePos->vx;
+        int toY = framePos->vy;
+        int toZ = framePos->vz;
 
-        pos->vx = ax + MULSHIFT(bx - ax, k, 12);
-        pos->vy = ay + MULSHIFT(by - ay, k, 12);
-        pos->vz = az + MULSHIFT(bz - az, k, 12);
+        pos->vx = fromX + MULSHIFT(toX - fromX, blend, 12);
+        pos->vy = fromY + MULSHIFT(toY - fromY, blend, 12);
+        pos->vz = fromZ + MULSHIFT(toZ - fromZ, blend, 12);
       }
-      x = ca->vx;
-      y = ca->vy;
-      z = ca->vz;
-      pa = &m_last.m_angles;
-      px = pa->vx;
-      py = pa->vy;
-      pz = pa->vz;
-      GTE_MTC2(px, 25);
-      GTE_MTC2(py, 26);
-      GTE_MTC2(pz, 27);
-      GTE_MTC2(k, 8);
-      x -= px;
-      y -= py;
-      z -= pz;
-      while (x > 0x800) {
-        x -= 0x1000;
+      x = frameAngles->vx;
+      y = frameAngles->vy;
+      z = frameAngles->vz;
+      lastAngles = &m_last.m_angles;
+      lastX = lastAngles->vx;
+      lastY = lastAngles->vy;
+      lastZ = lastAngles->vz;
+      // the GTE's interpolation (gpl): MAC1-3 (25-27) the last angles, IR0 (8)
+      // the blend, IR1-3 (9-11) the change; sf 1
+      GTE_MTC2(lastX, 25);
+      GTE_MTC2(lastY, 26);
+      GTE_MTC2(lastZ, 27);
+      GTE_MTC2(blend, 8);
+      x -= lastX;
+      y -= lastY;
+      z -= lastZ;
+      while (x > DEGREES(180)) {
+        x -= DEGREES(360);
       }
-      while (y > 0x800) {
-        y -= 0x1000;
+      while (y > DEGREES(180)) {
+        y -= DEGREES(360);
       }
-      while (z > 0x800) {
-        z -= 0x1000;
+      while (z > DEGREES(180)) {
+        z -= DEGREES(360);
       }
-      while (x < -0x800) {
-        x += 0x1000;
+      while (x < -DEGREES(180)) {
+        x += DEGREES(360);
       }
-      while (y < -0x800) {
-        y += 0x1000;
+      while (y < -DEGREES(180)) {
+        y += DEGREES(360);
       }
-      while (z < -0x800) {
-        z += 0x1000;
+      while (z < -DEGREES(180)) {
+        z += DEGREES(360);
       }
       GTE_MTC2(x, 9);
       GTE_MTC2(y, 10);
@@ -363,60 +374,61 @@ int ReplayPath::Play(int dt, Vector3 *pos, SVector *ang) {
       GTE_MFC2(x, 9);
       GTE_MFC2(y, 10);
       GTE_MFC2(z, 11);
-      r = 1;
+      played = 1;
       ang->vx = x;
       ang->vy = y;
       ang->vz = z;
     }
   }
-  return r;
+  return played;
 }
 
-void ReplayHist::FromDiff(Vector3 *v) {
+void ReplayHist::FromDiff(Vector3 *diff2) {
   m_last.Set(m_value);
   m_lastDiff.Set(m_diff);
-  m_diff2.Set(*v);
+  m_diff2.Set(*diff2);
   m_diff.Set(m_diff2 + m_lastDiff);
   m_value.Set(m_diff + m_last);
 }
 
-void ReplayHist::FromValue(Vector3 *v) {
+void ReplayHist::FromValue(Vector3 *value) {
   m_last.Set(m_value);
   m_lastDiff.Set(m_diff);
-  m_value.Set(*v);
+  m_value.Set(*value);
   m_diff.Set(m_value - m_last);
   m_diff2.Set(m_diff - m_lastDiff);
 }
 
-/* Point a's edges, at its half width to either side of it. */
-void TrackPathPoint::Edges(Vector3 *f, Vector3 *b) {
-  Vector3 v;
-  int s = TableCos(m_angle + 0x400);
-  int c = TableSin(m_angle + 0x400);
+/* The point's edges, at its half width to either side of it (the width in
+ * 64ths). */
+void TrackPathPoint::Edges(Vector3 *plusSide, Vector3 *minusSide) {
+  Vector3 offset;
+  int cosine = TableCos(m_angle + DEGREES(90));
+  int sine = TableSin(m_angle + DEGREES(90));
 
-  v.vx = (s * m_halfWidth) >> 6;
-  v.vy = 0;
-  v.vz = (c * m_halfWidth) >> 6;
-  if (f) {
-    f->vx = m_x + v.vx;
-    f->vy = 0;
-    f->vz = m_z + v.vz;
+  offset.vx = (cosine * m_halfWidth) >> 6;
+  offset.vy = 0;
+  offset.vz = (sine * m_halfWidth) >> 6;
+  if (plusSide) {
+    plusSide->vx = m_x + offset.vx;
+    plusSide->vy = 0;
+    plusSide->vz = m_z + offset.vz;
   }
-  if (b) {
-    b->vx = m_x - v.vx;
-    b->vy = 0;
-    b->vz = m_z - v.vz;
+  if (minusSide) {
+    minusSide->vx = m_x - offset.vx;
+    minusSide->vy = 0;
+    minusSide->vz = m_z - offset.vz;
   }
 }
 
-/* How far p is ahead of a, along a's angle (4.12). */
-int TrackPathPoint::Ahead(Vector3 *p) {
-  int dx = p->vx - m_x;
-  int dz = p->vz - m_z;
-  int s = rcossin_tbl[m_angle & 0xFFF][1];
-  int c = rcossin_tbl[m_angle & 0xFFF][0];
+/* How far pos is ahead of the point, along its angle (4.12). */
+int TrackPathPoint::Ahead(Vector3 *pos) {
+  int dx = pos->vx - m_x;
+  int dz = pos->vz - m_z;
+  int cosine = rcossin_tbl[m_angle & 0xFFF][1];
+  int sine = rcossin_tbl[m_angle & 0xFFF][0];
 
-  return MULSHIFT(dx, s, 12) + MULSHIFT(dz, c, 12);
+  return MULSHIFT(dx, cosine, 12) + MULSHIFT(dz, sine, 12);
 }
 
 /* The angle's sine and cosine, and 0 between. */
@@ -432,15 +444,15 @@ TrackPathPoint *TrackSection::First() { return Point(0); }
 
 TrackPathPoint *TrackSection::Last() { return Point(m_pointCount - 1); }
 
-/* Whether key is one of the links' sections, from n on. */
+/* Whether key is one of the links' sections, from link on. */
 int TrackSection::FindLink(TrackSection *key,
-                           TrackSection::TrackSectionLink *n) {
+                           TrackSection::TrackSectionLink *link) {
   int found = 0;
 
 next:
-  if (n) {
-    found = n->m_section == key;
-    n = n->m_next;
+  if (link) {
+    found = link->m_section == key;
+    link = link->m_next;
     if (!found) {
       goto next;
     }
@@ -452,30 +464,34 @@ int TrackSection::IsBehind(TrackSection *key) {
   return FindLink(key, &m_behind);
 }
 
-/* A walk from point pt of section l to the point p is level with: *dist its
- * distance from the point reached, step the direction (back when negative), f
- * whether TrackPathPoint::Between must agree, end the point before pt (then the
- * walks' previous point), lo a point not to pass (then -1). Written in the
+/* A walk from point point of the section to the point pos is level with: *dist
+ * its distance from the point reached, step the direction (back when
+ * negative), between whether TrackPathPoint::Between must agree, end the point
+ * before point (then the walks' previous point), stopAt a point not to pass
+ * (then NO_POINT), unusedLimit not read. NO_POINT when none. Written in the
  * original's block order with gotos; each walk is a for (;;) whose -1 is
  * hoisted into a saved register by -fmove-all-movables. */
-int TrackSection::Walk(int pt, Vector3 *p, int *dist, int step, int f,
-                       TrackPathPoint *end, int hi, int lo) {
-  int r = -1;
+int TrackSection::Walk(int point, Vector3 *pos, int *dist, int step,
+                       int between, TrackPathPoint *end, int unusedLimit,
+                       int stopAt) {
+  int result = NO_POINT;
   int done = 0;
-  int i, j, d;
-  TrackPathPoint *cur;
+  int i, j, distance;
+  TrackPathPoint *current;
 
-  if (pt == -1) {
+  if (point == NO_POINT) {
     goto out;
   }
-  cur = Point(pt);
-  if (!cur) {
+  current = Point(point);
+  if (!current) {
     goto out;
   }
-  *dist = cur->Ahead(p);
-  if (f) {
-    int ok = (*dist < 0 && step > 0 && TrackPathPoint::Between(*p, end, cur)) ||
-             (*dist >= 0 && step < 0 && TrackPathPoint::Between(*p, cur, end));
+  *dist = current->Ahead(pos);
+  if (between) {
+    int ok =
+        (*dist < 0 && step > 0 &&
+         TrackPathPoint::Between(*pos, end, current)) ||
+        (*dist >= 0 && step < 0 && TrackPathPoint::Between(*pos, current, end));
 
     if (ok) {
       goto found;
@@ -487,118 +503,119 @@ int TrackSection::Walk(int pt, Vector3 *p, int *dist, int step, int f,
   if (step > 0) {
     goto fwd;
   }
-  if (pt == 0) {
+  if (point == 0) {
     goto first;
   }
-  /* Back, from behind: the first point p is ahead of */
-  j = pt - 1;
+  /* Back, from behind: the first point pos is ahead of */
+  j = point - 1;
   if (done) {
     goto fail;
   }
-  if (r != -1) {
+  if (result != NO_POINT) {
     goto out;
   }
   for (;;) {
     if (j < 0) {
       goto out;
     }
-    if (j == lo) {
+    if (j == stopAt) {
       done = 1;
     } else {
-      int e;
+      int pointDistance;
 
-      end = cur;
-      cur = Point(j);
-      *dist = e = cur->Ahead(p);
-      if (e >= 0 && (!f || TrackPathPoint::Between(*p, cur, end))) {
-        r = j;
+      end = current;
+      current = Point(j);
+      *dist = pointDistance = current->Ahead(pos);
+      if (pointDistance >= 0 &&
+          (!between || TrackPathPoint::Between(*pos, current, end))) {
+        result = j;
       }
     }
     j--;
     if (done) {
       goto fail;
     }
-    if (r != -1) {
+    if (result != NO_POINT) {
       goto out;
     }
   }
 
 fwd:
-  d = *dist;
-  if (pt == m_pointCount - 1) {
+  distance = *dist;
+  if (point == m_pointCount - 1) {
   none:
-    r = -1;
+    result = NO_POINT;
     goto out;
   }
-  i = pt + 1;
+  i = point + 1;
   if (done) {
     goto b_end;
   }
-  if (d >= 0) {
+  if (distance >= 0) {
     goto b_found;
   }
 b_top:
   if (i >= m_pointCount) {
     goto b_end;
   }
-  if (i == lo) {
+  if (i == stopAt) {
     done = 1;
     goto b_next;
   }
-  cur = Point(i);
-  d = cur->Ahead(p);
+  current = Point(i);
+  distance = current->Ahead(pos);
 b_next:
   i++;
   if (done) {
     goto b_end;
   }
-  if (d < 0) {
+  if (distance < 0) {
     goto b_top;
   }
 b_end:
-  if (d < 0) {
+  if (distance < 0) {
     goto none;
   }
 b_found:
   if (i == m_pointCount - 1) {
-    r = pt;
-    *dist = d;
+    result = point;
+    *dist = distance;
     goto out;
   }
   if (done) {
     goto fail;
   }
-  if (r != -1) {
+  if (result != NO_POINT) {
     goto out;
   }
   for (;;) {
     if (i >= m_pointCount) {
       goto out;
     }
-    end = cur;
-    if (i == lo) {
+    end = current;
+    if (i == stopAt) {
       done = 1;
       goto c_next;
     }
-    cur = Point(i);
-    d = cur->Ahead(p);
-    if (d >= 0) {
+    current = Point(i);
+    distance = current->Ahead(pos);
+    if (distance >= 0) {
       if (i == m_pointCount - 1) {
-        *dist = d;
-        r = m_pointCount - 1;
+        *dist = distance;
+        result = m_pointCount - 1;
         goto c_next;
       }
-    } else if (!f || TrackPathPoint::Between(*p, end, cur)) {
-      r = i - 1;
+    } else if (!between || TrackPathPoint::Between(*pos, end, current)) {
+      result = i - 1;
       goto c_next;
     }
-    *dist = d;
+    *dist = distance;
   c_next:
     i++;
     if (done) {
       goto fail;
     }
-    if (r != -1) {
+    if (result != NO_POINT) {
       goto out;
     }
   }
@@ -607,87 +624,88 @@ ahead:
   if (step < 0) {
     goto back;
   }
-  if (pt == m_pointCount - 1) {
+  if (point == m_pointCount - 1) {
   found:
-    r = pt;
+    result = point;
     goto out;
   }
-  i = pt + 1;
+  i = point + 1;
   if (done) {
     goto fail;
   }
-  if (r != -1) {
+  if (result != NO_POINT) {
     goto out;
   }
   for (;;) {
     if (i >= m_pointCount) {
       goto out;
     }
-    end = cur;
-    if (i == lo) {
+    end = current;
+    if (i == stopAt) {
       done = 1;
       goto d_next;
     }
-    cur = Point(i);
-    d = cur->Ahead(p);
-    if (d >= 0) {
+    current = Point(i);
+    distance = current->Ahead(pos);
+    if (distance >= 0) {
       if (i == m_pointCount - 1) {
-        *dist = d;
-        r = m_pointCount - 1;
+        *dist = distance;
+        result = m_pointCount - 1;
         goto d_next;
       }
-    } else if (!f || TrackPathPoint::Between(*p, end, cur)) {
-      r = i - 1;
+    } else if (!between || TrackPathPoint::Between(*pos, end, current)) {
+      result = i - 1;
       goto d_next;
     }
-    *dist = d;
+    *dist = distance;
   d_next:
     i++;
     if (done) {
       goto fail;
     }
-    if (r != -1) {
+    if (result != NO_POINT) {
       goto out;
     }
   }
 
 back:
-  if (pt == 0) {
+  if (point == 0) {
   first:
-    r = 0;
+    result = 0;
     goto out;
   }
-  if (r != -1) {
+  if (result != NO_POINT) {
     goto out;
   }
-  i = pt - 1;
+  i = point - 1;
   for (;;) {
     if (i < 0) {
       goto out;
     }
-    end = cur;
-    if (i == lo) {
+    end = current;
+    if (i == stopAt) {
       done = 1;
       goto e_next;
     }
-    cur = Point(i);
-    d = cur->Ahead(p);
-    if (d < 0 && (!f || TrackPathPoint::Between(*p, cur, end))) {
-      r = i + 1;
-      *dist = d;
+    current = Point(i);
+    distance = current->Ahead(pos);
+    if (distance < 0 &&
+        (!between || TrackPathPoint::Between(*pos, current, end))) {
+      result = i + 1;
+      *dist = distance;
       goto e_next;
     }
-    *dist = d;
+    *dist = distance;
   e_next:
     i--;
-    if (r != -1) {
+    if (result != NO_POINT) {
       break;
     }
   }
 out:
   if (done) {
   fail:
-    r = -1;
+    result = NO_POINT;
   }
-  return r;
+  return result;
 }

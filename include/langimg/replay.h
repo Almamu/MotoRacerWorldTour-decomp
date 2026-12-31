@@ -85,14 +85,14 @@ struct ReplayHist {
   Vector3 m_last;     // the previous value
   Vector3 m_value;    // the newest
 
-  void FromDiff(Vector3 *v);
-  void FromValue(Vector3 *v);
+  void FromDiff(Vector3 *diff2);
+  void FromValue(Vector3 *value);
   // The history's pushes (replaypath.cpp's inlines)
-  void PushValue(Vector3 *v);
-  void PushDiff(Vector3 *v);
-  void PushAngleDiff(SVector *a);
-  // The newest value as an angle, into a (replaypath.cpp's inline)
-  void GetAngle(SVector *a);
+  void PushValue(Vector3 *value);
+  void PushDiff(Vector3 *diff2);
+  void PushAngleDiff(SVector *angles);
+  // The newest value as an angle, into out (replaypath.cpp's inline)
+  void GetAngle(SVector *out);
 };
 
 // A path's frame: its time step's change, a position and an angle
@@ -107,10 +107,15 @@ struct ReplayPathFrame {
 struct ReplayPath {
   enum { FRAME_TICKS = 3 };   // a frame recorded every FRAME_TICKS ticks
   enum { NO_RACE_TIME = -1 }; // m_raceTime: not recorded in a race
-  int m_written;              // frames written
-  int m_read;                 // frames read
-  BitStream m_stream;         // 0x08
-  int m_ticks;                // ticks to the next frame
+  enum {
+    BUFFER_SIZE = 0x2800, // the stream's bytes (Alloc)
+    MIN_ROOM = 0x1C, // the bytes a frame may take (226 bits): full under them
+    MAX_LAPS = 8     // m_lapTimes
+  };
+  int m_written;      // frames written
+  int m_read;         // frames read
+  BitStream m_stream; // 0x08
+  int m_ticks;        // ticks to the next frame
   ReplayHist m_posHist;
   ReplayHist m_angHist;
   ReplayPathFrame m_last;  // the last frame read
@@ -122,9 +127,9 @@ struct ReplayPath {
   int m_playTime; // the ticks played: m_lastTime to m_time interpolates
   int m_raceTime; // the race's time the path was recorded in (or NO_RACE_TIME;
                   // CModuleMr3::RaceOver gives it to the replayed entry)
-  int m_lapTimes[8]; // its lap times (only written, never read)
-  int m_unused114;   // only written (-1, eight times in a loop: just past
-                     // m_lapTimes), never read
+  int m_lapTimes[MAX_LAPS]; // its lap times (only written, never read)
+  int m_unused114; // only written (-1, eight times in a loop: just past
+                   // m_lapTimes), never read
 
   void Alloc();
   void Free();
@@ -133,12 +138,12 @@ struct ReplayPath {
   void Reset(int all);
   void Clear();
   void Rewind();
-  void WriteFrame(ReplayPathFrame *f);
-  void ReadFrame(ReplayPathFrame *f);
-  void Record(int dt, Vector3 pos, SVector ang);
-  int Play(int dt, Vector3 *pos, SVector *ang);
+  void WriteFrame(ReplayPathFrame *frame);
+  void ReadFrame(ReplayPathFrame *frame);
+  void Record(int elapsed, Vector3 pos, SVector ang);
+  int Play(int elapsed, Vector3 *pos, SVector *ang);
   // The last frame read made the one before (replaypath.cpp's inline)
-  void KeepLastFrame(Vector3 *pv, Vector3 *cv);
+  void KeepLastFrame(Vector3 *lastPos, Vector3 *pos);
   int HasFrames();     // a frame left to read
   void ClearWritten(); // no frames written
 
