@@ -190,6 +190,15 @@ struct RaceEntry {
   // Its team (SetTeam's, an index of gTeams): Race::MakeBikes gives each kind's
   // entries the teams from these on, in their order
   enum { TEAM_NONE = -1, TEAM_PLAYER = 0, TEAM_GHOST = 2, TEAM_AI = 4 };
+  // m_anim's channels a bike's physics poses (CobjetMotoHumain::PoseParts,
+  // MotoAi's)
+  enum {
+    CHAN_HANDLEBAR = 1,   // turned by the steering
+    CHAN_SWINGARM = 21,   // pitched by the back's travel
+    CHAN_FORK = 22,       // moved by the front's travel
+    CHAN_REAR_WHEEL = 23, // the wheels' turns
+    CHAN_FRONT_WHEEL = 24
+  };
   // m_crashAsk: a fall of a kind (RaceEntry's step picks CrashBody::FALL_*
   // by it: on the ground or in the air for the wheels', thrown, sliding), or
   // a crash at once (above 0)
