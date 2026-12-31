@@ -133,7 +133,7 @@ void CModuleMr3::EndRace() {
 /* The destructor: its members' destructors, last first, then chunk_23's. */
 CModuleMr3::~CModuleMr3() {
   if (m_controls) {
-    __builtin_vec_delete(m_controls);
+    delete[] m_controls;
     m_controls = 0;
   }
   if (m_replayInput) {

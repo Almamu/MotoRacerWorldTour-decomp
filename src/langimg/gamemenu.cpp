@@ -338,16 +338,16 @@ void CModuleGameMenu::Destroy() {
   Scene *a;
 
   if (m_camera) {
-    __builtin_delete(m_camera);
+    delete m_camera;
     m_camera = 0;
   }
   if ((a = m_scene)) {
     if (a->m_sounds) {
-      __builtin_vec_delete(a->m_sounds);
+      delete[] a->m_sounds;
       m_scene->m_sounds = 0;
     }
     if (m_scene->m_eventSounds) {
-      __builtin_vec_delete(m_scene->m_eventSounds);
+      delete[] m_scene->m_eventSounds;
       m_scene->m_eventSounds = 0;
     }
   }

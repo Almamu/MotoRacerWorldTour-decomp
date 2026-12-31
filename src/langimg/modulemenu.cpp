@@ -112,7 +112,7 @@ void CModuleMenu::Load(int f) {
     gFontTable->Add((Font *)Vrm::s_table[50], 0);
     m_scene->m_colourCount = 6;
     st = m_scene;
-    st->m_colours = (int *)__builtin_vec_new(st->m_colourCount * 4);
+    st->m_colours = new int[st->m_colourCount];
     m_scene->m_colours[0] = (int)Vrm::s_table[51];
     m_scene->m_colours[1] = (int)Vrm::s_table[52];
     m_scene->m_colours[2] = (int)Vrm::s_table[53];
@@ -535,13 +535,12 @@ void CModuleMenu::Destroy() {
   Sfx::UnloadMenu();
   if ((b = WorldPage::Get())) {
     b->m_work.Free();
-    b->m_work.~WorkBuf();
-    __builtin_delete(b);
+    delete b;
     WorldPage::s_instance = 0;
   }
   InputReleaseAll(m_padHandlers, this);
   if (gMenuStopBuffer) {
-    __builtin_vec_delete(gMenuStopBuffer);
+    delete[] gMenuStopBuffer;
     gMenuStopBuffer = 0;
   }
   if (Card::s_slots) {
@@ -549,7 +548,7 @@ void CModuleMenu::Destroy() {
     Card::s_slots = 0;
   }
   if (m_camera) {
-    __builtin_delete(m_camera);
+    delete m_camera;
     m_camera = 0;
   }
   if (gFontTable) {
@@ -558,11 +557,11 @@ void CModuleMenu::Destroy() {
   }
   if ((a = m_scene)) {
     if (a->m_sounds) {
-      __builtin_vec_delete(a->m_sounds);
+      delete[] a->m_sounds;
       m_scene->m_sounds = 0;
     }
     if (m_scene->m_eventSounds) {
-      __builtin_vec_delete(m_scene->m_eventSounds);
+      delete[] m_scene->m_eventSounds;
       m_scene->m_eventSounds = 0;
     }
   }

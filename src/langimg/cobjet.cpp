@@ -1189,7 +1189,7 @@ CobjetInterface::CobjetInterface() {
 
   m_ownTree.m_first = 0;
   m_ownTree.m_next = 0;
-  t = (CobjetTree *)__builtin_new(sizeof(CobjetTree));
+  t = new CobjetTree;
   t->m_first = 0;
   t->m_next = 0;
   m_tree = t;
@@ -1201,7 +1201,7 @@ CobjetInterface::CobjetInterface() {
 /* CobjetInterface's destructor. */
 CobjetInterface::~CobjetInterface() {
   if (m_tree) {
-    __builtin_delete(m_tree);
+    delete m_tree;
     m_tree = 0;
   }
 }

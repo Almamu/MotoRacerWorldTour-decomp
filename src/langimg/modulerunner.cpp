@@ -531,7 +531,7 @@ int ModuleRunner::Add(CModule *x, int sub, int s, int *args) {
         }
       }
       if (found) {
-        m = (ModuleNode *)__builtin_new(sizeof(ModuleNode));
+        m = new ModuleNode;
         if (m) {
           ModuleNode *p;
 
@@ -548,7 +548,7 @@ int ModuleRunner::Add(CModule *x, int sub, int s, int *args) {
           }
         }
       } else {
-        m = (ModuleNode *)__builtin_new(sizeof(ModuleNode));
+        m = new ModuleNode;
         if (m) {
           m->m_obj = x;
           m->m_prev = prev;
@@ -559,7 +559,7 @@ int ModuleRunner::Add(CModule *x, int sub, int s, int *args) {
         }
       }
     } else {
-      m = (ModuleNode *)__builtin_new(sizeof(ModuleNode));
+      m = new ModuleNode;
       if (m) {
         m_list = m;
         m->m_obj = x;
@@ -642,7 +642,7 @@ int ModuleRunner::Remove(CModule *x) {
     n->m_obj = 0;
     x->Destroy();
     if (n) {
-      __builtin_delete(n);
+      delete n;
     }
     if (x) {
       delete x;
@@ -697,23 +697,23 @@ ModuleSlots::ModuleSlots() {
 
 ModuleSlots::~ModuleSlots() {
   if (m_kinds) {
-    __builtin_vec_delete(m_kinds);
+    delete[] m_kinds;
     m_kinds = 0;
   }
   if (m_modules) {
-    __builtin_vec_delete(m_modules);
+    delete[] m_modules;
     m_modules = 0;
   }
   if (m_args) {
-    __builtin_vec_delete(m_args);
+    delete[] m_args;
     m_args = 0;
   }
   if (m_passes) {
-    __builtin_vec_delete(m_passes);
+    delete[] m_passes;
     m_passes = 0;
   }
   if (m_flags) {
-    __builtin_vec_delete(m_flags);
+    delete[] m_flags;
     m_flags = 0;
   }
   m_count = 0;
@@ -747,23 +747,23 @@ void ModuleRunner::SetSlotsV(ModuleSlotsOwner *first, int n, int *rest) {
   m_slots.m_owner = first;
   if (!first) {
     if (m_slots.m_kinds) {
-      __builtin_vec_delete(m_slots.m_kinds);
+      delete[] m_slots.m_kinds;
       m_slots.m_kinds = 0;
     }
     if (m_slots.m_modules) {
-      __builtin_vec_delete(m_slots.m_modules);
+      delete[] m_slots.m_modules;
       m_slots.m_modules = 0;
     }
     if (m_slots.m_args) {
-      __builtin_vec_delete(m_slots.m_args);
+      delete[] m_slots.m_args;
       m_slots.m_args = 0;
     }
     if (m_slots.m_passes) {
-      __builtin_vec_delete(m_slots.m_passes);
+      delete[] m_slots.m_passes;
       m_slots.m_passes = 0;
     }
     if (m_slots.m_flags) {
-      __builtin_vec_delete(m_slots.m_flags);
+      delete[] m_slots.m_flags;
       m_slots.m_flags = 0;
     }
     m_slots.m_count = 0;
@@ -772,12 +772,12 @@ void ModuleRunner::SetSlotsV(ModuleSlotsOwner *first, int n, int *rest) {
     int i;
     int *q;
 
-    m_slots.m_kinds = (int *)__builtin_vec_new(sz);
-    m_slots.m_modules = (CModule **)__builtin_vec_new(sz);
+    m_slots.m_kinds = new int[n];
+    m_slots.m_modules = new CModule *[n];
     memset(m_slots.m_modules, 0, sz);
-    m_slots.m_args = (int **)__builtin_vec_new(sz);
+    m_slots.m_args = new int *[n];
     memset(m_slots.m_args, 0, sz);
-    m_slots.m_passes = (int *)__builtin_vec_new(sz);
+    m_slots.m_passes = new int[n];
     memset(m_slots.m_passes, 0, sz);
     q = (int *)new ZeroInt[n];
     m_slots.m_flags = q;

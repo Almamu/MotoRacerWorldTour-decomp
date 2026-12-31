@@ -82,8 +82,8 @@ void IdTable::Alloc(int n, int m, WorldBlock *blocks, SVector *points) {
   m_n = n;
   m_blockCount = m;
   m_points = points;
-  m_refs = (IdRef *)__builtin_vec_new(m * sizeof(IdRef));
-  m_free = (short *)__builtin_vec_new(n * sizeof(short));
+  m_refs = new IdRef[m];
+  m_free = new short[n];
   m_items = new WorldViewBlock[n];
   IdTable::Reset();
 }
@@ -92,15 +92,15 @@ void IdTable::Free() {
   IdTable *o = this;
 
   if (o->m_refs) {
-    __builtin_vec_delete(o->m_refs);
+    delete[] o->m_refs;
     o->m_refs = 0;
   }
   if (o->m_free) {
-    __builtin_vec_delete(o->m_free);
+    delete[] o->m_free;
     o->m_free = 0;
   }
   if (o->m_items) {
-    __builtin_vec_delete(o->m_items);
+    delete[] o->m_items;
     o->m_items = 0;
   }
   memset(o, 0, 0x20);

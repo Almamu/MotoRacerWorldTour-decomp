@@ -33,7 +33,7 @@ void CanimVertex::Clear() {
 
 CanimVertex::~CanimVertex() {
   if (m_points) {
-    __builtin_vec_delete(m_points);
+    delete[] m_points;
     m_points = 0;
   }
 }
