@@ -100,7 +100,7 @@ int CModuleMr3::RaceInit() {
     m_replaying = 1;
   } else {
     if (gGameState.m_mode != GameState::MODE_CHAMPIONSHIP ||
-        !ChampProgressCurrent()->m_race) {
+        !ChampProgress::Current()->m_race) {
       gGameState.ClearPlaces();
     }
     StoreEntryOrder();

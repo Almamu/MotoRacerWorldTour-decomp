@@ -415,8 +415,8 @@ int Race::ChooseTrack() {
   int ok = 1;
 
   if (gGameState.m_mode == GameState::MODE_CHAMPIONSHIP) {
-    Championship *l = ChampionshipCurrent();
-    ChampProgress *c = ChampProgressCurrent();
+    Championship *l = Championship::Current();
+    ChampProgress *c = ChampProgress::Current();
     ChampStage *e = &l->m_stages[c->m_stage];
 
     if (gGameState.m_bonus == -1) {

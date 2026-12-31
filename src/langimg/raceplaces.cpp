@@ -101,14 +101,14 @@ int CModuleMr3::EndMenuRanked() {
 
       switch (gGameState.m_mode) {
       case GameState::MODE_CHAMPIONSHIP: {
-        Championship *a = ChampionshipCurrent();
-        ChampProgress *c = ChampProgressCurrent();
+        Championship *a = Championship::Current();
+        ChampProgress *c = ChampProgress::Current();
         int k = gGameState.m_bonus;
         int m = gGameState.m_settings.m_flagIndex;
 
         if (k != -1) {
           m_gameMenu->OpenMenu("EndReplayExit", 1, 0);
-        } else if (ChampAtLastRace(a, c)) {
+        } else if (a->AtLastRace(c)) {
           if (place < 3) {
             if (m != k) {
               m_gameMenu->OpenMenu("EndReplayExit", 1, 0);
@@ -252,12 +252,12 @@ void CModuleMr3::RaceReset() {
       SetVar("SeasonFinished", &gGameState.m_raceVarSeasonFinished, 0);
       SetVar("ChampFinished", &gGameState.m_raceVarChampFinished, 0);
       if (gGameState.m_mode == GameState::MODE_CHAMPIONSHIP) {
-        ChampProgress *p = ChampProgressCurrent();
-        Championship *q = ChampionshipCurrent();
+        ChampProgress *p = ChampProgress::Current();
+        Championship *q = Championship::Current();
 
         SetVar("ChampSeason", &gGameState.m_raceVarChampSeason, p->m_stage);
         SetVar("SeasonFinished", &gGameState.m_raceVarSeasonFinished,
-               ChampAtLastRace(q, p));
+               q->AtLastRace(p));
         SetVar("ChampFinished", &gGameState.m_raceVarChampFinished,
                p->AtLastStage());
       }
