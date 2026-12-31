@@ -713,7 +713,7 @@ void Traffic::Avoid(MotoBase *bike, Track *track) {
 // reach, an AI bike stops (MotoAi::BEHAVIOUR_TRAFFIC_STOP). The distances are
 // tuning.
 void Traffic::Collide(RaceEntry *entry) {
-  int reach = 0x19000;
+  int reach = METRES(25);
   int i;
 
   for (i = 0; i < m_carCount; i++) {
@@ -743,24 +743,24 @@ void Traffic::Collide(RaceEntry *entry) {
         carMat = &car->m_mat;
         carMat->Apply(&mesh->m_unusedCentre, &refPos);
         if (!bike->m_human) {
-          int minMargin = 0x400;
-          int maxMargin = 0x400;
+          int minMargin = METRES(0.25);
+          int maxMargin = METRES(0.25);
           int closingSpeed, stopDist, stopReach;
 
           switch (car->m_step) {
           case TrafficCar::STEP_TO_NEXT_LANE:
-            minMargin = 0x3000;
-            maxMargin = -0x1000;
+            minMargin = METRES(3);
+            maxMargin = -METRES(1);
             break;
           case TrafficCar::STEP_TO_LANE_BEFORE:
-            minMargin = -0x1000;
-            maxMargin = 0x3000;
+            minMargin = -METRES(1);
+            maxMargin = METRES(3);
             break;
           }
           closingSpeed = bike->m_moveSpeed - car->m_speed;
           stopDist = closingSpeed * 25 / 30 - car->m_minZ;
           stopReach = stopDist < -car->m_minZ ? -car->m_minZ
-                      : stopDist > 0x19000    ? 0x19000
+                      : stopDist > METRES(25) ? METRES(25)
                                               : stopDist;
           if (closingSpeed > 0 && local.vz >= -stopReach &&
               local.vz <= car->m_maxZ && local.vx <= car->m_maxX + maxMargin &&

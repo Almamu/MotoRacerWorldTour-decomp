@@ -16,7 +16,8 @@
  * in Race::MakeBike, 0x49C bytes). It is a Cobjet (0x54 bytes with its
  * vtable pointer at 0x50); the fields are those both classes share
  * (0x54-0x234), generated from what the code reads, so the padding has no
- * meaning. Positions are in 1/32 units, speeds m/s in 4.12. */
+ * meaning. Positions are in 4.12 metres (units.h's METRES), speeds m/s in
+ * 4.12. */
 
 // How far ahead and behind PlaceColl places m_aheadColl and m_behindColl
 // (and the wheels' positions)
