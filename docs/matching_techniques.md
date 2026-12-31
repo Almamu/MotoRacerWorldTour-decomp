@@ -150,7 +150,7 @@ without the flag (`tools/try_func.py NAME -D NON_MATCHING
 --cflags=-fmove-all-movables`) shows which chunks want it. chunk_02,
 chunk_06 and chunk_24 have it too (their parked functions got closer,
 nothing matched yet), and so do chunk_59, chunk_68, chunk_72 and chunk_74
-(chunk_72's `CdReadSectors` from 92 off to 2, chunk_59's `ScreenList::LinkOts`
+(chunk_72's `Cd::ReadSectors` from 92 off to 2, chunk_59's `ScreenList::LinkOts`
 from 104 to 16), chunk_37 (its new `CModuleMr3::SetupRace` keeps a loop's 4 in
 `$s7` with it, from 214 off to 134), chunk_55 (its string-width loop
 `Font::LineWidthKerned` keeps -1, -4, 0xFFFF and a base in saved registers: 169
@@ -1106,7 +1106,7 @@ default); decompals' builds default to unsigned (`sces_CFLAGS` adds
 ### Statement order
 
 Decides the scheduling when nothing else does; reorder before rewriting.
-**Cases:** `LoadFile` (the copy's count and source before the unpacked
+**Cases:** `Archive::LoadFile` (the copy's count and source before the unpacked
 size's load), the movie loop's CD position copy (`minute`, `second`,
 `sector`). With a few independent statements left (stores to different
 globals), a script that tries every order is quicker than guessing:
@@ -3843,7 +3843,7 @@ shows what was rolled.
   (group D81, 16 to 10 aligned). A dead reassignment of the base
   (`pa = 0;`) stops the fold as well but loses its base for alias
   analysis: loads of the stack no longer pass the stores.
-- **A block-local temporary keeps a subexpression apart.** `LoadFile`'s
+- **A block-local temporary keeps a subexpression apart.** `Archive::LoadFile`'s
   `{ u32 margin = size - 0x1400; d = dest + ((unpacked - margin) & ~3); }`:
   written inline, GCC reassociates it to `unpacked + 0x1400 - size`; the
   same temporary as a function-wide variable changed the frame.
@@ -4389,7 +4389,7 @@ D71d).
   chunk_20's `ScenePage::FindEvent` too: a local `e = &s->m_40[i]` swapped the
   operands of the element's `addu`; `s->m_40[i].m_04[0]` and the others
   written out matched.
-- **Take a pointer before the null check.** `OpenArchive`'s
+- **Take a pointer before the null check.** `Archive::Open`'s
   `e = arc->entries;` before `if (arc)`: GCC computes it in the delay
   slot of the check, as the original does.
 - **A global stored through a pointer, for its `%hi` before the call.**
@@ -4482,7 +4482,7 @@ D71d).
   `o->m_08` (the bit stream) to every call; a local copy put one call's
   argument in another register (found by the permuter).
 - **A pointer to a local.** `CdlFILE *fp = &file;` passed to
-  `CdSearchFile` keeps `&file` in a saved register (`OpenArchive`). The
+  `CdSearchFile` keeps `&file` in a saved register (`Archive::Open`). The
   same for an address the original computes once, early, and keeps:
   `facing = &l->unk14;` before the call that comes between
   (`SndEmitterFacingVolume`), `pv = &v;` before the first call (`SndEmitterPlace`,
@@ -8971,9 +8971,9 @@ two (or two merged into one).
   GCC, and maspsx expands that into a `lui` and a `lw` through the same
   register. When the original builds the high half in another register
   (`lui $v1, %hi(D)` then `lw $v0, %lo(D)($v1)`), it saw the global as a
-  large object: declare it unsized (`extern Hook72 *gCdReadHook[];`, read as
-  `gCdReadHook[0]`) and GCC splits the address itself (chunk_72's
-  `CdReadSectors`, from 2 off to 0). Check each read, not the global:
+  large object: declare it unsized (`extern Hook72 *Cd::s_readHook[];`, read as
+  `Cd::s_readHook[0]`) and GCC splits the address itself (chunk_72's
+  `Cd::ReadSectors`, from 2 off to 0). Check each read, not the global:
   chunk_34's `CModuleMr3::RaceOver` reads `gGameBonus` three times, the first
   split (the table form) and the other two through one register; with
   all three as a table, the two later loads took another register and
@@ -9954,7 +9954,7 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   "\\";` gives the place, but where its initializer is visible GCC reads
   the contents, not the array, and makes a fresh literal (in `.sdata`
   again): declare it `extern` before the function that reads it and
-  define it after (chunk_65's `CdReadVolume`).
+  define it after (chunk_65's `Cd::ReadVolume`).
   Where a function after the definition reads it, define the array
   without `const` under a name of its own, labelled with the original's
   (`char D_8014C3C0_def[] asm("gVabTransBodyFailedMessage") __attribute__((section(".rodata")))

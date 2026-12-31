@@ -81,12 +81,12 @@ void ShowPicture(int x, const char *name) {
     u8 *img;
 
     if (name) {
-      img = (u8 *)LoadFile(name, 0, 0);
+      img = (u8 *)Archive::LoadFile(name, 0, 0);
     } else {
       img = 0;
     }
     if (!img) {
-      img = (u8 *)LoadFile(gDefaultPicture, 0, 0);
+      img = (u8 *)Archive::LoadFile(gDefaultPicture, 0, 0);
     }
     r.w = 512;
     r.h = 512;
@@ -126,7 +126,7 @@ int GameInit(void) {
   InputInit(0, 2);
   InputSetModes(0x16);
   InputSetRumbleModes(1);
-  CdStart(0);
+  Cd::Start(0);
   CdDaSetWaitCallback((void (*)(int))LoadingSpinnerDraw);
   gGameInitDone = on;
   gMr3ModuleRunner.Tick(1);
@@ -139,7 +139,7 @@ int GameInit(void) {
       0, 2, 0, 2, 0, 7, on, 2, 0, 2, 0, 2, 0, 0x800, 0xC0);
   gDisplay = g->m_display;
   SetGeomScreen(0x100);
-  OpenMainArchive();
+  Archive::OpenMain();
   return 1;
 }
 

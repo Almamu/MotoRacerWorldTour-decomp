@@ -1,5 +1,6 @@
 #include "langimg/display.h"
 #include "common.h"
+#include "langimg/archive.h"
 #include "langimg/camera.h"
 #include "langimg/frame.h"
 #include "langimg/mesh.h"
@@ -130,7 +131,7 @@ int Display::Close() {
 
 /* Each vsync: the frame's work, then the user's callback. */
 void Display::OnVSync() {
-  CdMusicUpdate();
+  Cd::MusicUpdate();
   if (gVSyncHook) {
     gVSyncHook(gVSyncHookArg);
   }

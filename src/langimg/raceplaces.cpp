@@ -371,7 +371,7 @@ void CModuleMr3::RaceReset() {
         }
       }
     }
-    MusicPlay(music, 1);
+    Music::Play(music, 1);
     {
       // A pin: the original loads m_498 into $a0 for the first bitfield clear
       // (ours $a2)

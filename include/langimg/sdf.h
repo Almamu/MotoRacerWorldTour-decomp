@@ -5,7 +5,7 @@
 // file is a memory image of C++ objects: SdfLoad relocates its pointers,
 // sets each object's vtable from the caller's classes (by name), and gives
 // out its exports and roots. A DXR is a code module DxrRun relocates and
-// runs. Both are read with LoadFile (archive.h).
+// runs. Both are read with Archive::LoadFile (archive.h).
 
 #include "common.h"
 

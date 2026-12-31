@@ -94,11 +94,11 @@ void LzssDecompress(u8 *src, u8 *dst) {
   } while (dist);
 }
 
-void OpenMainArchive(void) { gArchive[0] = OpenArchive("\\MR3.DAT;1", 0); }
+void Archive::OpenMain(void) { s_main[0] = Open("\\MR3.DAT;1", 0); }
 
-void *LoadFile(const char *name, void *buf, int *size) {
+void *Archive::LoadFile(const char *name, void *buf, int *size) {
   u8 *res;
-  int len = gArchive[0]->FindEntry(name)->m_size;
+  int len = s_main[0]->FindEntry(name)->m_size;
   int own = 0;
 
   if (!buf) {
@@ -109,7 +109,7 @@ void *LoadFile(const char *name, void *buf, int *size) {
     res = (u8 *)malloc(avail);
     buf = (void *)((u32)(res + avail - len - 0x800) & ~3);
   }
-  gArchive[0]->LoadEntry(name, buf, 0);
+  s_main[0]->LoadEntry(name, buf, 0);
   if (*(int *)buf == LZSS_MAGIC) {
     if (own) {
       len = ((int *)buf)[1];
@@ -580,7 +580,7 @@ int ChampProgress::AtLastStage() { return m_stage >= 2; }
  * reach all of it through this (Reset stores this + 0x173C and + 0x1740,
  * ClearWins this + 0x172C), so the original's object was one struct too. */
 // archive.h: a CD read is going on (chunk_72d)
-int gCdReading[2] = {0, 0};
+int Cd::s_reading[2] = {0, 0};
 /* An arc cosine table (chunks 40, 42, 43, 62, 67) */
 short gAcosTable[4096] = {
     2048, 2027, 2019, 2012, 2007, 2002, 1998, 1994, 1990, 1986, 1983, 1980,
@@ -1390,9 +1390,9 @@ short gTanTable[4096] = {
 void *gGameStatePtr = &gGameState;
 BootInfo *gBootInfo = (BootInfo *)0x80010000; /* chunks 27, 70b */
 int gGameFlagSpare[3] = {
-    1, 0, 1};         /* chunk_72: where a card's m_flagPtrs[0] and [3] point */
-Archive *gArchive[1]; // MR3.DAT
-int gArchiveUnusedLong; // nothing reads it
+    1, 0, 1}; /* chunk_72: where a card's m_flagPtrs[0] and [3] point */
+Archive *Archive::s_main[1]; // MR3.DAT
+int gArchiveUnusedLong;      // nothing reads it
 // A text built to be drawn (chunks 11-57)
 char gTextWork[0x100];
 // The game's state, built by the file's static initializer (GameState's

@@ -1226,7 +1226,7 @@ VrmChunk *VrmFindChunk(int hash) {
  * under DrawSync's $a0 = 0 as the original's. */
 int VrmLoad(const char *name) {
   int size;
-  int *h = (int *)LoadFile(name, 0, &size);
+  int *h = (int *)Archive::LoadFile(name, 0, &size);
   char *a;
   int y;
   char *b;

@@ -45,7 +45,8 @@ struct CdSector {
   u8 m_applicationUse[0x200]; // 0x373
   u8 m_reserved[0x28D];       // 0x573
 };
-// What CdReadVolume reads: sectors 16 and 17, then the root's directory record
+// What Cd::ReadVolume reads: sectors 16 and 17, then the root's directory
+// record
 struct CdVolumeRead {
   CdSector m_sectors[2];
   s8 m_root[0x35];
@@ -59,8 +60,8 @@ static char gCdPath[0x83]; // the path, after the directory record read
 
 /* The disc's sector 16 read and kept; the path reset to its root, after the
  * volume's name. */
-int CdReadVolume(void) {
-  if (!CdReadRawRetry(0x10, (u32 *)&gCdVolumeSectors, 2)) {
+int Cd::ReadVolume(void) {
+  if (!ReadRawRetry(0x10, (u32 *)&gCdVolumeSectors, 2)) {
     return 0;
   }
   gCdVolume = gCdVolumeSectors.m_sectors[0];
@@ -69,12 +70,13 @@ int CdReadVolume(void) {
   return 1;
 }
 
-// The root's path, "\\": what CdReadVolume copies (an inlined strcpy), after it
-// in .rodata. Defined after the function so that it isn't folded into a copy.
+// The root's path, "\\": what Cd::ReadVolume copies (an inlined strcpy), after
+// it in .rodata. Defined after the function so that it isn't folded into a
+// copy.
 extern const char gCdRootPath[4] __attribute__((section(".rodata"))) = "\\";
 
 /* The CD's shell open bit. */
-int CdShellOpen(void) {
+int Cd::ShellOpen(void) {
   u32 res[8];
 
   CdControlB(CdlNop, 0, (u_char *)res);
@@ -82,7 +84,7 @@ int CdShellOpen(void) {
 }
 
 /* n sectors read from pos: at double speed, until a disk error. */
-int CdReadRaw(int pos, u32 *buf, int n) {
+int Cd::ReadRaw(int pos, u32 *buf, int n) {
   u_char param[8];
   u_char res[8];
   CdlLOC loc;
@@ -115,20 +117,20 @@ int CdReadRaw(int pos, u32 *buf, int n) {
 
 /* A CD read, tried 20 times: the drive started again when its shell was
  * opened, and for the last ten tries. */
-int CdReadRawRetry(int pos, u32 *buf, int n) {
+int Cd::ReadRawRetry(int pos, u32 *buf, int n) {
   int tries = 20;
   int opened = 0;
   int ok;
 
   for (;;) {
-    while (CdShellOpen()) {
+    while (ShellOpen()) {
       opened = 1;
     }
     if (opened || tries < 10) {
       CdInit();
       opened = 0;
     }
-    ok = CdReadRaw(pos, buf, n);
+    ok = ReadRaw(pos, buf, n);
     if (--tries < 0) {
       return 0;
     }

@@ -331,7 +331,7 @@ void CModuleMr3::RaceOver() {
     int i;
 
     if (!m_replaying && !gGameState.m_raceFinished) {
-      MusicPlay(0x11, 0);
+      Music::Play(0x11, 0);
     }
     i = 0;
     if (m_replaying) {

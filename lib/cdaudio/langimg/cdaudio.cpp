@@ -1,12 +1,12 @@
 #include "cdaudio.h"
 #include "common.h"
+#include "langimg/archive.h"
 #include "sound.h"
 #include <libapi.h>
 #include <libcd.h>
 #include <libetc.h>
 #include <stdio.h>
 
-int CdShellOpen(void); /* the game's (archive.h) */
 extern "C" {
 int CD_sync(int mode, u8 *result); /* libcd's */
 }
@@ -77,7 +77,7 @@ void CdDaUpdate(void) {
   status = CD_sync(1, 0);
   if (status == CdlDiskError) {
     gCdDaStatus = 8;
-    if (CdShellOpen()) {
+    if (Cd::ShellOpen()) {
       gCdDaShellOpen = 1;
       if (gCdDaState == 11) {
         gCdDaState = 9;
@@ -249,7 +249,7 @@ void CdDaSetFadeSteps(int n) {
 void CdDaPoll(void) {
   if (gCdDaStatus == 8) {
     CdDaRecover();
-  } else if (CdShellOpen() && gCdDaShellOpen != 1) {
+  } else if (Cd::ShellOpen() && gCdDaShellOpen != 1) {
     CdDaRecover();
     gCdDaShellOpen = 1;
   } else {

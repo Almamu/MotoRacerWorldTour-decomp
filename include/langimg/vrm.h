@@ -62,8 +62,8 @@ extern int gVrmChunkCount;   // the entries
 extern int gUnreadVrmWord5;  // after them in chunk_65's .sbss; nothing reads it
 
 VrmChunk *VrmFindChunk(int hash); // the chunk with this hash, or 0
-int VrmLoad(
-    const char *name); // a bank loaded (LoadFile), its image sent to VRAM
-int VrmFree(void);     // the bank freed
+int VrmLoad(const char *name); // a bank loaded (Archive::LoadFile), its image
+                               // sent to VRAM
+int VrmFree(void);             // the bank freed
 
 #endif

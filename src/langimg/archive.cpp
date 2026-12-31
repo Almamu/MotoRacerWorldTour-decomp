@@ -16,9 +16,9 @@
 /* The CD reader and MR3.DAT (-G0; archive.h) (docs/source_files.md;
  * docs/matching/issue-73-langimg-chunk72.md) */
 
-void CdReadingBegin(void) { gCdReading[0] = 1; }
+void Cd::ReadingBegin(void) { s_reading[0] = 1; }
 
-void CdReadingEnd(void) { gCdReading[0] = 0; }
+void Cd::ReadingEnd(void) { s_reading[0] = 0; }
 
 /* The archive's entries' size, ENTRY_SIZE_DEFAULT when it gives none. */
 int Archive::EntrySize() {
@@ -33,11 +33,11 @@ int Archive::EntrySize() {
   return r;
 }
 
-int CdStart(int a) {
+int Cd::Start(int a) {
   CdInit();
   CdSetDebug(0);
   CdDaStart((void (*)(int))a);
-  if (!CdReadVolume()) {
+  if (!ReadVolume()) {
     return -1;
   }
   if (!CdDaReadToc()) {
@@ -47,25 +47,25 @@ int CdStart(int a) {
 }
 
 /* A file looked for on the CD, twice. */
-CdlFILE *CdFindFile(CdlFILE *fp, char *name) {
+CdlFILE *Cd::FindFile(CdlFILE *fp, char *name) {
   int tries;
   CdlFILE *r;
 
-  CdReadingBegin();
+  ReadingBegin();
   VSync(0);
   tries = 2;
   do {
     r = CdSearchFile(fp, name);
   } while (!r && --tries);
-  CdReadingEnd();
+  ReadingEnd();
   VSync(0);
   return r;
 }
 
 /* size bytes read from loc into buf (allocated if none is given), the sector
- * read again twice on an error. CD_READ_ARCHIVE reads an archive's header: its
+ * read again twice on an error. Cd::READ_ARCHIVE reads an archive's header: its
  * first sector gives its size. */
-void *CdReadSectors(int mode, CdlLOC *loc, int size, void *buf) {
+void *Cd::ReadSectors(int mode, CdlLOC *loc, int size, void *buf) {
   u_char param[8];
   CdlLOC pos = *loc;
   int ours = 0;
@@ -75,7 +75,7 @@ void *CdReadSectors(int mode, CdlLOC *loc, int size, void *buf) {
   int r;
   u8 *p;
 
-  CdReadingBegin();
+  ReadingBegin();
   VSync(0);
   sectors = (u32)(size + 0x7FF) >> 11;
   if (!buf) {
@@ -107,7 +107,7 @@ retry:
       if (CdGetSector(p, 0x200) != r) {
         goto fail;
       }
-      if (mode == CD_READ_ARCHIVE && p == buf) {
+      if (mode == READ_ARCHIVE && p == buf) {
         int len = ((Archive *)buf)->m_count * ((Archive *)buf)->EntrySize();
 
         size = len + 0x10;
@@ -122,14 +122,14 @@ retry:
     }
   }
   CdControlB(CdlPause, 0, 0);
-  if (gCdReadHook[0]) {
-    (*gCdReadHook[0])(buf);
+  if (s_readHook[0]) {
+    (*s_readHook[0])(buf);
   }
   if (ours) {
     buf = realloc(buf, size);
   }
 out:
-  CdReadingEnd();
+  ReadingEnd();
   VSync(0);
   return buf;
 }
@@ -225,16 +225,16 @@ out:
 }
 
 /* A file's header read; its entries' sectors made positions on the CD. */
-Archive *OpenArchive(char *name, void *buf) {
+Archive *Archive::Open(char *name, void *buf) {
   CdlFILE fp;
   Archive *h = 0;
   u32 i;
 
-  if (CdFindFile(&fp, name)) {
+  if (Cd::FindFile(&fp, name)) {
     int step;
     u8 *e;
 
-    h = (Archive *)CdReadSectors(CD_READ_ARCHIVE, &fp.pos, 0x800, buf);
+    h = (Archive *)Cd::ReadSectors(Cd::READ_ARCHIVE, &fp.pos, 0x800, buf);
     step = h->EntrySize();
     i = 0;
     if (h->m_count) {
@@ -263,7 +263,7 @@ void *Archive::LoadEntryData(ArchiveEntry *b, void *buf, int *out) {
   u32 crc;
 
 again:
-  buf = CdReadSectors(CD_READ_DATA, &b->m_loc, b->m_size, buf);
+  buf = Cd::ReadSectors(Cd::READ_DATA, &b->m_loc, b->m_size, buf);
   CrcTableToScratchpad();
   crc = Crc32(buf, b->m_size, 0);
   CrcTableReset();
@@ -293,18 +293,18 @@ void *Archive::LoadEntry(const char *name, void *buf, int *out) {
   return buf;
 }
 
-int CdMusicPlay(int *tracks, int count, int mode) {
+int Cd::MusicPlay(int *tracks, int count, int mode) {
   return CdDaPlay(tracks, count, mode);
 }
 
-int CdMusicStop(int wait) { return CdDaStop(wait); }
+int Cd::MusicStop(int wait) { return CdDaStop(wait); }
 
-int CdMusicPrepare(int a) { return 1; }
+int Cd::MusicPrepare(int a) { return 1; }
 
-void CdMusicUpdate(void) { CdDaUpdate(); }
+void Cd::MusicUpdate(void) { CdDaUpdate(); }
 
 /* The CD reader's file, built with -G0 as the original was (no $gp in its
  * code): its uninitialized globals in .bss (0x800D6000; docs/data_map.md,
  * ".bss"). */
-CdReadHook *gCdReadHook[1]; // called on what CdReadSectors read
-int gUnreadCdWord;          // nothing reads it
+CdReadHook *Cd::s_readHook[1]; // called on what Cd::ReadSectors read
+int gUnreadCdWord;             // nothing reads it

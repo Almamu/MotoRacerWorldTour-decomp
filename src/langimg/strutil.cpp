@@ -421,8 +421,8 @@ void DxrRun(const char *name) {
   u8 *code;
   Display *g;
 
-  CdMusicStop(1);
-  ov = (u32 *)LoadFile(name, 0, 0);
+  Cd::MusicStop(1);
+  ov = (u32 *)Archive::LoadFile(name, 0, 0);
   code = (u8 *)(ov + 2);
   g = gDisplay;
   DxrRelocate(code, (u32 *)(code + (ov[0] >> 2 << 2)));
@@ -449,19 +449,19 @@ void DxrRun(const char *name) {
   SfxInit();
 }
 
-void MusicPlay(int a, int b) {
-  CdMusicPrepare(2);
-  CdMusicStop(0);
-  gMusicTracks[0] = a + 1;
-  CdMusicPlay(gMusicTracks, 1, b ? 0x101 : 0);
+void Music::Play(int a, int b) {
+  Cd::MusicPrepare(2);
+  Cd::MusicStop(0);
+  s_tracks[0] = a + 1;
+  Cd::MusicPlay(s_tracks, 1, b ? 0x101 : 0);
 }
 
-void MusicStop(int a) {
-  CdMusicPrepare(2);
-  CdMusicStop(a);
+void Music::Stop(int a) {
+  Cd::MusicPrepare(2);
+  Cd::MusicStop(a);
 }
 
-int MusicEnded(void) {
+int Music::Ended(void) {
   int r = CdDaEnded();
 
   if (r) {
@@ -620,4 +620,4 @@ u32 gCrcTableData[256] = {
 u32 *gCrcTable[1] = {gCrcTableData};
 unsigned int gUnreadCrcWord = 0xEF5E4084;
 
-int gMusicTracks[2];
+int Music::s_tracks[2];
