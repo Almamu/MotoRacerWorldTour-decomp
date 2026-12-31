@@ -183,7 +183,7 @@ int CdAudio::Play(int *tracks, int count, int mode) {
   s_tracks = tracks;
   s_trackCount = count;
   s_track = 0;
-  s_loop = mode & PLAY_LOOP_MASK;
+  s_loop = mode & CD_AUDIO_PLAY_LOOP_MASK;
   EnterCriticalSection();
   CdReadyCallback(Ready);
   s_fadeStep = 0;

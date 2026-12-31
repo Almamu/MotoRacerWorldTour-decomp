@@ -59,7 +59,7 @@ int Sdf::Load(const char *name, void **out, int rootCount, SdfClass *classes,
       relocs = cursor;
       imports = relocs + relocCount;
       names = (char *)(imports + importCount);
-      roots = (int *)(names + nameCount * SdfClass::NAME_LENGTH);
+      roots = (int *)(names + nameCount * SDF_CLASS_NAME_LENGTH);
       loaded = (int)file;
     }
   }
@@ -71,7 +71,7 @@ int Sdf::Load(const char *name, void **out, int rootCount, SdfClass *classes,
       int j;
 
       for (j = 0; j < classCount; j++) {
-        if (!strcmp(names + nameIndex * SdfClass::NAME_LENGTH,
+        if (!strcmp(names + nameIndex * SDF_CLASS_NAME_LENGTH,
                     classes[j].m_name)) {
           found = 1;
           *(int *)(base + imports[i]) = classes[j].m_vtable;

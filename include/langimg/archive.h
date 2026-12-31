@@ -22,14 +22,14 @@ struct ArchiveEntry {
 // before m_entries
 #define ARCHIVE_HEADER_SIZE 0x10
 
+#define ARCHIVE_FLAG_SORTED 8           // m_flags: the entries sorted by hash
+#define ARCHIVE_ENTRY_SIZE_DEFAULT 0x30 // when m_entrySize is 0
+
 // An archive's header, then its entries
 struct Archive {
-  enum { FLAG_SORTED = 8 };           // m_flags: the entries sorted by hash
-  enum { ENTRY_SIZE_DEFAULT = 0x30 }; // when m_entrySize is 0
-
   u32 m_count;
-  u16 m_flags;       // FLAG_*
-  u16 m_entrySize;   // 0: ENTRY_SIZE_DEFAULT
+  u16 m_flags;       // ARCHIVE_FLAG_SORTED
+  u16 m_entrySize;   // 0: ARCHIVE_ENTRY_SIZE_DEFAULT
   int m_reserved[2]; // 0 in the file; [0] cleared again once opened
   // 0x10: the entries, EntrySize bytes apart (0x30 by default, of which
   // ArchiveEntry is the start)
@@ -121,7 +121,7 @@ public:
 };
 
 // LZSS data unpacked (from after its header: LZSS_MAGIC, the unpacked size)
-enum { LZSS_MAGIC = 0x53535A4C }; // "LZSS"
+#define LZSS_MAGIC 0x53535A4C // "LZSS"
 // Its codes: a byte of 8 flags (1 a literal byte, 0 a copy) before each 8
 // codes; a copy is a 16-bit word, the distance back in its low 12 bits (0 the
 // end), the length less LZSS_MIN_LENGTH in its high 4

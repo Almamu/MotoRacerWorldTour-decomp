@@ -18,14 +18,15 @@ void Cd::ReadingBegin(void) { s_reading[0] = 1; }
 
 void Cd::ReadingEnd(void) { s_reading[0] = 0; }
 
-/* The archive's entries' size, ENTRY_SIZE_DEFAULT when it gives none. */
+/* The archive's entries' size, ARCHIVE_ENTRY_SIZE_DEFAULT when it gives none.
+ */
 int Archive::EntrySize() {
   int size = 0;
 
   if (this) {
     size = m_entrySize;
     if (!size) {
-      size = ENTRY_SIZE_DEFAULT;
+      size = ARCHIVE_ENTRY_SIZE_DEFAULT;
     }
   }
   return size;
@@ -162,7 +163,7 @@ ArchiveEntry *Archive::FindEntry(const char *name) {
       strcpy(upperName, name);
       strupr(upperName);
       hash = Crc32(upperName, strlen(name), 0);
-      if (m_flags & FLAG_SORTED) {
+      if (m_flags & ARCHIVE_FLAG_SORTED) {
         u32 high = left - 1;
         u32 low = 0;
         u32 middle;

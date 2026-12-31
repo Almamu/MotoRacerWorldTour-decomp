@@ -54,13 +54,13 @@ struct ArchiveEntry {
 
 #define ARCHIVE_HEADER_SIZE 0x10 /* the words before the entries */
 
-struct Archive {
-  enum { FLAG_SORTED = 8 };           /* flags: the entries sorted by hash */
-  enum { ENTRY_SIZE_DEFAULT = 0x30 }; /* when entrySize is 0 */
+#define ARCHIVE_FLAG_SORTED 8
+#define ARCHIVE_ENTRY_SIZE_DEFAULT 0x30
 
+struct Archive {
   u32 count;
-  u16 flags;       /* FLAG_* */
-  u16 entrySize;   /* 0: ENTRY_SIZE_DEFAULT */
+  u16 flags;       /* ARCHIVE_FLAG_SORTED */
+  u16 entrySize;   /* 0: ARCHIVE_ENTRY_SIZE_DEFAULT */
   u32 reserved[2]; /* 0 in the file; [0] cleared again once opened */
   ArchiveEntry entries[1];
 
@@ -190,8 +190,8 @@ extern u32 Crc32Table[256];
 u32 Crc32(u8 *p, s32 len, u32 crc);
 char *StrUpper(char *s);
 /* LZSS data unpacked (from after its header: LZSS_MAGIC, the unpacked size) */
-enum { LZSS_MAGIC = 0x53535A4C }; /* "LZSS" */
-#define LZSS_HEADER_SIZE 8        /* the magic and the size */
+#define LZSS_MAGIC 0x53535A4C
+#define LZSS_HEADER_SIZE 8 /* the magic and the size */
 void LzssDecompress(u8 *src, u8 *dest);
 /* The game's CD audio's (cdaudio.cpp), empty here: Cd::Start calls them */
 int CdDaReadToc(void);   /* empty */

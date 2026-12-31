@@ -57,6 +57,9 @@ struct CardSector {
   u32 m_sum;
 };
 
+// the kinds Card::s_swCounts and s_hwCounts count
+#define CARD_SLOT_EVENT_COUNT 4
+
 // A memory card slot (0x46CC bytes): its state, and the request it runs
 struct CardSlot {
   // The request's steps (m_state, Card::Update's cases): each call starts a
@@ -106,8 +109,7 @@ struct CardSlot {
     EVENT_IOE,       // the operation is done
     EVENT_ERROR,     // it failed
     EVENT_TIMEOUT,   // no card
-    EVENT_NEW_CARD,  // a new card
-    EVENT_COUNT      // the kinds Card::s_swCounts and s_hwCounts count
+    EVENT_NEW_CARD   // a new card
   };
 
   int m_state;        // the request's step (STATE_*)
@@ -158,6 +160,10 @@ struct SjisRange {
 #define CARD_SLOTS_USED 1        // the slots Init sets up (s_ports lists eight)
 #define CARD_ICON_FLAG 0x10      // CardHeader::m_iconFlag, plus the frame count
 
+// The file functions' flags: the step's bits (Card::FILE_START, FILE_POLL)
+#define CARD_FILE_STEP_MASK 0xF
+#define CARD_SJIS_RANGES 3 // s_sjisRanges' (Card::SJIS_*)
+
 // The memory card driver: the BIOS's card events, the files read and written
 // on a card, its directory, and the slots' requests (on gCardSlots)
 class Card {
@@ -167,14 +173,13 @@ public:
   enum {
     FILE_START = 0,
     FILE_POLL = 1,
-    FILE_STEP_MASK = 0xF,
     FILE_KEEP_EVENTS = 0x10, // FileReadAll: the events not reset or cleared
     FILE_NO_CREATE = 0x20    // FileSave: the file there already
   };
   // DirRead's modes
   enum { DIR_LIST_READ, DIR_POLL, DIR_LIST };
   // s_sjisRanges': the digits', the capitals' and the small letters' glyphs
-  enum { SJIS_DIGITS, SJIS_UPPER, SJIS_LOWER, SJIS_RANGES };
+  enum { SJIS_DIGITS, SJIS_UPPER, SJIS_LOWER };
 
   // The driver's state, memcard_requests.cpp's .data then its .bss. GCC 2.91
   // writes a class's static members in the reverse of their declarations, so
@@ -182,7 +187,7 @@ public:
   // its own address), as arrays used as [0]
   static char *s_prefix[2]; // the game's files' prefix
   static volatile int
-      s_hwCounts[CardSlot::EVENT_COUNT]; // the hardware's events counted by
+      s_hwCounts[CARD_SLOT_EVENT_COUNT]; // the hardware's events counted by
                                          // kind
   static volatile int s_hwResult[2];     // the hardware's last event (EVENT_*)
   static int s_infoWait[1]; // set (to 30) as a card is read, never read
@@ -190,7 +195,7 @@ public:
   static u32 s_sum[1]; // the sum so far (Crc32's) of a file read or written
   static int s_hwEvError[1];
   static volatile int
-      s_swCounts[CardSlot::EVENT_COUNT]; // the software's events counted by
+      s_swCounts[CARD_SLOT_EVENT_COUNT]; // the software's events counted by
                                          // kind
   static CardSlot *s_slots;              // the slots (allocated by chunk_27)
   static volatile int s_swResult[1];     // the software's last event (EVENT_*)
@@ -239,9 +244,9 @@ public:
   static int s_lastError[1];  // the last error
   static u16 s_sjisPunct[52]; // the punctuation's Shift-JIS glyphs
   static SjisRange
-      s_sjisRanges[SJIS_RANGES]; // the characters with Shift-JIS glyphs
-  static int s_ports[8];         // the cards' ports (printed bu%02x)
-  static int s_gameOnly[1];      // list only the game's files
+      s_sjisRanges[CARD_SJIS_RANGES]; // the characters with Shift-JIS glyphs
+  static int s_ports[8];              // the cards' ports (printed bu%02x)
+  static int s_gameOnly[1];           // list only the game's files
 
   // The events' handlers (opened by EventsOpen)
   static void SwOnIoe(void);

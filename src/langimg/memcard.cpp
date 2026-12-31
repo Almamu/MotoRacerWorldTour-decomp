@@ -77,7 +77,7 @@ void Card::HwOnNewCard(void) {
 void Card::EventsClear(void) {
   int i;
 
-  for (i = 0; i < CardSlot::EVENT_COUNT; i++) {
+  for (i = 0; i < CARD_SLOT_EVENT_COUNT; i++) {
     s_swCounts[i] = s_hwCounts[i] = 0;
   }
 }
@@ -164,7 +164,7 @@ int Card::FileRead(int slot, char *name, int *buf, int size, int flags) {
   u32 sum;
 
   sprintf(path, gCardSlotFileFormat, s_ports[slot], s_prefix[0], name);
-  switch (flags & FILE_STEP_MASK) {
+  switch (flags & CARD_FILE_STEP_MASK) {
   case FILE_START:
     SwReset();
     HwReset();
@@ -248,7 +248,7 @@ int Card::FileWrite(int slot, char *path, u8 *hdr, int size, int flags) {
   int result = CardSlot::RESULT_BUSY;
   int *file;
 
-  switch (flags & FILE_STEP_MASK) {
+  switch (flags & CARD_FILE_STEP_MASK) {
   case FILE_START:
     SwReset();
     HwReset();

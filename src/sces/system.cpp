@@ -296,7 +296,7 @@ retry:
         if (dest) {
           entrySize = ((Archive *)dest)->entrySize;
           if (entrySize == 0) {
-            entrySize = Archive::ENTRY_SIZE_DEFAULT;
+            entrySize = ARCHIVE_ENTRY_SIZE_DEFAULT;
           }
         }
         size = ((Archive *)dest)->count * entrySize + ARCHIVE_HEADER_SIZE;
@@ -342,7 +342,7 @@ ArchiveEntry *Archive::FindEntry(const char *name) {
     size = entrySize;
     entry = entries;
     if (size == 0) {
-      size = Archive::ENTRY_SIZE_DEFAULT;
+      size = ARCHIVE_ENTRY_SIZE_DEFAULT;
     }
     stride = size;
     left = count;
@@ -353,7 +353,7 @@ ArchiveEntry *Archive::FindEntry(const char *name) {
       strcpy(upper, name);
       StrUpper(upper);
       hash = Crc32((u8 *)upper, strlen(name), 0);
-      if (flags & Archive::FLAG_SORTED) {
+      if (flags & ARCHIVE_FLAG_SORTED) {
         high = left - 1;
         low = 0;
         probe = (ArchiveEntry *)((u8 *)entry + high * size);
@@ -424,7 +424,7 @@ Archive *Archive::Open(char *path, void *dest) {
     if (arc) {
       entrySize = arc->entrySize;
       if (entrySize == 0) {
-        entrySize = Archive::ENTRY_SIZE_DEFAULT;
+        entrySize = ARCHIVE_ENTRY_SIZE_DEFAULT;
       }
     }
     for (i = 0; i < arc->count; i++) {

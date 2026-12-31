@@ -9,11 +9,12 @@
 
 #include "common.h"
 
+// A name's size: the classes' and the SDF's strings
+#define SDF_CLASS_NAME_LENGTH 0x20
+
 // A class an SDF's objects can be: its name and its vtable (0x24 bytes)
 struct SdfClass {
-  // A name's size: the classes' and the SDF's strings
-  enum { NAME_LENGTH = 0x20 };
-  char m_name[NAME_LENGTH];
+  char m_name[SDF_CLASS_NAME_LENGTH];
   int m_vtable;
 };
 
@@ -38,18 +39,19 @@ public:
                   int unused);
 };
 
+#define DXR_RELOC_KIND_MASK 3 // the kind's bits
+#define DXR_RELOC_END (-1)
+
 // The DXR loader
 class Dxr {
 public:
   // A DXR's relocations: each entry an offset (a word's, its low bits the
-  // kind), RELOC_END at the end
+  // kind), DXR_RELOC_END at the end
   enum {
-    RELOC_WORD,      // a word: base added
-    RELOC_HI16,      // a hi16: the next entry the address's low half (its lo16)
-    RELOC_LO16,      // a lo16: base added
-    RELOC_JUMP,      // a jump's target: base's word index added
-    RELOC_KINDS = 3, // the kind's bits
-    RELOC_END = -1
+    RELOC_WORD, // a word: base added
+    RELOC_HI16, // a hi16: the next entry the address's low half (its lo16)
+    RELOC_LO16, // a lo16: base added
+    RELOC_JUMP  // a jump's target: base's word index added
   };
 
   // A DXR's code relocated

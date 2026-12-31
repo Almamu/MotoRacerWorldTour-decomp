@@ -116,21 +116,21 @@ void ReplayPath::WriteFrame(ReplayPathFrame *frame) {
   has = frame->m_stepChange != 0;
   stream->Write(1, has);
   if (has) {
-    stream->WriteVar(frame->m_stepChange, 4, 7, 0x20, BitStream::WIDTHS_END);
+    stream->WriteVar(frame->m_stepChange, 4, 7, 0x20, BIT_STREAM_WIDTHS_END);
   }
   has = (frame->m_pos.vx | frame->m_pos.vy | frame->m_pos.vz |
          frame->m_angles.vx | frame->m_angles.vy | frame->m_angles.vz) != 0;
   stream->Write(1, has);
   if (has) {
-    stream->WriteVar(frame->m_pos.vx, 4, 7, 10, 0x20, BitStream::WIDTHS_END);
-    stream->WriteVar(frame->m_pos.vy, 4, 7, 10, 0x20, BitStream::WIDTHS_END);
-    stream->WriteVar(frame->m_pos.vz, 4, 7, 10, 0x20, BitStream::WIDTHS_END);
+    stream->WriteVar(frame->m_pos.vx, 4, 7, 10, 0x20, BIT_STREAM_WIDTHS_END);
+    stream->WriteVar(frame->m_pos.vy, 4, 7, 10, 0x20, BIT_STREAM_WIDTHS_END);
+    stream->WriteVar(frame->m_pos.vz, 4, 7, 10, 0x20, BIT_STREAM_WIDTHS_END);
     stream->WriteVar(frame->m_angles.vx, 3, 5, 7, 9, 0x20,
-                     BitStream::WIDTHS_END);
+                     BIT_STREAM_WIDTHS_END);
     stream->WriteVar(frame->m_angles.vy, 3, 5, 7, 9, 0x20,
-                     BitStream::WIDTHS_END);
+                     BIT_STREAM_WIDTHS_END);
     stream->WriteVar(frame->m_angles.vz, 3, 5, 7, 9, 0x20,
-                     BitStream::WIDTHS_END);
+                     BIT_STREAM_WIDTHS_END);
   }
   m_written++;
 }
@@ -138,20 +138,20 @@ void ReplayPath::WriteFrame(ReplayPathFrame *frame) {
 /* A frame read back, its absent parts zero. */
 void ReplayPath::ReadFrame(ReplayPathFrame *frame) {
   if (m_stream.Read(1)) {
-    frame->m_stepChange = m_stream.ReadVar(4, 7, 0x20, BitStream::WIDTHS_END);
+    frame->m_stepChange = m_stream.ReadVar(4, 7, 0x20, BIT_STREAM_WIDTHS_END);
   } else {
     frame->m_stepChange = 0;
   }
   if (m_stream.Read(1)) {
-    frame->m_pos.vx = m_stream.ReadVar(4, 7, 10, 0x20, BitStream::WIDTHS_END);
-    frame->m_pos.vy = m_stream.ReadVar(4, 7, 10, 0x20, BitStream::WIDTHS_END);
-    frame->m_pos.vz = m_stream.ReadVar(4, 7, 10, 0x20, BitStream::WIDTHS_END);
+    frame->m_pos.vx = m_stream.ReadVar(4, 7, 10, 0x20, BIT_STREAM_WIDTHS_END);
+    frame->m_pos.vy = m_stream.ReadVar(4, 7, 10, 0x20, BIT_STREAM_WIDTHS_END);
+    frame->m_pos.vz = m_stream.ReadVar(4, 7, 10, 0x20, BIT_STREAM_WIDTHS_END);
     frame->m_angles.vx =
-        m_stream.ReadVar(3, 5, 7, 9, 0x20, BitStream::WIDTHS_END);
+        m_stream.ReadVar(3, 5, 7, 9, 0x20, BIT_STREAM_WIDTHS_END);
     frame->m_angles.vy =
-        m_stream.ReadVar(3, 5, 7, 9, 0x20, BitStream::WIDTHS_END);
+        m_stream.ReadVar(3, 5, 7, 9, 0x20, BIT_STREAM_WIDTHS_END);
     frame->m_angles.vz =
-        m_stream.ReadVar(3, 5, 7, 9, 0x20, BitStream::WIDTHS_END);
+        m_stream.ReadVar(3, 5, 7, 9, 0x20, BIT_STREAM_WIDTHS_END);
   } else {
     {
       Vector3 zero;
