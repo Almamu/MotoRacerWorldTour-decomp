@@ -56,7 +56,7 @@ void Display::Defaults() {
   m_bg[0] = 0;
   m_bg[1] = 0;
   m_bg[2] = 0;
-  m_168 = 0;
+  m_unused168 = 0;
   m_hook = 0;
   m_frameLen = 0;
   m_vsync = 0;

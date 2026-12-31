@@ -485,7 +485,7 @@ int ModuleRunner::Frame() {
         if (r) {
           v->Render();
         }
-        v->m_20 = 0;
+        v->m_unused20 = 0;
         v->Flip();
       }
       FrameEndHook(0);

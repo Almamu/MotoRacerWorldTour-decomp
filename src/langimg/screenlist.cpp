@@ -310,7 +310,7 @@ ScreenList::ScreenList() {
   m_w = 0;
   m_h = 0;
   m_screenCount = 0;
-  m_20 = -1;
+  m_unused20 = -1;
   m_cur = -1;
   m_leadCount = 0;
   m_rows = 0;
