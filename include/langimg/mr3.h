@@ -108,6 +108,9 @@ struct Mr3Step {
 // x 0x40 quad), how the track is turned onto it, and its two textures
 // (Vrm::s_table[33] and [34])
 struct Backdrop;
+#define TRACKMAP_DOT_SIZE 8       // the dot's sprite, in pixels
+#define TRACKMAP_DOT_TEXTURE 33   // the dot's Vrm::s_table entry
+#define TRACKMAP_IMAGE_TEXTURE 34 // the map's
 struct TrackMap {
   enum {
     WIDTH = 0x68, // the map's image, in pixels
