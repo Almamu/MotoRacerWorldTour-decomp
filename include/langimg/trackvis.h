@@ -13,11 +13,11 @@
 struct WorldCell;
 
 // A section's grid: each row a run-length list, or (negative) empty
-struct TrackVisGrid {
-  // A run's byte: its length in the low bits, its value (0 or 0xFF) the top
-  // bit's
-  enum { RUN_LENGTH = 0x7F };
+// A run's byte: its length in the low bits, its value (0 or 0xFF) the top
+// bit's
+#define TRACK_VIS_RUN_LENGTH 0x7F
 
+struct TrackVisGrid {
   u16 m_width;   // a row's length
   short *m_rows; // each row's offset in the runs
   u8 *m_runs;    // the runs: a count, then each a length and 0 or 0xFF
@@ -27,11 +27,12 @@ struct TrackVisGrid {
 };
 
 // A section, one of a list: its range of the track's progress
-struct TrackVisSection {
-  // The scratchpad (SCRATCHPAD) as Cell uses it: the unpacked row's number,
-  // then its cells
-  enum { SPAD_ROW = 0x0, SPAD_CELLS = 0x4 };
+// The scratchpad (SCRATCHPAD) as TrackVisSection::Cell uses it: the unpacked
+// row's number, then its cells
+#define TRACK_VIS_SPAD_ROW 0x0
+#define TRACK_VIS_SPAD_CELLS 0x4
 
+struct TrackVisSection {
   TrackVisSection *m_prev;
   TrackVisSection *m_next;
   int m_cellSize; // 8: cells of 8 units, else of 16

@@ -31,12 +31,12 @@ int TrackVisSection::Cell(WorldCell *cell) {
   if (m_cellSize == 8) {
     cellShift = 3;
   }
-  cells = (u8 *)(SCRATCHPAD + SPAD_CELLS);
+  cells = (u8 *)(SCRATCHPAD + TRACK_VIS_SPAD_CELLS);
   x = cell->m_x >> cellShift;
   y = cell->m_z >> cellShift;
   if (cells[-4] != y) {
-    m_grid.UnpackRow(y, (u8 *)(SCRATCHPAD + SPAD_CELLS));
-    *(u8 *)(SCRATCHPAD + SPAD_ROW) = y;
+    m_grid.UnpackRow(y, (u8 *)(SCRATCHPAD + TRACK_VIS_SPAD_CELLS));
+    *(u8 *)(SCRATCHPAD + TRACK_VIS_SPAD_ROW) = y;
   }
   return cells[x];
 }
@@ -104,7 +104,7 @@ void TrackVisGrid::UnpackRow(int row, u8 *out) {
 
     do {
       int runByte = *run++;
-      int len = runByte & RUN_LENGTH;
+      int len = runByte & TRACK_VIS_RUN_LENGTH;
       int value = (runByte << 24) >> 31;
 
       do {
@@ -365,8 +365,9 @@ void CrashBody::Collide(CollSurface *surface) {
         }
         push.SetDiff(placedPos, pointPos);
         steps++;
-        // until the push is under 0x19000 (tuning), at most PUSH_STEPS times
-      } while (0x19000 < push.Length() && steps < PUSH_STEPS);
+        // until the push is under 0x19000 (tuning), at most
+        // CRASH_BODY_PUSH_STEPS times
+      } while (0x19000 < push.Length() && steps < CRASH_BODY_PUSH_STEPS);
       if (hit) {
         int depth;
 
@@ -402,7 +403,7 @@ void CrashBody::Collide(CollSurface *surface) {
       point->m_placed += maxPush;
     }
     pos += maxPush;
-  } while (moved && passes < PUSH_PASSES);
+  } while (moved && passes < CRASH_BODY_PUSH_PASSES);
   {
     Vector3 *posRef = &pos;
     int x = posRef->vx;
@@ -565,7 +566,7 @@ inline Vector3 *Matrix::PivotStart(CrashPoint **touching, Vector3 *shift,
 // expression (case 2's in the call's argument, case 1's divisor after the
 // product's shift): their registers.
 void CrashBody::Contact() {
-  CrashPoint *touching[MAX_POINTS];
+  CrashPoint *touching[CRASH_BODY_MAX_POINTS];
   Vector3 normal;
   Vector3 velocity;
   Vector3 *bodyVelocity;
