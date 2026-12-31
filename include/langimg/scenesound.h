@@ -117,13 +117,13 @@ struct SceneSoundVoice {
   void Update(int on, Vector3 *pos, Camera *cam);
 };
 
+#define SCENE_SOUND_DEF_FLAG_UNOWNED 1 // m_flags: started on its own
+
 // A sound (12 bytes): its voices' banks
 struct SceneSoundDef {
-  enum { FLAG_UNOWNED = 1 }; // m_flags: started on its own
-
   int m_pad00;             // nothing reads it
   short m_count;           // its voices
-  u16 m_flags;             // FLAG_UNOWNED
+  u16 m_flags;             // SCENE_SOUND_DEF_FLAG_UNOWNED
   SceneSoundBank *m_banks; // one for each voice
 };
 
@@ -180,7 +180,8 @@ struct SceneSoundData {
   short m_defCount;   // the sounds' count
 
   void Resolve(SndWorld *world); // the groups' names to handles
-  // The sounds started on their own (FLAG_UNOWNED) started in the set
+  // The sounds started on their own (SCENE_SOUND_DEF_FLAG_UNOWNED) started in
+  // the set
   void StartUnowned(SceneSoundSet *set);
 };
 

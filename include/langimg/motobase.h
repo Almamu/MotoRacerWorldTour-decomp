@@ -18,6 +18,12 @@
  * (0x54-0x234), generated from what the code reads, so the padding has no
  * meaning. Positions are in 1/32 units, speeds m/s in 4.12. */
 
+// How far ahead and behind PlaceColl places m_aheadColl and m_behindColl
+// (and the wheels' positions)
+#define MOTO_BASE_COLL_REACH 0x147A
+// m_groundHistory's entries (two bits each: its 32 bits)
+#define MOTO_BASE_GROUND_HISTORY_MAX 16
+
 class MotoBase : public Cobjet {
 public:
   // m_onGround: the wheels on the ground
@@ -45,11 +51,6 @@ public:
                 // its gear's top speed is the bike's, its engine speed the
                 // wheel's)
   };
-  // How far ahead and behind PlaceColl places m_aheadColl and m_behindColl
-  // (and the wheels' positions)
-  enum { COLL_REACH = 0x147A };
-  // m_groundHistory's entries (two bits each: its 32 bits)
-  enum { GROUND_HISTORY_MAX = 16 };
 
   RaceEntry *m_entry; // its race entry
   s8 m_motorKind;     // the motor's kind (MOTOR_*)
@@ -187,7 +188,7 @@ public:
   // normal (the AI's call passes k, 0x666, which neither reads)
   virtual void Bounce(Vector3 normal, int k);
   void GetPlace(int *sec, int *pt); // its place's section and point
-  // The faces under it and COLL_REACH ahead and behind, into its five
+  // The faces under it and MOTO_BASE_COLL_REACH ahead and behind, into its five
   // collision positions
   void PlaceColl(CollSurface *surface);
   void CopyColl(MotoBase *source);
@@ -207,6 +208,11 @@ public:
   void KeepGround(); // m_onGround shifted into m_groundHistory (m_groundCount
                      // counts)
 };
+
+// m_velHistory's entries
+#define MOTO_AI_VEL_HISTORY 8
+// m_hitFrames' start: the frames of a hit's slow pitch
+#define MOTO_AI_HIT_FRAMES 25
 
 // The AI's bike (chunk_42's class, 0x49C bytes; its vtable _vt.6MotoAi): its
 // model's motion along the track's racing lines, its wheels on the floor, its
@@ -243,10 +249,6 @@ public:
   enum { JUMP_ENDED = -2, JUMP_NONE = 0, JUMP_FLYING = 1 };
   // m_groundEvent
   enum { GROUND_NONE, GROUND_LANDED, GROUND_JUMPED };
-  // m_velHistory's entries
-  enum { VEL_HISTORY = 8 };
-  // m_hitFrames' start: the frames of a hit's slow pitch
-  enum { HIT_FRAMES = 25 };
 
   Vector3
       m_rearPt; // its wheels' points, 0xCF5 behind and ahead (MotoAi::Ground)
@@ -289,7 +291,7 @@ public:
   int m_unused354;    // only written, never read
   int m_justLanded;   // it landed this frame
   short m_landFrames; // frames left blending m_landDir into its aim
-  short m_hitFrames;  // frames left of a hit's slow pitch (HIT_FRAMES)
+  short m_hitFrames;  // frames left of a hit's slow pitch (MOTO_AI_HIT_FRAMES)
   Vector3 m_landDir;  // its direction when it landed
   int m_unused36C;    // set at a jump's end, cleared on the floor; never read
   int m_launchVy;     // the flight's vertical speed at takeoff (not 0)
@@ -298,11 +300,11 @@ public:
   int m_easeAirPitch; // set at a jump: the pitch eased in the air
   int m_easeAirYaw;   // and the yaw, until it's reached
   int m_starting; // at the start: BEHAVIOUR_START until it has run m_startDist
-  Vector3
-      m_velHistory[VEL_HISTORY]; // its velocity in the last frames on the floor
-                                 // (a ring): the takeoff's is the highest
-  int m_velNext;                 // the ring's next entry
-  int m_velCount;                // and how many it has had
+  Vector3 m_velHistory[MOTO_AI_VEL_HISTORY]; // its velocity in the last frames
+                                             // on the floor (a ring): the
+                                             // takeoff's is the highest
+  int m_velNext;                             // the ring's next entry
+  int m_velCount;                            // and how many it has had
   int m_discipline; // the race's discipline (RaceSettings::DISCIPLINE_*, at
                     // its setup)
   int m_pitchMove;  // eased from its pitch's change (MotoAi::Wheels): its

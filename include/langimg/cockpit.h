@@ -20,6 +20,10 @@
 
 struct RaceEntry;
 
+#define COCKPIT_SPEED_DIGITS 3 // m_digits
+#define COCKPIT_HEAT_STEPS 10  // m_heatGauge's frames
+#define COCKPIT_SHIFT_STEPS 3  // a gear change's poses (m_shiftSteps)
+
 // The cockpit view (0x1AC bytes)
 struct Cockpit {
   // m_poses
@@ -34,11 +38,6 @@ struct Cockpit {
   enum {
     CHAN_BAR = 3, // the handlebar (m_mats[0])
     CHAN_REVS = 5 // the rev needle (m_mats[1])
-  };
-  enum {
-    SPEED_DIGITS = 3, // m_digits
-    HEAT_STEPS = 10,  // m_heatGauge's frames
-    SHIFT_STEPS = 3   // a gear change's poses (m_shiftSteps)
   };
 
   int m_on;

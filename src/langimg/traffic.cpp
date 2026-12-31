@@ -818,7 +818,7 @@ void Traffic::Reset(Race *race) {
     m_dt = 0;
     m_unused08 = 1;
     firstEntry = race->m_entries;
-    m_pattern = PATTERN_NONE;
+    m_pattern = TRAFFIC_PATTERN_NONE;
     entry = &race->m_entries[RACE_MAX_ENTRIES - 1];
     do {
       // The flags' bit 6 read unsigned (srl): this chunk's original has them as
@@ -875,12 +875,12 @@ void Traffic::Update(Track *track) {
       }
     }
     if (!racer->m_racePos.m_sec1) {
-      if (m_pattern == PATTERN_NONE) {
+      if (m_pattern == TRAFFIC_PATTERN_NONE) {
         m_seed = m_seed * 214013 + 2531011;
-        m_pattern = ((m_seed >> 16) & 0x7FFF) % PATTERN_COUNT;
+        m_pattern = ((m_seed >> 16) & 0x7FFF) % TRAFFIC_PATTERN_COUNT;
       }
       if (Spawn(m_pattern, racer, track, behind)) {
-        m_pattern = PATTERN_NONE;
+        m_pattern = TRAFFIC_PATTERN_NONE;
       }
     }
     for (i = 0; i < m_carCount; i++) {
@@ -1412,10 +1412,10 @@ int Traffic::BrakeBehind(RaceEntry *entry, Track *track) {
  * flat tables indexed k * 11 + i, 53 instructions differ) */
 int gTrackAroundGuard1 = 0;
 int gTrackAroundGuard2 = 0;
-const int Traffic::s_patternCars[PATTERN_COUNT] = {1, 1, 1, 2, 2};
-int Traffic::s_patternLanes[PATTERN_COUNT] = {1, 2, 2, 2, 2};
-int TrafficCar::s_scriptLane[SCRIPT_COUNT] = {0, 1, 0, 0, 0, 1};
-int Traffic::s_patternScripts[PATTERN_COUNT][4] = {
+const int Traffic::s_patternCars[TRAFFIC_PATTERN_COUNT] = {1, 1, 1, 2, 2};
+int Traffic::s_patternLanes[TRAFFIC_PATTERN_COUNT] = {1, 2, 2, 2, 2};
+int TrafficCar::s_scriptLane[TRAFFIC_CAR_SCRIPT_COUNT] = {0, 1, 0, 0, 0, 1};
+int Traffic::s_patternScripts[TRAFFIC_PATTERN_COUNT][4] = {
     {TrafficCar::SCRIPT_CRUISE, TRAFFIC_NO_SCRIPT, TRAFFIC_NO_SCRIPT,
      TRAFFIC_NO_SCRIPT},
     {TrafficCar::SCRIPT_TO_LANE_BEFORE, TRAFFIC_NO_SCRIPT, TRAFFIC_NO_SCRIPT,
@@ -1426,12 +1426,12 @@ int Traffic::s_patternScripts[PATTERN_COUNT][4] = {
      TRAFFIC_NO_SCRIPT},
     {TrafficCar::SCRIPT_CRUISE, TrafficCar::SCRIPT_BRAKE_OVERTAKE,
      TRAFFIC_NO_SCRIPT, TRAFFIC_NO_SCRIPT}};
-int TrafficCar::s_scriptFirst[SCRIPT_COUNT] = {STEP_CRUISE,  STEP_LEAD_IN,
-                                               STEP_LEAD_IN, STEP_LEAD_IN,
-                                               STEP_BRAKE,   STEP_LEAD_IN};
+int TrafficCar::s_scriptFirst[TRAFFIC_CAR_SCRIPT_COUNT] = {
+    STEP_CRUISE,  STEP_LEAD_IN, STEP_LEAD_IN,
+    STEP_LEAD_IN, STEP_BRAKE,   STEP_LEAD_IN};
 // Each step's next, by step (0: STEP_CRUISE, where each script ends, its own
 // next; or a step the script doesn't take)
-int TrafficCar::s_scriptNext[SCRIPT_COUNT][11] = {
+int TrafficCar::s_scriptNext[TRAFFIC_CAR_SCRIPT_COUNT][11] = {
     {STEP_CRUISE},
     {0, STEP_SIGNAL_BEFORE, 0, 0, 0, STEP_TO_LANE_BEFORE, 0, 0, 0, 0, 0},
     {0, STEP_SIGNAL_NEXT, STEP_TO_NEXT_LANE, 0, 0, 0, 0, 0, 0, 0, 0},
@@ -1441,7 +1441,7 @@ int TrafficCar::s_scriptNext[SCRIPT_COUNT][11] = {
      STEP_TO_LANE_BEFORE, 0, 0, STEP_SIGNAL_NEXT, 0, 0},
     {0, STEP_PULL_IN, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
 // Each step's distance from the script's start (tuning)
-int TrafficCar::s_scriptDist[SCRIPT_COUNT][11] = {
+int TrafficCar::s_scriptDist[TRAFFIC_CAR_SCRIPT_COUNT][11] = {
     {0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0},
     {0x96000, 0x0, 0x0, 0x0, 0x0, 0x32000, 0x64000, 0x0, 0x0, 0x0, 0x0},
     {0x96000, 0x0, 0x32000, 0x64000, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0},
@@ -1450,8 +1450,8 @@ int TrafficCar::s_scriptDist[SCRIPT_COUNT][11] = {
     {0x2D000, -0x4B000, -0x28000, -0xF000, -0x5000, 0x5000, 0x23000, 0x0,
      -0x2D000, 0x0, 0x0},
     {0x64000, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x32000, 0x0}};
-int TrafficCar::s_scriptSpeed[SCRIPT_COUNT] = {0,        KMH(144), KMH(108),
-                                               KMH(144), KMH(144), KMH(144)};
+int TrafficCar::s_scriptSpeed[TRAFFIC_CAR_SCRIPT_COUNT] = {
+    0, KMH(144), KMH(108), KMH(144), KMH(144), KMH(144)};
 int Traffic::s_laneSpeed[4] = {KMH(108), KMH(144), 0, 0};
 
 /* This file's .sbss (0x800CB850; docs/data_map.md, ".bss"): two normals of

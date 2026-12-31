@@ -15,8 +15,8 @@
 
 // The gap's time for each player (0x64 bytes): where it slides from and to,
 // its text (TimeSplit's, with colour codes) and an image beside it
-#define RACEGAP_SHOW_MS 3100 // how long a time is shown (m_timer)
-#define RACEGAP_SLIDE_MS 300 // its slides in and out
+#define RACE_GAP_SHOW_MS 3100 // how long a time is shown (m_timer)
+#define RACE_GAP_SLIDE_MS 300 // its slides in and out
 
 struct RaceGap {
   s8 m_font[2];    // the font's index (gRaceFont0 on)
@@ -46,8 +46,8 @@ private:
 
 // The tricks' messages for each player (0x8C bytes): a message slid in, held
 // and out again, with an image and how far the trick is through as five stars
-#define TRICKMSG_SLIDE_MS 300 // a message's slides in and out
-#define TRICKMSG_STARS 5      // the progress's stars
+#define TRICK_MSG_SLIDE_MS 300 // a message's slides in and out
+#define TRICK_MSG_STARS 5      // the progress's stars
 
 struct TrickMsg {
   // A message's state (m_state)
@@ -205,8 +205,12 @@ struct HudContext {
 // gStartLightSteps's length), how far along it is (in 4096ths), when it started
 // and how long it is.
 // The lamps' frame at its full size
-#define STARTLIGHTS_FULL_W 150
-#define STARTLIGHTS_FULL_H 50
+#define START_LIGHTS_FULL_W 150
+#define START_LIGHTS_FULL_H 50
+
+#define START_LIGHTS_STEP_COUNT 12 // the steps (StartLights::STEP_*)
+#define START_LIGHTS_LAMP_KINDS 3  // the lamps' kinds (StartLights::LAMP_*)
+#define START_LIGHTS_LAMP_COUNT 6  // the lamps
 
 struct StartLights {
   // The steps (m_step); the odd ones between the lamps' are waits
@@ -217,23 +221,22 @@ struct StartLights {
     STEP_RED_3 = 6,   // lamp 2
     STEP_GO = 8,      // lamps 3-5 lit green, 0-2 out
     STEP_SHRINK = 10, // the box shrinks away
-    STEP_DONE,        // not drawn
-    STEP_COUNT
+    STEP_DONE         // not drawn
   };
   // A lamp's kind (m_kind; its image, m_img)
-  enum { LAMP_OFF, LAMP_RED, LAMP_GREEN, LAMP_KINDS };
-  enum { LAMP_COUNT = 6 };
-  short m_x, m_y;                // the centre
-  short m_left, m_top;           // 0x04
-  short m_w, m_h;                // 0x08
-  VrmTexture *m_img[LAMP_KINDS]; // 0x0C: by kind (Vrm::s_table's 159-161)
-  s8 m_kind[LAMP_COUNT];  // 0x18: the lamps' (LAMP_*): 0-2 the red ones, 3-5
-                          // the green
-  u8 m_level[LAMP_COUNT]; // 0x1E: and their shades
-  short m_step;           // 0x24: STEP_*
-  int m_progress;         // 0x28
-  int m_start;            // 0x2C
-  int m_len;              // 0x30
+  enum { LAMP_OFF, LAMP_RED, LAMP_GREEN };
+  short m_x, m_y;      // the centre
+  short m_left, m_top; // 0x04
+  short m_w, m_h;      // 0x08
+  VrmTexture
+      *m_img[START_LIGHTS_LAMP_KINDS]; // 0x0C: by kind (Vrm::s_table's 159-161)
+  s8 m_kind[START_LIGHTS_LAMP_COUNT];  // 0x18: the lamps' (LAMP_*): 0-2 the red
+                                       // ones, 3-5 the green
+  u8 m_level[START_LIGHTS_LAMP_COUNT]; // 0x1E: and their shades
+  short m_step;                        // 0x24: STEP_*
+  int m_progress;                      // 0x28
+  int m_start;                         // 0x2C
+  int m_len;                           // 0x30
 
   void Init(int now);   // cleared, the first step from now
   void Update(int now); // stepped at time now
@@ -247,8 +250,9 @@ extern HudLayoutList *gHudLayouts; // an SDF variable
 // A marker on the map's edge (gMapMarkers): its kind, the racer's index and
 // place, where it is; its distance, colour and the next in the list. Only
 // dashboard.cpp (the map's) makes and reads them.
-#define MAPMARKER_WHO_NONE 0xF   // who: no racer (MapMarker::Reset)
-#define MAPMARKER_EDGE_MARGIN 15 // the edge markers' distance from the screen's
+#define MAP_MARKER_WHO_NONE 0xF // who: no racer (MapMarker::Reset)
+// the edge markers' distance from the screen's
+#define MAP_MARKER_EDGE_MARGIN 15
 
 struct MapMarker {
   // Where it is (kind)
@@ -259,7 +263,7 @@ struct MapMarker {
     KIND_BEHIND     // behind the camera (at its bottom)
   };
   u32 kind : 4; // KIND_*
-  u32 who : 4;  // MAPMARKER_WHO_NONE: none
+  u32 who : 4;  // MAP_MARKER_WHO_NONE: none
   u32 place : 4;
   int x : 10;
   int y : 10;

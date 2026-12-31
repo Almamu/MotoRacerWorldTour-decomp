@@ -108,18 +108,16 @@ struct Mr3Step {
 // x 0x40 quad), how the track is turned onto it, and its two textures
 // (Vrm::s_table[33] and [34])
 struct Backdrop;
-#define TRACKMAP_DOT_SIZE 8       // the dot's sprite, in pixels
-#define TRACKMAP_DOT_TEXTURE 33   // the dot's Vrm::s_table entry
-#define TRACKMAP_IMAGE_TEXTURE 34 // the map's
-struct TrackMap {
-  enum {
-    WIDTH = 0x68, // the map's image, in pixels
-    HEIGHT = 0x40,
-    DOT_COLOUR = 0xF04020,      // a racer's dot (BGR)
-    PLAYER_DOT_COLOUR = 0xFF40, // a player's
-    LEADER_DOT_COLOUR = 0xFF    // the leader's
-  };
+#define TRACK_MAP_DOT_SIZE 8       // the dot's sprite, in pixels
+#define TRACK_MAP_DOT_TEXTURE 33   // the dot's Vrm::s_table entry
+#define TRACK_MAP_IMAGE_TEXTURE 34 // the map's
+#define TRACK_MAP_WIDTH 0x68       // the map's image, in pixels
+#define TRACK_MAP_HEIGHT 0x40
+#define TRACK_MAP_DOT_COLOUR 0xF04020      // a racer's dot (BGR)
+#define TRACK_MAP_PLAYER_DOT_COLOUR 0xFF40 // a player's
+#define TRACK_MAP_LEADER_DOT_COLOUR 0xFF   // the leader's
 
+struct TrackMap {
   short m_x, m_y;
   Matrix m_mat;        // 0x04: the track to the map
   VrmTexture *m_dot;   // 0x24: the racers' dot
@@ -293,9 +291,10 @@ struct Mr3Restarts {
 // message; each player's this plus the player)
 #define MR3_HUD_END_TEXT 3
 
+// How many players a race has (the per-player arrays: m_cameras, m_camMode)
+#define MODULE_MR3_PLAYER_COUNT 2
+
 struct CModuleMr3 : CModuleKeep {
-  // How many players a race has (the per-player arrays: m_cameras, m_camMode)
-  enum { PLAYER_COUNT = 2 };
   // A player's row of screens (ScreenList): its panel's, feed's, HUD's, an
   // unused one's and its view's, from the row's first (Attach)
   enum { ROW_PANEL, ROW_FEED = 2, ROW_HUD, ROW_UNUSED = 6, ROW_VIEW };

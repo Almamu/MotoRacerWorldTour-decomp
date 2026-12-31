@@ -27,12 +27,12 @@ TrackCam *TrackCamSet::AtPoint(CModuleMr3 *module, int time, RaceEntry *entry,
     u32 cams = sections->m_sections[entry->m_sec].m_points[entry->m_pt].m_cams;
 
     camId = (int)(cams << 3) >> 25; // bits 22-28: the odd laps'
-    if ((camId & CAM_NONE) != CAM_NONE) {
+    if ((camId & TRACK_CAM_SET_CAM_NONE) != TRACK_CAM_SET_CAM_NONE) {
       goto found;
     }
     camId = (int)(cams << 10) >> 25;
   }
-  if ((camId & CAM_NONE) == CAM_NONE) {
+  if ((camId & TRACK_CAM_SET_CAM_NONE) == TRACK_CAM_SET_CAM_NONE) {
     goto none;
   }
 found:

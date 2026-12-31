@@ -45,7 +45,7 @@ CModuleMr3::CModuleMr3() {
   m_kind = KIND_MR3;
   m_gameMenu = 0;
   m_paused = 0;
-  for (player = 0; player < PLAYER_COUNT; player++) {
+  for (player = 0; player < MODULE_MR3_PLAYER_COUNT; player++) {
     m_camPitch[player] = 0;
     m_camYaw[player] = 0;
     m_camRoll[player] = 0;
@@ -95,7 +95,7 @@ CModuleMr3::CModuleMr3() {
   m_unused3F0 = 0;
   m_buffer = 0;
   m_bufferSize = 0;
-  m_controls = new BikeControls[PLAYER_COUNT];
+  m_controls = new BikeControls[MODULE_MR3_PLAYER_COUNT];
   m_script = 0;
   m_map = 0;
   m_unusedRoot44 = 0;
@@ -151,7 +151,7 @@ int CModuleMr3::DisplayOn() {
     Screen *screen;
 
     if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
-      players = PLAYER_COUNT;
+      players = MODULE_MR3_PLAYER_COUNT;
     }
     i = players - 1;
     do {
@@ -165,9 +165,9 @@ int CModuleMr3::DisplayOn() {
     gFrustum.SetLens(&display->m_screens.Get(m_viewScreen[0])->m_lens);
     // the players' HUD screens, then the race's own (after the players',
     // the display's screen 2)
-    for (i = PLAYER_COUNT; i >= 0; i--) {
-      if (i < players || i == PLAYER_COUNT) {
-        if (i == PLAYER_COUNT) {
+    for (i = MODULE_MR3_PLAYER_COUNT; i >= 0; i--) {
+      if (i < players || i == MODULE_MR3_PLAYER_COUNT) {
+        if (i == MODULE_MR3_PLAYER_COUNT) {
           screen = (Screen *)display->SelectScreen(2);
         } else {
           screen = (Screen *)display->SelectScreen(m_hudScreen[i]);
@@ -236,7 +236,7 @@ int CModuleMr3::Attach(int chooseLayout) {
     int *viewScreens = m_viewScreen;
     int i, row;
 
-    for (i = 0; i < PLAYER_COUNT; i++) {
+    for (i = 0; i < MODULE_MR3_PLAYER_COUNT; i++) {
       ScreenList *list = &display->m_screens;
 
       m_panelScreen[i] = i * list->m_rowLen + list->m_leadCount;
@@ -293,7 +293,7 @@ int CModuleMr3::Attach(int chooseLayout) {
                      run->m_settings->m_eyeHalfWidth, world->m_rows,
                      world->m_width, world->m_height);
     }
-    for (i = PLAYER_COUNT - 1; i >= 0; i--) {
+    for (i = MODULE_MR3_PLAYER_COUNT - 1; i >= 0; i--) {
       Race *run = m_race;
 
       m_frustums[i].Setup(0, 0, run->m_settings->m_viewFar[layoutIndex],
@@ -303,7 +303,8 @@ int CModuleMr3::Attach(int chooseLayout) {
                           run->m_settings->m_eyeHalfWidth, m_world->m_rows,
                           m_world->m_width, m_world->m_height);
     }
-    for (i = PLAYER_COUNT; i >= 0; i--) { // the players' HUDs and the race's
+    for (i = MODULE_MR3_PLAYER_COUNT; i >= 0;
+         i--) { // the players' HUDs and the race's
       m_hudFrustums[i].Setup(0, 0, 400, 400, 0, 80, 0, 0, 0, 0); // tuning
     }
     m_models->SetZScales(m_race->m_settings->m_viewFar[layoutIndex],
@@ -366,7 +367,7 @@ int CModuleMr3::Detach() {
   VSync(0);
   m_rumble.Stop();
   VSync(0);
-  for (i = PLAYER_COUNT - 1; i >= 0; i--) {
+  for (i = MODULE_MR3_PLAYER_COUNT - 1; i >= 0; i--) {
     if (m_feeds[i]) {
       delete m_feeds[i];
       m_feeds[i] = 0;
@@ -406,13 +407,13 @@ void CModuleMr3::Stop() {
 void CModuleMr3::Destroy() {
   int i;
 
-  for (i = PLAYER_COUNT - 1; i >= 0; i--) {
+  for (i = MODULE_MR3_PLAYER_COUNT - 1; i >= 0; i--) {
     if (m_cameras[i]) {
       operator delete(m_cameras[i]);
       m_cameras[i] = 0;
     }
   }
-  for (i = PLAYER_COUNT; i >= 0; i--) { // and the race's HUD camera
+  for (i = MODULE_MR3_PLAYER_COUNT; i >= 0; i--) { // and the race's HUD camera
     if (m_hudCameras[i]) {
       operator delete(m_hudCameras[i]);
       m_hudCameras[i] = 0;

@@ -90,7 +90,7 @@ int CModuleMr3::SetPlayerEntry(int i, int entryIndex) {
 void CModuleMr3::CamerasReset() {
   int i;
 
-  for (i = PLAYER_COUNT - 1; i >= 0; i--) {
+  for (i = MODULE_MR3_PLAYER_COUNT - 1; i >= 0; i--) {
     CameraDefaults(i);
   }
   if (m_keptView != -1 && !m_replaying) {
@@ -137,7 +137,7 @@ void CModuleMr3::SetCameraView(int i, int requested) {
 
   if (requested >= Camera::VIEW_EYE) {
     view = Camera::VIEW_LAST;
-    if (requested < Camera::VIEW_COUNT) {
+    if (requested < CAMERA_VIEW_COUNT) {
       view = requested;
     }
   } else {
@@ -215,7 +215,7 @@ void CModuleMr3::CamerasUpdate() {
   int i;
 
   if (gDisplayTable.GetDisplay(m_display)) {
-    for (i = 0; i < PLAYER_COUNT; i++) {
+    for (i = 0; i < MODULE_MR3_PLAYER_COUNT; i++) {
       m_playerFlags[i].b0 = 0;
       CameraUpdate(i);
     }
@@ -1505,7 +1505,7 @@ void CModuleMr3::UpdateFrustums() {
   int *screenId = m_viewScreen;
   Mr3Flags *flags = m_playerFlags;
 
-  for (; i < PLAYER_COUNT; i++) {
+  for (; i < MODULE_MR3_PLAYER_COUNT; i++) {
     if (flags->b0) {
       Screen *screen = gDisplay->SelectScreen(*screenId);
 
@@ -1562,7 +1562,7 @@ struct ProbeOffset {
  * The two tables are const: their reads are unchanging, so sched2 may move
  * them over stores (CamCollider::ProbeFloor), and at the file's -G5956 they are
  * small data all the same, so they stay in this file's data */
-extern const ProbeOffset gCamProbeOffsets[CamCollider::PROBE_COUNT] = {
+extern const ProbeOffset gCamProbeOffsets[CAM_COLLIDER_PROBE_COUNT] = {
     {0, -11, 0}, {8, 0, 8}, {-8, 0, 8}, {-8, 0, -8}, {8, 0, -8}};
 extern const signed char gTrackWallProbes[20] = {0, 0, 0, 0, 1, 1, 0, 1, 1, 1,
                                                  1, 1, 1, 1, 1, 1, 1, 1, 0, 0};
@@ -1582,9 +1582,9 @@ TrackList *TrackList::s_instance = 0;
  * rematerialises), separate counters for the loops, minDist and found declared
  * in the second's block. */
 int CamCollider::ProbeFloor(Vector3 *pos, CollPos *walker, Vector3 *normal) {
-  int hit[PROBE_COUNT];
-  P31 probes[PROBE_COUNT];
-  CollPos walkers[PROBE_COUNT];
+  int hit[CAM_COLLIDER_PROBE_COUNT];
+  P31 probes[CAM_COLLIDER_PROBE_COUNT];
+  CollPos walkers[CAM_COLLIDER_PROBE_COUNT];
   Vector3 best;
   Vector3 candidate;
   int hasWalls;
@@ -1597,7 +1597,7 @@ int CamCollider::ProbeFloor(Vector3 *pos, CollPos *walker, Vector3 *normal) {
   hits = 0;
   one = 1;
   hasWalls = gTrackWallProbes[gGameState.m_track];
-  for (i = 0; i < PROBE_COUNT; i++) {
+  for (i = 0; i < CAM_COLLIDER_PROBE_COUNT; i++) {
     int edge;
 
     probes[i].v.Set(*pos);
@@ -1628,7 +1628,7 @@ int CamCollider::ProbeFloor(Vector3 *pos, CollPos *walker, Vector3 *normal) {
     int found;
     minDist = (u32)-1;
     found = 0;
-    for (j = 1; j < PROBE_COUNT; j++) {
+    for (j = 1; j < CAM_COLLIDER_PROBE_COUNT; j++) {
       if (hit[j]) {
         u32 dist;
         signed char offsetX = gCamProbeOffsets[j].x;

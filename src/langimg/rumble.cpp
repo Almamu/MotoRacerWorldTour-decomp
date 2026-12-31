@@ -24,9 +24,9 @@ void Rumble::Reset() {
   int i;
 
   for (i = 0; i < RUMBLE_PADS; i++) {
-    s_pattern[i] = PATTERN_NONE;
-    m_since[i] = NO_JOLT;
-    m_fade[i] = FADE_STEPS + 1;
+    s_pattern[i] = RUMBLE_PATTERN_NONE;
+    m_since[i] = RUMBLE_NO_JOLT;
+    m_fade[i] = RUMBLE_FADE_STEPS + 1;
   }
 }
 
@@ -57,14 +57,14 @@ void Rumble::OnVSync(void) {
       InputRumble(i, 0);
     }
   }
-  Rumble::s_step = (Rumble::s_step + 1) & (Rumble::PATTERN_STEPS - 1);
+  Rumble::s_step = (Rumble::s_step + 1) & (RUMBLE_PATTERN_STEPS - 1);
 }
 
 /* The player's pad vibration picked each frame, while it's on: its pattern
  * (s_pattern) and strength (s_strength) from the bike's speed, a jump, a
- * landing and a crash, with the player's two counters (m_since up to NO_JOLT,
- * m_fade). The patterns 3 and 5 (a landing's and a crash's) and the strengths
- * below RUMBLE_STRENGTH_MAX are tuning. */
+ * landing and a crash, with the player's two counters (m_since up to
+ * RUMBLE_NO_JOLT, m_fade). The patterns 3 and 5 (a landing's and a crash's) and
+ * the strengths below RUMBLE_STRENGTH_MAX are tuning. */
 void Rumble::Update(int player, RaceEntry *entry) {
   int strength = RUMBLE_STRENGTH_MAX;
   int active;
@@ -75,11 +75,11 @@ void Rumble::Update(int player, RaceEntry *entry) {
   }
   active = 0;
   if (!entry->m_crashing) {
-    m_since[player] = NO_JOLT;
-    s_pattern[player] = PATTERN_NONE;
+    m_since[player] = RUMBLE_NO_JOLT;
+    s_pattern[player] = RUMBLE_PATTERN_NONE;
     s_strength[player] = 0;
   }
-  if (entry->m_crashing && m_since[player] == NO_JOLT) {
+  if (entry->m_crashing && m_since[player] == RUMBLE_NO_JOLT) {
     active = 1;
     strength = 0x6F;
     s_pattern[player] = 5;
@@ -89,38 +89,38 @@ void Rumble::Update(int player, RaceEntry *entry) {
   if (bike->OffRoad()) { // denser with the speed: one more each 72 km/h
     if (bike->m_moveSpeed > KMH(18)) {
       s_pattern[player] = bike->m_moveSpeed / KMH(72) + 1;
-      s_pattern[player] = s_pattern[player] < PATTERN_NONE ? PATTERN_NONE
-                          : s_pattern[player] > PATTERN_FULL
-                              ? PATTERN_FULL
-                              : s_pattern[player];
+      s_pattern[player] =
+          s_pattern[player] < RUMBLE_PATTERN_NONE   ? RUMBLE_PATTERN_NONE
+          : s_pattern[player] > RUMBLE_PATTERN_FULL ? RUMBLE_PATTERN_FULL
+                                                    : s_pattern[player];
       active = 1;
     } else {
-      s_pattern[player] = PATTERN_NONE;
+      s_pattern[player] = RUMBLE_PATTERN_NONE;
       active = 0;
     }
   }
-  if (bike->m_landed && m_since[player] == NO_JOLT) {
+  if (bike->m_landed && m_since[player] == RUMBLE_NO_JOLT) {
     s_pattern[player] = 3;
     active = 1;
     m_fade[player] = 2;
     s_strength[player] = strength;
   }
-  if (m_fade[player] < FADE_STEPS && m_since[player] == NO_JOLT) {
+  if (m_fade[player] < RUMBLE_FADE_STEPS && m_since[player] == RUMBLE_NO_JOLT) {
     s_pattern[player] = 5;
     s_strength[player] = strength - m_fade[player] * 2;
     m_fade[player]++;
     active = 1;
   }
-  if (m_since[player] < NO_JOLT) {
+  if (m_since[player] < RUMBLE_NO_JOLT) {
     // Read through a pointer to the entry's crash, as the original does (read
     // from entry, the loads take other registers)
     CrashBody *crash = &entry->m_crash;
 
     if (crash->m_touchingMore) {
-      s_pattern[player] = PATTERN_FULL;
+      s_pattern[player] = RUMBLE_PATTERN_FULL;
       m_fade[player] = 3;
     } else if (m_fade[player] <= 0) {
-      s_pattern[player] = PATTERN_NONE;
+      s_pattern[player] = RUMBLE_PATTERN_NONE;
     }
     if (crash->m_touching) {
       s_strength[player] = 0x40;
@@ -130,21 +130,21 @@ void Rumble::Update(int player, RaceEntry *entry) {
     m_since[player]++;
     active = 1;
     if (--s_pattern[player] <= 0) {
-      s_pattern[player] = PATTERN_NONE;
+      s_pattern[player] = RUMBLE_PATTERN_NONE;
     }
-    if (m_since[player] == NO_JOLT) {
+    if (m_since[player] == RUMBLE_NO_JOLT) {
       m_fade[player] = 0;
     }
   }
   if (!active) {
-    s_pattern[player] = PATTERN_NONE;
+    s_pattern[player] = RUMBLE_PATTERN_NONE;
   }
 }
 
 /* The rumble's file is built with -G0, as the original was: no $gp in its
  * code, its initialized data in .data before the libraries' (0x800B8788),
  * its uninitialized globals in .bss (0x800D11A8; docs/data_map.md, ".bss"). */
-int Rumble::s_patterns[PATTERN_FULL + 1][PATTERN_STEPS] = {
+int Rumble::s_patterns[RUMBLE_PATTERN_FULL + 1][RUMBLE_PATTERN_STEPS] = {
     {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 1, 0},
     {0, 1, 1, 0, 0, 1, 0, 0}, {0, 1, 0, 0, 0, 1, 0, 1},
     {1, 1, 0, 1, 0, 1, 0, 1}, {0, 1, 1, 1, 0, 0, 0, 1},

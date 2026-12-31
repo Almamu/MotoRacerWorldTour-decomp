@@ -34,13 +34,11 @@ struct CrashGround {
   Vector3 m_normal; // 0x14: CollFace::Height's
 };
 
+// m_flags: it touches the ground when the crash starts
+#define CRASH_POINT_FLAG_START_TOUCHING 1
+
 // A point of the body (0x54 bytes)
 struct CrashPoint {
-  // m_flags
-  enum {
-    FLAG_START_TOUCHING = 1 // it touches the ground when the crash starts
-  };
-
   int m_touches;    // touches the ground
   Vector3 m_body;   // in the body
   Vector3 m_placed; // placed

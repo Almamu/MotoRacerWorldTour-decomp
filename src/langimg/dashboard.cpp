@@ -141,7 +141,7 @@ void RaceGap::SetTime(int player, int time, int symbol) {
     *text++ = ':';
     *text++ = ' ';
     text = IntToStrPad(text, hundredths, 2, '0');
-    m_timer[player] = RACEGAP_SHOW_MS;
+    m_timer[player] = RACE_GAP_SHOW_MS;
   }
   *text = 0;
 }
@@ -162,13 +162,13 @@ void RaceGap::Slide(int player) {
     int frameMs = gTimer.m_frameMs;
     m_timer[player] -= frameMs;
   }
-  if (timer >= RACEGAP_SHOW_MS - RACEGAP_SLIDE_MS) {
-    timer -= RACEGAP_SHOW_MS - RACEGAP_SLIDE_MS;
-    timer = (timer << 12) / RACEGAP_SLIDE_MS;
+  if (timer >= RACE_GAP_SHOW_MS - RACE_GAP_SLIDE_MS) {
+    timer -= RACE_GAP_SHOW_MS - RACE_GAP_SLIDE_MS;
+    timer = (timer << 12) / RACE_GAP_SLIDE_MS;
     m_x[player] =
         m_to[player] + ((m_from[player] - m_to[player]) * timer >> 12);
-  } else if (m_timer[player] < RACEGAP_SLIDE_MS + 1) {
-    int fraction = (timer << 12) / RACEGAP_SLIDE_MS;
+  } else if (m_timer[player] < RACE_GAP_SLIDE_MS + 1) {
+    int fraction = (timer << 12) / RACE_GAP_SLIDE_MS;
     m_x[player] =
         m_from[player] + ((m_to[player] - m_from[player]) * fraction >> 12);
   } else {
@@ -298,7 +298,7 @@ void TrickMsg::Place(int player, int image, Screen *box, int flags, int below) {
     m_to[player] = box->Bottom() - y - 10;
     m_from[player] = box->Height() + 1;
     m_x[player] = box->CentreX() - (imageW >> 1);
-    m_starX[player] = box->CentreX() - (starStep * TRICKMSG_STARS >> 1);
+    m_starX[player] = box->CentreX() - (starStep * TRICK_MSG_STARS >> 1);
     m_starY[player] = box->Top() + 32;
   } else {
     int anchorY = flags & (Font::ANCHOR_Y_MIDDLE | Font::ANCHOR_Y_BOTTOM);
@@ -312,7 +312,7 @@ void TrickMsg::Place(int player, int image, Screen *box, int flags, int below) {
     }
     m_to[player] = box->Left();
     m_from[player] = box->X() - imageW;
-    m_starX[player] = box->Right() - starStep * TRICKMSG_STARS;
+    m_starX[player] = box->Right() - starStep * TRICK_MSG_STARS;
     m_starY[player] = box->Top();
   }
 }
@@ -382,7 +382,7 @@ void TrickMsg::Update(int player, RaceEntry *entry) {
   case STATE_MISSED:
     moving = 0;
     if (progress > ONE) {
-      SetTimer(player, TRICKMSG_SLIDE_MS);
+      SetTimer(player, TRICK_MSG_SLIDE_MS);
       m_state[player] = STATE_OUT;
     }
     break;
@@ -417,11 +417,11 @@ void TrickMsg::SetTimer(int player, int length) {
   m_start[player] = gTimer.m_now.m_t;
 }
 
-/* Message trick shown to player, sliding in over TRICKMSG_SLIDE_MS. */
+/* Message trick shown to player, sliding in over TRICK_MSG_SLIDE_MS. */
 void TrickMsg::Show(int player, int trick) {
   TrickName *name;
 
-  SetTimer(player, TRICKMSG_SLIDE_MS);
+  SetTimer(player, TRICK_MSG_SLIDE_MS);
   m_state[player] = STATE_IN;
   name = &gTrickMessages[trick];
   strncpy(m_text[player], name->m_name, sizeof(m_text[player]));
@@ -510,9 +510,9 @@ int TrickMsg::Draw(int player, RaceEntry *unused) {
     x = m_starX[player];
     y = m_starY[player];
     star = (VrmTexture *)Vrm::s_table[29];
-    stars = m_progress[player] * TRICKMSG_STARS >> 12;
+    stars = m_progress[player] * TRICK_MSG_STARS >> 12;
     step = star->m_u1 - star->m_u0 + 3;
-    for (k = 0; k < TRICKMSG_STARS; k++) {
+    for (k = 0; k < TRICK_MSG_STARS; k++) {
       if (stars >= k) {
         gSpriteMode = 0;
         gSpriteLevel = 0x80;
@@ -1126,7 +1126,7 @@ void MapMarker::Draw(Race *race, Camera *camera, RaceEntry *me, int range) {
 // The steps' lengths (12), reached through $gp (the file's _SMALL list).
 // An array: StartLights::Init's read may alias its stores into the lights and
 // stays between them, as the original's (a scalar's moves above them).
-extern short gStartLightSteps[StartLights::STEP_COUNT];
+extern short gStartLightSteps[START_LIGHTS_STEP_COUNT];
 
 extern "C" {
 void DashboardStaticInit(void);
@@ -1137,7 +1137,7 @@ void MapMarker::Reset() {
   MapMarker *marker = gMapMarkers;
 
   for (; i != 0; i--) {
-    marker->who = MAPMARKER_WHO_NONE;
+    marker->who = MAP_MARKER_WHO_NONE;
     marker++;
   }
 }
@@ -1291,19 +1291,19 @@ MapMarker *MapMarker::Sort(MapMarker *marker, Camera *camera, MotoBase **bodies,
         }
         x = (short)screenXY;
         y = screenXY >> 16;
-        if (x < left + MAPMARKER_EDGE_MARGIN) {
-          marker->x = left + MAPMARKER_EDGE_MARGIN;
+        if (x < left + MAP_MARKER_EDGE_MARGIN) {
+          marker->x = left + MAP_MARKER_EDGE_MARGIN;
           marker->kind = KIND_LEFT;
-        } else if (x > right - MAPMARKER_EDGE_MARGIN) {
-          marker->x = right - MAPMARKER_EDGE_MARGIN;
+        } else if (x > right - MAP_MARKER_EDGE_MARGIN) {
+          marker->x = right - MAP_MARKER_EDGE_MARGIN;
           marker->kind = KIND_RIGHT;
         } else {
           marker->x = x;
         }
-        if (y > bottom - MAPMARKER_EDGE_MARGIN) {
+        if (y > bottom - MAP_MARKER_EDGE_MARGIN) {
           marker->kind = KIND_BEHIND;
-        } else if (y < top + MAPMARKER_EDGE_MARGIN) {
-          marker->y = top + MAPMARKER_EDGE_MARGIN;
+        } else if (y < top + MAP_MARKER_EDGE_MARGIN) {
+          marker->y = top + MAP_MARKER_EDGE_MARGIN;
         } else {
           marker->y = y;
         }
@@ -1335,8 +1335,8 @@ void StartLights::Init(int now) {
   m_img[LAMP_OFF] = (VrmTexture *)Vrm::s_table[159];
   m_img[LAMP_RED] = (VrmTexture *)Vrm::s_table[160];
   m_img[LAMP_GREEN] = (VrmTexture *)Vrm::s_table[161];
-  m_w = STARTLIGHTS_FULL_W;
-  m_h = STARTLIGHTS_FULL_H;
+  m_w = START_LIGHTS_FULL_W;
+  m_h = START_LIGHTS_FULL_H;
   m_len = gStartLightSteps[STEP_GROW];
   m_start = now;
   m_step = STEP_GROW;
@@ -1374,7 +1374,7 @@ void StartLights::Update(int now) {
   }
   if (m_progress == ONE) {
     m_start = now;
-    if (++m_step >= STEP_COUNT) {
+    if (++m_step >= START_LIGHTS_STEP_COUNT) {
       m_step = STEP_DONE;
     }
     {
@@ -1906,7 +1906,7 @@ int gMapDistanceShifts[7] = {0, 15, 14, 14, 15, 0, 0};
 int gMapMarkerOffsets[7] = {0x0,      0x730000, 0xC00000, 0x730000,
                             0x730000, 0x0,      0x0};
 int gMapMarkerHeights[7] = {0x0, 0xC0, 0xC0, 0xC0, 0x8C, 0x0, 0x0};
-short gStartLightSteps[StartLights::STEP_COUNT] = {
+short gStartLightSteps[START_LIGHTS_STEP_COUNT] = {
     250, 1000, 150, 1000, 150, 1000, 150, 1000, 150, 1000, 250, 250};
 // The HUD box's colour by track (a POLY_F4's code word)
 u32 gTrackBoxColours[18] = {0x0,      0xD19D69, 0x0,      0x0,      0xFF8000,

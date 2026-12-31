@@ -131,14 +131,16 @@ inline CollFace *CollSurface::FaceAt(Vector3 *p) {
   return c;
 }
 
+// The probes ProbeFloor walks (the centre, then four around it:
+// gCamProbeOffsets)
+#define CAM_COLLIDER_PROBE_COUNT 5
+
 // What keeps the cameras clear of the ground and walls (chunk_30's;
 // racecamera.cpp): its one object, gCamCollider, is only passed as this
 // (a word nothing reads)
 struct CamCollider {
-  // What ProbeFloor and Slide return, and how many probes ProbeFloor walks
-  // (the centre, then four around it: gCamProbeOffsets)
+  // What ProbeFloor and Slide return
   enum { HIT_FLOOR = 1, HIT_WALL = 2 };
-  enum { PROBE_COUNT = 5 };
 
   int m_unused;
 
