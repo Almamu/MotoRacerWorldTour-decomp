@@ -305,7 +305,7 @@ void CModuleMr3::RaceOver() {
     m_race->m_endClock = m_race->m_clock;
     if (gGameState.m_mode == GameState::MODE_CHAMPIONSHIP &&
         gGameState.m_bonus == -1 && m_race->RankOf(0) < 3 &&
-        ChampCurrentAtLastRace()) {
+        Championship::CurrentAtLastRace()) {
       int s = gGameState.FinalStage();
 
       if (gGameState.m_difficulty == 2) {

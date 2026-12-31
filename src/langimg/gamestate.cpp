@@ -303,8 +303,8 @@ int GameState::ChampChoose(int a, int b) {
   GameSettings *t = &m_settings;
   ChampProgress *p;
 
-  ChampionshipGet(a);
-  p = ChampProgressGet(a);
+  Championship::Get(a);
+  p = ChampProgress::Get(a);
   if (p->m_place[b] >= 0) {
     t->m_curChamp = a;
     p->m_stage = b;
@@ -329,11 +329,11 @@ int GameState::ChampRaceDone() {
     m_mode = MODE_CHAMPIONSHIP;
   } else if (m_raceFinished) {
     int dir = t->m_curChamp;
-    Championship *d = ChampionshipGet(dir);
-    ChampProgress *p = ChampProgressGet(dir);
+    Championship *d = Championship::Get(dir);
+    ChampProgress *p = ChampProgress::Get(dir);
     int k = p->m_stage;
 
-    if (ChampAtLastRace(d, p)) {
+    if (d->AtLastRace(p)) {
       int r = RankOf(0);
 
       if (r < 3) {
@@ -346,9 +346,9 @@ int GameState::ChampRaceDone() {
           ChampProgress *a, *b, *e;
 
           m_raceFlags |= 8;
-          a = ChampProgressGet(0);
-          b = ChampProgressGet(1);
-          e = ChampProgressGet(2);
+          a = ChampProgress::Get(0);
+          b = ChampProgress::Get(1);
+          e = ChampProgress::Get(2);
           if (a->m_place[0] > 0 && a->m_place[1] > 0 && a->m_place[2] > 0 &&
               b->m_place[0] > 0 && b->m_place[1] > 0 && b->m_place[2] > 0 &&
               !m_settings.m_thirdChamp) {
@@ -462,7 +462,7 @@ void GameState::ClearPlaces() {
 }
 
 /* A sort's comparison, ignoring the low 4 bits. */
-int RankCompare(const void *a, const void *b) {
+int GameState::CompareRanks(const void *a, const void *b) {
   int x = *(const int *)a & ~15;
   int y = *(const int *)b & ~15;
 
@@ -489,7 +489,7 @@ void GameState::Rank() {
     }
   }
   if (n >= 2) {
-    qsort(m_ranks, n, sizeof(m_ranks[0]), RankCompare);
+    qsort(m_ranks, n, sizeof(m_ranks[0]), CompareRanks);
   }
   for (i = n - 1; i >= 0; i--) {
     m_ranks[i] &= 0xF;
@@ -527,8 +527,8 @@ int GameState::FinalStage() {
   int r = -1;
 
   if (m_mode == MODE_CHAMPIONSHIP) {
-    Championship *d = ChampionshipCurrent();
-    ChampProgress *p = ChampProgressCurrent();
+    Championship *d = Championship::Current();
+    ChampProgress *p = ChampProgress::Current();
 
     if (p->m_race >= d->m_stages[p->m_stage].m_races - 1) {
       r = m_settings.m_curChamp * 3 + p->m_stage;
@@ -537,29 +537,29 @@ int GameState::FinalStage() {
   return r;
 }
 
-Championship *ChampionshipGet(int i) { return &gChampionships[0][i]; }
+Championship *Championship::Get(int i) { return &s_all[0][i]; }
 
-Championship *ChampionshipCurrent(void) {
-  return &gChampionships[0][gGameState.m_settings.m_curChamp];
+Championship *Championship::Current(void) {
+  return &s_all[0][gGameState.m_settings.m_curChamp];
 }
 
-ChampProgress *ChampProgressGet(int i) {
+ChampProgress *ChampProgress::Get(int i) {
   return &gGameState.m_settings.m_champ[i];
 }
 
-ChampProgress *ChampProgressCurrent(void) {
+ChampProgress *ChampProgress::Current(void) {
   return &gGameState.m_settings.m_champ[gGameState.m_settings.m_curChamp];
 }
 
 /* At the directory's last file. */
-int ChampAtLastRace(Championship *d, ChampProgress *p) {
-  return p->m_race >= d->m_stages[p->m_stage].m_races - 1;
+int Championship::AtLastRace(ChampProgress *p) {
+  return p->m_race >= m_stages[p->m_stage].m_races - 1;
 }
 
-int ChampCurrentAtLastRace(void) {
-  ChampProgress *p = ChampProgressCurrent();
+int Championship::CurrentAtLastRace(void) {
+  ChampProgress *p = ChampProgress::Current();
 
-  return ChampAtLastRace(ChampionshipCurrent(), p);
+  return Current()->AtLastRace(p);
 }
 
 int ChampProgress::AtLastStage() { return m_stage >= 2; }

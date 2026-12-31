@@ -69,8 +69,20 @@ typedef struct ChampStage {
 } ChampStage;
 
 // A championship, from the data file: its stages
+struct ChampProgress;
 typedef struct Championship {
   ChampStage *m_stages;
+
+  // Whether p is at its stage's last race
+  int AtLastRace(ChampProgress *p);
+  // The data file's championship i, the one being run (GameSettings::
+  // m_curChamp), and whether that one is at its last race
+  static Championship *Get(int i);
+  static Championship *Current(void);
+  static int CurrentAtLastRace(void);
+
+  // The data file's (a pointer, cardpages.cpp's), read as an array
+  static Championship *s_all[];
 } Championship;
 
 // A championship's progress (20 bytes)
@@ -84,6 +96,9 @@ struct ChampProgress {
   ChampProgress();
   void Clear();
   int AtLastStage();
+  // The progress of championship i, of the one being run
+  static ChampProgress *Get(int i);
+  static ChampProgress *Current(void);
 };
 
 // The sound's settings: a mode, then six volumes in percent
@@ -317,6 +332,8 @@ struct GameState {
   void ClearRanks();
   void Rank();
   int RankOf(int seat);
+  // Rank's sort's comparison (qsort's), ignoring the low 4 bits
+  static int CompareRanks(const void *a, const void *b);
   void SetFlagPtrs();
   // The stage's number (the championship's times 3 and the stage) at its last
   // race, or -1
@@ -324,8 +341,6 @@ struct GameState {
 };
 
 extern GameState gGameState;
-extern Championship
-    *gChampionships[]; // the data file's (a pointer), read as an array
 
 // A track's entry in the data file's track list (0x1C bytes)
 typedef struct TrackInfo {
@@ -402,13 +417,6 @@ typedef struct SeriesTable {
   int m_count;
   SeriesRace *m_races;
 } SeriesTable;
-int RankCompare(const void *a, const void *b);
-Championship *ChampionshipGet(int i);
-Championship *ChampionshipCurrent(void);
-ChampProgress *ChampProgressGet(int i);
-ChampProgress *ChampProgressCurrent(void);
-int ChampAtLastRace(Championship *c, ChampProgress *p);
-int ChampCurrentAtLastRace(void);
 // chunk_72's: m_raceFlags cleared (GameState::RaceDone)
 void RaceFlagsClear(u32 *p);
 

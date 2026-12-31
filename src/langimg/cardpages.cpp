@@ -1521,7 +1521,7 @@ int DbLoad(void) {
 
   t[0] = &gTeams;
   t[1] = &gTeamNames;
-  t[2] = gChampionships;
+  t[2] = Championship::s_all;
   t[3] = &gSeriesTable;
   t[4] = &gTrackTypes;
   t[5] = &gPlacePoints;
@@ -1617,7 +1617,7 @@ char *gTrackShortNames[18] = {
 GameRecords *gDefaultRecords = 0;
 int gTeams = 0;
 int gTeamNames = 0;
-Championship *gChampionships[1] = {0};
+Championship *Championship::s_all[1] = {0};
 int gSeriesTable = 0;
 int *gTrackTypes = 0;
 int gPlacePoints = 0;

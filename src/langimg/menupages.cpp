@@ -534,8 +534,8 @@ void MenuSrChampPreOpen(Scene *o, int) {
     sc->m_shown = -1;
     q->m_nMotos =
         t.m_byClass[gTrackList->m_tracks[gGameState.m_track].m_class - 1];
-    l = ChampionshipCurrent();
-    ps = ChampProgressCurrent();
+    l = Championship::Current();
+    ps = ChampProgress::Current();
     e = l->m_stages + ps->m_stage;
     sprintf(v->ObjectText(gMenuTrackItem)->m_letters, gMenuRaceCountFormat,
             ps->m_race + 1, e->m_races);
