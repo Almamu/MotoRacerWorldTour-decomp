@@ -635,8 +635,8 @@ void CModuleMr3::DrawCheatBits() {
       }
     }
     gDisplay->SelectScreen(0);
-    if (Font::s_colour != 0xFFFF) { // yellow (BGR)
-      Font::s_colour = 0xFFFF;
+    if (Font::s_colour != RGB(0xFF, 0xFF, 0)) { // yellow
+      Font::s_colour = RGB(0xFF, 0xFF, 0);
       Font::SetColour();
     }
     {
@@ -823,7 +823,7 @@ void CModuleMr3::DrawText() {
     int image;
 
     gSpriteMode = 4;
-    gSpriteColour.m_word = 0xFFFFFF;
+    gSpriteColour.m_word = RGB(0xFF, 0xFF, 0xFF);
     image = (int)Vrm::s_table[21]; // the replay's sign
     gSpriteLevel = 0x80;           // the sprites' full level
     ((VrmTexture *)image)
@@ -943,7 +943,7 @@ void CModuleMr3::DrawViewText(int i) {
     now = gTimer.m_now.m_t;
     risen = m_race->m_topSpeedTime[i];
     shown = m_race->m_topSpeedShown[i];
-    if (risen != -1 && shown == -1 && now - risen > 500 &&
+    if (risen != -1 && shown == -1 && now - risen > SECONDS(0.5) &&
         RacePanel::Get()->SetTopSpeed(entry)) {
       HudLabel *label = layout->Get(11, 1); // the top speed's
 
