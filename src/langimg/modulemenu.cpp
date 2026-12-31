@@ -304,10 +304,21 @@ int CModuleMenu::Start(int *a) {
   Load(1);
   Sfx::LoadMenu();
   m_camera = new Camera;
-  void *out[15] = {&m_scene,      &m_models,     &m_anims,        &m_levelRoot3,
-                   &m_levelRoot4, &m_unreadRoot, &m_motors,       &gMotosPage,
-                   &gMotos2Page,  &gLoadPage,    &gSavePage,      &gConfigPage,
-                   &gStandPage,   &m_texts,      &gVrmTableHashes};
+  void *out[15] = {&m_scene,
+                   &m_models,
+                   &m_anims,
+                   &m_levelRoot3,
+                   &m_levelRoot4,
+                   &m_unreadRoot,
+                   &m_motors,
+                   &gMotosPage,
+                   &gMotos2Page,
+                   &gLoadPage,
+                   &gSavePage,
+                   &ConfigPage::s_instance,
+                   &StandPage::s_instance,
+                   &m_texts,
+                   &gVrmTableHashes};
   {
     char name[0x20];
 
@@ -346,47 +357,47 @@ int CModuleMenu::Start(int *a) {
     WorldPage *b = new WorldPage;
 
     b->m_shown = -1;
-    gWorldPage = b;
+    WorldPage::s_instance = b;
     for (i = 0; i < 18; i++) {
-      gWorldPage->m_pics[i] = (BsPicture *)gVrmTable[pics[i]];
-      gWorldPage->m_pics2[i] = (BsPicture *)gVrmTable[pics2[i]];
+      WorldPage::Get()->m_pics[i] = (BsPicture *)gVrmTable[pics[i]];
+      WorldPage::Get()->m_pics2[i] = (BsPicture *)gVrmTable[pics2[i]];
       if (masks[i] == -1) {
-        gWorldPage->m_masks[i] = 0;
+        WorldPage::Get()->m_masks[i] = 0;
       } else {
-        gWorldPage->m_masks[i] = (PictureMask *)gVrmTable[masks[i]];
+        WorldPage::Get()->m_masks[i] = (PictureMask *)gVrmTable[masks[i]];
       }
       if (masks2[i] == -1) {
-        gWorldPage->m_masks2[i] = 0;
+        WorldPage::Get()->m_masks2[i] = 0;
       } else {
-        gWorldPage->m_masks2[i] = (PictureMask *)gVrmTable[masks2[i]];
+        WorldPage::Get()->m_masks2[i] = (PictureMask *)gVrmTable[masks2[i]];
       }
     }
     {
       VrmTexture *t = (VrmTexture *)gVrmTable[0x82];
 
-      gWorldPage->m_x = ((t->m_tpage << 6) & 0x3FF) + t->m_u0;
-      gWorldPage->m_y = ((t->m_tpage << 4) & 0x100) + t->m_v0;
+      WorldPage::Get()->m_x = ((t->m_tpage << 6) & 0x3FF) + t->m_u0;
+      WorldPage::Get()->m_y = ((t->m_tpage << 4) & 0x100) + t->m_v0;
       t = (VrmTexture *)gVrmTable[0x83];
-      gWorldPage->m_x2 = ((t->m_tpage << 6) & 0x3FF) + t->m_u0;
-      gWorldPage->m_y2 = ((t->m_tpage << 4) & 0x100) + t->m_v0;
-      gWorldPage->m_work.Alloc(0x2400);
+      WorldPage::Get()->m_x2 = ((t->m_tpage << 6) & 0x3FF) + t->m_u0;
+      WorldPage::Get()->m_y2 = ((t->m_tpage << 4) & 0x100) + t->m_v0;
+      WorldPage::Get()->m_work.Alloc(0x2400);
     }
-    gConfigPage->SetImages();
+    ConfigPage::Get()->SetImages();
     gMenuData[0].m_value = gMotosPage;
     gMenuData[1].m_value = gMotos2Page;
-    gMenuData[2].m_value = gWorldPage;
+    gMenuData[2].m_value = WorldPage::Get();
     gMenuData[3].m_value = gLoadPage;
     gMenuData[4].m_value = gSavePage;
-    gMenuData[5].m_value = gConfigPage;
-    gMenuData[6].m_value = gStandPage;
-    gMenuData[7].m_value = gStandPage;
-    gMenuData[8].m_value = gStandPage;
+    gMenuData[5].m_value = ConfigPage::Get();
+    gMenuData[6].m_value = StandPage::Get();
+    gMenuData[7].m_value = StandPage::Get();
+    gMenuData[8].m_value = StandPage::Get();
     gMenuData[9].m_value = gLoadPage;
-    gMenuData[10].m_value = gWorldPage;
-    gMenuData[11].m_value = gWorldPage;
-    gMenuData[12].m_value = gWorldPage;
-    gMenuData[13].m_value = gWorldPage;
-    gMenuData[14].m_value = gWorldPage;
+    gMenuData[10].m_value = WorldPage::Get();
+    gMenuData[11].m_value = WorldPage::Get();
+    gMenuData[12].m_value = WorldPage::Get();
+    gMenuData[13].m_value = WorldPage::Get();
+    gMenuData[14].m_value = WorldPage::Get();
   }
   BindingsInit();
   m_scene->Init((SceneKeys *)m_padHandlers, gMenuBindings,
@@ -521,11 +532,11 @@ void CModuleMenu::Destroy() {
 
   Music::Stop(0);
   Sfx::UnloadMenu();
-  if ((b = gWorldPage)) {
+  if ((b = WorldPage::Get())) {
     b->m_work.Free();
     b->m_work.~WorkBuf();
     __builtin_delete(b);
-    gWorldPage = 0;
+    WorldPage::s_instance = 0;
   }
   InputReleaseAll(m_padHandlers, this);
   if (gMenuStopBuffer) {
