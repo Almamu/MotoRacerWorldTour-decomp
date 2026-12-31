@@ -11,15 +11,15 @@
 // CdAudio is an invented name (the original's isn't known); the Cd class
 // (archive.h) wraps it for the game (Cd::Music*).
 
-#define CDAUDIO_TOC_ENTRIES 101  // CdGetToc's table: the tracks and the end
-#define CDAUDIO_WAIT_FRAMES 600  // Wait's longest
-#define CDAUDIO_VOLUME_FULL 0x80 // the CD volume (Sound's), and CdMix's
-#define CDAUDIO_DEFAULT_FADE 5   // the frames a fade takes, at first
-#define CDAUDIO_CD_INTERRUPT 2   // the CD drive's interrupt (InterruptCallback)
-#define CDAUDIO_STATUS_ERROR                                                   \
+#define CD_AUDIO_TOC_ENTRIES 101  // CdGetToc's table: the tracks and the end
+#define CD_AUDIO_WAIT_FRAMES 600  // Wait's longest
+#define CD_AUDIO_VOLUME_FULL 0x80 // the CD volume (Sound's), and CdMix's
+#define CD_AUDIO_DEFAULT_FADE 5   // the frames a fade takes, at first
+#define CD_AUDIO_CD_INTERRUPT 2 // the CD drive's interrupt (InterruptCallback)
+#define CD_AUDIO_STATUS_ERROR                                                  \
   8 // s_status after a drive error, and what the
     // error callback is told
-#define CDAUDIO_STAT_SHELL_OPEN 0x10 // the drive's status bit: its shell open
+#define CD_AUDIO_STAT_SHELL_OPEN 0x10 // the drive's status bit: its shell open
 
 #define CD_AUDIO_PLAY_LOOP_MASK 0xFF // Play's mode: the loop flag's byte
 
@@ -46,8 +46,8 @@ public:
   // The player's state, its .data (in this order: no $gp, so the small
   // globals are .data)
   static volatile int s_state;
-  static int s_errors;    // the drive's errors recovered from (Recover counts)
-  static int s_status;    // the drive's status (CDAUDIO_STATUS_ERROR: an error)
+  static int s_errors; // the drive's errors recovered from (Recover counts)
+  static int s_status; // the drive's status (CD_AUDIO_STATUS_ERROR: an error)
   static int s_shellOpen; // the drive's shell was open
   // Set when a track ends or the player stops, cleared when it plays
   static volatile int s_ended;
@@ -56,7 +56,7 @@ public:
   static int s_on;        // started (Start) and not ended (End)
 
   // Started: CD audio mixed in stereo, errorCallback told of the drive's
-  // errors (CDAUDIO_STATUS_ERROR)
+  // errors (CD_AUDIO_STATUS_ERROR)
   static void Start(void (*errorCallback)(int));
   // Ended: the drive paused, the CD interrupt's callback removed
   static void End(void);
@@ -80,7 +80,7 @@ public:
   // The drive polled: the track restarted after an error, or once its shell
   // opened
   static void Poll(void);
-  // Waits, at most CDAUDIO_WAIT_FRAMES, for the player to go idle: the frames
+  // Waits, at most CD_AUDIO_WAIT_FRAMES, for the player to go idle: the frames
   // left, -1 if an error was recovered from meanwhile
   static int Wait(void);
   // The drive reset and the track restarted after an error
@@ -95,9 +95,9 @@ private:
   // Its .bss, from its end (g++ writes them in .bss last declared first:
   // cdaudio.cpp), the words nothing reads among them
   static int s_unread4;
-  static int s_tocCount;                    // the number of tracks (CdGetToc)
-  static int s_track;                       // the track playing, from the first
-  static CdlLOC s_toc[CDAUDIO_TOC_ENTRIES]; // the tracks' positions
+  static int s_tocCount; // the number of tracks (CdGetToc)
+  static int s_track;    // the track playing, from the first
+  static CdlLOC s_toc[CD_AUDIO_TOC_ENTRIES]; // the tracks' positions
   static int s_unread3;
   static int s_trackCount;             // the number of tracks to play
   static int s_fadeStep;               // the fade's step

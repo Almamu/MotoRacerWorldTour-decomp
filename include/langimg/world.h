@@ -153,17 +153,17 @@ struct World {
 // from the camera. Its pools hand out fixed-size items.
 
 // A PiecePool's most items (its m_n is a short)
-#define WORLDVIEW_POOL_MAX_ITEMS 0x7FFF
+#define WORLD_VIEW_POOL_MAX_ITEMS 0x7FFF
 // A face's node's size (WorldPiece): a flat one's packet a textured quad's 10
 // words (POLY_FT4), a shaded one's all of m_packet (POLY_GT4)
-#define WORLDVIEW_FLAT_NODE_SIZE 0x38
-#define WORLDVIEW_SHADED_NODE_SIZE 0x44
+#define WORLD_VIEW_FLAT_NODE_SIZE 0x38
+#define WORLD_VIEW_SHADED_NODE_SIZE 0x44
 // The frames' parities (m_frame & 1), each with its own nodes: an entry not
 // seen for this many frames has none left (WorldViewSector)
-#define WORLDVIEW_PARITIES 2
+#define WORLD_VIEW_PARITIES 2
 // WorldView::m_load: all of a pool or of the frame's lines (Frustum::SetView:
 // 0x100 is the far distance as it is)
-#define WORLDVIEW_LOAD_ALL 281
+#define WORLD_VIEW_LOAD_ALL 281
 
 // A pool of the sectors' entries (0x68 bytes each, WorldViewSector)
 struct NodePool {
@@ -305,7 +305,7 @@ struct WorldView {
   PiecePool m_shaded; // 0x4C: the shaded faces' (0x44 bytes)
   // From 0x5C, cleared each frame: the load (WorldView::Draw), then half the
   // flat and the shaded nodes in use
-  u16 m_load; // the most of the pools' shares in use (WORLDVIEW_LOAD_ALL: all)
+  u16 m_load; // the most of the pools' shares in use (WORLD_VIEW_LOAD_ALL: all)
               // and the frame's times' (Frustum::SetView shortens the view by
               // it)
   u16 m_flatHalf;

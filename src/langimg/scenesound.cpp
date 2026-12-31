@@ -122,7 +122,7 @@ void SceneSoundList::Update(Camera *cam) {
 void SceneSoundSet::Setup() {
   u32 i;
 
-  for (i = 0; i < SCENESOUND_MAX_LISTS; i++) {
+  for (i = 0; i < SCENE_SOUND_SET_MAX_LISTS; i++) {
     m_lists[i].SceneSoundList::Setup();
   }
 }
@@ -130,7 +130,7 @@ void SceneSoundSet::Setup() {
 void SceneSoundSet::Stop() {
   u32 i;
 
-  for (i = 0; i < SCENESOUND_MAX_LISTS; i++) {
+  for (i = 0; i < SCENE_SOUND_SET_MAX_LISTS; i++) {
     m_lists[i].SceneSoundList::Stop();
   }
 }
@@ -142,14 +142,14 @@ int SceneSoundSet::Start(Cobjet *obj, SceneSoundDef *def) {
   u32 i;
   u32 j;
 
-  for (i = 0; i < SCENESOUND_MAX_LISTS; i++) {
+  for (i = 0; i < SCENE_SOUND_SET_MAX_LISTS; i++) {
     if (!m_lists[i].Used()) {
       SceneSoundVoice *voice = m_voices;
       SceneSoundVoice *prev = 0;
       SceneSoundBank *bank = def->m_banks;
       int left = def->m_count;
 
-      for (j = 0; j < SCENESOUND_MAX_VOICES; j++, voice++) {
+      for (j = 0; j < SCENE_SOUND_SET_MAX_VOICES; j++, voice++) {
         if (!voice->m_bank) {
           voice->m_bank = bank;
           bank++;
@@ -174,7 +174,7 @@ int SceneSoundSet::Start(Cobjet *obj, SceneSoundDef *def) {
 void SceneSoundSet::FreeFor(Cobjet *obj) {
   u32 i;
 
-  for (i = 0; i < SCENESOUND_MAX_LISTS; i++) {
+  for (i = 0; i < SCENE_SOUND_SET_MAX_LISTS; i++) {
     if (m_lists[i].m_obj == obj) {
       m_lists[i].SceneSoundList::Free();
     }
@@ -184,7 +184,7 @@ void SceneSoundSet::FreeFor(Cobjet *obj) {
 void SceneSoundSet::Update(Camera *cam) {
   u32 i;
 
-  for (i = 0; i < SCENESOUND_MAX_LISTS; i++) {
+  for (i = 0; i < SCENE_SOUND_SET_MAX_LISTS; i++) {
     if (m_lists[i].Used()) {
       m_lists[i].SceneSoundList::Update(cam);
     }
@@ -195,7 +195,7 @@ void SceneSounds::Resolve(SndWorld *world) {
   u32 i;
 
   m_data->Resolve(world);
-  for (i = 0; i < SCENESOUND_MAX_SETS; i++) {
+  for (i = 0; i < SCENE_SOUNDS_MAX_SETS; i++) {
     m_data->StartUnowned(&m_sets[i]);
   }
 }
@@ -203,7 +203,7 @@ void SceneSounds::Resolve(SndWorld *world) {
 void SceneSounds::Setup() {
   u32 i;
 
-  for (i = 0; i < SCENESOUND_MAX_SETS; i++) {
+  for (i = 0; i < SCENE_SOUNDS_MAX_SETS; i++) {
     m_sets[i].SceneSoundSet::Setup();
   }
 }
@@ -211,7 +211,7 @@ void SceneSounds::Setup() {
 void SceneSounds::Stop() {
   u32 i;
 
-  for (i = 0; i < SCENESOUND_MAX_SETS; i++) {
+  for (i = 0; i < SCENE_SOUNDS_MAX_SETS; i++) {
     m_sets[i].SceneSoundSet::Stop();
   }
 }
@@ -236,7 +236,7 @@ int SceneSounds::Start(Cobjet *obj) {
   int started = 1;
   u32 i;
 
-  for (i = 0; i < SCENESOUND_MAX_SETS; i++) {
+  for (i = 0; i < SCENE_SOUNDS_MAX_SETS; i++) {
     if (!StartIn(obj, i)) {
       started = 0;
       break;
@@ -251,7 +251,7 @@ int SceneSounds::Start(Cobjet *obj) {
 void SceneSounds::Free(Cobjet *obj) {
   u32 i;
 
-  for (i = 0; i < SCENESOUND_MAX_SETS; i++) {
+  for (i = 0; i < SCENE_SOUNDS_MAX_SETS; i++) {
     FreeIn(obj, i);
   }
 }
@@ -267,7 +267,7 @@ void SceneSounds::Trigger(int id) {
   u32 i;
 
   if (m_byId[id] != -1) {
-    for (i = 0, set = m_sets; i < SCENESOUND_MAX_SETS; i++, set++) {
+    for (i = 0, set = m_sets; i < SCENE_SOUNDS_MAX_SETS; i++, set++) {
       (&set->m_lists[m_byId[id]])->SceneSoundList::Trigger();
     }
   }

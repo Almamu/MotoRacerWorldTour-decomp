@@ -30,8 +30,8 @@ int D_800B876C = 0;
 int D_800B8770 = 0;
 int D_800B8774 = 0;
 volatile int CdAudio::s_ended = 0;
-int CdAudio::s_fadeSteps = CDAUDIO_DEFAULT_FADE;
-int CdAudio::s_volume = CDAUDIO_VOLUME_FULL;
+int CdAudio::s_fadeSteps = CD_AUDIO_DEFAULT_FADE;
+int CdAudio::s_volume = CD_AUDIO_VOLUME_FULL;
 int CdAudio::s_on = 0;
 
 /* And its .bss (0x800CC4C8-0x800CC698), in this order (g++ writes them in
@@ -51,7 +51,7 @@ void (*CdAudio::s_errorCallback)(int);
 int CdAudio::s_fadeStep;
 int CdAudio::s_trackCount;
 int CdAudio::s_unread3;
-CdlLOC CdAudio::s_toc[CDAUDIO_TOC_ENTRIES];
+CdlLOC CdAudio::s_toc[CD_AUDIO_TOC_ENTRIES];
 int CdAudio::s_track;
 int CdAudio::s_tocCount;
 int CdAudio::s_unread4;
@@ -76,7 +76,7 @@ void CdAudio::Update(void) {
   }
   status = CD_sync(1, 0); /* 1: its status, without waiting */
   if (status == CdlDiskError) {
-    s_status = CDAUDIO_STATUS_ERROR;
+    s_status = CD_AUDIO_STATUS_ERROR;
     if (Cd::ShellOpen()) {
       s_shellOpen = 1;
       if (s_state == STATE_PLAYING) {
@@ -145,8 +145,8 @@ void CdAudio::Update(void) {
  * to the next one (or back to the first when looping). */
 void CdAudio::Ready(int status, u8 *result) {
   if (status == CdlDiskError) {
-    s_status = CDAUDIO_STATUS_ERROR;
-    if (result[0] & CDAUDIO_STAT_SHELL_OPEN) {
+    s_status = CD_AUDIO_STATUS_ERROR;
+    if (result[0] & CD_AUDIO_STAT_SHELL_OPEN) {
       s_shellOpen = 1;
       if (s_state == STATE_PLAYING) {
         s_state = STATE_START;
@@ -248,7 +248,7 @@ void CdAudio::SetFadeSteps(int steps) {
 /* Polls the drive: restarts the track after an error, or once when it
  * reports it stopped. */
 void CdAudio::Poll(void) {
-  if (s_status == CDAUDIO_STATUS_ERROR) {
+  if (s_status == CD_AUDIO_STATUS_ERROR) {
     Recover();
   } else if (Cd::ShellOpen() && s_shellOpen != 1) {
     Recover();
@@ -269,7 +269,7 @@ int CdAudio::Wait(void) {
   errorsBefore = s_errors;
   unwrittenBefore = D_800B875C;
   ExitCriticalSection();
-  framesLeft = CDAUDIO_WAIT_FRAMES;
+  framesLeft = CD_AUDIO_WAIT_FRAMES;
   while (s_state) {
     framesLeft--;
     Poll();
@@ -296,7 +296,7 @@ void CdAudio::Recover(void) {
   ExitCriticalSection();
   ReadToc();
   if (s_errorCallback) {
-    s_errorCallback(CDAUDIO_STATUS_ERROR);
+    s_errorCallback(CD_AUDIO_STATUS_ERROR);
   }
   s_status = 0;
   s_errors++;
@@ -320,9 +320,9 @@ void CdAudio::SetWaitCallback(void (*f)(int)) { s_waitCallback = f; }
 void CdAudio::Start(void (*errorCallback)(int)) {
   CdlATV mix;
 
-  mix.val0 = CDAUDIO_VOLUME_FULL;
+  mix.val0 = CD_AUDIO_VOLUME_FULL;
   mix.val1 = 0;
-  mix.val2 = CDAUDIO_VOLUME_FULL;
+  mix.val2 = CD_AUDIO_VOLUME_FULL;
   mix.val3 = 0;
   CdMix(&mix);
   s_errorCallback = errorCallback;
@@ -336,7 +336,7 @@ void CdAudio::End(void) {
   s_errorCallback = 0;
   CdControlB(CdlPause, 0, 0);
   EnterCriticalSection();
-  InterruptCallback(CDAUDIO_CD_INTERRUPT, 0);
+  InterruptCallback(CD_AUDIO_CD_INTERRUPT, 0);
   ExitCriticalSection();
 }
 
@@ -344,10 +344,10 @@ void CdAudio::End(void) {
 void CdAudio::Mono(void) {
   CdlATV mix;
 
-  mix.val0 = CDAUDIO_VOLUME_FULL;
-  mix.val1 = CDAUDIO_VOLUME_FULL;
-  mix.val2 = CDAUDIO_VOLUME_FULL;
-  mix.val3 = CDAUDIO_VOLUME_FULL;
+  mix.val0 = CD_AUDIO_VOLUME_FULL;
+  mix.val1 = CD_AUDIO_VOLUME_FULL;
+  mix.val2 = CD_AUDIO_VOLUME_FULL;
+  mix.val3 = CD_AUDIO_VOLUME_FULL;
   CdMix(&mix);
 }
 
@@ -355,9 +355,9 @@ void CdAudio::Mono(void) {
 void CdAudio::Stereo(void) {
   CdlATV mix;
 
-  mix.val0 = CDAUDIO_VOLUME_FULL;
+  mix.val0 = CD_AUDIO_VOLUME_FULL;
   mix.val1 = 0;
-  mix.val2 = CDAUDIO_VOLUME_FULL;
+  mix.val2 = CD_AUDIO_VOLUME_FULL;
   mix.val3 = 0;
   CdMix(&mix);
 }

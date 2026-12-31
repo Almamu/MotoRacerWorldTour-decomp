@@ -98,12 +98,10 @@ typedef struct {
 } PadBuf;
 
 /* The analog sticks' bytes in PadBuf::data */
-enum {
-  INPUT_DATA_RIGHT_X = 2,
-  INPUT_DATA_RIGHT_Y = 3,
-  INPUT_DATA_LEFT_X = 4,
-  INPUT_DATA_LEFT_Y = 5
-};
+#define INPUT_DATA_RIGHT_X 2
+#define INPUT_DATA_RIGHT_Y 3
+#define INPUT_DATA_LEFT_X 4
+#define INPUT_DATA_LEFT_Y 5
 
 /* The controllers found: how many, each port's type (INPUT_TYPE_*, 0 for
  * none), and whether its actuators were set up (InputPoll) */

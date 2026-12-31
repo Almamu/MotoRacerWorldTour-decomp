@@ -6,15 +6,15 @@
 
 #include "common.h"
 
-#define KEYSEQ_MAX_KEYS 8     // m_keys' size
-#define KEYSEQ_KEY_TIMEOUT 60 // the frames before a sequence started over
+#define KEY_SEQ_MAX_KEYS 8     // m_keys' size
+#define KEY_SEQ_KEY_TIMEOUT 60 // the frames before a sequence started over
 
 struct KeySeq {
   int m_pos;   // how many keys matched
   int m_held;  // the key matched is still held
-  int m_time;  // frames since the last key matched (to KEYSEQ_KEY_TIMEOUT)
+  int m_time;  // frames since the last key matched (to KEY_SEQ_KEY_TIMEOUT)
   int m_value; // what it gives when completed
-  u16 m_keys[KEYSEQ_MAX_KEYS]; // its keys, 0 at the end
+  u16 m_keys[KEY_SEQ_MAX_KEYS]; // its keys, 0 at the end
 
   // Feeds key to count sequences from seqs; the longest one completed's value,
   // or -1 (the last argument is unused). Static: the sequences are its second

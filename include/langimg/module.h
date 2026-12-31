@@ -468,7 +468,7 @@ struct MenuEntry {
 
 // The runner's classes are outside extern "C" (their destructors' member
 // calls need it: docs/decomp.md, "C++ names")
-#define MODULEMSG_NO_DELAY -1 // m_delay: run in the next pass
+#define MODULE_MSG_NO_DELAY -1 // m_delay: run in the next pass
 
 // A message (0x50 bytes; ModuleRunner::Post): free (m_free 1), or run in pass
 // m_pass once its delay has passed
@@ -487,7 +487,7 @@ struct ModuleMsg {
   };
 
   int m_free;        // 1: free
-  int m_delay;       // its delay, or MODULEMSG_NO_DELAY
+  int m_delay;       // its delay, or MODULE_MSG_NO_DELAY
   int m_postTime;    // when it was posted
   int m_what;        // what it does (WHAT_*)
   int m_pass;        // the pass it runs in
