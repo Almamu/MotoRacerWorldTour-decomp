@@ -109,7 +109,7 @@ struct Camera {
   // m_inverseScaled the inverse scaled the other way
   void SetView();
   // m_billboard and m_billboardY from m_matrix (Matrix::LookAlong, and
-  // MatRotationY transposed)
+  // Matrix::RotationY transposed)
   void SetLook();
   // The race's camera turns (racecamera.cpp's inlines; Turn
   // worldview_cam.cpp's)

@@ -202,7 +202,7 @@ A script applied each transformation that matched or moved a parked function sin
 
 `CModuleMr3::CameraFollow`: 291 to 258 aligned. `VecAddTo` and `VecDivTo` are called as `void` (291 to 273 and 265). Three `VecCopyL30` sources (`e`, `at`, `r`) are passed through block-local pointers, and `o` is declared `CModuleMr3 *const`. After that, X1's transformations add one `do` as a block (257), which isn't kept.
 
-`CModuleMr3::CameraChase`: 112 to 111 aligned, with `MatRotationY` called as `void`.
+`CModuleMr3::CameraChase`: 112 to 111 aligned, with `Matrix::RotationY` called as `void`.
 
 ## Group D14
 

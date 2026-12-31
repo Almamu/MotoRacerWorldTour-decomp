@@ -474,7 +474,7 @@ void CModuleMr3::CameraBody(int i) {
     Camera *p;
     Matrix r;
 
-    r = MatRotationY((*pb)->m_matp);
+    r = (*pb)->m_matp->RotationY();
     p = m_cameras[i];
     p->m_pitch = t->m_camPitch[i];
     p->m_yaw = t->m_camYaw[i];
@@ -719,7 +719,7 @@ void CModuleMr3::CameraFollow(int i) {
     Camera *c = m_cameras[i];
 
     if (!m_paused) {
-      Matrix mat = MatRotationY(m->m_matp);
+      Matrix mat = m->m_matp->RotationY();
       int turning;
       int kind;
       int speed;
@@ -824,7 +824,7 @@ void CModuleMr3::CameraFollow(int i) {
       }
       if (m->m_crashed || bk->m_crashAsk || bk->m_crashing) {
         if (!bk->m_crashPosKept) {
-          Matrix t = MatRotationY(m->m_matp);
+          Matrix t = m->m_matp->RotationY();
           Vector3 s;
 
           t.t[0] = 0;
@@ -1185,7 +1185,7 @@ inline void Camera::TurnByAngles(Matrix *in, Matrix *o1, Matrix *out) {
 /* The camera that follows a bike from behind: the bike's matrix turned by
  * the camera's two angles, the eye from its offset, eased towards it and
  * kept at its distance, then aimed above the bike. */
-// Group X2: MatRotationY by value, its result copied into r (112 -> 111
+// Group X2: Matrix::RotationY by value, its result copied into r (112 -> 111
 // aligned). Group D26: the frame. The original's slots (0x130 bytes) put bp, op
 // and l at 0x30-0x50 below out, then o1 at 0x80, then a and x at 0x80/0x90
 // (declared after o1's block, which frees its slot) and w, d, e above them;
@@ -1211,7 +1211,7 @@ void CModuleMr3::CameraChase(int i) {
     Vector3 *pos;
     Vector3 *old;
 
-    r = MatRotationY(m->m_matp);
+    r = m->m_matp->RotationY();
     {
       Vector3 bp, op, l;
       Matrix out;
@@ -1253,7 +1253,7 @@ void CModuleMr3::CameraChase(int i) {
         p->m_pos.vz = bp.vz + x.vz;
       }
       {
-        Matrix t2 = MatRotationY(&r);
+        Matrix t2 = r.RotationY();
         Vector3 c, up, h;
 
         up.Set(0, 0, 0x2000);

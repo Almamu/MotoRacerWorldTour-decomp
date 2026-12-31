@@ -1248,10 +1248,10 @@ from growing; config/asm_count.txt holds main's.
   - A destructor called with the caller's flags (`_._5CName`,
     `_._7CModule`: `p->~T()` passes 2).
   - `memset` declared void (raceslots.cpp).
-- **A by-value function called through its pointer form:** `MatRotationY`
+- **A by-value function called through its pointer form:** `Matrix::RotationY`
   and `Matrix::LookAlong` return their matrix by value (#1561). Their
-  callers write `r = MatRotationY(s)` (a temporary, then copied) or
-  `Matrix t = MatRotationY(s)` (built in place), which gives the original's
+  callers write `r = Matrix::RotationY(s)` (a temporary, then copied) or
+  `Matrix t = Matrix::RotationY(s)` (built in place), which gives the original's
   frames. CrashBody::Start's falls 4 and 5 still call it as
   `(Matrix *, Matrix *)` on a named n and then copy n. Every by-value form
   there swaps `$s2`/`$s3` through the function: assigning m, building n from

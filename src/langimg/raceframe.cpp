@@ -292,7 +292,7 @@ void CModuleMr3::DrawView(int i) {
   Matrix u;
 
   gTrackVis->SetPlayer(i);
-  t = MatRotationY(&gCamera->m_inverse);
+  t = gCamera->m_inverse.RotationY();
   u = t;
   {
     Vector3 v = gCamera->m_pos;

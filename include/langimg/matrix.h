@@ -94,8 +94,11 @@ struct Matrix : MATRIX {
   Matrix *Inverse(Matrix *s);
   static Matrix LookAlong(Matrix *s); // along s's third column, y up
   SVECTOR *AnglesYXZ(SVECTOR *r);     // its angles, as Ry Rx Rz
-  SVECTOR *AnglesXYZ(SVECTOR *r);     // as Rx Ry Rz (through y's cosine)
-  Matrix *MulGte(Matrix *out);        // the GTE's rotation times this
+  // A rotation about y from its direction (x and z of its third column;
+  // vecmath.cpp)
+  Matrix RotationY();
+  SVECTOR *AnglesXYZ(SVECTOR *r); // as Rx Ry Rz (through y's cosine)
+  Matrix *MulGte(Matrix *out);    // the GTE's rotation times this
   Matrix *Mul(Matrix *n, Matrix *out);
   Vector3 *Rotate(Vector3 *v, Vector3 *out); // v through its rotation
 };

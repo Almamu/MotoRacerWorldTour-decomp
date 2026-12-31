@@ -3771,7 +3771,7 @@ shows what was rolled.
   temporary, the source may reuse one variable for two values one after the
   other (chunk_15's `CobjetMotoHumain::LimitStep`: `l = f() >> 3; if (l + 0x80 < a) { l =
   g(); ...`); with two variables the sum reused the first value's register.
-  chunk_67's `MatRotationY` puts a scale into the variable that held the
+  chunk_67's `Matrix::RotationY` puts a scale into the variable that held the
   maximum it was computed from (`mx = 0x1000000 / ((ax + az + mx * 2) /
   3);`): with a variable of its own, every register after it was one off
   (30 differ; the permuter's find).
@@ -4821,7 +4821,7 @@ D71d).
 - **A call with no declaration.** cc1plus 2.91.66 only warns about a
   call to an undeclared function ("implicit declaration of function `int
   f(...)'") and compiles it as returning `int`, so parked C can carry one
-  unnoticed. chunk_29's `CModuleMr3::CameraBody` called `MatRotationY` that way;
+  unnoticed. chunk_29's `CModuleMr3::CameraBody` called `Matrix::RotationY` that way;
   declared `void`, as the other chunks have it, it matched (6 off to 0
   with the change below). Compile a chunk with `-D NON_MATCHING` and read
   the warnings.
@@ -8230,7 +8230,7 @@ two (or two merged into one).
   relocations).
 - **A chained assignment.** `s = *p = (i << 16) + i;` keeps the value in
   the register the original uses; `s = ...; *p = s;` didn't (chunk_67's
-  `Rand`).
+  `Random::Next`).
 - **A constructor returns `this`.** chunk_41's constructor calls its base
   class's; it matched once the base's was declared returning the object
   (`Obj41 *MotoBase::MotoBase(Obj41 *o);`), as C++ constructors do (the
