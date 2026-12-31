@@ -326,6 +326,10 @@ struct SceneStart {
   ScenePage **m_history;
 };
 
+// The modules' sound tables' sizes (Scene::m_sounds, m_eventSounds)
+#define SCENE_SOUND_COUNT 21
+#define SCENE_EVENT_SOUND_COUNT 9
+
 // The scene (at least 0xAC0 bytes)
 struct Scene {
   // Where it is in showing its pages (m_state, and ScenePage::m_state)

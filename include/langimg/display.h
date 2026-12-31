@@ -197,6 +197,8 @@ public:
   void PlaceProgressGauge(struct CModuleMr3 *r);
 };
 
+#define DISPLAY_USED_BY_MODULE 1 // DisplayHolder::m_used's bit
+
 // What makes the display, of a kind, and holds it (0x20 bytes)
 class DisplayHolder {
 public:
@@ -205,9 +207,10 @@ public:
   int m_open;         // 0x08: DisplayHolder::Open's result
   short m_x, m_y;     // 0x0C: the screen's position
   short m_w, m_h;     // 0x10: the display's size
-  int m_used; // bit 0 set by a module on it; 0 at each frame's start (chunk_26)
-  int m_opening;  // 0x18: while DisplayHolder::Open runs
-  int m_unused1C; // only written, never read
+  int m_used;         // DISPLAY_USED_BY_MODULE set by a module on it; 0 at each
+                      // frame's start (chunk_26)
+  int m_opening;      // 0x18: while DisplayHolder::Open runs
+  int m_unused1C;     // only written, never read
 
   DisplayHolder(int x, int y, int width, int height, int kind); // and opened
   int Open();

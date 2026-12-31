@@ -531,6 +531,20 @@ struct CModuleMr3 : CModuleKeep {
   void HidePlace(u32 i);
   void HidePlaces();
   void ClearPlace(int i);
+  // Its texts (Text's i), as the results pages show them
+  enum {
+    TEXT_TEAM_RIDERS = 4,     // after a team's count of riders
+    TEXT_FIRST_COUNTRY = 0xE, // the teams' countries from it (Team::m_text)
+    TEXT_PLACE = 0x23,
+    TEXT_TIME = 0x24,
+    TEXT_OUT = 0x29,       // an eliminated entry's time
+    TEXT_SCORE = 0x2B,     // a freestyle's
+    TEXT_FINAL_LAP = 0x2D, // one lap left
+    TEXT_BEST_LAP = 0x2E,
+    TEXT_POINTS = 0x31, // after the points
+    TEXT_LAP = 0x4B,    // after one lap
+    TEXT_LAPS = 0x4C    // after a count of laps
+  };
   char *Text(int i); // its text i (gTexts, by the module's table at m_textIds)
   char *TrackName(int track); // the track's name (its text)
   void ResetBike(int k);
