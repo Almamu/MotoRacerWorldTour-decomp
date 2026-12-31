@@ -318,7 +318,7 @@ void Cockpit::ResetPose(RaceEntry *r) {
     int one;
 
     m_barAngle = b->BarTurn();
-    one = 0x1000;
+    one = ONE;
     m_blendT = one;
     m_shiftSteps = 0;
     m_gear = r->RiderBike()->m_gearShown;

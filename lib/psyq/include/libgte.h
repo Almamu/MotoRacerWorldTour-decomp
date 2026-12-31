@@ -3,6 +3,10 @@
 #ifndef _LIBGTE_H_
 #define _LIBGTE_H_
 
+/* 1.0 in the GTE's fixed point (4.12): a matrix's unit, a full turn of rsin
+ * and rcos */
+#define ONE 4096
+
 typedef struct {
   short vx, vy, vz, pad;
 } SVECTOR;
