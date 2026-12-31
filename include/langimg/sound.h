@@ -30,8 +30,10 @@ typedef struct {
   SlotVoice *owner; /* the sound's entry for it */
 } Voice;
 
-/* A tone of a VAB (Sony's VagAtr, 32 bytes): the tones follow the VAB's
- * header and its 128 programs, 16 to a program */
+/* A tone of a VAB as the engine reads it (32 bytes): libsnd's VagAtr, but
+ * for the two bytes of its pbmin and pbmax, which the game's banks use for
+ * one 16-bit word, the tone's sample rate (SndNoteRate, the pitch's scale). The
+ * tones follow the VAB's header and its 128 programs, 16 to a program */
 typedef struct {
   u8 prior;
   u8 mode; /* 4: reverb */
@@ -45,14 +47,14 @@ typedef struct {
   u8 vibT;
   u8 porW;
   u8 porT;
-  u16 unkC; /* the sample rate, in Sony's pbmin and pbmax */
-  u8 unkE[2];
+  u16 rate; /* the sample rate (VagAtr's pbmin and pbmax) */
+  u8 reserved1[2];
   u16 adsr1;
   u16 adsr2;
   short prog;
   short vag;
   short reserved[4];
-} VagAtr;
+} VabTone;
 
 /* A playing sound (gSndSlots, 30 of them, 20 bytes each). A handle is
  * the slot number in its low 5 bits, the sound in the next 10 and a

@@ -543,7 +543,7 @@ char *StrUpper(char *str) {
 void Sound::End(void) {
   SsUtReverbOff();
   SpuClearReverbWorkArea(5);
-  SsUtSetReverbType(0);
+  SsUtSetReverbType(SS_REV_TYPE_OFF);
   SsUtSetReverbDepth(0, 0);
   SsSetMVol(0, 0);
   if (s_menuVab != -1) {
@@ -564,10 +564,10 @@ int Sound::Init(void) {
   SsInit();
   SsUtReverbOff();
   SpuClearReverbWorkArea(5);
-  SsUtSetReverbType(0);
+  SsUtSetReverbType(SS_REV_TYPE_OFF);
   SsUtSetReverbDepth(0, 0);
   SsSetTableSize(s_seqTable, 1, 1);
-  SsSetTickMode(1);
+  SsSetTickMode(SS_TICK60);
   SsStart();
   s_menuVab = SsVabOpenHead(gMenuVh, -1);
   if (s_menuVab == -1) {
@@ -584,7 +584,7 @@ void Sound::VolumeMax(void) { SsSetMVol(SOUND_VOLUME_MAX, SOUND_VOLUME_MAX); }
 void Sound::ReverbOn(void) {
   SsUtReverbOff();
   SpuClearReverbWorkArea(5);
-  SsUtSetReverbType(5);
+  SsUtSetReverbType(SS_REV_TYPE_HALL);
   SsUtSetReverbDepth(32, 32);
   SsUtReverbOn();
 }
@@ -593,7 +593,7 @@ void Sound::ReverbOn(void) {
 void Sound::ReverbOff(void) {
   SsUtReverbOff();
   SpuClearReverbWorkArea(5);
-  SsUtSetReverbType(0);
+  SsUtSetReverbType(SS_REV_TYPE_OFF);
   SsUtSetReverbDepth(0, 0);
 }
 
@@ -606,7 +606,7 @@ int Sound::MenuVabTransfer(void) {
     return -1;
   }
   if (SsVabTransBody(gMenuVb, s_menuVab) == s_menuVab) {
-    SsVabTransCompleted(1);
+    SsVabTransCompleted(SS_WAIT_COMPLETED);
     return 0;
   }
   printf(gVabTransBodyFailedMessage);
@@ -652,11 +652,11 @@ int Graphics::Init(int x, int y, int width, int height, int mode, int otSize,
   draw->g0 = 0;
   draw->b0 = 0;
   if (mode & 1) {
-    SetVideoMode(1);
+    SetVideoMode(MODE_PAL);
     s_dispEnv[0].screen.w = s_dispEnv[1].screen.w = 256;
     s_dispEnv[0].screen.h = s_dispEnv[1].screen.h = 256;
   } else if (mode & 2) {
-    SetVideoMode(0);
+    SetVideoMode(MODE_NTSC);
   }
   if (x == -1) {
     s_dispEnv[0].screen.x = s_dispEnv[1].screen.x = 0;
