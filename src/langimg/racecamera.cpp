@@ -1523,6 +1523,10 @@ void CModuleMr3::UpdateFrustums() {
 
 void CModuleMr3::UseCamera(Camera *camera) { gViewMatrix = &camera->m_viewRot; }
 
+/* The camera's collider (CamCollider), after the race's cameras: GCC writes
+ * the copy of Matrix::Rotation at the file's end and the cameras call it, so
+ * nothing after them can be cut off (each part would get its own copy). */
+
 /* pos moved by CamCollider::ProbeFloor; when it hit a wall, pushed back out
  * along the normal, flat. */
 int CamCollider::Slide(Vector3 *pos, CollPos *walker) {

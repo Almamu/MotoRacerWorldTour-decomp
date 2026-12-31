@@ -8,6 +8,9 @@
 /* A vector from an angle, and the planes (was render_world.cpp's, the end of
  * chunk_66). */
 
+/* A guest: CollEdge's (the collision classes are collision.cpp's, another
+ * object), at the planes' head, where the original has it. */
+
 /* A vector from an angle's sine and cosine, with fractionBits bits of
  * fraction. */
 void CollEdge::Direction(Vector3 *dir, int fractionBits) const {

@@ -548,6 +548,9 @@ void StandPage::ActionClear(Scene *scene, int why, Widget *) {
   }
 }
 
+/* A guest: a world page's handler (WorldPage's others are worldpage.cpp's,
+ * another object), among the menus' pages, where the original has it. */
+
 /* The record set up for the current track (gGameState.m_track): its number in
  * the screen and the record, its value from the table by the track's laps, an
  * entry's line printed into the screen's text. */
@@ -645,6 +648,8 @@ void FirstPage::Close(Scene *scene, int) {
   Music::Stop(1);
 }
 
+/* Guests: the card task's reading page (CardTask's other methods are
+ * cardpages.cpp's, another object), where the original has them. */
 void CardTask::LectureOpen(Scene *scene, int) {
   CardTask *task = (CardTask *)scene->m_page->m_data;
 

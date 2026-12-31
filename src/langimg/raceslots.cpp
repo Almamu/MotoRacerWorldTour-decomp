@@ -100,6 +100,10 @@ inline void TrackMemBudget::Show(int n, CModuleMr3 *g, WorldView *v, int f) {
            g->m_world->m_mesh, g->m_world->m_blocks, f);
 }
 
+/* CModuleMr3's, Race's and Track's functions sit among the race's slots here
+ * as in the original (their classes' files are other objects). The file's
+ * tables and vtables end its .sdata and its first functions read them, so it
+ * can't be cut. */
 char *CModuleMr3::LevelFileName(int i, int x, int f) {
   char *fmt = gLevelFileFormat;
   char **name = &gTrackShortNames[i];
@@ -285,6 +289,8 @@ int RaceSlots::End() {
   display->FreePackets();
   return 1;
 }
+
+/* A guest: Race's (race.cpp, another object), where the original has it. */
 
 /* A save's settings copied out. */
 int Race::SettingsRestore(DemoHeader *s) {
@@ -741,6 +747,8 @@ int CModuleMr3::RaceNext(CModuleGameMenu *b) {
   gGameState.m_showRecords = 1;
   return started;
 }
+
+/* Guests: Track's (track.cpp, another object), where the original has them. */
 
 /* "Data\\Final\\", a name from the table, ".bs". */
 char *Track::PictureFileName(int k) {

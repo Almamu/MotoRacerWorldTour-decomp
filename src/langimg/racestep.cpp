@@ -309,6 +309,9 @@ void CModuleMr3::SoundsUpdate(int all) {
   }
 }
 
+/* A guest: Race's (race.cpp, another object), among the race's step,
+ * where the original has it. */
+
 // The squared distance between two vectors, each axis in 64ths and clamped to
 // 0x6882 so the sum can't overflow (3 * 0x6882 * 0x6882 is just under 2^31).
 // dy's square in a variable of its own (dySq): squared in place it took another

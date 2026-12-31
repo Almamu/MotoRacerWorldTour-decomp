@@ -185,6 +185,9 @@ void UiList::Resolve() {
   }
 }
 
+/* A guest: the backdrop's faces' only method (the backdrop is render.cpp's,
+ * another object), at the UI list's end, where the original has it. */
+
 /* Sets a model face's texture page from its slot (m_tpage): none (0xFFFF),
  * the frame not drawn to (0x40), or the slot's texture's, with the face's
  * blend mode (its flags' bits 5-6). */

@@ -61,6 +61,8 @@ extern int gCamCrossDist[], gCamCrossHeights[], gCamSpeedDist[],
 // `m`'s $a1; reorg's liveness then counts $a1 live after the Track::HasGates
 // loop,
 
+/* A guest: Race's (race.cpp, another object), the head of the race's
+ * set-up object, where the original has it. */
 void Race::LoadSounds() {
   Sfx::LoadRace(Race::TrackKind(gGameState.m_track), gGameState.m_bike,
                 gGameState.m_track);

@@ -1652,6 +1652,11 @@ int IntCompare(const void *a, const void *b) {
 // The model held (0x14D) and not let go (0x14E)
 inline int MotoBase::IsFar() { return m_far && !m_keepNear; }
 
+/* RaceEntry's animation, face and crash code, with an object's parts set
+ * (Cobjet::SetLodList), follow the bikes' controls in this object as in the
+ * original: the object's .sdata, read across all of them in its order, keeps
+ * them in one file (docs/source_files.md). */
+
 /* A bike's animation each frame: its pose, a crash's and a trick's clips, the
  * trick's name shown (never: show stays 0, but the original keeps the block),
  * then the pose's next step. The clip table, the font's name and
@@ -2193,6 +2198,9 @@ void CModuleMr3::SetBikeLods(int entry) {
 void CModuleMr3::SetObjectLods(Cobjet *object) {
   object->SetLodList(2, m_race->m_info->m_parts); // m_parts' two
 }
+
+/* A guest: Cobjet's (cobjet.cpp, another object), among the race entries'
+ * code, where the original has it. */
 
 /* An object's n parts set from a list. */
 void Cobjet::SetLodList(int count, int *parts) {

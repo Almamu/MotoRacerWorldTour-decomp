@@ -460,6 +460,10 @@ CanimMoveCamera::CanimMoveCamera() {
   m_target = -1;
 }
 
+/* CanimMoveCamera's, CanimMove's subclass: GCC writes its synthesized
+ * destructor at this file's end, after CanimMove's last method, so the two
+ * classes share the file. */
+
 /* Its target given to the camera it drives (an object with
  * CNamed::FLAG_SCENE_CAMERA), then moved. */
 int CanimMoveCamera::Update() {

@@ -453,6 +453,9 @@ void CModuleMr3::DrawShadows() {
   }
 }
 
+/* A guest: RaceEntry's (its file is raceentry.cpp), between the frame's
+ * CModuleMr3 functions, where the original has it; raceentry.cpp is another
+ * object, so it stays. */
 char *RaceEntry::ModeName(int mode) {
   switch (mode) {
   case MODE_UNUSED:

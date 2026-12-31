@@ -960,6 +960,9 @@ done:
   gSndWorld.reverb = 0;
 }
 
+/* Guests: Sfx's (its other methods are sfx.cpp's, another object), among the
+ * bikes' sounds, where the original has them; they read this object's data,
+ * whose order binds the file. */
 void Sfx::RestartRace(void) {
   StopRace();
   gSndWorld.FreeAll();
