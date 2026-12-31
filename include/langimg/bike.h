@@ -52,6 +52,13 @@ struct MotoState {
   int m_frontTravel, m_backTravel;         // the suspension's travel
 };
 
+// CobjetMotoHumain::AirPitch: a stick's pitch under this leaves the pitch to
+// the flight
+#define BIKE_PITCH_DEAD_ZONE 15
+// and the turns of m_halfPi it takes off (or adds to) a runaway pitch at most
+// before it zeroes it
+#define BIKE_PITCH_WRAPS 100
+
 // CobjetMotoHumain (0x5D4 bytes), on motobase.h's MotoBase
 class CobjetMotoHumain : public MotoBase {
 public:
@@ -76,6 +83,13 @@ public:
     CROUCH_GOING_DOWN,
     CROUCH_RISING,     // coming back up
     CROUCH_RISING_SLOW // coming back up slowly
+  };
+  // m_falls' entries
+  enum {
+    FALL_FRONT_LANDING, // a fall asked as the front wheel lands
+    FALL_BACK_LANDING,  // and the back
+    FALL_FRONT_WALL,    // the front wheel held back at a wall (the trial bikes)
+    FALL_BACK_WALL      // and the back
   };
 
   Vector3 m_frontWheel;
@@ -373,22 +387,27 @@ public:
   // f), then the turn it makes
   void Steer(int x, int f);
   void Move();
-  void AirPitch(int steer, int f);
+  // The pitch in the air from the stick's pitch (pitchInput, the stick's
+  // when analog) or the buttons
+  void AirPitch(int pitchInput, int analog);
   void GroundForce();
   void ResetSuspension();
   void Springs();
   void SuspensionTravel(int front);
-  int GroundAt(CollPos *g, Vector3 *p, Vector3 *n, int y, int f);
-  void GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1);
-  int FollowGround(Vector3 *v, Vector3 n, int k, int f);
-  int FollowGround1(Vector3 *v, Vector3 n);
+  int GroundAt(CollPos *coll, Vector3 *pos, Vector3 *normal, int groundY,
+               int faceHeight);
+  void GroundContacts(Vector3 *frontPos, Vector3 *frontFaceNormal,
+                      Vector3 *rearPos, Vector3 *rearFaceNormal);
+  int FollowGround(Vector3 *velocity, Vector3 normal, int share,
+                   int keepLength);
+  int FollowGround1(Vector3 *velocity, Vector3 normal);
   // m_crouch stepped by BUTTON_DOWN (not on the road bikes), its state and rate
-  // (CobjetMotoHumain::Landing)
-  void CrouchStep(int a, int c);
-  void Landing(int a1, int a2);
+  // (CobjetMotoHumain::Landing; a small stick's pitch doesn't crouch)
+  void CrouchStep(int pitchInput, int analog);
+  void Landing(int pitchInput, int analog);
   void UpdateSpeed();
-  int ForwardSpeed(MotoState *m);
-  void SetForwardSpeed(int v);
+  int ForwardSpeed(MotoState *state);
+  void SetForwardSpeed(int speed);
   // m_steerHeading: the heading, turned by the steering on the dirt bikes
   // (CModuleMr3::RaceEntryStep)
   void SteerHeading();
