@@ -103,7 +103,7 @@ saved registers over its loop; the other functions don't change).
   turned it into a pointer.
 - **The word after the jump table.** `Scene::BackKey`'s switch has a
   jump table followed by a zero word, the end of this file's `.rodata`;
-  without it spelled out (`D_800B73DC`) every later datum moves by 4,
+  without it spelled out (`gSceneRodataPad`) every later datum moves by 4,
   which only the full build shows.
 
 ## Group 2d, wave 4

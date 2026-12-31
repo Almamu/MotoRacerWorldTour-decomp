@@ -407,8 +407,9 @@ void TrickMsg::Update(int i, RaceEntry *b) {
   }
 }
 
-// The word after its jump table, the end of this file's .rodata
-extern const int D_800B78B8 __attribute__((section(".rodata"))) = 0;
+// A zero word after the jump tables above, which ends this part's .rodata on
+// 8 (nothing reads it)
+extern const int gDashboardRodataPad __attribute__((section(".rodata"))) = 0;
 
 void TrickMsg::SetTimer(int i, int t) {
   m_length[i] = t;
@@ -1154,8 +1155,8 @@ void MapMarkersReset(void) {
 
 // By the map's kind: the values MapMarkersDraw loads into the GTE's data
 // register 2 and control register 14
-extern int D_800C8B74[7];
-extern int D_800C8B90[7];
+extern int gMapMarkerOffsets[7];
+extern int gMapMarkerHeights[7];
 
 // A matrix's second row scaled by the projection's height scale
 static inline void ScaleRowY(Matrix *m, CameraLens *p) {
@@ -1188,10 +1189,10 @@ MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
   int dz;
   MapMarker *q, *prev;
 
-  GTE_MTC2(D_800C8B74[s], 2);
+  GTE_MTC2(gMapMarkerOffsets[s], 2);
   GTE_MTC2(0, 3);
   GTE_CTC2(0, 13);
-  GTE_CTC2(D_800C8B90[s], 14);
+  GTE_CTC2(gMapMarkerHeights[s], 14);
   GTE_CTC2(0, 15);
   GTE_CTC2(0, 5);
   GTE_CTC2(0, 6);
@@ -1911,8 +1912,9 @@ void DashboardStaticInit(void) {
 /* The distances' shifts and the other tables, this file's .data (0x800C8B58).
  */
 int gMapDistanceShifts[7] = {0, 15, 14, 14, 15, 0, 0};
-int D_800C8B74[7] = {0x0, 0x730000, 0xC00000, 0x730000, 0x730000, 0x0, 0x0};
-int D_800C8B90[7] = {0x0, 0xC0, 0xC0, 0xC0, 0x8C, 0x0, 0x0};
+int gMapMarkerOffsets[7] = {0x0,      0x730000, 0xC00000, 0x730000,
+                            0x730000, 0x0,      0x0};
+int gMapMarkerHeights[7] = {0x0, 0xC0, 0xC0, 0xC0, 0x8C, 0x0, 0x0};
 short gStartLightSteps[StartLights::STEP_COUNT] = {
     250, 1000, 150, 1000, 150, 1000, 150, 1000, 150, 1000, 250, 250};
 // The HUD box's colour by track (a POLY_F4's code word)

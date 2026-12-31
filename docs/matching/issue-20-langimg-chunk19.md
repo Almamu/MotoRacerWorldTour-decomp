@@ -68,7 +68,7 @@ globals.
   then 1 and 2), as a range test GCC folded it into `sltiu`. The
   recursive call passes the sub-menu's group as its reference. Its jump
   table is the chunk's only `.rodata`, so the word after it is a padding
-  `D_800B7304` at the end of the file.
+  `gWidgetsRodataPad` at the end of the file.
 - `Widget::ControlsLeave` (new, matches): `Widget::ControlsFocus`'s drawing half for
   the items owned by the menu (owner 1), after the first item of kind 3
   with no owner is found; its sequence entry looked up by the page's row

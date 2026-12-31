@@ -984,8 +984,9 @@ void WidgetList::FocusNext(Scene *g) {
   }
 }
 
-// The word after its jump table, the end of this file's .rodata
-extern const int D_800B7304 __attribute__((section(".rodata"))) = 0;
+// A zero word after the jump tables above, which ends this part's .rodata on
+// 8 (nothing reads it)
+extern const int gWidgetsRodataPad __attribute__((section(".rodata"))) = 0;
 
 /* The old chunk_20, from WidgetList::FocusPrev: the widget lists, the pages and
  * the scene's first functions. (docs/matching/issue-21-langimg-chunk20.md) */
@@ -1469,8 +1470,9 @@ void ScenePage::RunRules(int a) {
   }
 }
 
-// The word after its jump tables, the end of this file's .rodata
-extern const int D_800B73C4 __attribute__((section(".rodata"))) = 0;
+// A zero word after the jump tables above, which ends this part's .rodata on
+// 8 (nothing reads it)
+extern const int gScenePagesRodataPad __attribute__((section(".rodata"))) = 0;
 
 void ScenePage::SetSprite(Cobjet *e, int id) {
   CobjetText *t;
@@ -2574,8 +2576,9 @@ void Scene::BackKey(WidgetList *e) {
   }
 }
 
-// The word after its jump table, the end of this file's .rodata
-extern const int D_800B73DC __attribute__((section(".rodata"))) = 0;
+// A zero word after the jump tables above, which ends this part's .rodata on
+// 8 (nothing reads it)
+extern const int gSceneRodataPad __attribute__((section(".rodata"))) = 0;
 
 /* The old chunk_22, from SceneDisp, to the scene's records (chunk_22b,
  * -fno-gcse) (docs/matching/issue-23-langimg-chunk22.md). */

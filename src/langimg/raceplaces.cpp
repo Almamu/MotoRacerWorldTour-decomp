@@ -602,8 +602,9 @@ void CModuleMr3::RaceReset() {
   }
 }
 
-// The word after its jump table, the end of this file's .rodata
-extern const int D_800B76FC __attribute__((section(".rodata"))) = 0;
+// A zero word after the jump tables above, which ends this part's .rodata on
+// 8 (nothing reads it)
+extern const int gRacePlacesRodataPad __attribute__((section(".rodata"))) = 0;
 
 /* chunk_37's head (docs/matching/issue-38-langimg-chunk37.md) */
 

@@ -153,7 +153,7 @@ int CardHwResult(void) { return gCardHwResult[0]; }
 // The card's paths' format (chunk_73 reads it), then an empty string nothing
 // reads: this file's last .rodata
 char gCardSlotFileFormat[] __attribute__((section(".rodata"))) = "bu%02x:%s%s";
-char D_800B7B6C[] __attribute__((section(".rodata"))) = "";
+char gUnreadCardEmptyString[] __attribute__((section(".rodata"))) = "";
 
 /* A file read from card n, a sector of 0x800 bytes at a time, each ending
  * with the sum of what came before: flags 0 opens it and starts on the first

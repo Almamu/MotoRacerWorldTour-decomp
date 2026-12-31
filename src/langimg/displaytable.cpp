@@ -21,7 +21,7 @@
  * canim.cpp, the display after it chunk_52.
  * (docs/matching/issue-52-langimg-chunk51.md) */
 
-extern int D_800C8870;
+extern int gUnreadDisplayWord;
 
 // A sprite of texture t at (x, y), placed by align (ALIGN_*), drawn in the
 // text's mode and colour, then its texture page
@@ -399,7 +399,7 @@ DisplayBase::DisplayBase() : m_minPacketsSize(0x800) {
   m_packets = 0;
   m_packetsSize = 0;
   m_unused20 = 0;
-  D_800C8870 = 0;
+  gUnreadDisplayWord = 0;
 }
 
 /* The destructor: the vtable, closed, its screens' destructor. */
@@ -619,22 +619,22 @@ DisplayHolder *DisplayTable::Get(int i) {
 }
 
 /* The text's mode, brightness and colour, the camera, view matrix and display
- * in use, this file's .data (0x800C885C); D_800C885E and D_800C885F aren't
+ * in use, this file's .data (0x800C885C); gUnreadSpriteByte0 and 1 aren't
  * read. */
 u8 gSpriteMode = 0;
 u8 gSpriteLevel = 0x80;
-u8 D_800C885E = 0;
-u8 D_800C885F = 0;
+u8 gUnreadSpriteByte0 = 0; // (two bytes, not an array: GCC puts an array on 4)
+u8 gUnreadSpriteByte1 = 0;
 SpriteColour gSpriteColour = {{0, 0, 0}};
 Camera *gCamera = 0;
 Matrix *gViewMatrix = 0;
 Display *gDisplay = 0;
-int D_800C8870 = 0;
+int gUnreadDisplayWord = 0;
 
 /* Two strings nothing reads; the display base class's vtable (GCC's) follows,
  * the end of this file's .data (0x800C8874) */
 char gErrorCodeFormat[] = "ERROR X%x";
-char D_800C8880[] = "";
+char gUnreadDisplayEmptyString[] = "";
 
 /* The end of the display table's file (GCC's static initializer ends it): its
  * uninitialized globals, in this order, this file's .sbss (0x800CB890;

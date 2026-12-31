@@ -21,92 +21,74 @@
  * after it: the old chunk_68's tail (docs/matching/issue-69-langimg-chunk68.md)
  */
 
-// A pad's buttons' layout (D_800C8DD0's eight, this file's data, 38 words):
+// A pad's buttons' layout (gPadLayouts' eight, this file's data, 38 words):
 // which of the ten slots each button's image goes in, digital then analog.
 // Only this file reads them, so the type stays here.
 struct PadLayout {
   int m_00[2];       // no use as a field (only its place in the struct)
   int m_digital[14]; // 0x08: by ConfigPage::m_images' index
   int m_40;          // no use as a field (only its place in the struct)
-  int m_analog[20];  // 0x44: [17] and [19] also flags (2: the stick's two
-                     // images)
+  int m_analog[21];  // 0x44: [17] and [19] also flags (2: the stick's two
+                     // images); [20] is -1 in each and nothing reads it
 };
 
 void MenuConfigurationShow(ConfigPage *s, Scene *m);
 
 /* After chunk_67's data (0x800C8DBC; its file's or this one's), five words of
- * the game's: a seed chunk_36c sets (chunk_38 reads it), a word chunk_71
- * reads, the heap's sizes LIBSN's startup reads (_ramsize, 2 MB, and
- * _stacksize, 4 KB; chunk_28 prints the free memory with them) and a word
- * chunk_27 and chunk_70 read, then this file's layouts and their table. */
+ * the game's: a seed chunk_36c sets (chunk_38 reads it), a word GameSetup
+ * clears (nothing reads it), the heap's sizes LIBSN's startup reads (_ramsize,
+ * 2 MB, and _stacksize, 4 KB; chunk_28 prints the free memory with them) and a
+ * word chunk_27 and chunk_70 read, then this file's layouts and their table. */
 int gRaceSeed = 0;
-int D_800C8DC0 = 0;
+int gUnreadGameSetupWord = 0;
 int _ramsize = 0x200000;
 int _stacksize = 0x1000;
 ConfigPage *gConfigPage = 0;
-// clang-format off
-int D_800C8DD0[38] = {
-    -1, -1, 1, 1, 0, 0, 6, 2,
-    3, 5, 8, 9, 7, 4, -1, -1,
-    -1, -1, -1, -1, -1, 8, 2, 3,
-    7, 6, 9, 5, 4, -1, -1, 9,
-    -1, 0, 1, -1, -1, -1,
-};
-int D_800C8E68[38] = {
-    -1, -1, 1, 1, 0, 0, 8, 2,
-    3, 7, 6, 9, 5, 4, -1, -1,
-    -1, -1, -1, -1, -1, 6, -1, -1,
-    5, 8, 9, 7, 4, -1, -1, -1,
-    -1, 0, 1, -1, 2, -1,
-};
-int D_800C8F00[38] = {
-    -1, -1, 1, 1, 0, 0, 6, 2,
-    3, 5, 8, 4, 7, 9, -1, -1,
-    -1, 1, 1, 0, 0, 6, -1, -1,
-    5, 8, 9, 7, 4, -1, -1, -1,
-    -1, -1, -1, -1, 2, -1,
-};
-int D_800C8F98[38] = {
-    -1, -1, 1, 1, 0, 0, 6, 2,
-    3, 5, 4, 9, 8, 7, -1, -1,
-    -1, -1, -1, -1, -1, 6, -1, -1,
-    5, 8, -1, 7, -1, -1, -1, 9,
-    4, -1, 2, 0, 1, -1,
-};
-int D_800C9030[38] = {
-    -1, -1, 1, 1, 0, 0, 5, 2,
-    3, 4, 8, 9, 7, 6, -1, -1,
-    -1, -1, -1, -1, -1, -1, 6, -1,
-    -1, 8, 9, 7, 4, -1, -1, 5,
-    4, 0, 1, -1, 2, -1,
-};
-int D_800C90C8[38] = {
-    -1, -1, 1, 1, 0, 0, 3, 5,
-    6, 2, 8, 9, 7, 4, -1, -1,
-    -1, -1, -1, -1, -1, 8, -1, -1,
-    7, 6, 9, 5, 4, -1, -1, -1,
-    -1, -1, 2, 0, 1, -1,
-};
-int D_800C9160[38] = {
-    -1, -1, 1, 1, 0, 0, 3, 8,
-    7, 2, 6, 9, 5, 4, -1, -1,
-    -1, -1, -1, -1, -1, 6, -1, -1,
-    5, 8, 4, 7, 9, -1, -1, -1,
-    -1, -1, 2, 0, 1, -1,
-};
-int D_800C91F8[38] = {
-    -1, -1, 1, 1, 0, 0, 5, 2,
-    3, 6, 9, 8, 4, 7, -1, -1,
-    -1, -1, -1, -1, -1, -1, -1, -1,
-    -1, 8, 4, 7, 9, -1, -1, 5,
-    6, 0, 1, -1, 2, -1,
-};
-// clang-format on
-// The layouts by pad type
-PadLayout *gPadLayouts[8] = {(PadLayout *)D_800C8DD0, (PadLayout *)D_800C8E68,
-                             (PadLayout *)D_800C8F00, (PadLayout *)D_800C8F98,
-                             (PadLayout *)D_800C9030, (PadLayout *)D_800C90C8,
-                             (PadLayout *)D_800C9160, (PadLayout *)D_800C91F8};
+// The layouts, by the configuration chosen (MenuVars::m_padLayouts)
+PadLayout gPadLayout0 = {
+    {-1, -1},
+    {1, 1, 0, 0, 6, 2, 3, 5, 8, 9, 7, 4, -1, -1},
+    -1,
+    {-1, -1, -1, -1, 8, 2, 3, 7, 6, 9, 5, 4, -1, -1, 9, -1, 0, 1, -1, -1, -1}};
+PadLayout gPadLayout1 = {{-1, -1},
+                         {1, 1, 0, 0, 8, 2, 3, 7, 6, 9, 5, 4, -1, -1},
+                         -1,
+                         {-1, -1, -1, -1, 6,  -1, -1, 5,  8, 9, 7,
+                          4,  -1, -1, -1, -1, 0,  1,  -1, 2, -1}};
+PadLayout gPadLayout2 = {
+    {-1, -1},
+    {1, 1, 0, 0, 6, 2, 3, 5, 8, 4, 7, 9, -1, -1},
+    -1,
+    {1, 1, 0, 0, 6, -1, -1, 5, 8, 9, 7, 4, -1, -1, -1, -1, -1, -1, -1, 2, -1}};
+PadLayout gPadLayout3 = {{-1, -1},
+                         {1, 1, 0, 0, 6, 2, 3, 5, 4, 9, 8, 7, -1, -1},
+                         -1,
+                         {-1, -1, -1, -1, 6, -1, -1, 5, 8, -1, 7,
+                          -1, -1, -1, 9,  4, -1, 2,  0, 1, -1}};
+PadLayout gPadLayout4 = {
+    {-1, -1},
+    {1, 1, 0, 0, 5, 2, 3, 4, 8, 9, 7, 6, -1, -1},
+    -1,
+    {-1, -1, -1, -1, -1, 6, -1, -1, 8, 9, 7, 4, -1, -1, 5, 4, 0, 1, -1, 2, -1}};
+PadLayout gPadLayout5 = {{-1, -1},
+                         {1, 1, 0, 0, 3, 5, 6, 2, 8, 9, 7, 4, -1, -1},
+                         -1,
+                         {-1, -1, -1, -1, 8,  -1, -1, 7, 6, 9, 5,
+                          4,  -1, -1, -1, -1, -1, 2,  0, 1, -1}};
+PadLayout gPadLayout6 = {{-1, -1},
+                         {1, 1, 0, 0, 3, 8, 7, 2, 6, 9, 5, 4, -1, -1},
+                         -1,
+                         {-1, -1, -1, -1, 6,  -1, -1, 5, 8, 4, 7,
+                          9,  -1, -1, -1, -1, -1, 2,  0, 1, -1}};
+PadLayout gPadLayout7 = {{-1, -1},
+                         {1, 1, 0, 0, 5, 2, 3, 6, 9, 8, 4, 7, -1, -1},
+                         -1,
+                         {-1, -1, -1, -1, -1, -1, -1, -1, 8, 4, 7,
+                          9,  -1, -1, 5,  6,  0,  1,  -1, 2, -1}};
+// The layouts by number
+PadLayout *gPadLayouts[8] = {&gPadLayout0, &gPadLayout1, &gPadLayout2,
+                             &gPadLayout3, &gPadLayout4, &gPadLayout5,
+                             &gPadLayout6, &gPadLayout7};
 void GameSetup(void);
 int MenuCurveEase(int a, int b, int c, int d, int e);
 void MenuConfigurationPadType(Ev *ev, CModule *module, ScenePlayer *k);

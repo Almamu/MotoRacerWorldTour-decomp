@@ -916,7 +916,7 @@ char *DbFileName(void);
 extern int gTeams, gTeamNames, gSeriesTable, gPlacePoints, gDemoReplays,
     gDbTexts;
 extern int *gTrackTypes; // each track's type (the data file's root 4)
-extern int D_800C8DC0, gCardPagesDisplay;
+extern int gUnreadGameSetupWord, gCardPagesDisplay;
 int GameSetup(void);
 int DbLoad(void);
 extern int gSndPreviewStopTime;
@@ -1301,7 +1301,7 @@ int GameSetup(void) {
 
   SfxInit();
   CobjetAnglesClear();
-  D_800C8DC0 = 0;
+  gUnreadGameSetupWord = 0;
   gHudVisibleList = new HudList;
   gHudVisibleList->Alloc(0x40);
   gHudTextObjects.Alloc(0x10, 0x400);
@@ -1538,9 +1538,9 @@ int DbLoad(void) {
  * part (the card file's name, the preview's state, a word chunk_27 and
  * chunk_70 read, its pages' names, then two words nothing reads), and from
  * 0x800C9D3C the game state's part (the file of the strings in .rodata):
- * words chunk_72, 26, 27, 71 and 05/27b/65 read (D_800C9D3D, chunk_26's, a
- * second name in the first), the game modes' table (nothing reads it), the
- * tracks' short names (chunk_28 and chunk_29 read the table), the game
+ * words chunk_72, 26, 27, 71 and 05/27b/65 read (gMenuSkipRaceResult,
+ * chunk_26's, a second name in the first), the game modes' table (nothing reads
+ * it), the tracks' short names (chunk_28 and chunk_29 read the table), the game
  * state's words (gamestate.h) and the data file's name. All declared above
  * or second names. */
 char gCardSaveFileName[] = "MRWT";
@@ -1556,17 +1556,17 @@ char gWorldTabInt03Name[] = "TabInt03";
 char gWorldMotoItem[] = "f_MOTO";
 char gWorldSelWorldName[] = "SelWorld";
 char gWorldSelWorld2Name[] = "SelWorld2";
-int D_800C9D34[2] = {-1, 0}; // nothing reads it
+int gUnreadSndPreviewWords[2] = {-1, 0}; // nothing reads it
 
-s8 D_800C9D3C = 0; // set to 1 by GameInit; nothing reads it
+s8 gGameInitDone = 0; // set to 1 by GameInit; nothing reads it
 // While set, CModuleMenu starts as back from a race (m_fresh 0) but opens no
 // race's page; nothing sets it
-s8 D_800C9D3D = 0;
+s8 gMenuSkipRaceResult = 0;
 int gDefaultLanguage[8] = {0, -1, 0, -1, 0, -1, 0, -1};
 int gSeriesStartEntry[5] = {-1, -1, -1, -1, -1};
 s8 gWidescreen = 0;
-int D_800C9D78 = 30000; // no code names these two
-int D_800C9D7C = 0;
+int gUnreadGameWord0 = 30000; // no code names these two
+int gUnreadGameWord1 = 0;
 char gGameModeFreeStyleName[] = "FreeStyle";
 char gGameModeTrafficName[] = "Traffic";
 char gGameModeTrialName[] = "Trial";

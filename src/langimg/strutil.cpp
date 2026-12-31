@@ -618,6 +618,6 @@ u32 gCrcTableData[256] = {
 };
 /* The table in use: gCrcTableData, or its copy in the scratchpad */
 u32 *gCrcTable[1] = {gCrcTableData};
-unsigned int D_800BCE40 = 0xEF5E4084;
+unsigned int gUnreadCrcWord = 0xEF5E4084;
 
 int gMusicTracks[2];

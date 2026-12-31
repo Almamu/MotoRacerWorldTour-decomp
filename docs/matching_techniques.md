@@ -1857,7 +1857,7 @@ not a read through a pointer to `const`. chunk_31's `CollProbeFloor` reads
 the race kind's flag before its first loop; sched1 moves the `lb` last in
 the block (priority 2 from the `gGameTrack` load before it), then the
 loop's hoisted addresses are spilled through `$t6` ahead of it. With
-`extern const signed char D_800C66FC_s[4] asm("D_800C66FC");` (small, so
+`extern const signed char D_800C66FC_s[4] asm("gTrackWallProbes");` (small, so
 its address stays one `la`, see "Small globals") read as
 `D_800C66FC_s[gGameTrack]`, sched2 lifts it among the spills as the
 original has it and the extra nop goes: 11 to 8 aligned (group D9b).

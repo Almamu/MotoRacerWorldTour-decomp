@@ -912,7 +912,7 @@ extern int gReplayIntroSkipFlag;
 int IntCompare(const void *a, const void *b);
 // the 24 parts a rider's poses set (Anim::SetPoseListed)
 extern int gRiderPartIds[24];
-extern int D_800C75D0[1];
+extern int gTrackPosePartIds[1];
 extern char gTrickPointsFormat[];
 
 void BikeControls::NewFrame() {
@@ -1556,8 +1556,8 @@ inline int MotoBase::IsFar() { return m_far && !m_keepNear; }
 
 /* A bike's animation each frame: its pose, a crash's and a trick's clips, the
  * trick's name shown (never: show stays 0, but the original keeps the block),
- * then the pose's next step. The clip table, the font's name and D_800C75D0
- * through small aliases, one la each as the original's. */
+ * then the pose's next step. The clip table, the font's name and
+ * gTrackPosePartIds through small aliases, one la each as the original's. */
 void RaceEntry::Animate(Pose *p) {
   BikeControls *e = (BikeControls *)m_controls;
   u32 now = gTimer.m_gameTime;
@@ -1728,7 +1728,7 @@ void RaceEntry::Animate(Pose *p) {
 
     pl->Play(now);
     m_curPose = &m_player.m_pose; // the pose the track plays
-    ((Anim *)l)->EasePoseListed(m_curPose, 1, D_800C75D0);
+    ((Anim *)l)->EasePoseListed(m_curPose, 1, gTrackPosePartIds);
     m_chains = pl->m_track->m_sound;
     done = !m_player.m_on;
     if (m_trickState) {
@@ -1935,7 +1935,7 @@ void FaceAnim::SetFrame(int f) {
 
 /* The rest of the file's data before the old chunk_40's: chunk_27's
  * gMr3PadHandlers, the players' pad handlers (chunk_38's functions read them),
- * the tricks' table (from D_800C72C0) and the tricks' names and scores
+ * and the tricks' names and scores
  * (chunk_57's TrickMsg::Show reads them). */
 PadHandlers gMr3PadHandlers[2] = {
     {gPadPort0,
@@ -2695,18 +2695,20 @@ struct AnimListsSort {
   }
 };
 
-/* The lists of indices (Anim::SetAnglesListed's), this file's .data
- * (0x800C751C), and the lists with their lengths, sorted by qsort */
-int D_800C751C[6] = {0, 1, 21, 22, 23, 24};
-int D_800C7534[15] = {3, 10, 2, 8, 9, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16};
+/* The lists of part indices (Anim::SetAnglesListed's), this file's .data
+ * (0x800C751C), and the lists with their lengths, sorted by qsort. Only the
+ * sort reads the first two (gSortedPartIds0, 1); gTrackPosePartIds is the part
+ * a pose track eases. */
+int gSortedPartIds0[6] = {0, 1, 21, 22, 23, 24};
+int gSortedPartIds1[15] = {3, 10, 2, 8, 9, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16};
 int gRiderPartIds[24] = {0,  19, 20, 17, 18, 2, 3, 8, 9,  10, 11, 13,
                          12, 14, 15, 16, 4,  6, 5, 7, 27, 28, 29, 30};
-int D_800C75D0[1] = {1};
+int gTrackPosePartIds[1] = {1};
 AnimChannelList gAnimSortLists[4] = {
-    {D_800C751C, 6},
-    {D_800C7534, 15},
+    {gSortedPartIds0, 6},
+    {gSortedPartIds1, 15},
     {gRiderPartIds, 24},
-    {D_800C75D0, 1},
+    {gTrackPosePartIds, 1},
 };
 
 /* The file's last data (0x800C75F4): the poses its tricks start (chunk_17

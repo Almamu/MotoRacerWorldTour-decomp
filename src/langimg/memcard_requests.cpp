@@ -179,7 +179,7 @@ int CardFileErase(int n, char *name) {
 extern const char gCardPathFormat[8] __attribute__((section(".rodata"))) =
     "%s%s%s";
 // Unused (it follows the format above)
-extern const char D_800B7BDC[] __attribute__((section(".rodata"))) =
+extern const char gUnreadCardFileFormat[] __attribute__((section(".rodata"))) =
     "bu%02x:%s";
 
 // A card's root, the next functions' format

@@ -31,7 +31,7 @@ struct LineG3Words {
   u32 m_xy2;
 };
 void GameInitHook(void);
-extern s8 D_800C9D3C;
+extern s8 gGameInitDone;
 void RaceFlagsClear(u32 *p) { *p = 0; }
 
 /* The loading spinner: 32 lines out from (460, 425), their length
@@ -128,7 +128,7 @@ int GameInit(void) {
   InputSetRumbleModes(1);
   CdStart(0);
   CdDaSetWaitCallback((void (*)(int))LoadingSpinnerDraw);
-  D_800C9D3C = on;
+  gGameInitDone = on;
   gMr3ModuleRunner.Tick(1);
   g = new DisplayHolder(-1, -1, 0x200, 0x100, DisplayBase::KIND_PLAYSTATION);
   gDisplayTable.Add(g);
