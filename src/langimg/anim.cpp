@@ -50,9 +50,9 @@ void AnimChannel::TreePositions() {
       }
       parentMat = m_parent->m_mat;
       parentMat->Rotate(partPos, &m_pos);
-      m_pos += *((Vector3 *)parentMat->t);
+      m_pos += *parentMat->Trans();
     } else {
-      m_pos.Set(*((Vector3 *)m_mat->t));
+      m_pos.Set(*m_mat->Trans());
     }
   }
   if (m_child) {
@@ -2544,8 +2544,8 @@ void Anim::PoseMatrices(Matrix *root) {
       objectMatRef->t[1] = y;
       objectMatRef->t[2] = z;
     }
-    root->Rotate((Vector3 *)objectMatRef->t, (Vector3 *)objectMatRef->t);
-    *((Vector3 *)objectMatRef->t) += *((Vector3 *)root->t);
+    root->Rotate(objectMatRef->Trans(), objectMatRef->Trans());
+    *objectMatRef->Trans() += *root->Trans();
     objectMatRef->MulGte(objectMatRef);
     do {
       AnimChannel *chan = &chans[*order++];
@@ -2582,8 +2582,8 @@ void Anim::PoseMatrices(Matrix *root) {
         local->t[1] = y;
         local->t[2] = z;
         dest = (Matrix *)chan->m_mat;
-        parentMat->Rotate((Vector3 *)local->t, (Vector3 *)dest->t);
-        *((Vector3 *)dest->t) += *((Vector3 *)parentMat->t);
+        parentMat->Rotate(local->Trans(), dest->Trans());
+        *dest->Trans() += *parentMat->Trans();
         local->MulGte(dest);
       }
     } while (--count);
@@ -2623,9 +2623,9 @@ void Anim::Positions() {
       }
       parentMat = (Matrix *)chan->m_parent->m_mat;
       parentMat->Rotate(partPos, &chan->m_pos);
-      chan->m_pos += *((Vector3 *)parentMat->t);
+      chan->m_pos += *parentMat->Trans();
     } else {
-      chan->m_pos.Set(*((Vector3 *)chan->m_mat->t));
+      chan->m_pos.Set(*chan->m_mat->Trans());
     }
   }
 }
@@ -3241,12 +3241,12 @@ void AnimList::Draw(Camera *camera) {
       Vector3 *objectPos;
 
       objectMat.Identity();
-      ((Vector3 *)camera->m_view.t)->MulFix(object->m_model->m_viewScale);
+      camera->m_view.Trans()->MulFix(object->m_model->m_viewScale);
       eyeMatRef = &eyeMat;
       camera->m_view.Mul(&objectMat, eyeMatRef);
-      objectPos = (Vector3 *)objectMat.t;
-      offset.SetDiffLoadsFirst(objectPos, (Vector3 *)camera->m_view.t);
-      offset.RotateGte((Vector3 *)eyeMat.t);
+      objectPos = objectMat.Trans();
+      offset.SetDiffLoadsFirst(objectPos, camera->m_view.Trans());
+      offset.RotateGte(eyeMat.Trans());
       ((Anim *)object)->PoseMatrices(eyeMatRef);
       (object->*object->m_draw)(0);
     }

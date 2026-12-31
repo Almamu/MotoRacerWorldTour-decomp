@@ -14,6 +14,7 @@ struct CrashPoint; // crashbody.h
 struct Matrix : MATRIX {
   // The translation as a vector
   Vector3 *Trans() { return (Vector3 *)t; }
+  const Vector3 *Trans() const { return (const Vector3 *)t; }
 
   // The rotation's nine shorts as the words the GTE loads them in, two to a
   // word (the fifth word holds m[2][2] and the padding)

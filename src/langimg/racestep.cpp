@@ -254,7 +254,7 @@ void CModuleMr3::RestartSounds() { Sfx::RestartRace(); }
 
 // The matrix's translation through a pointer local declared in a block around
 // the two axes: the original spills it to a slot of its own after the matrix's
-// and the first vector's (as (Vector3 *)m.t GCC kept it as the matrix plus
+// and the first vector's (as m.Trans() GCC kept it as the matrix plus
 // 0x14; declared at the loop's top, its slot came first).
 void CModuleMr3::SoundsUpdate(int all) {
   int screens = 1;
@@ -279,7 +279,7 @@ void CModuleMr3::SoundsUpdate(int all) {
     velocity.Set(camera->m_speed);
     axisZ.Set(0, 0, ONE);
     {
-      Vector3 *translation = (Vector3 *)inverse.t;
+      Vector3 *translation = inverse.Trans();
 
       inverse.Apply(&axisZ, translation, &turned);
       front.Set(turned);
@@ -452,7 +452,7 @@ inline void SVector::Forward(Vector3 *forward) {
   r.t[0] = r.t[1] = r.t[2] = 0;
   axis.Set(0, 0, -ONE);
   r.Rotate(&axis, forward);
-  *forward += *((Vector3 *)r.t);
+  *forward += *r.Trans();
 }
 void CModuleMr3::BikeEffects() {
   int i;
@@ -494,7 +494,7 @@ void CModuleMr3::BikeEffects() {
       onGround = bike->m_onGround;
       direction.Set(0, 0, FIXED(1.5));
       matrix->Rotate(&direction, &point);
-      point += *((Vector3 *)matrix->t);
+      point += *matrix->Trans();
       {
         Matrix r;
         SVector angles;

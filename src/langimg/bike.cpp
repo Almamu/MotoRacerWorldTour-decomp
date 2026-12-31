@@ -139,13 +139,13 @@ static inline void MatrixOfAngles(CobjetMotoHumain *bike) {
   pitchRot.Set(bike->m_angles.vx, 0, 0);
   pitchMat.RotationNoTrans(&pitchRot);
   yawMat.Mul(&pitchMat, &yawPitch);
-  ((Vector3 *)pitchMat.t)->RotateGte((Vector3 *)yawPitch.t);
-  *yawPitch.Trans() += *((Vector3 *)yawMat.t);
+  pitchMat.Trans()->RotateGte((Vector3 *)yawPitch.t);
+  *yawPitch.Trans() += *yawMat.Trans();
   rollRot.Set(0, 0, -bike->m_angles.vz);
   rollMat.RotationNoTrans(&rollRot);
   yawPitch.Mul(&rollMat, &result);
-  ((Vector3 *)rollMat.t)->RotateGte((Vector3 *)result.t);
-  *((Vector3 *)result.t) += *yawPitch.Trans();
+  rollMat.Trans()->RotateGte((Vector3 *)result.t);
+  *result.Trans() += *yawPitch.Trans();
   bike->m_mat = result;
 }
 

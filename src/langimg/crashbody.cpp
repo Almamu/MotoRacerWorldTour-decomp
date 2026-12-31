@@ -33,8 +33,8 @@ inline void SVector::FromRelative(Matrix *relative, Matrix *inverse,
                                   Matrix *frame, Matrix *matrix) {
   inverse->Inverse(frame);
   inverse->Mul(matrix, relative);
-  ((Vector3 *)matrix->t)->RotateGte((Vector3 *)relative->t);
-  *((Vector3 *)relative->t) += *((Vector3 *)inverse->t);
+  matrix->Trans()->RotateGte((Vector3 *)relative->t);
+  *relative->Trans() += *inverse->Trans();
   relative->AnglesXYZ(this);
 }
 
@@ -67,14 +67,14 @@ void CrashBody::Start(Vector3 *velocity, CollPos *ground, int touching,
     Vector3 placed;
 
     m_matrix.Rotate(&m_centre, &placed);
-    placed += *((Vector3 *)m_matrix.t);
+    placed += *m_matrix.Trans();
     m_centrePlaced.Set(placed);
     m_startTouching = touching;
     for (i = 0; i < m_count; i++) {
       CrashPoint *point = &m_points[i];
 
       m_matrix.Rotate(&point->m_body, &placed);
-      placed += *((Vector3 *)m_matrix.t);
+      placed += *m_matrix.Trans();
       point->m_placed.Set(placed);
       if (touching && (point->m_flags & CRASH_POINT_FLAG_START_TOUCHING)) {
         point->m_touches = 1;
@@ -104,7 +104,7 @@ void CrashBody::Start(Vector3 *velocity, CollPos *ground, int touching,
       side = ONE;
       riderOffset.Set(shifted);
       m_matrix.Rotate(&riderOffset, &m_riderPos);
-      m_riderPos += *((Vector3 *)m_matrix.t);
+      m_riderPos += *m_matrix.Trans();
     }
     forward = m_moveVelocity.Length();
     if (forward & 1) {
@@ -345,7 +345,7 @@ inline void CrashBody::TurnBySpin(Matrix *rot, Vector3 *shift, Vector3 *turned,
   centre = &m_centrePlaced;
   rot->t[0] = rot->t[1] = rot->t[2] = 0;
   rot->Rotate(centre, turned);
-  trans = (Vector3 *)rot->t;
+  trans = rot->Trans();
   *turned += *trans;
   shiftRef->SetDiff(*centre, *turned);
   // The copy into rot.t written afresh, not through trans: its stores fold to
@@ -353,8 +353,8 @@ inline void CrashBody::TurnBySpin(Matrix *rot, Vector3 *shift, Vector3 *turned,
   // same in PivotAbout and PivotStart)
   ((Vector3 *)rot->t)->Set(*shift);
   rot->Mul(&m_matrix, &product);
-  ((Vector3 *)m_matrix.t)->RotateGte((Vector3 *)product.t);
-  *((Vector3 *)product.t) += *trans;
+  m_matrix.Trans()->RotateGte((Vector3 *)product.t);
+  *product.Trans() += *trans;
   m_matrix = product;
 }
 
@@ -427,8 +427,8 @@ inline Vector3 *Matrix::PivotAbout(Vector3 *centre, Vector3 *shift,
 inline void CrashBody::PivotApply(Matrix *rot, Matrix *product,
                                   Vector3 *trans) {
   rot->Mul(&m_matrix, product);
-  ((Vector3 *)m_matrix.t)->RotateGte((Vector3 *)product->t);
-  *((Vector3 *)product->t) += *trans;
+  m_matrix.Trans()->RotateGte((Vector3 *)product->t);
+  *product->Trans() += *trans;
   m_matrix = *product;
 }
 
@@ -790,11 +790,11 @@ void CrashBody::Place() {
     CrashPoint *point = &m_points[i];
 
     m_matrix.Rotate(&point->m_body, &placed);
-    placed += *((Vector3 *)m_matrix.t);
+    placed += *m_matrix.Trans();
     point->m_placed.Set(placed);
   }
   m_matrix.Rotate(&m_centre, &placed);
-  placed += *((Vector3 *)m_matrix.t);
+  placed += *m_matrix.Trans();
   m_centrePlaced.Set(placed);
 }
 
@@ -853,7 +853,7 @@ inline void Matrix::ClearTransEach() {
 inline void CrashBody::AddRiderFrame(Vector3 *productTrans,
                                      Vector3 *riderTrans) {
   riderTrans->RotateGte(productTrans);
-  *productTrans += *((Vector3 *)m_riderFrame.t);
+  *productTrans += *m_riderFrame.Trans();
 }
 
 // The fall's step; &m_riderPos taken at the add, where the original computes
@@ -965,7 +965,7 @@ void CrashBody::Move() {
     frame.RotationNoTrans(&m_riderAngles);
     m_riderMatrix = frame;
     m_riderFrame.Mul(&m_riderMatrix, &product);
-    AddRiderFrame((Vector3 *)product.t, (Vector3 *)m_riderMatrix.t);
+    AddRiderFrame((Vector3 *)product.t, m_riderMatrix.Trans());
     m_riderMatrix = product;
   }
   {

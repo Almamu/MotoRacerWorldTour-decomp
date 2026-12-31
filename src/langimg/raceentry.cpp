@@ -71,7 +71,7 @@ inline void Matrix::ModelFrame(Matrix *basis, Matrix *rotation,
   Inverse(basis);
   Mul(rotation, modelFrame);
   translation->RotateGte((Vector3 *)modelFrame->t);
-  *((Vector3 *)modelFrame->t) += *((Vector3 *)t);
+  *modelFrame->Trans() += *((Vector3 *)t);
 }
 
 // A corner put in the frame (into point) and added to the box boxLo..boxHi

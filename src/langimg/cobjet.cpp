@@ -168,11 +168,11 @@ static inline void RotateXYZ(Cobjet *object, SVector *rot) {
   rotZ.RotationNoTrans(&angles);
   dest = object->m_matp;
   rotY.Mul(&rotX, &partial);
-  ((Vector3 *)rotX.t)->RotateGte((Vector3 *)partial.t);
-  *partial.Trans() += *((Vector3 *)rotY.t);
+  rotX.Trans()->RotateGte((Vector3 *)partial.t);
+  *partial.Trans() += *rotY.Trans();
   partial.Mul(&rotZ, &result);
-  ((Vector3 *)rotZ.t)->RotateGte((Vector3 *)result.t);
-  *((Vector3 *)result.t) += *partial.Trans();
+  rotZ.Trans()->RotateGte((Vector3 *)result.t);
+  *result.Trans() += *partial.Trans();
   *dest = result;
 }
 
@@ -215,11 +215,11 @@ static inline void RotateXZY(Cobjet *object, SVector *rot) {
   rotZ.RotationNoTrans(&angles);
   dest = object->m_matp;
   rotZ.Mul(&rotX, &partial);
-  ((Vector3 *)rotX.t)->RotateGte((Vector3 *)partial.t);
-  *partial.Trans() += *((Vector3 *)rotZ.t);
+  rotX.Trans()->RotateGte((Vector3 *)partial.t);
+  *partial.Trans() += *rotZ.Trans();
   partial.Mul(&rotY, &result);
-  ((Vector3 *)rotY.t)->RotateGte((Vector3 *)result.t);
-  *((Vector3 *)result.t) += *partial.Trans();
+  rotY.Trans()->RotateGte((Vector3 *)result.t);
+  *result.Trans() += *partial.Trans();
   *dest = result;
 }
 
@@ -261,11 +261,11 @@ static inline void RotateZYX(Cobjet *object, SVector *rot, Matrix *rotX) {
   rotZ.RotationNoTrans(&angles);
   dest = object->m_matp;
   rotY.Mul(&rotZ, &partial);
-  ((Vector3 *)rotZ.t)->RotateGte((Vector3 *)partial.t);
-  *partial.Trans() += *((Vector3 *)rotY.t);
+  rotZ.Trans()->RotateGte((Vector3 *)partial.t);
+  *partial.Trans() += *rotY.Trans();
   partial.Mul(rotX, &result);
-  ((Vector3 *)rotX->t)->RotateGte((Vector3 *)result.t);
-  *((Vector3 *)result.t) += *partial.Trans();
+  rotX->Trans()->RotateGte((Vector3 *)result.t);
+  *result.Trans() += *partial.Trans();
   *dest = result;
 }
 
@@ -461,7 +461,7 @@ void CobjetModel::DrawModel(Matrix *matrix) {
   int distanceLod;
   int lod;
 
-  pos = *(Vector3 *)m_matp->t;
+  pos = *m_matp->Trans();
   distanceLod = m_lodCount >= 2 ? gCamera->Lod(&pos) : 0;
   lod = distanceLod;
   if (lod >= m_lodCount) {
@@ -522,7 +522,7 @@ void CobjetModel::DrawPrim(Matrix *matrix) {
       offset[2] = z;
     }
   }
-  ((Vector3 *)offset)->RotateGte((Vector3 *)toView.t);
+  ((Vector3 *)offset)->RotateGte(toView.Trans());
   lens = gCamera->m_lens;
   {
     int numerator = lens->m_otLength << 16;
@@ -575,8 +575,8 @@ inline void Matrix::ComposeTo(Matrix *right, Matrix *out) {
   Matrix result;
 
   Mul(right, &result);
-  ((Vector3 *)right->t)->RotateGte((Vector3 *)result.t);
-  *((Vector3 *)result.t) += *((Vector3 *)t);
+  right->Trans()->RotateGte((Vector3 *)result.t);
+  *result.Trans() += *((Vector3 *)t);
   *out = result;
 }
 
@@ -586,8 +586,8 @@ inline void Camera::ViewToWorld(Vector3 *pos, Matrix *matrix) {
   Camera *camera = gCamera;
   Vector3 fromCamera;
 
-  camera->m_inverse.Rotate((Vector3 *)matrix->t, &fromCamera);
-  fromCamera += *((Vector3 *)camera->m_inverse.t);
+  camera->m_inverse.Rotate(matrix->Trans(), &fromCamera);
+  fromCamera += *camera->m_inverse.Trans();
   pos->SetSum(gCamera->m_pos, fromCamera);
 }
 
@@ -744,13 +744,13 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
             childPos.SetSum(*(&((CobjetInterface *)this)->m_offset), pos);
             follower->m_matp->SetTrans(childPos);
           }
-          pos = *(Vector3 *)child->m_matp->t;
+          pos = *child->m_matp->Trans();
           *child->m_matp = *m_matp;
           child->m_matp->t[0] = pos.vx;
           child->m_matp->t[1] = pos.vy;
           child->m_matp->t[2] = pos.vz;
           child->DrawTree(matrix, hidden);
-          pos.Set(*((Vector3 *)child->m_matp->t));
+          pos.Set(*child->m_matp->Trans());
           *child->m_matp = saved;
           child->m_matp->t[0] = pos.vx;
           child->m_matp->t[1] = pos.vy;

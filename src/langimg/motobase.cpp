@@ -259,7 +259,7 @@ void MotoBase::PlaceColl(CollSurface *surface) {
   pOut = &out;
   ahead.Set(0, 0, MOTO_BASE_COLL_REACH);
   yaw.RotateInto(&ahead, &reach);
-  yawMove = (Vector3 *)yaw.t;
+  yawMove = yaw.Trans();
   reach.Add(yawMove);
   pReach = &reach;
   pOut->SetSum(*pos, *pReach);

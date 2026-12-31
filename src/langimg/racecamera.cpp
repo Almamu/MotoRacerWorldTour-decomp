@@ -306,7 +306,7 @@ int CModuleMr3::CameraTrack(int i) {
       } else {
         int trickNumber = 0;
 
-        bikePos = *(Vector3 *)bike->m_matp->t;
+        bikePos = *bike->m_matp->Trans();
         if (entry->m_player.m_on &&
             entry->m_trick >= RACE_ENTRY_FIRST_TRICK_TRACK) {
           trickNumber = entry->m_trick - RACE_ENTRY_FIRST_TRICK_TRACK + 1;
@@ -314,7 +314,7 @@ int CModuleMr3::CameraTrack(int i) {
         trackCam = m_trackCams->Nearest(this, &bikePos, trickNumber);
       }
       if (trackCam) {
-        bikePos = *(Vector3 *)bike->m_matp->t;
+        bikePos = *bike->m_matp->Trans();
         trackCam->Update(camera, bike, entry, &bikePos, this);
         found = 1;
       }
@@ -396,7 +396,7 @@ inline void Camera::YawPitchView(Matrix *yawTurn, Matrix *out) {
   pitchTurn.Rotation(&pitchAngles);
   pitchTurn.t[0] = pitchTurn.t[1] = pitchTurn.t[2] = 0;
   yawTurn->Mul(&pitchTurn, out);
-  ((Vector3 *)pitchTurn.t)->RotateGte((Vector3 *)out->t);
+  pitchTurn.Trans()->RotateGte((Vector3 *)out->t);
 }
 
 // The eye: the offset turned by turn and moved by trans, then aimed from at
@@ -452,13 +452,13 @@ inline void Camera::TurnByPlayerAngles(Matrix *in, Matrix *o1, Matrix *out) {
   yawTurn.Rotation(&yawAngles);
   yawTurn.t[0] = yawTurn.t[1] = yawTurn.t[2] = 0;
   in->Mul(&yawTurn, o1);
-  ((Vector3 *)yawTurn.t)->RotateGte((Vector3 *)o1->t);
+  yawTurn.Trans()->RotateGte((Vector3 *)o1->t);
   *(o1->Trans()) += *(in->Trans());
   pitchAngles.Set(m_pitch, 0, 0);
   pitchTurn.Rotation(&pitchAngles);
   pitchTurn.t[0] = pitchTurn.t[1] = pitchTurn.t[2] = 0;
   o1->Mul(&pitchTurn, out);
-  ((Vector3 *)pitchTurn.t)->RotateGte((Vector3 *)out->t);
+  pitchTurn.Trans()->RotateGte((Vector3 *)out->t);
   *(out->Trans()) += *(o1->Trans());
 }
 
@@ -542,8 +542,8 @@ inline void Matrix::HalfTurn(long *trans, Matrix *out, Matrix *turn) {
   turn->YawRotation(DEGREES(180));
   turn->t[0] = turn->t[1] = turn->t[2] = 0;
   Mul(turn, out);
-  ((Vector3 *)turn->t)->RotateGte((Vector3 *)out->t);
-  *((Vector3 *)out->t) += *((Vector3 *)trans);
+  turn->Trans()->RotateGte((Vector3 *)out->t);
+  *out->Trans() += *((Vector3 *)trans);
 }
 
 void CModuleMr3::CameraRearView(int i) {
@@ -593,7 +593,7 @@ void CModuleMr3::CameraRearView(int i) {
 
       up.Set(0, FIXED(2), 0);
       camera->m_matrix.Rotate(&up, &raised);
-      raised += *((Vector3 *)camera->m_matrix.t);
+      raised += *camera->m_matrix.Trans();
       camera->m_pos += raised;
     }
     camera->m_matrix.Invert();
@@ -1184,7 +1184,7 @@ inline void Camera::TurnByAngles(Matrix *in, Matrix *o1, Matrix *out) {
   pitchTurn.Rotation(&pitchAngles);
   pitchTurn.t[0] = pitchTurn.t[1] = pitchTurn.t[2] = 0;
   o1->Mul(&pitchTurn, out);
-  ((Vector3 *)pitchTurn.t)->RotateGte((Vector3 *)out->t);
+  pitchTurn.Trans()->RotateGte((Vector3 *)out->t);
   *(out->Trans()) += *(o1->Trans());
 }
 
@@ -1289,8 +1289,8 @@ void CModuleMr3::CameraChase(int i) {
 }
 
 inline void Camera::MoveBy(Matrix *out, Matrix *turn) {
-  ((Vector3 *)m_matrix.t)->RotateGte((Vector3 *)out->t);
-  *((Vector3 *)out->t) += *((Vector3 *)turn->t);
+  m_matrix.Trans()->RotateGte((Vector3 *)out->t);
+  *out->Trans() += *turn->Trans();
 }
 
 void CModuleMr3::CameraPath(int i) {

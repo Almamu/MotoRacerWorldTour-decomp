@@ -688,7 +688,7 @@ void CModuleMr3::DrawBikes(Display *s) {
               if (hit) {
                 w.Set(b->m_bike->m_pos);
               } else {
-                t.Set(*((Vector3 *)b->m_crash.m_riderMatrix.t));
+                t.Set(*b->m_crash.m_riderMatrix.Trans());
                 w.Set(t);
               }
               Vector3 d = w - *f;

@@ -26,8 +26,8 @@
 // inline taking the camera, with `view = &combined` after it: the parameter's
 // copy to $a0 goes in the first call's delay slot.
 inline void Matrix::ViewOf(Matrix *matrix, Matrix *out) {
-  Rotate((Vector3 *)matrix->t, (Vector3 *)out->t);
-  *((Vector3 *)out->t) += *((Vector3 *)t);
+  Rotate(matrix->Trans(), out->Trans());
+  *out->Trans() += *((Vector3 *)t);
   matrix->MulGte(out);
 }
 
@@ -386,7 +386,7 @@ void Model::DrawCopies(Matrix *matrix) {
     offset[1] = y;
     offset[2] = z;
   }
-  ((Vector3 *)offset)->RotateGte((Vector3 *)rotationOut->t);
+  ((Vector3 *)offset)->RotateGte(rotationOut->Trans());
   SET_LIGHT_V2(view);
   GTE_SET_ROT_V(rotationOut);
   {
@@ -1683,8 +1683,8 @@ void Model::SetMatrix(Matrix *model, int scale) {
 
   camera->m_view.Mul(model, view);
   {
-    Vector3 *modelPos = (Vector3 *)model->t;
-    Vector3 *viewPos = (Vector3 *)camera->m_view.t;
+    Vector3 *modelPos = model->Trans();
+    Vector3 *viewPos = camera->m_view.Trans();
     long modelX = modelPos->vx;
     long modelY = modelPos->vy;
     long modelZ = modelPos->vz;

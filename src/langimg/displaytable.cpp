@@ -335,7 +335,7 @@ void Camera::SetView() {
     Vector3 turned;
 
     camera->m_viewRot.SetTrans(camera->m_pos);
-    camera->m_viewRot.Rotate((Vector3 *)camera->m_viewRot.t, &turned);
+    camera->m_viewRot.Rotate(camera->m_viewRot.Trans(), &turned);
     Vector3 trans = -turned;
     camera->m_viewRot.SetTrans(trans);
     turned.vx = trans.vx;

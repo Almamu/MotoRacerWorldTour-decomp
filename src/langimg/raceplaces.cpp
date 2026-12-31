@@ -726,7 +726,7 @@ void CModuleMr3::PlaceOnGrid(RaceEntry *b, int n, int k) {
       bike->m_matp->Copy(*marker->m_matp);
     }
   }
-  bike->m_pos.Set(*((Vector3 *)bike->m_matp->t));
+  bike->m_pos.Set(*bike->m_matp->Trans());
   bike->m_angles = ((SVector *)m_startAngles)[k];
   ((Cobjet *)bike)->SetRotationZYX(&bike->m_angles, &bike->m_pos);
   bike->m_lastPos.Set(bike->m_pos);

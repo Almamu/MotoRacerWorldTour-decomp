@@ -158,8 +158,8 @@ inline void Matrix::ComposeWith(Matrix *other) {
   Matrix product;
 
   Mul(other, &product);
-  ((Vector3 *)other->t)->RotateGte((Vector3 *)product.t);
-  *((Vector3 *)product.t) += *((Vector3 *)t);
+  other->Trans()->RotateGte((Vector3 *)product.t);
+  *product.Trans() += *((Vector3 *)t);
   *this = product;
 }
 

@@ -305,7 +305,7 @@ void Frustum::Transform(Matrix *view) {
 
     m_frameNormals[i].RotateGte(plane->m_n);
     m_framePoints[i].RotateGte(pointRef);
-    *pointRef += *((Vector3 *)view->t);
+    *pointRef += *view->Trans();
     plane->m_d = -(MULSHIFT(plane->m_n->vx, planePoint.vx, 26) +
                    MULSHIFT(plane->m_n->vy, planePoint.vy, 26) +
                    MULSHIFT(plane->m_n->vz, planePoint.vz, 26));
@@ -335,25 +335,25 @@ void Frustum::Transform(Matrix *view) {
   closeRight.vy = closeLeft.vy = 0;
   closeRight.vz = closeLeft.vz = m_closeDist * 3 << 10;
   apex.RotateGte(&m_apex);
-  m_apex += *((Vector3 *)view->t);
+  m_apex += *view->Trans();
   midLeft.RotateGte(&m_outline[Frustum::OUTLINE_MID_LEFT]);
-  m_outline[Frustum::OUTLINE_MID_LEFT] += *((Vector3 *)view->t);
+  m_outline[Frustum::OUTLINE_MID_LEFT] += *view->Trans();
   midRight.RotateGte(&m_outline[Frustum::OUTLINE_MID_RIGHT]);
-  m_outline[Frustum::OUTLINE_MID_RIGHT] += *((Vector3 *)view->t);
+  m_outline[Frustum::OUTLINE_MID_RIGHT] += *view->Trans();
   farLeft.RotateGte(&m_outline[Frustum::OUTLINE_FAR_LEFT]);
-  m_outline[Frustum::OUTLINE_FAR_LEFT] += *((Vector3 *)view->t);
+  m_outline[Frustum::OUTLINE_FAR_LEFT] += *view->Trans();
   farRight.RotateGte(&m_outline[Frustum::OUTLINE_FAR_RIGHT]);
-  m_outline[Frustum::OUTLINE_FAR_RIGHT] += *((Vector3 *)view->t);
+  m_outline[Frustum::OUTLINE_FAR_RIGHT] += *view->Trans();
   backLeft.RotateGte(&m_outline[Frustum::OUTLINE_BACK_LEFT]);
-  m_outline[Frustum::OUTLINE_BACK_LEFT] += *((Vector3 *)view->t);
+  m_outline[Frustum::OUTLINE_BACK_LEFT] += *view->Trans();
   backRight.RotateGte(&m_outline[Frustum::OUTLINE_BACK_RIGHT]);
-  m_outline[Frustum::OUTLINE_BACK_RIGHT] += *((Vector3 *)view->t);
+  m_outline[Frustum::OUTLINE_BACK_RIGHT] += *view->Trans();
   front.RotateGte(&m_outline[Frustum::OUTLINE_FRONT]);
-  m_outline[Frustum::OUTLINE_FRONT] += *((Vector3 *)view->t);
+  m_outline[Frustum::OUTLINE_FRONT] += *view->Trans();
   closeLeft.RotateGte(&m_outline[Frustum::OUTLINE_CLOSE_LEFT]);
-  m_outline[Frustum::OUTLINE_CLOSE_LEFT] += *((Vector3 *)view->t);
+  m_outline[Frustum::OUTLINE_CLOSE_LEFT] += *view->Trans();
   closeRight.RotateGte(&m_outline[Frustum::OUTLINE_CLOSE_RIGHT]);
-  m_outline[Frustum::OUTLINE_CLOSE_RIGHT] += *((Vector3 *)view->t);
+  m_outline[Frustum::OUTLINE_CLOSE_RIGHT] += *view->Trans();
 }
 
 /* Whether v is inside the frustum's three planes; its depth past the

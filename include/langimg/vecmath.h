@@ -92,8 +92,8 @@ inline void Matrix::YawFrom(const Matrix &source) {
 
 inline void Matrix::Compose(Matrix *outer, Matrix *inner) {
   outer->Mul(inner, this);
-  ((Vector3 *)inner->t)->RotateGte((Vector3 *)t);
-  *(Vector3 *)t += *(Vector3 *)outer->t;
+  inner->Trans()->RotateGte((Vector3 *)t);
+  *(Vector3 *)t += *outer->Trans();
 }
 
 inline void Matrix::SetRotationY(int angle) {

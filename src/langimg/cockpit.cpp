@@ -145,7 +145,7 @@ inline void Cockpit::Turn(int angle, Matrix *bikeMatrix, Matrix *turn,
   turn->t[0] = turn->t[1] = turn->t[2] = 0;
   inverse.Inverse(bikeMatrix);
   turn->Mul(&inverse, out);
-  ((Vector3 *)inverse.t)->RotateGte((Vector3 *)out->t);
+  inverse.Trans()->RotateGte((Vector3 *)out->t);
 }
 
 // The camera's offset turned by a matrix, moved by move and added to its
@@ -225,8 +225,7 @@ void Cockpit::Draw(RaceEntry *entry, Camera *cam) {
       view.Mul(&riderMatrix, scaled);
       // chunk_38's VecDiff, the same code in CModuleMr3::BikeDraw
       {
-        Vector3 *riderTrans = (Vector3 *)riderMatrix.t,
-                *viewTrans = (Vector3 *)view.t;
+        Vector3 *riderTrans = riderMatrix.Trans(), *viewTrans = view.Trans();
         long dx = riderTrans->vx, dy = riderTrans->vy, dz = riderTrans->vz;
         long viewX = viewTrans->vx, viewY = viewTrans->vy,
              viewZ = viewTrans->vz;
@@ -237,7 +236,7 @@ void Cockpit::Draw(RaceEntry *entry, Camera *cam) {
         diff.vy = dy;
         diff.vz = dz;
       }
-      diff.RotateGte((Vector3 *)scaled->t);
+      diff.RotateGte(scaled->Trans());
       // The scaling a row at a time through one int per column, each shifted in
       // place: the original's one register per column ($a2, $a3, $v1; group
       // D76)
@@ -270,7 +269,7 @@ void Cockpit::Draw(RaceEntry *entry, Camera *cam) {
       scaled->m[2][1] = col1;
       scaled->m[2][2] = col2;
     }
-    ((Vector3 *)out.t)->MulFix(FIXED(4)); // with the rows' << 2
+    out.Trans()->MulFix(FIXED(4)); // with the rows' << 2
     id.Identity();
     anim->PoseMatrices(&id);
     // The model's colour by the ground, stored in each arm (jump2 merges the

@@ -2314,12 +2314,12 @@ void CModuleMr3::BikeDraw(int index, RaceEntry *entry, Camera *eye,
     {
       Vector3 *modelTrans, *viewTrans;
 
-      modelTrans = (Vector3 *)model.t;
-      viewTrans = (Vector3 *)view.t;
+      modelTrans = model.Trans();
+      viewTrans = view.Trans();
       offset.SetDiffLoadsFirst(modelTrans, viewTrans);
     }
-    offset.RotateGte((Vector3 *)modelView.t);
-    ((Vector3 *)modelView.t)->MulFix(ONE / 16);
+    offset.RotateGte(modelView.Trans());
+    modelView.Trans()->MulFix(ONE / 16);
     if (entry->KindField() == RaceEntry::KIND_PLAYER) {
       if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
         detail = DETAIL_NEAR;
@@ -2388,12 +2388,12 @@ void CModuleMr3::BikeDraw(int index, RaceEntry *entry, Camera *eye,
             {
               Vector3 *modelTrans, *viewTrans;
 
-              modelTrans = (Vector3 *)model.t;
-              viewTrans = (Vector3 *)view.t;
+              modelTrans = model.Trans();
+              viewTrans = view.Trans();
               offset.SetDiffLoadsFirst(modelTrans, viewTrans);
             }
-            offset.RotateGte((Vector3 *)matrix->t);
-            ((Vector3 *)matrix->t)->MulFix(ONE / 16);
+            offset.RotateGte(matrix->Trans());
+            matrix->Trans()->MulFix(ONE / 16);
             if (m_replaying) {
               envMap->m_model = &model;
               envMap->SetMatrix();
@@ -2510,7 +2510,7 @@ void RaceEntry::CrashStep(CollSurface *surface) {
           new (&newRoot) Vector3(riderPos << 12 - m_anim.m_model->m_shift);
           Vector3 rootMove = -newRoot + oldRoot;
           m_crash.m_riderMatrix.Rotate(&rootMove, &riderPos);
-          riderPos += *((Vector3 *)m_crash.m_riderMatrix.t);
+          riderPos += *m_crash.m_riderMatrix.Trans();
           m_crash.m_riderPos.Set(riderPos);
           m_crash.m_riderMatrix.SetTrans(m_crash.m_riderPos);
           m_anim.SetAnglesListed(m_curPose, RACE_ENTRY_RIDER_PARTS,
