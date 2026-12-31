@@ -49,6 +49,12 @@ struct MenuVarBuf {
 #define STAND_PAGE_SPEED_STEP 16      // the speeds sampled every 16 ms
 #define STAND_PAGE_SPEED_SAMPLES 2000 // m_speeds' samples (32 seconds)
 #define STAND_PAGE_BANK_COUNT 3       // the setup banks (m_bankWord, m_stats)
+#define STAND_PAGE_CURVE_POINTS 3 // the engine's curve's (MotorParts::m_curve)
+#define STAND_PAGE_CURVE_MAX_X 0x1068  // the graph's bounds: the engine speed's
+#define STAND_PAGE_CURVE_MAX_Y 0x1388  // and the power's
+#define STAND_PAGE_CURVE_MARGIN 10     // the graph inside its corners
+#define STAND_PAGE_CURVE_TICKS 5       // the frame's ticks along each side
+#define STAND_PAGE_CURVE_TICK_LENGTH 2 // each side of the frame
 
 // The STAND (the pits), BDVITESSE (the gearing's speed graph) and CURVE (the
 // engine's power curve, chunk_68b) pages' data (their ScenePage::m_data,
@@ -149,14 +155,6 @@ struct StandPage {
   static void ActionPignon(Scene *scene, int why, Widget *widget);
   // The CURVE page's (main.cpp), and its graph's ease: from fromValue at
   // position == from to toValue at position == to
-  enum {
-    CURVE_POINTS = 3,     // the engine's curve's (MotorParts::m_curve)
-    CURVE_MAX_X = 0x1068, // the graph's bounds: the engine speed's
-    CURVE_MAX_Y = 0x1388, // and the power's
-    CURVE_MARGIN = 10,    // the graph inside its corners
-    CURVE_TICKS = 5,      // the frame's ticks along each side
-    CURVE_TICK_LENGTH = 2 // each side of the frame
-  };
   static void CurveOpen(Scene *scene, int);
   static void CurveClose(Scene *scene, int goingOn);
   static void CurveDraw(Scene *scene);
@@ -171,6 +169,23 @@ private:
   static StandPage *s_instance;
 };
 
+#define CONFIG_PAGE_PLAYERS 2
+#define CONFIG_PAGE_BUTTON_SLOTS 10   // m_buttons' per player
+#define CONFIG_PAGE_DIGITAL_IMAGES 14 // a layout's m_digital entries read
+#define CONFIG_PAGE_ANALOG_IMAGES 20  // and its m_analog's
+// a layout's m_analog entries that give the stick slots two images (2),
+// and the images they give
+#define CONFIG_PAGE_ANALOG_STICK 17
+#define CONFIG_PAGE_ANALOG_STICK2 19
+#define CONFIG_PAGE_STICK_FLAG 2
+#define CONFIG_PAGE_IMAGE_STICK 20  // and CONFIG_PAGE_IMAGE_STICK + 1
+#define CONFIG_PAGE_IMAGE_STICK2 22 // and CONFIG_PAGE_IMAGE_STICK2 + 1
+#define CONFIG_PAGE_SLOT_STICK 2    // the slots they go in: this and the next
+// the layout steppers' last choice, by pad
+#define CONFIG_PAGE_LAST_DIGITAL_LAYOUT 7
+#define CONFIG_PAGE_LAST_ANALOG_LAYOUT 6
+#define CONFIG_PAGE_VIBRATION_FRAMES 5 // a VIB action's
+
 // The CONFIGURATION page's data (its ScenePage::m_data, ConfigPage::Get()): the
 // pad buttons' images (ConfigPage::SetImages), the objects showing each
 // player's buttons, pad and vibration, and its pad's type
@@ -178,24 +193,6 @@ struct ConfigPage {
   // The pads' types (m_padTypes: the input's, the high nibble of the pad's
   // data)
   enum { PAD_DIGITAL = 4, PAD_ANALOG = 7 };
-  enum {
-    PLAYERS = 2,
-    BUTTON_SLOTS = 10,   // m_buttons' per player
-    DIGITAL_IMAGES = 14, // a layout's m_digital entries read
-    ANALOG_IMAGES = 20,  // and its m_analog's
-    // a layout's m_analog entries that give the stick slots two images (2),
-    // and the images they give
-    ANALOG_STICK = 17,
-    ANALOG_STICK2 = 19,
-    STICK_FLAG = 2,
-    IMAGE_STICK = 20,  // and IMAGE_STICK + 1
-    IMAGE_STICK2 = 22, // and IMAGE_STICK2 + 1
-    SLOT_STICK = 2,    // the slots they go in: this and the next
-    // the layout steppers' last choice, by pad
-    LAST_DIGITAL_LAYOUT = 7,
-    LAST_ANALOG_LAYOUT = 6,
-    VIBRATION_FRAMES = 5 // a VIB action's
-  };
 
   int m_images[24];           // the buttons' textures (Vrm::s_table's)
   CobjetText *m_buttons[20];  // 0x60: ten per player, a button's image each

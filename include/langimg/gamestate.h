@@ -145,6 +145,8 @@ typedef struct SoundSettings {
   void Apply();
 } SoundSettings;
 
+#define GAME_SETTINGS_PAD_LAYOUTS_ANALOG 2 // m_padLayouts' first analog pad's
+
 // The settings and the progress the menus edit (0x154 bytes, at the state's 4;
 // GameSettingsDefaults has their defaults). They are the menu scenes' shared
 // script variables, in this order (Scene::SetState copies them after the 2 + 20
@@ -194,11 +196,10 @@ typedef struct GameSettings {
                     // SpeedInUnits, chunk_09)
   int m_byTrack;    // 0x110: CustomExpert: GameState::CurrentSetup picks from
                     // m_trackSetups, not by the laps
-  // m_padLayouts' first analog pad's
-  enum { PAD_LAYOUTS_ANALOG = 2 };
   int m_padLayouts[4];   // 0x114: Pad1, Pad2, DualShock1, DualShock2: each
                          // player's buttons' layout (chunk_68b's 8),
-                         // [PAD_LAYOUTS_ANALOG + i] for an analog pad
+                         // [GAME_SETTINGS_PAD_LAYOUTS_ANALOG + i] for an analog
+                         // pad
   int m_padVibration[2]; // 0x124: Vib1, Vib2: each player's vibration (0 off)
   // 0x12C: nBPStart, nBPModes, nBPOptions, nBPChamp, nBPPits, nBPTimeAttack,
   // nBPTrack1, nBPTrack2: the button each of those pages has selected
