@@ -64,8 +64,8 @@ extern int gCamCrossDist[], gCamCrossHeights[], gCamSpeedDist[],
 // `m`'s $a1; reorg's liveness then counts $a1 live after the Track::HasGates
 // loop,
 
-void RaceLoadSounds(void) {
-  SfxLoadRace(RaceTrackKind(gGameState.m_track), gGameState.m_bike,
+void Race::LoadSounds() {
+  SfxLoadRace(Race::TrackKind(gGameState.m_track), gGameState.m_bike,
               gGameState.m_track);
 }
 
@@ -376,12 +376,12 @@ int CModuleMr3::Start(int *args) {
 
   gRace = (CModuleMr3 *)gModuleAdding;
   if (gGameState.m_demo == 2) {
-    if (m_demo && RaceSettingsRestore(m_demo) && ReplayRestore(m_demo)) {
+    if (m_demo && Race::SettingsRestore(m_demo) && ReplayRestore(m_demo)) {
       m_replayInput->m_recorded = m_demo->m_frames;
       m_replaying = r;
     }
     c->m_mode = m_demo->m_raceMode;
-    c->m_kind = RaceTrackKind(gGameState.m_track);
+    c->m_kind = Race::TrackKind(gGameState.m_track);
     c->m_laps = gGameState.m_laps;
   }
   gGameState.m_raceFlags = 0;

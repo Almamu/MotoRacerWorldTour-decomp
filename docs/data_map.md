@@ -421,7 +421,7 @@ stack's file, 0x800CA350-0x800CA7D0: `gCobjetMatrixStack`,
 construction under (-fconserve-space), then `gCobjetAngles` on 8).
 
 chunk_32, 36c, 37b and 38 (0x800CB368-0x800CB428, once chunk_37 was cut at
-`RaceLoadSounds`): chunk_32's start lights (`gStartLights`, a StartLights, 0x34 bytes, read by
+`Race::LoadSounds`): chunk_32's start lights (`gStartLights`, a StartLights, 0x34 bytes, read by
 chunk_33 too), then on 8 the race places'
 (the music picked, an int and 0x18 bytes nothing reads, `CModuleMr3::s_introDone`,
 `__sngParticles`, the sentry of `gParticles`, `gReplayCaptionEntry`), the race start-up's (`__sngMr3Static`,
@@ -435,7 +435,7 @@ and its last byte, two words), the module runner's (`gMr3ModuleRunner`, 0x2B8
 bytes, its fields read as fields: small data in its own file, where its
 `m_nextId` and `m_list` are read through `$gp`), `gModuleUnusedPair`, `gModuleAdding`, `gModuleUnread`, its sentry `__sngMr3ModuleRunner`), CModuleMr3's (the two replay
 paths and the pair of 0x74-byte objects, with their sentries:
-`__sn_10CModuleMr3.s_ghostReplay`, `__sn_10CModuleMr3.s_recordingPath`, `__sngWorldViews`), the race texts' (`Mr3LevelFileName`'s buffer, words,
+`__sn_10CModuleMr3.s_ghostReplay`, `__sn_10CModuleMr3.s_recordingPath`, `__sngWorldViews`), the race texts' (`CModuleMr3::LevelFileName`'s buffer, words,
 the race's slots owner, `gMr3ModuleSlots`, and its sentry, `__sngMr3ModuleSlots`) and the race players' words.
 
 0x800CB88C-0x800CBCE0 (once the files from chunk_51 to chunk_55 were cut): a

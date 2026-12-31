@@ -423,7 +423,7 @@ void CModuleMr3::Destroy() {
 
 void CModuleMr3::FreeBikes() { m_race->FreeBikes(); }
 
-char *Mr3VrmFileName(int i, int, int) {
+char *CModuleMr3::VrmFileName(int i, int, int) {
   sprintf(gTextWork, gVrmFileFormat, gTrackShortNames[i], gBikeSuffix);
   return gTextWork;
 }

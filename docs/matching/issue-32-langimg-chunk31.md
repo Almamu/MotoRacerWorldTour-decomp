@@ -81,7 +81,7 @@ globals.
 | `CollProbeFloor` | matched (group D60) | v kept on the floor by five probes |
 | `CameraKeepClear`, `MatRotationSV_31` | match | wrappers |
 | `Race::ResetTimes` | matches (group 3m) | the race's reset |
-| `RaceCompareDown`, `RaceCompareUp` | match | `qsort` comparators, without the low 3 bits |
+| `Race::CompareDown`, `Race::CompareUp` | match | `qsort` comparators, without the low 3 bits |
 | `Race::SortPlaces` | matched (group D23c) | the race's order |
 | `Race::EntryLapProgress` | matches | a position along a segment (`MULSHIFT`) |
 | `Race::SetupSeats` | matches | the bikes' modes and slots |
@@ -91,8 +91,8 @@ globals.
 | `Race::MakeBikes` | matches | the bikes' objects made and listed by mode |
 | `Race::FreeBikes` | matches | the bikes' objects freed |
 | `Race::EntryRecord` | matches | a bike's lap passed on, in a race of kind 3 |
-| `RaceTrackKind`, `RaceKindOfType` | match | a kind's number, through a jump table |
-| `RaceComparePoints` | matches | a `qsort` comparator, without the low 4 bits |
+| `Race::TrackKind`, `Race::KindOfType` | match | a kind's number, through a jump table |
+| `Race::ComparePoints` | matches | a `qsort` comparator, without the low 4 bits |
 | `Race::ClearRanking`, `Race::RankByPoints` | match | the rank list cleared, and the bikes ranked |
 | `Race::RankOf` | matches | a bike's place in the rank list |
 | `RaceEntry::SetCockpit`, `RaceEntry::SetMode`, `RaceEntry::ClearState` | match | a bike's values set or reset |

@@ -230,7 +230,7 @@ struct Mr3RaceArgs {
   int m_display; // the display (ModuleMsg's m_arg: CModule::Create)
   int m_mode;    // the race's m_mode
   int m_laps;
-  int m_kind; // the race's m_trackKind (RaceTrackKind's)
+  int m_kind; // the race's m_trackKind (Race::TrackKind's)
 };
 // The race's arguments the menu and race modules post (raceslots.cpp's .sbss,
 // a Mr3RaceArgs's words, posted by gMr3RaceArgs's address: gMr3RaceArgs the
@@ -239,7 +239,7 @@ extern int gMr3RaceArgs, gRaceArgsMode, gRaceArgsLaps, gRaceArgsCourseKind;
 
 // The level's demo header (its root 46, the module's m_demo; 0x134 bytes): the
 // settings and results of the race its demo replay was recorded in, put back
-// by RaceSettingsRestore (chunk_29) and CModuleMr3::ReplayRestore (chunk_38)
+// by Race::SettingsRestore (chunk_29) and CModuleMr3::ReplayRestore (chunk_38)
 struct DemoLapTimes {
   u32 m_times[5][8]; // the race's m_endLapTimes
 };
@@ -645,6 +645,14 @@ struct CModuleMr3 : CModuleKeep {
   void ShowSign(int i, int s, int ms);
   void SetBikeLods(int i);
   void SetObjectLods(Cobjet *c);
+  // The cheats' debug bits drawn (racedraw.cpp; this unread)
+  void DrawCheatBits();
+  // The level's file name (raceslots.cpp: track i's name, the bike's suffix
+  // and the two players' (twoPlayers 1), in gMr3LevelFileName; the mode
+  // unread) and its VRM file's (modulemr3.cpp; Data\Final\<name><suffix>.Vrm,
+  // in gTextWork: the same arguments, only the number read)
+  static char *LevelFileName(int i, int mode, int twoPlayers);
+  static char *VrmFileName(int i, int mode, int twoPlayers);
   // Player i's HUD layout for the race's mode and state (chunk_32)
   struct HudLayout *PlayerHudLayout(int i);
   // Started (chunk_38), given the race's arguments (Mr3RaceArgs)
@@ -707,30 +715,6 @@ extern int *gCamViewHeights, *gCameraViewDistances; // racecamera.cpp's
 // none; modulemr3.cpp's)
 extern char *gBikeSuffix;
 
-// The level's VRM file's name (Data\Final\<name><suffix>.Vrm): its name by
-// number, in gTextWork. It takes Mr3LevelFileName's arguments (the mode and the
-// two players' flag) but reads only the number
-char *Mr3VrmFileName(int i, int mode, int twoPlayers);
-// The race launched (chunk_29): its settings from a save (chunk_37b's), from
-// the menu or for a demo; its game mode by the track (keep: the track kept as
-// the mode's own); its track, bike and laps chosen by the mode; its modules
-// posted (the race's and the game menu's, gMr3ModuleSlots their owner).
-// RaceStart chooses the track and posts them, returning what the last of those
-// returned (read by chunks 27 and 29). Back from a race, the two modules are
-// deleted, then the menu made or the next race started
-int RaceStart(void);
-int RaceSettingsFromMenu(void);
-// The race's settings put back from a demo's header: 0 without one
-int RaceSettingsRestore(DemoHeader *s);
-void RaceStartFromMenu(void); // the settings from the menu, then RaceStart
-int DemoStart(int k);
-void GameModeForTrack(int k, int keep);
-int RaceChooseTrack(void);
-int RacePostModules(void);
-// The track's picture's file name (Data\Final\<name>.bs, in gTextWork) and its
-// records drawn (or, with a set, its picture shown)
-char *TrackPictureFileName(int k);
-void TrackRecordsDraw(int a);
 // The first byte of chunk_70b's 12 (gWidescreen, a u8[12] there, defined under
 // a second name): CModuleMr3::Attach sets it when the settings' m_108 is clear
 // (the views' lenses' ratio 0x30000 / 36, not 0xC000 / 12); chunks 03 and 65
@@ -746,13 +730,7 @@ extern s8 gWidescreen;
 // they finish. m_replaying is set while a replay is played (m_replayInput its
 // recorder of the controls); the ghost is CModuleMr3::s_ghostReplay.
 struct CobjetMotoHumain;
-void RaceLoadSounds(void);
-void Mr3DrawCheatBits(void);
 struct Display;
-// An entry's mode's name: "UNUSED", "NOTSTARTED", "RUNNING", "ARRIVED",
-// "ELIMINATED" (0-4)
-char *RaceModeName(int mode);
-int RaceDistanceSq(Vector3 *a, Vector3 *b); // in 64ths, each axis clamped
 // An entry's bike's model parts, or an object's, set from the race's m_info
 // (chunk_38)
 struct Cobjet;

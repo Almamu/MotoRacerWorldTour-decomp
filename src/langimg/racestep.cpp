@@ -307,7 +307,7 @@ void CModuleMr3::SoundsUpdate(int all) {
 // The squared distance between two vectors, each axis in 64ths and clamped to
 // 0x6882 so the sum can't overflow. dy's square in a variable of its own (t):
 // squared in place it took another register.
-int RaceDistanceSq(Vector3 *a, Vector3 *b) {
+int Race::DistanceSq(Vector3 *a, Vector3 *b) {
   int dx = a->vx;
   int dy = a->vy;
   int dz = a->vz;
@@ -364,7 +364,7 @@ void CModuleMr3::Collide() {
           MotoBase *q = b->m_bike;
 
           if (!m_track->HasGates() || a->Near(b, m_track, 5)) {
-            int d = RaceDistanceSq(&p->m_pos, &q->m_pos);
+            int d = Race::DistanceSq(&p->m_pos, &q->m_pos);
 
             if (d < 0x1000) {
               a->AddHit(i);

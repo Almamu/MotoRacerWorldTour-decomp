@@ -92,7 +92,7 @@ globals `gCheatBitsCounter` and `D_800CB374`.
     off). The list's search is a `goto` loop as above; the permuter's
     match was a `do { } while (0)` around the search and the result.
     Matched with it in wave 2 (below).
-  - `Mr3DrawCheatBits` (four binary digits drawn): GCC steps a pointer
+  - `CModuleMr3::DrawCheatBits` (four binary digits drawn): GCC steps a pointer
     through the text where the original adds the index to the text's
     address each time (and keeps the address in two registers); the
     last call loads the screen before the font (27 off).
@@ -127,7 +127,7 @@ globals `gCheatBitsCounter` and `D_800CB374`.
 | `Mr3Script::Update` | matches | the current step tested |
 | `Mr3Script::Current` | matches | the current step, or 0 |
 | `CModuleMr3::Draw` | matches | the race's draw (a stack switch): one variable for the two blocks' last arguments, the 0x200 set in both arms (group D25c) |
-| `Mr3DrawCheatBits` | matched (wave 4) | four binary digits drawn |
+| `CModuleMr3::DrawCheatBits` | matched (wave 4) | four binary digits drawn |
 | `CModuleMr3::DrawBikes` | matched (group D41) | the bikes' detail levels by view (compiled, not hand-written) |
 | `CModuleMr3::DrawText` | matches | a frame's display (wave 3) |
 | `CModuleMr3::DrawTimeLeft` | matches | the text for the run's mode 3 |
@@ -147,7 +147,7 @@ this time: around the node's test and `found = 1;` inside the `goto`
 search loop. It weighs the node's uses as a loop's, which puts the node
 in `$a0` as in the original. Commented as a workaround at the use.
 
-`Mr3DrawCheatBits` from 27 to 23 off: the font read through an unsized
+`CModuleMr3::DrawCheatBits` from 27 to 23 off: the font read through an unsized
 alias (`extern int D_800CC07C_a[] __asm__("D_800CC07C");`), so GCC splits
 its address and loads it after the screen's as the original. Left: the
 loop, which the original runs without strength reduction (the index kept
@@ -164,7 +164,7 @@ store, passed as `f`). Read into a local through the plain global, the
 load stayed between the stores but its `lui` didn't split from it (6
 off); read in the call, GCC scheduled it before all three stores.
 
-`Mr3DrawCheatBits` is still parked, 24 off, but the C now does what the
+`CModuleMr3::DrawCheatBits` is still parked, 24 off, but the C now does what the
 original does: the digit is set to `'0'` once, before the loop
 (`addiu $a1, $zero, 0x30` before the loop's label, only the `'1'`
 inside), so once a bit is set every later digit is a 1 too. The wave 2
@@ -176,7 +176,7 @@ closer.
 
 ## Wave 4 (group 3)
 
-`Mr3DrawCheatBits` matches. The wave 3 note above was wrong: the loop's
+`CModuleMr3::DrawCheatBits` matches. The wave 3 note above was wrong: the loop's
 label is at `0x8C`, on the `addiu $a1, $zero, 0x30`, so the original sets
 `'0'` at the top of every pass (the wave 2 reading was right). What
 it took, each step checked with `tools/sweep.py edits`:
@@ -212,7 +212,7 @@ only that flag gives (99 to 51 with the steps below). What it took:
   saved register;
 - the flags (0x488) as a bitfield struct read into a local: each test is
   the original's `srl`/`andi` of the copy, with `fl >> 8` kept;
-- `Mr3DrawCheatBits` called with the race (`$a0` set before it) through an
+- `CModuleMr3::DrawCheatBits` called with the race (`$a0` set before it) through an
   asm-labelled alias;
 - `gDisplay` read into a local before the `gSettingsSplitMode == 1` test (the
   original loads it into `$a1` before the branch).

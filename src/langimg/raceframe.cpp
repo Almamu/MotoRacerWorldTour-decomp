@@ -439,7 +439,7 @@ void CModuleMr3::DrawShadows() {
   }
 }
 
-char *RaceModeName(int i) {
+char *RaceEntry::ModeName(int i) {
   switch (i) {
   case 0:
     return "UNUSED";

@@ -568,7 +568,7 @@ void CModuleMenu::Destroy() {
     gGameState.m_menuFresh = 1;
   }
   if (!m_endCine) {
-    TrackRecordsDraw(m_fresh == 0);
+    Track::DrawRecords(m_fresh == 0);
   }
   MenuBindingsFree();
   gDisplay->FreePackets();
@@ -581,7 +581,7 @@ void CModuleMenu::Destroy() {
   if (m_endCine) {
     printf("Go End Cine\n");
     DxrRun("data\\cineendr.dxr");
-    TrackRecordsDraw(1);
+    Track::DrawRecords(1);
     m_endCine = 0;
   }
 }
@@ -645,7 +645,7 @@ int CModuleMenu::Frame() {
         int b = *(int *)(k + (char *)gDemoTimes);
 
         gGameState.m_demoTime = b;
-        DemoStart(c);
+        Race::StartDemo(c);
       }
     }
     if (++gGameState.m_demoIndex >= 3) {
@@ -674,15 +674,15 @@ int CModuleMenu::Frame() {
             gGameState.m_p1Bike = gGameState.m_settings.m_bike[0];
             gGameState.m_p2Bike = gGameState.m_settings.m_bike[1];
           }
-          RaceStart();
+          Race::Start();
         } else {
-          RaceStartFromMenu();
+          Race::StartFromMenu();
         }
       }
     } else if (((MenuVarBuf *)m_scene->m_varBuf)->m_menu.m_yesNo) {
       Quit();
       gGameState.m_bonus = gGameState.m_settings.m_flagIndex;
-      RaceStart();
+      Race::Start();
     } else {
       Quit();
       gMr3ModuleRunner.Post(

@@ -13,7 +13,7 @@ More of the race (`Own35`, chunk_34's `Own34`), its run and bikes:
   0x3F4 (`CModuleMr3::AiFrame`);
 - parked: the bikes' states and times reset for a start
   (`CModuleMr3::RaceStart`), the clamped squared distance of two positions
-  (`RaceDistanceSq`), the bikes' collisions pair by pair (`CModuleMr3::Collide`),
+  (`Race::DistanceSq`), the bikes' collisions pair by pair (`CModuleMr3::Collide`),
   the places after a step and the text when one changes
   (`CModuleMr3::UpdatePlaces`), the race restarted with the second bike placed on the
   first (`CModuleMr3::LapRestart`).
@@ -46,7 +46,7 @@ globals `gSkidSounds` and `gReplayCaptionEntry`.
     Written with `continue` or a `do` loop it didn't change.
   - `CModuleMr3::UpdatePlaces`: the race and a flag in swapped saved registers (27
     off).
-  - `RaceDistanceSq`: registers and scheduling (39 off; 4 after wave 2). Matched in wave 3 (below).
+  - `Race::DistanceSq`: registers and scheduling (39 off; 4 after wave 2). Matched in wave 3 (below).
   - `CModuleMr3::RaceStart`: the original keeps -1 in a saved register for the
     laps; GCC loads it in the loop (116 off).
   - `CModuleMr3::LapRestart`: the track pointer and the second argument in
@@ -69,7 +69,7 @@ globals `gSkidSounds` and `gReplayCaptionEntry`.
 | `CModuleMr3::RaceStart` | matches | the bikes reset |
 | `CModuleMr3::RestartSounds` | matches | a call passed through |
 | `CModuleMr3::SoundsUpdate` | matches | a bike's axes from its matrix |
-| `RaceDistanceSq` | matches | a squared distance (wave 3) |
+| `Race::DistanceSq` | matches | a squared distance (wave 3) |
 | `CModuleMr3::Collide` | matches | the collisions (a fourth argument to RaceEntry::Bump) |
 | `CModuleMr3::Slipstream` | matches | two bikes' models, in order |
 | `CModuleMr3::BikeEffects` | matches (group D6b) | the bikes' sounds and smoke |
@@ -112,7 +112,7 @@ several of them on the scratchpad's stack. Two things made it:
   function every loop's registers were off by one or two (100 off), and
   with `i++, b++` the counter's `addiu` came before the field pointers'.
 
-`RaceDistanceSq` (a squared distance) from 39 to 4 off: the vectors read
+`Race::DistanceSq` (a squared distance) from 39 to 4 off: the vectors read
 into three locals and subtracted in place (`dx = a->x; ...; dx -= b->x;`),
 the absolute value and the shift as two statements (`dx = IABS35(dx); dx
 >>= 6;`), and the second and third squares into their own variables
@@ -121,7 +121,7 @@ the absolute value and the shift as two statements (`dx = IABS35(dx); dx
 
 ## Group 2, wave 3
 
-`RaceDistanceSq` matches: the second square into a variable of its own, `t
+`Race::DistanceSq` matches: the second square into a variable of its own, `t
 = dy * dy;` and `return r + t + dz;`. Squared in place (`dy *= dy;`) it
 stayed in `dy`'s pseudo, which global-alloc gave `$v0`; a new pseudo is
 born and dies in the block and local-alloc gives it `$t1`, as the

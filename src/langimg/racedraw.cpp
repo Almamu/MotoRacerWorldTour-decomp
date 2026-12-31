@@ -569,7 +569,7 @@ int CModuleMr3::Draw() {
   }
   m_hudRedraw = 0;
   // called with the module, as the original passes it
-  ((void (*)(CModuleMr3 *))Mr3DrawCheatBits)(this);
+  DrawCheatBits();
   gRace = 0;
   return 1;
 }
@@ -581,7 +581,7 @@ int CModuleMr3::Draw() {
  * index is a variable of its own; the call's coordinates are read into locals
  * first.
  */
-void Mr3DrawCheatBits(void) {
+void CModuleMr3::DrawCheatBits() {
   if (gGameState.m_cheats & (1 << GameState::CHEAT_DEBUG_BITS)) {
     int c = ++gCheatBitsCounter;
     int m;

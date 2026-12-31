@@ -800,7 +800,7 @@ The race's slots (raceslots.cpp, module.h) are GCC's too (#1561):
   GCC writes in the order they're first declared and maspsx_plus in the
   reverse: the race's four argument words are plain definitions, declared
   in mr3.h last word first (`gRaceArgsCourseKind, gRaceArgsLaps, gRaceArgsMode,
-  gMr3RaceArgs`) and Mr3LevelFileName's buffer after them, for the original's
+  gMr3RaceArgs`) and CModuleMr3::LevelFileName's buffer after them, for the original's
   order. As one Mr3RaceArgs (what the module is posted) the order comes out
   right too, but modulemenu.cpp, which posts its address, then takes it for
   a 16-byte object and splits the `la` (and `-G16` there changes
@@ -1407,13 +1407,13 @@ Tried in #1617, without each construct, and none of it matched:
 These became plain C:
 
 - No longer needed (taken out, same bytes): FillResultPages, MenuBdVitesseDraw,
-  PadStart, RacePanel::SetLapTime, CModuleMr3::RaceReset, RacePostModules'
-  first loop, and RaceSettingsFromMenu's ChampChoose call once its stores
+  PadStart, RacePanel::SetLapTime, CModuleMr3::RaceReset, Race::PostModules'
+  first loop, and Race::SettingsFromMenu's ChampChoose call once its stores
   went through gGameState.
 - `BikeControls::FindKey`, `Mr3Script::Update` (case 9): a `goto` into a
   do-while (0) was a search loop, `if (n) do { ... } while (n)` with a
   `break` when found. A `for` or `while` gives GCC's other loop layout.
-- `TrackRecordsDraw`: the record through a pointer, `Record *e =
+- `Track::DrawRecords`: the record through a pointer, `Record *e =
   &b->m_a.m_best[i]`, instead of the name read in a do-while (0).
 - `CModuleMr3::BikeDraw`: the ghost's entry through `Race::EntryAt`
   (`e = 0; if (i >= 0) e = ...`), not a local if/else copy of it; with that,

@@ -30,17 +30,17 @@ small globals.
   together, never in a delay slot). The original loads the static pair's
   address (`gWorldViews`, two 0x74-byte objects) and the save's
   destinations the `la` way. Declared as `int` and cast where used,
-  `CModuleMr3StaticFini`, `CModuleMr3StaticInit` and `RaceSettingsRestore` matched. This is
+  `CModuleMr3StaticFini`, `CModuleMr3StaticInit` and `Race::SettingsRestore` matched. This is
   why the scalar declaration (chunk_47's) works. A `jal` followed by a
   `nop`, with the `lui`/`addiu` pair just before it, is the sign
   (`RaceSlots::End`).
-- **The byte-offset form, again.** `Mr3VrmFileName` shifts its index
+- **The byte-offset form, again.** `CModuleMr3::VrmFileName` shifts its index
   before loading the table's address:
   `*(char **)((u8 *)&gTrackShortNames + (i << 2))` with the table declared as
   a scalar.
 - **Not a mixed chunk.** Before the size rule, these functions looked as
   if built without split addresses. With `-mno-split-addresses`,
-  `CModuleMr3StaticInit` matched but `Mr3VrmFileName` didn't. The size rule
+  `CModuleMr3StaticInit` matched but `CModuleMr3::VrmFileName` didn't. The size rule
   explains both with one setting.
 
 ## The functions
@@ -51,19 +51,19 @@ small globals.
 | `CModuleMr3::Stop` | matches | the game ended: tables freed, globals put back |
 | `CModuleMr3::Destroy` | matches | arrays freed, values saved |
 | `CModuleMr3::FreeBikes` | matches | a call |
-| `Mr3VrmFileName` | matches | a name formatted |
+| `CModuleMr3::VrmFileName` | matches | a name formatted |
 | `CModuleMr3StaticFini`, `CModuleMr3StaticInit` | match | the static objects destroyed and constructed |
-| `Mr3LevelFileName` | matches | a name formatted with a suffix |
+| `CModuleMr3::LevelFileName` | matches | a name formatted with a suffix |
 | `RaceSlots::Load` | matches | the level's loader: classes' vtables, 51 variables, one export (group D105) |
 | `RaceSlots::Start` | matches | the free memory shown |
 | `RaceSlots::Stop` | matches | a buffer freed |
 | `RaceSlots::End` | matches | the static pair stopped, a virtual call |
-| `RaceSettingsRestore` | matches | a save's settings copied out |
-| `DemoStart` | matches | a demo set up: the settings, three items |
-| `RaceSettingsFromMenu` | matches | the race's settings from the cards' block, the card set up by the state |
-| `RaceStartFromMenu`, `RaceStart` | match | call chains |
-| `GameModeForTrack` | matches | the state from a key |
-| `RaceChooseTrack` | matches | the race's settings by mode |
+| `Race::SettingsRestore` | matches | a save's settings copied out |
+| `Race::StartDemo` | matches | a demo set up: the settings, three items |
+| `Race::SettingsFromMenu` | matches | the race's settings from the cards' block, the card set up by the state |
+| `Race::StartFromMenu`, `Race::Start` | match | call chains |
+| `Race::GameModeForTrack` | matches | the state from a key |
+| `Race::ChooseTrack` | matches | the race's settings by mode |
 
 ## Second pass
 
@@ -75,10 +75,10 @@ small globals.
   `delete[]` on byte pointers. Written as `__builtin_vec_delete(p)`, the
   table's pointer after each call came out in `$v1` instead of `$v0` (6
   off).
-- `DemoStart` matches as written: the settings reset and three of
+- `Race::StartDemo` matches as written: the settings reset and three of
   chunk_25's `ModuleRunner::Post` items, its repeated constants in saved
   registers.
-- `RaceSettingsFromMenu` (the cards' settings copied out) is still asm: through a
+- `Race::SettingsFromMenu` (the cards' settings copied out) is still asm: through a
   struct for `gGameState` GCC keeps one base for every field and the
   calls, where the original loads the fields from one base and each
   table's address afresh (the size rule above suggests declaring its
@@ -86,7 +86,7 @@ small globals.
 
 ## Group B near-misses, continued
 
-`Mr3LevelFileName` went from 23 off to 6 with `sprintf`'s arguments read into
+`CModuleMr3::LevelFileName` went from 23 off to 6 with `sprintf`'s arguments read into
 locals in order (the format, the name's address, the word, the suffix)
 before the call. Left: the name's address in `$t0` where the original
 reuses `$v1`, and the word's high half in `$v0` where the original loads it
@@ -94,14 +94,14 @@ into `$a3` itself.
 
 ## A second linker symbol
 
-`Mr3LevelFileName` reads `gBikeSuffix` with `lui`/`lw` while the chunk's other
+`CModuleMr3::LevelFileName` reads `gBikeSuffix` with `lui`/`lw` while the chunk's other
 functions read it through `$gp` (it's one of the chunk's small globals): two
 original files declared it differently. A second name for the address,
 `gBikeSuffix_far = 0x800C5E2C;` in `linker/langimg/undefined_syms_manual.txt`,
 declared `extern int gBikeSuffix_far;`, gave the original's code (6 off to
 0); an `__asm__` alias can't, as maspsx goes by the name.
 
-`RaceChooseTrack` (the race's settings by game mode, 316 instructions) matched
+`Race::ChooseTrack` (the race's settings by game mode, 316 instructions) matched
 with the same symbol for its last store, plus:
 - small `__asm__` aliases for `gGameState`, `gGameSettings` and `gSettingsCurTrack`,
   whose addresses the original builds with one `la` each;
@@ -123,7 +123,7 @@ with the same symbol for its last store, plus:
 
 ## Group 2
 
-`RaceSettingsFromMenu` is written and parked (38 off): the cards' block's five
+`Race::SettingsFromMenu` is written and parked (38 off): the cards' block's five
 fields read into locals before the stores (GCC won't move a load from
 the block's pointer above a store to a global), the state from
 `gSettingsGameMode` by the player, and the card's function for the state. What
@@ -139,7 +139,7 @@ a 15-minute permuter run.
 
 ## Group 2, wave 4
 
-`RaceSettingsFromMenu` from 38 to 13 off: three statements wrapped in
+`Race::SettingsFromMenu` from 38 to 13 off: three statements wrapped in
 `do { } while (0)` (`tools/sweep.py dowhile`, run again on each result:
 the call in the kind 8 branch, then the stores to `gGameSeatBikes` and
 `gGameDifficulty`) gave the five fields' loads and the call's arguments the
@@ -160,7 +160,7 @@ in locals don't move it), which puts the rest one instruction late, and
 the scaled width's register (`$v1`, the original `$v0`, in every form
 of the product tried).
 
-`RaceSettingsFromMenu` (13 off) again: the original computes the state table's
+`Race::SettingsFromMenu` (13 off) again: the original computes the state table's
 address between the stores (`sll` after the store to `gGameDifficulty`, the
 `la` after `gGameP1Bike`'s). Each of its three `do { } while (0)`s removed
 (16 to 38 off), the table's address in a pointer set after either of the
@@ -169,7 +169,7 @@ the start (22): all further off.
 
 ## Group 2h, wave 4
 
-`RaceSettingsFromMenu` from 13 to 11 off: the state table `gSettingsGameMode` declared
+`Race::SettingsFromMenu` from 13 to 11 off: the state table `gSettingsGameMode` declared
 8 bytes long (`extern int D_800D48A8s[2] __asm__("gSettingsGameMode");`, -G8
 small data) and the four middle stores in `do { } while (0)`s (all 256
 combinations of the eight stores compiled) give every register. Left: the
@@ -214,14 +214,14 @@ needed and are gone.
 
 ## Group 2l, wave 4
 
-`RaceSettingsFromMenu` (4 aligned): the state table's address computed into a
+`Race::SettingsFromMenu` (4 aligned): the state table's address computed into a
 pointer local between the stores (around, inside or after the `do { }`s)
 is worse (18 aligned). The scheduling of the index's shift and the table's
 address among the stores is still open.
 
 ## Group 2m, wave 4
 
-`RaceSettingsFromMenu` (4 aligned): gSettingsGameMode is the block's 0x0C (Tab28 at
+`Race::SettingsFromMenu` (4 aligned): gSettingsGameMode is the block's 0x0C (Tab28 at
 gGameSettings). Read through the block (`((int *)((u8 *)t + 0xC))[k]`, or
 with the offset added after the index), CSE folds the table's address
 into the block's, two instructions shorter (15 aligned). A pointer to the
@@ -230,7 +230,7 @@ original's scheduling would suggest, is 13 to 18 aligned.
 
 ## Group 2n, wave 4
 
-- `RaceSettingsFromMenu` (4 aligned): an observation on the schedule. In the
+- `Race::SettingsFromMenu` (4 aligned): an observation on the schedule. In the
   original the index's `sll` and the table's address are moved up among
   the five stores (each as soon as its register is free), but the
   table's load stays after the last store. So nothing blocks the
@@ -300,7 +300,7 @@ gives the same code (CSE); `pv` declared after `p` is worse (11).
 
 ## Group 3ag (permuter)
 
-`RaceSettingsFromMenu` (4 aligned): 30 min (`-j1`), 14k iterations, base score
+`Race::SettingsFromMenu` (4 aligned): 30 min (`-j1`), 14k iterations, base score
 685, best 330. Every candidate under the base adds a dead
 `if (D_800D48A8s) { } else { D_800D5F54_la = c; }` (the table's address
 tested, always true), which pulls `%hi(gSettingsGameMode)` up among the
@@ -309,7 +309,7 @@ stores. Our count says it is worse (14 aligned), not better. So is
 
 ## Group 3ah (assignment sweep)
 
-`RaceSettingsFromMenu` (4 aligned, unchanged): the four middle fields each in its
+`Race::SettingsFromMenu` (4 aligned, unchanged): the four middle fields each in its
 local or read at its store, the state in no local (`gGameMode` read
 back), a fresh local or one of the fields' variables (`b = D_800D48A8s[k]`,
 as the original's `$v1` holding `b` then the state suggests), and every
@@ -324,7 +324,7 @@ both builds already right there, nothing to lend either way.
 
 ## Group 3ak (long permuter run, `-j4`, 90 min)
 
-`RaceSettingsFromMenu` (4 aligned, unchanged): 94k iterations with weights
+`Race::SettingsFromMenu` (4 aligned, unchanged): 94k iterations with weights
 favouring natural rewrites (chunk_40's write-up), base score 685, best
 230. Every find under the base loads the state `D_800D48A8s[k]` early,
 between the do-blocks, into a variable, and each is invalid: one stores
@@ -372,7 +372,7 @@ found yet (an addressed `b` changes the frame).
 
 ## Group D6
 
-`RaceSettingsFromMenu` (4 aligned, unchanged), a reading of the original's
+`Race::SettingsFromMenu` (4 aligned, unchanged), a reading of the original's
 order. Without the `do { } while (0)`s (`-dS`), sched1 gives each field
 load a top priority (`7f000001`: set once, live after), because the
 loads through `t` (base `gGameSettings`) and the stores to the other
@@ -389,7 +389,7 @@ analysis can't see, with the `do`s dropped.
 
 ## Group D6b
 
-`RaceSettingsFromMenu` (4 aligned, unchanged). I tested group D6's aliasing
+`Race::SettingsFromMenu` (4 aligned, unchanged). I tested group D6's aliasing
 reading with egcs 1.1.2's alias.c (`find_base_value`,
 `base_alias_check`, `true_dependence`) and `-dS`/`-dR` dumps.
 - Without the `do`s, the stores to the `D_800D5F*` scalars don't
@@ -421,7 +421,7 @@ reading with egcs 1.1.2's alias.c (`find_base_value`,
 
 ## Group D10
 
-`RaceSettingsFromMenu` (4 aligned): I tried the state table split (`gSettingsGameMode[k]`),
+`Race::SettingsFromMenu` (4 aligned): I tried the state table split (`gSettingsGameMode[k]`),
 small (`D_800D48A8s[k]`), and as a pointer taken before the stores
 (`int *p = &gSettingsGameMode[k];`), each with each of the 16 combinations of
 `do { } while (0)` around the four field stores. The best is the current
@@ -435,7 +435,7 @@ address's split.
 
 ## Group D12
 
-`RaceSettingsFromMenu` matches (4 aligned before). Two pieces:
+`Race::SettingsFromMenu` matches (4 aligned before). Two pieces:
 - The seven stores before the state's load, and the load itself, go
   through `volatile` (`*(volatile int *)&gGameDifficulty = a;`, `gGameMode =
   *(volatile int *)(...)`). sched.c never moves two volatile references

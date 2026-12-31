@@ -1,10 +1,10 @@
 #include "common.h"
 
-/* A file of the race module's (docs/source_files.md): from Mr3LevelFileName
- * (the old chunk_28's tail) to Cobjet2d's destructor, after the file's static
- * initializer (GCC's: gMr3ModuleSlots). Its data is 0x800C5F28-0x800C6518, its
- * vtables last: RaceSlots', ModuleSlotsOwner's, then the class table's
- * copies (cobjettext.h). */
+/* A file of the race module's (docs/source_files.md): from
+ * CModuleMr3::LevelFileName (the old chunk_28's tail) to Cobjet2d's destructor,
+ * after the file's static initializer (GCC's: gMr3ModuleSlots). Its data is
+ * 0x800C5F28-0x800C6518, its vtables last: RaceSlots', ModuleSlotsOwner's, then
+ * the class table's copies (cobjettext.h). */
 #include "langimg/bike.h"
 #include "langimg/cobjet.h"
 #include "langimg/cobjetmotion.h"
@@ -73,8 +73,8 @@ struct TrackMemBudget {
   void Show(int n, CModuleMr3 *g, WorldView *v, int f);
 };
 
-// What the code from Mr3LevelFileName to RaceStart (the old chunk_28's tail)
-// declares
+// What the code from CModuleMr3::LevelFileName to Race::Start (the old
+// chunk_28's tail) declares
 
 extern char gLevelFileFormat[];
 extern char gLevelSuffix2[];
@@ -100,7 +100,7 @@ inline void TrackMemBudget::Show(int n, CModuleMr3 *g, WorldView *v, int f) {
            g->m_world->m_blocks, f);
 }
 
-char *Mr3LevelFileName(int i, int x, int f) {
+char *CModuleMr3::LevelFileName(int i, int x, int f) {
   char *fmt = gLevelFileFormat;
   char **name = &gTrackShortNames[i];
   char *w = gBikeSuffix;
@@ -135,12 +135,12 @@ int RaceSlots::Load() {
   CModuleMr3 *a = (CModuleMr3 *)m_modules[0];
   CModuleGameMenu *b = (CModuleGameMenu *)m_modules[1];
 
-  VrmLoad(Mr3VrmFileName(gGameState.m_track, gGameState.m_mode,
-                         gGameState.m_twoPlayers));
+  VrmLoad(CModuleMr3::VrmFileName(gGameState.m_track, gGameState.m_mode,
+                                  gGameState.m_twoPlayers));
   OnTexturesLoaded();
-  RaceLoadSounds();
-  Mr3LevelFileName(gGameState.m_track, gGameState.m_mode,
-                   gGameState.m_twoPlayers);
+  Race::LoadSounds();
+  CModuleMr3::LevelFileName(gGameState.m_track, gGameState.m_mode,
+                            gGameState.m_twoPlayers);
   {
     CobjetLightMotion *o11; // first: its pseudo before o1's (above)
     CanimVertex *o1 = new CanimVertex;
@@ -275,7 +275,7 @@ int RaceSlots::End() {
 
   gWorldViews[0].Free();
   gWorldViews[1].Free();
-  TrackRecordsDraw(0);
+  Track::DrawRecords(0);
   VrmFree();
   d = gDisplay;
   d->FreePackets();
@@ -283,7 +283,7 @@ int RaceSlots::End() {
 }
 
 /* A save's settings copied out. */
-int RaceSettingsRestore(DemoHeader *s) {
+int Race::SettingsRestore(DemoHeader *s) {
   int r = 0;
 
   if (s) {
@@ -304,7 +304,7 @@ int RaceSettingsRestore(DemoHeader *s) {
 }
 
 /* A demo set up for k: the settings reset, then three of chunk_24's items. */
-int DemoStart(int k) {
+int Race::StartDemo(int k) {
   gGameState.m_track = k;
   gGameState.m_demo = 2;
   gGameState.m_laps = 1;
@@ -328,7 +328,7 @@ int DemoStart(int k) {
 
 /* The race's settings taken from the cards' block, then the card set up
  * by the state. */
-int RaceSettingsFromMenu(void) {
+int Race::SettingsFromMenu() {
   GameSettings *t = &gGameState.m_settings;
   int a = t->m_difficulty;
   int b = t->m_bike[0];
@@ -361,14 +361,14 @@ int RaceSettingsFromMenu(void) {
   return 1;
 }
 
-void RaceStartFromMenu(void) {
-  if (RaceSettingsFromMenu()) {
-    RaceStart();
+void Race::StartFromMenu() {
+  if (Race::SettingsFromMenu()) {
+    Race::Start();
   }
 }
 
 /* The state from a key. */
-void GameModeForTrack(int k, int f) {
+void Race::GameModeForTrack(int k, int f) {
   switch (k) {
   case 0:
   case 1:
@@ -410,7 +410,7 @@ void GameModeForTrack(int k, int f) {
   }
 }
 
-int RaceChooseTrack(void) {
+int Race::ChooseTrack() {
   GameSettings *t = &gGameState.m_settings;
   int ok = 1;
 
@@ -448,7 +448,7 @@ int RaceChooseTrack(void) {
         gGameState.m_track = 12;
         break;
       }
-      GameModeForTrack(gGameState.m_track, 0);
+      Race::GameModeForTrack(gGameState.m_track, 0);
       gGameState.m_p1Bike = 0;
       gGameState.m_seatBikes[0] = 0;
       gGameState.m_bike = 0;
@@ -470,7 +470,7 @@ int RaceChooseTrack(void) {
 
     gGameState.ClearPlaces();
     if (gGameState.m_twoPlayers == ok) {
-      GameModeForTrack(t->m_curTrack[1], 1);
+      Race::GameModeForTrack(t->m_curTrack[1], 1);
     }
     if (gGameState.m_mode == GameState::MODE_FREESTYLE) {
       gGameState.m_track = 13;
@@ -535,11 +535,11 @@ int RaceChooseTrack(void) {
 // 8 (nothing reads it)
 extern const int gRaceSlotsRodataPad __attribute__((section(".rodata"))) = 0;
 
-int RaceStart(void) {
-  int r = RaceChooseTrack();
+int Race::Start() {
+  int r = Race::ChooseTrack();
 
   if (r) {
-    r = RacePostModules();
+    r = Race::PostModules();
   }
   return r;
 }
@@ -570,19 +570,19 @@ char gMemUsedFormat[] = "Mem. Used: %d ko\n";
 char gBikeSuffixB[] = "b";
 
 // The race's seats from the mode. The 1 is a local (one) set before
-// RaceTrackKind and stored by the first switch's case 0, so the compare with 1
-// takes its saved register. The colours' loop has a counter of its own (j):
+// Race::TrackKind and stored by the first switch's case 0, so the compare with
+// 1 takes its saved register. The colours' loop has a counter of its own (j):
 // with i's pseudo the three pointers' registers were the other way round. The
 // bike is loaded again in each pass of that loop: the byte store into the
 // seats may alias it, the same object.
-int RacePostModules(void) {
+int Race::PostModules() {
   int n1, n2, n3;
   int i, m;
   int one;
 
   one = 1;
   gGameState.Nop();
-  gRaceArgsCourseKind = RaceTrackKind(gGameState.m_track);
+  gRaceArgsCourseKind = Race::TrackKind(gGameState.m_track);
   n1 = 0;
   n3 = 0;
   gRaceArgsLaps = gGameState.m_laps;
@@ -719,13 +719,13 @@ int CModuleMr3::RaceNext(CModuleGameMenu *b) {
 
   gMr3ModuleRunner.Post(0, -1, ModuleMsg::WHAT_DELETE, this);
   gMr3ModuleRunner.Post(0, -1, ModuleMsg::WHAT_DELETE, b);
-  r = ::RaceStart();
+  r = Race::Start();
   gGameState.m_showRecords = 1;
   return r;
 }
 
 /* "Data\\Final\\", a name from the table, ".bs". */
-char *TrackPictureFileName(int k) {
+char *Track::PictureFileName(int k) {
   char *b = gTextWork;
   char *n = gTrackShortNames[k];
 
@@ -738,7 +738,7 @@ char *TrackPictureFileName(int k) {
 extern char gRecordTimeFormat[], gRecordShortFormat[], gRecordNoTimeText[],
     gRecordNoShortText[];
 
-// The records' formats, named: TrackRecordsDraw reads two of them twice, and
+// The records' formats, named: Track::DrawRecords reads two of them twice, and
 // the data has each once (the file's literals aren't merged)
 char gRecordTimeFormat[] = "%02d:%02d:%02d";
 char gRecordShortFormat[] = "       %02d";
@@ -755,9 +755,9 @@ static inline void SetTextColour(int c) {
 
 /* The course's records shown: the five best times with their names, and
  * the best lap's unless the course has none; or, with a, nothing. */
-void TrackRecordsDraw(int a) {
+void Track::DrawRecords(int a) {
   if (gGameState.m_showRecords && !a) {
-    char *name = TrackPictureFileName(gGameState.m_track);
+    char *name = Track::PictureFileName(gGameState.m_track);
     Font *font = (Font *)gVrmTable[49];
     Display *d = gDisplay;
     TrackRecords *b;
@@ -872,10 +872,10 @@ inline int TrackMemBudget::Scale(int x, int y, int z) {
 }
 
 /* The file's .sbss (0x800CB1C0-0x800CB2F0; docs/data_map.md, ".bss"):
- * Mr3LevelFileName's buffer, the race's four argument words, then the race's
- * slots owner, which the file's static initializer builds under its sentry
- * (on 8). The file is built with -fconserve-space (the Makefile), so each is
- * a common symbol, which psylink allocated in the order of their names
+ * CModuleMr3::LevelFileName's buffer, the race's four argument words, then the
+ * race's slots owner, which the file's static initializer builds under its
+ * sentry (on 8). The file is built with -fconserve-space (the Makefile), so
+ * each is a common symbol, which psylink allocated in the order of their names
  * (maspsx_plus.py, "Commons"). */
 char gMr3LevelFileName[0x100];
 int gMr3RaceArgs;
