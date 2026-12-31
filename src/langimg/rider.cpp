@@ -76,10 +76,10 @@ static inline void ShortVecCopy(ShortVec *d, SVECTOR *s) {
   d->vz = z;
 }
 
-static inline void FloorNormalTurned(CobjetMotoHumain *in, Vector3 *v,
-                                     Matrix *m, Vector3 *rr) {
-  v->Set(in->m_floorNormal);
-  SetRotY(m, -in->m_angles.vy);
+inline void CobjetMotoHumain::FloorNormalTurned(Vector3 *v, Matrix *m,
+                                                Vector3 *rr) {
+  v->Set(m_floorNormal);
+  SetRotY(m, -m_angles.vy);
   rr->Zero();
   ((Vector3 *)m->t)->Zero();
   m->Rotate(v, rr);
@@ -509,7 +509,7 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
         Matrix m;
         Vector3 rr;
 
-        FloorNormalTurned(in, &v, &m, &rr);
+        in->FloorNormalTurned(&v, &m, &rr);
         if (v.vx > 0x100) {
           m_lookSide = -1;
         } else {

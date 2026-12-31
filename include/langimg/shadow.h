@@ -34,6 +34,10 @@ struct Shadow {
   // Its quads and points, as its mesh keeps them
   MeshFace *Quads() { return (MeshFace *)m_mesh.m_faces; }
   SVECTOR *Points() { return (SVECTOR *)m_mesh.m_points; }
+
+private:
+  // Place's body: its matrix unturned, at p (racepanel.cpp)
+  void UnturnedAt(Vector3 *p);
 };
 
 // Its quads and points as new[] makes them (their constructors empty, as the

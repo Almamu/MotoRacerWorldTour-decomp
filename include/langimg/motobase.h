@@ -37,21 +37,20 @@ public:
   s8 m_motorKind;     // the motor's kind
   s8 m_human; // the human player's bike, CobjetMotoHumain (its constructor sets
               // it), not the AI's
-  u8 m_5A; // set by MotoBase::MotoBase, cleared by both classes' constructors;
-           // never read
-  s8 m_landed;        // landed (chunk_44)
-  u8 m_wallHitVolume; // an impact's sound volume (0-255; chunk_46 plays and
-                      // clears it), from the wall hit's speed
-  u8 m_bumpVolume;    // a bump's volume (CobjetMotoHumain::SetHitVelocity: the
-                      // speed lost)
-  u8 m_landVolume;    // a landing's volume (CobjetMotoHumain::Landing, by the
-                      // takeoff slope); chunk_46 only clears it
-  u8 m_5F;            // m_5F and m_60: only cleared, and m_5F copied to m_60
-  u8 m_60;            // only written, never read
-  s8 m_justPlaced;    // just put back or placed (chunk_38): its collision
+  u8 m_unused5A;       // set by MotoBase::MotoBase, cleared by both classes'
+                       // constructors; never read
+  s8 m_landed;         // landed (chunk_44)
+  u8 m_wallHitVolume;  // an impact's sound volume (0-255; chunk_46 plays and
+                       // clears it), from the wall hit's speed
+  u8 m_bumpVolume;     // a bump's volume (CobjetMotoHumain::SetHitVelocity: the
+                       // speed lost)
+  u8 m_landVolume;     // a landing's volume (CobjetMotoHumain::Landing, by the
+                       // takeoff slope); chunk_46 only clears it
+  u8 m_unusedFlag;     // only cleared, and copied to m_lastUnusedFlag
+  u8 m_lastUnusedFlag; // only written, never read
+  s8 m_justPlaced;     // just put back or placed (chunk_38): its collision
                    // positions placed again before the walls' test; cleared by
                    // MotoBase::PlaceColl
-  u8 m_pad62[0x2];
   Vector3 m_pos;
   SVECTOR m_angles; // its angles (its pad unused)
   Vector3 m_lastPos;
@@ -106,7 +105,7 @@ public:
                   // or m_moveSpeed in the motor's units, eased to 0 when
                   // stopped
   Vector3 m_forwardAxis; // its heading (or forward axis), shifted down to 4.12
-  int m_144;             // only cleared
+  int m_unused144;       // only cleared
   u8 m_throttleOn; // the engine pulling (the throttle held, or with the brake;
                    // off when overheated): the engine's sound
   s8 m_throttleHeld; // the throttle held, without the brake (chunk_11)
@@ -118,7 +117,6 @@ public:
   s8 m_14E; // only cleared; m_far without it holds the rider's pose (chunk_38)
   s8 m_offRoad; // the ground under it by its grip (OFF_ROAD_*; 0 the road)
   u8 m_lastRearSurface; // the surface under the back wheel in the last frame
-  u8 m_pad151[0x3];
   int m_groundPitch;    // the ground's slope between the wheels (radians, 4.12)
   s8 m_onGround;        // the wheels on the ground (GROUND_*)
   u8 m_lastOnGround;    // m_onGround in the last frame
@@ -131,9 +129,11 @@ public:
   int m_sideOffset; // the AI's offset across its line, eased (MotoAi::Steer)
   Vector3
       m_avoidPush; // the push away from the bikes close by (MotoBase::Avoid)
-  Vector3 m_180;   // m_180, m_18C: the pushes to either side (MotoBase::Avoid,
-                   // the walls' in MotoAi::Steer); no reader tells which side
-  Vector3 m_18C;
+  // The pushes to either side (MotoBase::Avoid by the side the push is on;
+  // MotoAi::Steer's walls: m_sidePush from the gate's m_room, m_sidePushOther
+  // from its m_roomOther); no reader tells left from right
+  Vector3 m_sidePushOther;
+  Vector3 m_sidePush;
   int m_avoidSpeed;   // the speed's scale behind a bike close ahead
                       // (MotoBase::Avoid, 4.12)
   Vector3 m_avoidVel; // a velocity behind a bike close ahead (MotoBase::Avoid),
@@ -174,6 +174,9 @@ public:
   int FrontSurface(); // the surface under the front wheel
   int RearSurface();  // and the back
   int Speed();        // m_hudSpeed, the speed the HUD shows
+  // Far from the player's bike, and m_14E clear (racebikes.cpp's inline,
+  // defined there so motobase.cpp, the vtable's file, doesn't write it out)
+  int IsFar();
   // Each AI bike from this one in turn: the bikes close ahead and behind
   // avoided (Avoid: its push away from one and its speed behind it)
   static void AvoidBikes(MotoBase *o, CModuleMr3 *g);
@@ -227,9 +230,9 @@ public:
   Vector3 m_prevLastPos; // m_lastPos in the last frame; never read
   int m_speed;           // its speed
   Vector3 m_velocity;    // its velocity
-  Vector3 m_288; // m_288's y, m_294: a bounce off the floor (MotoAi::Turn,
-                 // MotoAi::Ground); not clear
-  int m_294;
+  Vector3 m_takeoffVel;  // the velocity at takeoff (MotoAi::Turn): its y
+                         // bounced back after landing, cut down each time
+  int m_touchedFloor;    // pushed up to the floor this frame (MotoAi::Ground)
   int m_pitch; // its angles, as ints (m_angles.vx, m_angles.vy, m_angles.vz
                // from them)
   int m_yaw;
@@ -242,26 +245,26 @@ public:
       m_lastTurnDir; // and at MotoAi::Turn's end: what the next turn eases from
   int m_hit; // its velocity set by a hit (MotoAi::SetHitVelocity): it slides
              // off until the sideways speed is spent
-  Vector3
-      m_30C; // m_30C, m_318, m_338, m_344, m_350, m_354, m_428: only cleared
-  Vector3 m_318;     // only zeroed, never read
-  int m_floorY;      // the floor's height
-  Vector3 m_floorUp; // and its normal
-  int m_334; // 700 or 350 by the race's category (MotoAi::Setup); never read
-  int m_338; // only written, never read
+  Vector3 m_unused30C; // the m_unused fields are only cleared or written
+  Vector3 m_unused318; // only zeroed, never read
+  int m_floorY;        // the floor's height
+  Vector3 m_floorUp;   // and its normal
+  int m_unused334;  // 700 or 350 by the race's category (MotoAi::Setup); never
+                    // read
+  int m_unused338;  // only written, never read
   int m_accelNow;   // the acceleration at its speed (MotoAi::Accel)
   int m_slopeAccel; // the slope's, eased (MotoAi::Slope)
-  int m_344;        // only written, never read
+  int m_unused344;  // only written, never read
   int m_laneOffset; // its racing line's offset across, eased
   int m_takeoff;    // it just left the floor: its flight is set from the
                     // velocity history (MotoAi::Turn)
-  int m_350;
-  int m_354;          // only written, never read
+  int m_unused350;
+  int m_unused354;    // only written, never read
   int m_justLanded;   // it landed this frame
   short m_landFrames; // frames left blending m_landDir into its aim
   short m_hitFrames;  // frames left of a hit's slow pitch (25)
   Vector3 m_landDir;  // its direction when it landed
-  int m_36C;          // set at a jump's end, cleared on the floor; never read
+  int m_unused36C;    // set at a jump's end, cleared on the floor; never read
   int m_launchVy;     // the flight's vertical speed at takeoff (not 0)
   int m_airPitch;     // the flight's pitch and yaw
   int m_airYaw;
@@ -285,7 +288,7 @@ public:
   int m_pitchDrop; // the model's drop by its pitch's change
   int m_driftYaw;  // the model turned by a sharp turn (MotoAi::Lean, when
                    // drifting)
-  int m_428;
+  int m_unused428;
   int m_surface;        // the surface under it (MotoAi::Behave)
   int m_pressure;       // how close it is to the player's bike, one place apart
                         // (4.12)

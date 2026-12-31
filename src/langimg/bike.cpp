@@ -464,7 +464,7 @@ int Motor::SimAccel(int *out, int dt, int n) {
  * collision positions), its fields. */
 CobjetMotoHumain::CobjetMotoHumain() {
   m_human = 1;
-  m_5A = 0;
+  m_unused5A = 0;
   m_yaw = 0;
   m_lastState = new MotoState;
   m_state = new MotoState;
@@ -1015,14 +1015,14 @@ void CobjetMotoHumain::FrameStart() {
   UpdateAngles();
   TyreWear();
   {
-    u8 v = m_5F;
+    u8 v = m_unusedFlag;
 
     m_landed = 0;
     m_wallHitVolume = 0;
     m_bumpVolume = 0;
     m_landVolume = 0;
-    m_5F = 0;
-    m_60 = v;
+    m_unusedFlag = 0;
+    m_lastUnusedFlag = v;
   }
   {
     int h = m_state->m_00;
@@ -4461,7 +4461,7 @@ void CobjetMotoHumain::Landing(int a1, int a2) {
     m_sinceRoad += m_frameMs;
   }
   m = m_nextState;
-  m_144 = 0;
+  m_unused144 = 0;
   if (m->m_frontDown && m->m_backDown) {
     m->m_onGround = 1;
   } else if (m->m_frontDown || m->m_backDown) {

@@ -72,7 +72,7 @@ MotoAi::MotoAi() {
   v = &m_pos;
   w = &m_angles;
   m_human = 0;
-  m_5A = 0;
+  m_unused5A = 0;
   v->vx = 0;
   v->vy = 0;
   v->vz = 0;
@@ -167,20 +167,20 @@ void MotoAi::Reset(CModuleMr3 *g) {
   m_yaw = 0;
   m_pitch = 0;
   m_velocity.Zero();
-  m_30C.Zero();
-  m_318.Zero();
+  m_unused30C.Zero();
+  m_unused318.Zero();
   m = &m_rot;
-  m_338 = 0;
-  m_344 = 0;
+  m_unused338 = 0;
+  m_unused344 = 0;
   m_laneOffset = 0;
-  m_354 = 0;
-  m_350 = 0;
+  m_unused354 = 0;
+  m_unused350 = 0;
   m_takeoff = 0;
   m_justLanded = 0;
   m_landFrames = 0;
   m_hitFrames = 0;
-  m_294 = 0;
-  m_288.vy = 0;
+  m_touchedFloor = 0;
+  m_takeoffVel.vy = 0;
   m_launchVy = 0;
   m_pitchMove = 0;
   m_pitchTurn = 0;
@@ -202,8 +202,8 @@ void MotoAi::Reset(CModuleMr3 *g) {
   m_driftYaw = 0;
   m_driftRot.Identity();
   s_pressureMax = 0;
-  m_428 = 0;
-  m_36C = 0;
+  m_unused428 = 0;
+  m_unused36C = 0;
   m_easeAirPitch = 0;
   m_easeAirYaw = 0;
   m_surface = 0;
@@ -299,9 +299,9 @@ void MotoAi::Setup(CModuleMr3 *g, RaceEntry *b, int k) {
   int f, h, top;
 
   if (b->m_info->m_category == 5) {
-    m_334 = 700;
+    m_unused334 = 700;
   } else {
-    m_334 = 350;
+    m_unused334 = 350;
   }
   switch (gGameState.m_difficulty) {
   case 0:
@@ -701,7 +701,7 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
               m->m_jump = JUMP_ENDED;
               m->m_justLanded = 0;
               m->m_takeoff = 0;
-              m->m_36C = 1;
+              m->m_unused36C = 1;
               m->m_airPitch = m->m_pitch;
             } else {
               m->m_justLanded = 0;
@@ -821,8 +821,8 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
             int q2 = 0x1388000 / (dot - hi);
 
             h += q1 + q2;
-            m->m_180.vx -= q2;
-            m->m_18C.vx -= q1;
+            m->m_sidePushOther.vx -= q2;
+            m->m_sidePush.vx -= q1;
           }
           if (!m->m_jump) {
             m->m_sideOffset = (m->m_sideOffset + h * 3) >> 2;
@@ -1154,27 +1154,27 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
           b.Normalize();
           Vector3 d = b * (m->m_speed >> 2);
           pc->SetDiv(d, 0x400);
-          m->m_288.Set(c);
-          m->m_velocity.vx = m->m_288.vx;
-          m->m_velocity.vz = m->m_288.vz;
+          m->m_takeoffVel.Set(c);
+          m->m_velocity.vx = m->m_takeoffVel.vx;
+          m->m_velocity.vz = m->m_takeoffVel.vz;
           if (m->m_raceState == RaceSettings::DISCIPLINE_SUPERCROSS) {
-            m->m_288.vy = m->m_288.vy * 3 / 2;
+            m->m_takeoffVel.vy = m->m_takeoffVel.vy * 3 / 2;
           }
-          m->m_294 = 0;
+          m->m_touchedFloor = 0;
         } else {
-          m->m_288.vy = 0;
+          m->m_takeoffVel.vy = 0;
         }
-      } else if (m->m_288.vy) {
+      } else if (m->m_takeoffVel.vy) {
         if (m->m_raceState == RaceSettings::DISCIPLINE_MOTOCROSS) {
-          m->m_288 >>= 2;
-          m->m_294 = 0;
-          m->m_velocity.vy += m->m_288.vy;
-        } else if (m->m_294) {
-          m->m_288 >>= 1;
-          m->m_294 = 0;
-          m->m_velocity.vy += m->m_288.vy;
+          m->m_takeoffVel >>= 2;
+          m->m_touchedFloor = 0;
+          m->m_velocity.vy += m->m_takeoffVel.vy;
+        } else if (m->m_touchedFloor) {
+          m->m_takeoffVel >>= 1;
+          m->m_touchedFloor = 0;
+          m->m_velocity.vy += m->m_takeoffVel.vy;
         } else {
-          m->m_294 = 0;
+          m->m_touchedFloor = 0;
         }
       }
       m->m_velocity.vy -= m->m_dt * 0xEB32 / 4096;
@@ -1275,8 +1275,8 @@ void MotoAi::ResetMotion() {
   m_lastGroundRate = 0;
   m_speed = 0;
   m_velocity.Zero();
-  m_30C.Zero();
-  m_318.Zero();
+  m_unused30C.Zero();
+  m_unused318.Zero();
   if (this) {
     m_hitFrames = 25;
   } else {
@@ -1284,16 +1284,16 @@ void MotoAi::ResetMotion() {
   }
   m_jumpGate = -1;
   v = &m_avoidEased;
-  m_338 = 0;
-  m_344 = 0;
+  m_unused338 = 0;
+  m_unused344 = 0;
   m_laneOffset = 0;
-  m_354 = 0;
-  m_350 = 0;
+  m_unused354 = 0;
+  m_unused350 = 0;
   m_takeoff = 0;
   m_justLanded = 0;
   m_landFrames = 0;
-  m_294 = 0;
-  m_288.vy = 0;
+  m_touchedFloor = 0;
+  m_takeoffVel.vy = 0;
   m_launchVy = 0;
   m_pitchMove = 0;
   m_pitchTurn = 0;
@@ -1303,8 +1303,8 @@ void MotoAi::ResetMotion() {
   m_airPitch = 0;
   m_pitchDrop = 0;
   m_driftYaw = 0;
-  m_428 = 0;
-  m_36C = 0;
+  m_unused428 = 0;
+  m_unused36C = 0;
   m_easeAirPitch = 0;
   m_easeAirYaw = 0;
   s_pressureMax = 0;
@@ -1411,9 +1411,9 @@ void MotoAi::Copy(MotoAi *s, CModuleMr3 *g) {
   v = s->m_moveSpeed;
   m_forwardSpeed = m_moveSpeed = m_speed = v;
   m_velocity.Set(s->m_baseVelocity);
-  m_288.Set(m_velocity);
-  m_30C.Zero();
-  m_318.Zero();
+  m_takeoffVel.Set(m_velocity);
+  m_unused30C.Zero();
+  m_unused318.Zero();
 }
 
 extern short gAcosTable[]; // angles by cosine
@@ -2046,13 +2046,13 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
         m->m_justLanded = 1;
         m->m_landFrames = 16;
         m->m_landDir.Set(m->m_dir);
-        m->m_294 = 0;
-        m->m_288.vy = 0;
+        m->m_touchedFloor = 0;
+        m->m_takeoffVel.vy = 0;
         m->m_groundEvent = GROUND_LANDED;
       }
     } else if (!(m->m_floorY < m->m_pos.vy)) {
       m->m_pos.vy = m->m_floorY;
-      m->m_294 = 1;
+      m->m_touchedFloor = 1;
     }
     if (m->m_jump == JUMP_ENDED) {
       m->m_jump = JUMP_NONE;
@@ -2063,8 +2063,8 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
       int d;
       int kind;
 
-      if (m->m_36C) {
-        m->m_36C = 0;
+      if (m->m_unused36C) {
+        m->m_unused36C = 0;
       }
       // The cell's kind read into a variable first (D80c): the original's lb,
       // before the height map's pointer

@@ -29,7 +29,7 @@ static inline void SVecZeroBack(SVECTOR *v) {
 
 /* The constructor: Cobjet's, the vtable, its fields. */
 MotoBase::MotoBase() {
-  m_5A = 1;
+  m_unused5A = 1;
   m_topSpeed = 0x1E000;
   m_human = 0;
   m_entry = 0;
@@ -88,13 +88,13 @@ void MotoBase::Reset() {
   m_groundCount = 0;
   m_groundPitch = 0;
   m_offRoad = 0;
-  m_144 = 0;
+  m_unused144 = 0;
   m_far = 0;
   m_14E = 0;
   m_avoidEased.SetAll(0);
   m_avoidPush.SetAll(0);
-  m_180.SetAll(0);
-  m_18C.SetAll(0);
+  m_sidePushOther.SetAll(0);
+  m_sidePush.SetAll(0);
   m_avoidVel.SetAll(0);
   m_avoidVelDecay.SetAll(0);
   m_avoidSpeed = 0;
@@ -138,11 +138,11 @@ void MotoBase::ResetDrive(MotoBase *o) {
   o->m_steerDir = 0;
   o->m_moveVel.SetAll(0);
   o->KeepLast();
-  o->m_60 = o->m_5F;
+  o->m_lastUnusedFlag = o->m_unusedFlag;
   o->m_wallHitVolume = 0;
   o->m_bumpVolume = 0;
   o->m_landVolume = 0;
-  o->m_5F = 0;
+  o->m_unusedFlag = 0;
 }
 
 /* The current values kept as the last ones. */
@@ -525,9 +525,9 @@ void MotoBase::Avoid(Vector3 *pos, Vector3 *dir, int a, int k, MotoBase *other,
   h.vy = 0;
   h.vz = -u.vx;
   if (h.Dot(*pw) > 0) {
-    dst = &m_180;
+    dst = &m_sidePushOther;
   } else {
-    dst = &m_18C;
+    dst = &m_sidePush;
   }
   if (other && a >= sp + 0x800) {
     h.SetShr(*pw, 2);
