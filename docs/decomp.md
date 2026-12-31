@@ -977,7 +977,7 @@ header (the older chunks still have many, each with its comment):
 | raceslots.cpp | `CobjetCameraMotionInit_28`, `CobjetLightMotionInit_28` | cobjet.h's constructors declared untyped (`void *`) |
 | chunk_20, chunk_19 | `ScenePage::Bits` (scene.h; not an alias) | `ScenePage`'s word at 0x2C read and shifted, not its bit-fields: a test of `m_flat` compiles to a mask |
 | scene.cpp | `gSceneKeyTakenUnsized` | `gSceneKeyTaken` (8 bytes, small) unsized for `Scene::KeyClear`, which builds its address with `lui`; declared unsized for the whole file, the other functions' stores to it lose `$gp` |
-| chunk_74 | `gDisplayArr` | `gDisplay` read as an array, as chunk_52 reads it: `ClockUpdate` and `DxrRun` don't match with the pointer |
+| chunk_74 | `gDisplayArr` | `gDisplay` read as an array, as chunk_52 reads it: `ClockUpdate` and `Dxr::Run` don't match with the pointer |
 | `timer.h` | `gTimerSmall` | `gTimer` declared small (an `int`), so its address is one `la` (chunks 25, 33) |
 | `display.h` | `DISPLAY_VT` | a display's vtable pointer, for the one virtual call still written by hand (cardpages.cpp's `CardTask::DrawGaugeAt`, its function pinned to `$v0`). `gDisplay->SelectScreen(0)` (through a local, a `DisplayBase *`, an argument variable, its result tested, a pointer to member) keeps the display in `$v0` and puts the `this` adjustment before the function's load: 11 instructions off |
 | otbuffer.cpp | `OtBuffer::Clear`'s register variable `r`, pinned to `$3` | the original loads `gPacketNext` into `$v1` for the test, GCC into `$v0`: a test, a bool, `?:`, an if, a variable (reused or not), `-G1024` and the permuter don't give it (moved from screenlist.cpp with the file split) |

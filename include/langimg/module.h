@@ -329,7 +329,7 @@ struct CModuleMenu : CModuleKeep {
   u8 m_texts[4];  // a word its script sets: the menus' texts (gTexts)
   void *m_camera; // Camera::Camera's (0x194 bytes): the screen's camera
   Scene *m_scene;
-  void *m_script;   // its script's data (SdfLoad's)
+  void *m_script;   // its script's data (Sdf::Load's)
   int m_motors;     // the bikes' motors (a Motor array, by class and bike: the
                     // setups are copied from them; the menu file's root 6)
   int m_unreadRoot; // the menu file's root 5 (the level's root 33), never read
@@ -456,7 +456,7 @@ struct ModuleNode {
 // What the slots tell: the modules made for them, and their arguments. Its
 // vtable pointer follows its data (0x10)
 struct ModuleSlotsOwner {
-  int m_level; // the level file, as SdfLoad loaded it (freed at the stop)
+  int m_level; // the level file, as Sdf::Load loaded it (freed at the stop)
   CModule **m_modules; // the modules made, by slot
   int **m_args;        // their arguments
   int m_count;         // how many

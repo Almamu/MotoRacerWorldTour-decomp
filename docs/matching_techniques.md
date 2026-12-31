@@ -2531,7 +2531,7 @@ at the cost of a second test.
   The store written in each branch stayed in each branch.
 
 - **The order of a switch's cases is the order of their code.**
-  chunk_74's `DxrRelocate` tests its cases as 1, 0, 2, 3 whatever the
+  chunk_74's `Dxr::Relocate` tests its cases as 1, 0, 2, 3 whatever the
   source order, but lays the bodies out in source order: `case 0` first
   there.
 - **A loop's next value through a temporary.** The same function loads
@@ -2939,7 +2939,7 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   there was one pointer; indexed each time (`(&b[i])->m_80`, `return
   &b[i];`) the loop pass reduced both as the original. A field read twice
   gave the second register its copy (`start %= p->m_30; n = p->m_30;`,
-  the original's `addu $t0, $v1, $zero`). chunk_74's `KeySeqFeed` is
+  the original's `addu $t0, $v1, $zero`). chunk_74's `KeySeq::Feed` is
   the same: four `addiu $tN, $a1, 4/8/12/16` before the loop and five
   `addiu ..., 0x20` at its end are the fields' pointers of `s[i].m_xx`;
   written `for (...; i++, s++)` with `s->m_xx` it was 94 of 100 off,
@@ -5994,7 +5994,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 - **And the other way: `void` where the callee returns something.**
   chunk_68's vector functions return their destination, but chunk_46's
   callers matched with them declared `void`.
-- **A virtual call's arguments and result.** chunk_74's `DxrRun`
+- **A virtual call's arguments and result.** chunk_74's `Dxr::Run`
   makes two calls through the vtable: one passes only `this` (cast to a
   one-argument function) and both are declared returning `int`; with
   `void`, `$v0` and `$v1` swap.
@@ -8171,7 +8171,7 @@ two (or two merged into one).
     `WorldView::ReleaseOld`).
   - *A counter split.* A short loop's counter shared with a long one's
     takes a saved register; one of its own stays in `$a2` (chunk_74's
-    `SdfLoad`). In the same function, indexing (`imp[i]`) where the
+    `Sdf::Load`). In the same function, indexing (`imp[i]`) where the
     source had stepped a pointer let strength reduction make the
     original's pointer, with its register.
   - *Spill slots by declaration order.* When values are spilled (`$t1`
@@ -9045,8 +9045,8 @@ two (or two merged into one).
   (o->m_B4)`, the language number's test and the `sprintf` in each (an
   inline returning the number sets the name's address after the
   fallback's load, since the call's arguments are set at the join): with
-  one `SdfLoad` after the outer `if`, all three jumps went to the second
-  arm's call. With the `SdfLoad` written in both arms, nothing follows the
+  one `Sdf::Load` after the outer `if`, all three jumps went to the second
+  arm's call. With the `Sdf::Load` written in both arms, nothing follows the
   inner `if`'s end, so its first arm merges with its fallback from the
   format's address on, and the two arms' loads then merge from the call
   on, the original's layout (4 to 2 aligned, group D20). When the
@@ -10007,7 +10007,7 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   above it that depends on memory. A struct given whole is a `memset`
   plus stores where an array of one is a clobber, a `memset` and the same
   stores, and the instructions around it are scheduled differently. When
-  a callee takes a pointer and a count (`SdfLoad`'s lists), a count of 1
+  a callee takes a pointer and a count (`Sdf::Load`'s lists), a count of 1
   is a hint the argument is an array of one: chunk_28's `RaceSlots::Load`
   matched from 4 aligned with `Pair28 p[1] = {{x, y}};` for `Pair28 p =
   {x, y};`. chunk_27's `CModuleMenu::Start` matched from 2 aligned with the

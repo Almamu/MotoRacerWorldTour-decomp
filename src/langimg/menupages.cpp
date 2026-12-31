@@ -658,7 +658,7 @@ void MenuStartCheatKey(Ev *it, CModule *module, ScenePlayer *c) {
 
   v = o->View();
   p = (GameSettings *)o->m_shared;
-  k = KeySeqFeed(it->cur, gCheatSeqs, gCheatSeqCount, -1);
+  k = KeySeq::Feed(it->cur, gCheatSeqs, gCheatSeqCount, -1);
   if (k != -1) {
     switch (k) {
     case GameState::CHEAT_ALL_TRACKS: {

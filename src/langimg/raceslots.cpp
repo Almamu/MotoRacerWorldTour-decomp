@@ -127,7 +127,7 @@ char gEmptySuffix[4] = "";
  * an array initialised in place, each element cleared, its name copied and the
  * rest of the name cleared. o11 is declared first: global alloc ties o1 and o11
  * (5 references over 214 insns each) and takes the lower pseudo first, and the
- * original has o11 in $s7, o1 in $fp. The export is an array of one (SdfLoad
+ * original has o11 in $s7, o1 in $fp. The export is an array of one (Sdf::Load
  * takes a list and its count, as for the variables and the classes). */
 int RaceSlots::Load() {
   int ok = 0;
@@ -220,7 +220,8 @@ int RaceSlots::Load() {
       r.h = 0x200;
       ClearImage(&r, 0, 0, 0);
     }
-    if ((m_level = SdfLoad(gMr3LevelFileName, pv, 0x33, cls, 0xB, p, 1)) != 0) {
+    if ((m_level = Sdf::Load(gMr3LevelFileName, pv, 0x33, cls, 0xB, p, 1)) !=
+        0) {
       ok = 1;
     }
   }
