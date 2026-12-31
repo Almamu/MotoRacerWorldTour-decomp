@@ -198,8 +198,8 @@ void Mr3Pic::Draw() {
     Font::s_grey = 0;
     Font::SetColour();
   }
-  if (Font::s_colour != 0x808080) {
-    Font::s_colour = 0x808080;
+  if (Font::s_colour != RGB(0x80, 0x80, 0x80)) {
+    Font::s_colour = RGB(0x80, 0x80, 0x80);
     Font::SetColour();
   }
   Font::s_flags = Font::ANCHOR_X_MIDDLE;

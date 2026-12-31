@@ -169,7 +169,7 @@ void Widget::ControlsPress(ScenePage *page, WidgetList *list, int dir) {
     }
     default:
       if (m_object->m_flags & 0x40) {
-        ((CobjetVFonts *)m_object)->m_colour = 0xFF0000;
+        ((CobjetVFonts *)m_object)->m_colour = RGB(0, 0, 0xFF);
       }
       break;
     }
