@@ -46,7 +46,7 @@ struct MenuVarBuf {
 
 // The STAND (the pits), BDVITESSE (the gearing's speed graph) and CURVE (the
 // engine's power curve, chunk_68b) pages' data (their ScenePage::m_data,
-// gStandPage)
+// StandPage::Get())
 struct StandPage {
   Motor *m_motors;    // by setup bank, bike and (gGameP1Bike) the series
   Motor *m_motor;     // the player's (set as STAND opens)
@@ -132,11 +132,17 @@ struct StandPage {
   static void CurveClose(Scene *m, int b);
   static void CurveDraw(Scene *m);
   static int CurveEase(int a, int b, int c, int d, int e);
-};
-extern StandPage *gStandPage; // chunk_68b's, made by the SDF file's load
 
-// The CONFIGURATION page's data (its ScenePage::m_data, gConfigPage): the pad
-// buttons' images (ConfigPage::SetImages), the objects showing each
+  // The menu's (made by the SDF file's load, bound by CModuleMenu::Start)
+  static StandPage *Get() { return s_instance; }
+
+private:
+  friend struct CModuleMenu;
+  static StandPage *s_instance;
+};
+
+// The CONFIGURATION page's data (its ScenePage::m_data, ConfigPage::Get()): the
+// pad buttons' images (ConfigPage::SetImages), the objects showing each
 // player's buttons, pad and vibration, and its pad's type
 struct ConfigPage {
   // The pads' types (m_padTypes: the input's, the high nibble of the pad's
@@ -166,13 +172,19 @@ struct ConfigPage {
   static void Handle(Scene *m);
   static void ActionVib(Scene *m, int a, Widget *k);
   static void PadTypeKey(Ev *ev, CModule *module, ScenePlayer *k);
+
+  // The menu's (made by the SDF file's load, bound by CModuleMenu::Start)
+  static ConfigPage *Get() { return s_instance; }
+
+private:
+  friend struct CModuleMenu;
+  static ConfigPage *s_instance;
 };
-extern ConfigPage *gConfigPage; // chunk_68b's, made by the SDF file's load
 
 // The WORLD pages' data (and the SR pages', the DRAGSTER, TRIAL and TRAFFIC
-// pages'; gWorldPage, 0x144 bytes, made by CModuleMenu::Start): pictures drawn
-// in pairs of frames, from four tables of 18 VRM textures, a work buffer and
-// two VRAM places
+// pages'; WorldPage::Get(), 0x144 bytes, made by CModuleMenu::Start): pictures
+// drawn in pairs of frames, from four tables of 18 VRM textures, a work buffer
+// and two VRAM places
 struct WorldPage {
   BsPicture *m_pics[18];     // 0x00
   BsPicture *m_pics2[18];    // 0x48
@@ -195,10 +207,16 @@ struct WorldPage {
   static void DragsterOpen(Scene *m, int);
   static void TrialOpen(Scene *m, int);
   static void TrafficOpen(Scene *m, int);
+
+  // The menu's (CModuleMenu::Start's, freed by CModuleMenu::Destroy)
+  static WorldPage *Get() { return s_instance; }
+
+private:
+  friend struct CModuleMenu;
+  static WorldPage *s_instance;
 };
 // The track pages' data (chunk_70b's): made and freed by CModuleMenu::Start and
 // CModuleMenu::Destroy
-extern WorldPage *gWorldPage;
 extern char gMenuIntFormat[]; // "%d"
 
 // A message of the card pages: its text id

@@ -43,7 +43,7 @@ int gRaceSeed = 0;
 int gUnreadGameSetupWord = 0;
 int _ramsize = 0x200000;
 int _stacksize = 0x1000;
-ConfigPage *gConfigPage = 0;
+ConfigPage *ConfigPage::s_instance = 0;
 // The layouts, by the configuration chosen (MenuVars::m_padLayouts)
 PadLayout gPadLayout0 = {
     -1,
@@ -110,8 +110,8 @@ int main(void) {
   }
 }
 
-/* The configuration page's data (gConfigPage, chunk_27 sets it up): the pad
- * buttons' 24 images, from gVrmTable (ConfigPage::Show puts them in the
+/* The configuration page's data (ConfigPage::Get(), chunk_27 sets it up): the
+ * pad buttons' 24 images, from gVrmTable (ConfigPage::Show puts them in the
  * layout's slots). */
 void ConfigPage::SetImages() {
   m_images[2] = (int)gVrmTable[59];
@@ -590,7 +590,7 @@ void StandPage::CurveDraw(Scene *m) {
 
 /* After the file's data (0x800C92C4): a word chunk_27 and chunk_70 read, and
  * a format chunk_69 reads too (declared above, so not small data) */
-StandPage *gStandPage = 0;
+StandPage *StandPage::s_instance = 0;
 char gMenuIntFormat[] = "%d";
 
 /* Uninitialized (this file's .sbss, docs/data_map.md ".bss"): two words the
