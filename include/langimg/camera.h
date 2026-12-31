@@ -117,7 +117,7 @@ struct Camera {
   void MoveBy(Matrix *out, Matrix *r);
   void TurnByAngles(Matrix *in, Matrix *o1, Matrix *out);
   void TurnByPlayerAngles(Matrix *in, Matrix *o1, Matrix *out);
-  void YawPitchView(Matrix *a, Matrix *out);
+  void YawPitchView(Matrix *yawTurn, Matrix *out);
   void Turn(Matrix *r);
   // chunk_52a's: the GTE's matrix, the view's (gViewMatrix) or m's through it
   // (m 0: the view's), the translation scaled (1.0 is 0x100000)

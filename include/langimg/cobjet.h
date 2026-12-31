@@ -41,11 +41,16 @@ public:
     FLAG_BILLBOARD_UPRIGHT = 0x400, // a billboard turned about y only
     FLAG_CHILD_OFFSET = 0x1000, // its child placed by CobjetInterface::m_offset
     FLAG_ENV_MAPPED = 0x2000,   // its texture is an environment map
-    FLAG_ON_CAMERA = 0x20000,   // placed in the camera's space
+    // a scene's camera (a CobjetCameraMotion: its target, CanimMoveCamera)
+    FLAG_SCENE_CAMERA = 0x8000,
+
+    FLAG_ON_CAMERA = 0x20000,     // placed in the camera's space
     FLAG_SHARED_MATRIX = 0x40000, // m_matp is another's matrix
     FLAG_SPRITE = 0x200000,       // its model drawn as a sprite
-    FLAG_NO_MODEL = 0x2000000,    // its model isn't drawn
-    FLAG_COPIES = 0x8000000, // its model drawn as copies (Model::DrawCopies)
+    FLAG_BIKE = 0x1000000,        // a bike (MotoBase's constructor sets it)
+
+    FLAG_NO_MODEL = 0x2000000, // its model isn't drawn
+    FLAG_COPIES = 0x8000000,   // its model drawn as copies (Model::DrawCopies)
     FLAG_ALWAYS_DRAWN = 0x10000000, // drawn even when not visible or shown
     KIND_SHIFT = 30 // bits 30-31: a kind (CobjetList::ScaleModels)
   };

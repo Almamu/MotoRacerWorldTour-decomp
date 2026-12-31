@@ -283,7 +283,10 @@ struct Mr3Restarts {
 };
 
 struct CModuleMr3 : CModuleKeep {
+  // How many players a race has (the per-player arrays: m_cameras, m_camMode)
+  enum { PLAYER_COUNT = 2 };
   // The players' cameras' modes (m_camMode; CModuleMr3::CameraUpdate)
+
   enum {
     CAM_BODY,   // a body's (m_bodies): the entry isn't a player's
     CAM_FOLLOW, // following the bike (CModuleMr3::CameraFollow)
@@ -453,7 +456,7 @@ struct CModuleMr3 : CModuleKeep {
   // arguments (chunk_37, Start calls it) and its bikes freed (Stop calls it)
   virtual int SetupRace(Mr3RaceArgs *c);
   virtual void FreeBikes();
-  // The players' cameras (chunk_30). Player i follows entry k
+  // The players' cameras (chunk_30). Player i follows entry entryIndex
   // (CModuleMr3::SetPlayerEntry, -1 for none); its camera's view kind
   // (Camera::VIEW_*) set, stepped back or reset, and its pitch and yaw
   // (m_camPitch, m_camYaw; m_camRoll written, never read), its point
@@ -461,10 +464,10 @@ struct CModuleMr3 : CModuleKeep {
   // (CModuleMr3::CamerasUpdate, CModuleMr3::CameraUpdate) the camera's mode
   // (m_camMode) is chosen: from the bike (CModuleMr3::CameraModeFromBike), an
   // object's or the track's cameras (CAM_*); then its mode's update runs
-  int SetPlayerEntry(int i, int k);
+  int SetPlayerEntry(int i, int entryIndex);
   void CamerasReset();
-  void SetCameraAngles(int i, int pitch, int yaw, int c);
-  void SetCameraDistance(int i, int v);
+  void SetCameraAngles(int i, int pitch, int yaw, int roll);
+  void SetCameraDistance(int i, int distance);
   void CameraPrevView(int i);
   void SetCameraView(int i, int kind);
   void CameraDefaults(int i);
@@ -489,7 +492,7 @@ struct CModuleMr3 : CModuleKeep {
   // (m_playerFlags' bit 0) frustum (m_frustums) from its screen's camera
   // (chunk_33, each frame); a camera's view made the one in use (gViewMatrix; o
   // unread, chunk_32 before each view's drawing)
-  void ViewFrustum(Camera *c, Frustum *f);
+  void ViewFrustum(Camera *camera, Frustum *frustum);
   void UpdateFrustums();
   void UseCamera(Camera *c);
   // The racers along the progress gauge (chunk_57; racehud.h)
@@ -702,7 +705,7 @@ struct CModuleMr3 : CModuleKeep {
   s8 *PlayerEntries();
   u32 *ReplayWords();
   void RestartRacer(RaceEntry *b, TrackSections *t, int n);
-  void SetFogViews(int i, int far, int fog);
+  void SetFogViews(int i, int far, int viewAngle);
 };
 
 // The race's module while its Start, Draw or Frame runs
