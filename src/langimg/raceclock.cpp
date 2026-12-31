@@ -390,12 +390,11 @@ void CModuleMr3::RaceOver() {
       m_race->m_kind = Race::STATE_OVER;
     }
     if (!m_replaying) {
-      // The results' keys, by the scene's numbering (the level's menu, the
-      // game's code doesn't name them)
+      // The results' keys (GameMenuKeys::KEY_*, RaceReset adds them)
       if (!gGameState.m_raceFinished) {
         GameMenuKey *key;
-        // each key's m_bits as a word: m_d (bits 8-9) cleared but for key 1
-        // (m_key, bits 12 on)
+        // each key's m_bits as a word: m_d (bits 8-9) cleared but for
+        // KEY_EMPTY's (m_key, bits 12 on)
         u32 *bits = (u32 *)&m_gameMenu->m_keys.m_keys[0].m_bits;
         int j;
 
@@ -406,7 +405,7 @@ void CModuleMr3::RaceOver() {
           }
           bits += sizeof(GameMenuKey) / sizeof(u32);
         } while (--j);
-        key = m_gameMenu->m_keys.Find(1);
+        key = m_gameMenu->m_keys.Find(GameMenuKeys::KEY_EMPTY);
         key->m_sound = -1;
         key->m_bits.m_a = 0;
         key->m_bits.m_b = 0;
@@ -423,7 +422,7 @@ void CModuleMr3::RaceOver() {
         menu = m_gameMenu;
         if (menu->m_keys.m_count > 0) {
           if (gGameState.m_bonus != -1) {
-            found = menu->m_keys.Find(4);
+            found = menu->m_keys.Find(GameMenuKeys::KEY_CHAMP);
             if (found) {
               found->m_bits.m_e = 0;
             }
@@ -431,14 +430,14 @@ void CModuleMr3::RaceOver() {
           if (!(m_race->m_mode & Race::MODES_TWO_PLAYERS)) {
             Race *race;
 
-            key = m_gameMenu->m_keys.Find(2);
+            key = m_gameMenu->m_keys.Find(GameMenuKeys::KEY_RESULTS);
             key->m_length = SECONDS(10);
             key->m_bits.m_d = 1;
             race = m_race;
             if (!race->EntryAt(race->m_humanEntries[0])->m_place &&
                 race->m_mode != Race::MODE_FREESTYLE &&
                 race->m_mode != Race::MODE_TRIAL) {
-              found = m_gameMenu->m_keys.Find(1);
+              found = m_gameMenu->m_keys.Find(GameMenuKeys::KEY_EMPTY);
 
               if (found) {
                 found->m_bits.m_e = 0;
@@ -449,11 +448,12 @@ void CModuleMr3::RaceOver() {
             key->m_bits.m_b = 0;
             key->m_bits.m_c = 0;
           }
-          found = m_gameMenu->m_keys.Find(3);
+          found = m_gameMenu->m_keys.Find(GameMenuKeys::KEY_END_RACE);
           if (found) {
             found->m_bits.m_e = m_race->CountRacing() >= 2;
           }
-          found = m_gameMenu->m_keys.Find(5);
+          found = m_gameMenu->m_keys.Find(GameMenuKeys::KEY_TOP5);
+
           if (found) {
             found->m_bits.m_e = m_race->m_updateTop5 == 1;
           }

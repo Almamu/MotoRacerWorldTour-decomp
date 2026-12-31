@@ -198,6 +198,16 @@ struct GameMenuKey {
 
 // The game menu's keys (0x90 bytes, CModuleGameMenu + 0xA8; chunk_24)
 struct GameMenuKeys {
+  // The keys the race's end adds (GameMenuKeyBits::m_key; CModuleMr3::
+  // RaceReset), by the scene's page each opens
+  enum {
+    KEY_EMPTY = 1, // "Score_empty"
+    KEY_RESULTS,   // "Score_results"
+    KEY_END_RACE,  // "Score_EndRace"
+    KEY_CHAMP,     // "Score_Champ"
+    KEY_TOP5       // "Score_Top5"
+  };
+
   int m_loopTo;    // once the key m_loopAfter is reached, the next is found
                    // from this one (GameMenuKeys::FindNext), or -1
   int m_loopAfter; // or -1
