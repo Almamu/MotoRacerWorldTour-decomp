@@ -123,10 +123,10 @@ struct ChampProgress {
   // A stage's place (m_place) besides 1 to 3, a podium's
   enum { PLACE_CLOSED = -1, PLACE_OPEN = 0 };
 
-  int m_stage;    // the stage being run (0 to 2)
-  int m_race;     // the race of the stage being run
-  int m_place[3]; // each stage's best place: 1 to 3 on the podium, 0 open, -1
-                  // closed
+  int m_stage;                    // the stage being run (0 to 2)
+  int m_race;                     // the race of the stage being run
+  int m_place[GAME_CHAMP_STAGES]; // each stage's best place: 1 to 3 on the
+                                  // podium, 0 open, -1 closed
 
   // Set up (cleared), cleared, and whether it's at its last stage
   ChampProgress();
@@ -334,13 +334,13 @@ struct GameState {
       u32 m_unusedBits : 26; // only cleared
     } m_bit;
   };
-  MotorSetup m_setups[48]; // 0x15C: the player's bike setups: three blocks of
-                           // 16, picked by the track's laps
-  MotorSetup m_trackSetups[11]
-                          [16]; // 0x36C: or 16 by track (m_settings.m_byTrack)
-  TrackRecords m_records[18];   // 0xAFC: by track
-  int m_unused15AC;             // cleared by GameState::Reset, never read
-  Seat m_seats[5];              // 0x15B0
+  // 0x15C: the player's bike setups: three blocks, picked by the track's laps
+  MotorSetup m_setups[3 * GAME_SETUPS_PER_BANK];
+  // 0x36C: or a block by track (m_settings.m_byTrack)
+  MotorSetup m_trackSetups[GAME_TRACK_COUNT][GAME_SETUPS_PER_BANK];
+  TrackRecords m_records[GAME_TRACK_IDS]; // 0xAFC: by track
+  int m_unused15AC;              // cleared by GameState::Reset, never read
+  Seat m_seats[GAME_SEAT_COUNT]; // 0x15B0
   // 0x15D8: the record table the solo races use (Race::MODES_SOLO: training,
   // against a shadow, time attack), cleared as each race module starts
   RecordTable m_soloRecords;
@@ -393,17 +393,17 @@ struct GameState {
   int m_demo;      // 2 while a demo runs (Race::StartDemo), else 0
   int m_entryOrder[5]; // 0x16D8: the AI's entries then the players', -1 after
   int m_places[5];     // 0x16EC: the entries by place (CModuleMr3::RaceOver)
-  int m_ranks[5];      // 0x1700: the seats ranked, the first first
-  int m_points[5];     // 0x1714: by seat
-  int m_wins[2];       // 0x1728: a two-player race's wins, by entry
-  int m_bonus;         // the bonus race played (m_flagIndex), -1 none
-  int m_showRecords;   // 0x1734: the track's records shown while the next
-                       // race loads (CModuleMr3::RaceNext sets it, a race
-                       // from the menu clears it: Track::DrawRecords)
-  int m_menuFresh;     // the menu module started fresh (CModuleMenu::Start),
-                       // read and cleared as it comes back from a race
-  int m_cheats; // 0x173C: a bit per cheat or debug switch (1 << CHEAT_*),
-                // toggled by the START page's keys
+  int m_ranks[GAME_SEAT_COUNT];  // 0x1700: the seats ranked, the first first
+  int m_points[GAME_SEAT_COUNT]; // 0x1714: by seat
+  int m_wins[2];                 // 0x1728: a two-player race's wins, by entry
+  int m_bonus;                   // the bonus race played (m_flagIndex), -1 none
+  int m_showRecords; // 0x1734: the track's records shown while the next
+                     // race loads (CModuleMr3::RaceNext sets it, a race
+                     // from the menu clears it: Track::DrawRecords)
+  int m_menuFresh;   // the menu module started fresh (CModuleMenu::Start),
+                     // read and cleared as it comes back from a race
+  int m_cheats;      // 0x173C: a bit per cheat or debug switch (1 << CHEAT_*),
+                     // toggled by the START page's keys
   // 0x1740: debug bits (CModuleMr3::DrawCheatBits shows bits 0-3 with
   // CHEAT_DEBUG_BITS)
   union {
