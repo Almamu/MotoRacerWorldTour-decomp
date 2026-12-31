@@ -2,11 +2,14 @@
 #define LANGIMG_PICTURE_H
 
 // The pictures (chunk_58): BS pictures decoded through the MDEC into VRAM, in
-// a work buffer (the boot executable's PictureShow is the same code), and the
-// texts in the language played, looked up by id.
+// a work buffer (the boot executable's WorkBuf::DecodePicture is the same
+// code), and the texts in the language played, looked up by id.
 
 #include "common.h"
 #include <sys/types.h>
+
+struct BsPicture;
+struct PictureMask;
 
 // A work buffer: its memory, its size, whether the memory is its own (a
 // placeholder class name)
@@ -23,12 +26,19 @@ public:
   void Set(void *p, int n);
   // The buffer given n bytes of its own
   void Alloc(int n);
+
+  // A decoded strip's 24-bit pixels (w by h) made 15-bit in place, dithered
+  void Rgb24To15(unsigned long *p, int w, int h);
+  // A picture decoded into VRAM at x, y (mode 1: 24-bit, else 15-bit with
+  // near black, or the mask's set bits, transparent), in the buffer; 1 if
+  // anything was shown
+  int DecodePicture(BsPicture *pic, int mode, int x, int y, PictureMask *mask);
 };
 
 // A BS picture, past its magic: its size, then its bitstream, or "MCOL" and
 // a table of the 16-pixel strips' bitstreams
 struct BsPicture {
-  u8 m_00[4];
+  u8 m_unused[4]; // a word nothing reads
   u16 m_width;
   u16 m_height;
   unsigned long m_data[1];
@@ -37,33 +47,26 @@ struct BsPicture {
 // A picture's mask: from 0x34 its halfwords, 13 before the bits (a bit per
 // pixel, a halfword per 16-pixel strip, rows from the bottom)
 struct PictureMask {
-  u8 m_00[0x34];
+  u8 m_header[0x34]; // nothing reads it
   u16 m_words[1];
 };
 
 // The language's texts (gTexts, the file loaded): their table at 8
 struct Texts {
-  u8 m_00[8];
+  u8 m_header[8]; // nothing reads it
   char **m_byId;
+
+  // The text with this id
+  char *Get(int id);
 };
 
 extern Texts
     *gTexts; // the texts in the language played (chunks 27 and 37 set it)
-
-// The text with this id
-char *TextsGet(Texts *t, int id);
-
-// A decoded strip's 24-bit pixels (w by h) made 15-bit in place, dithered
-void PictureRgb24To15(WorkBuf *b, unsigned long *p, int w, int h);
-// A picture decoded into VRAM at x, y (mode 1: 24-bit, else 15-bit with near
-// black, or the mask's set bits, transparent); 1 if anything was shown
-int PictureShow(WorkBuf *b, BsPicture *pic, int mode, int x, int y,
-                PictureMask *mask);
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-// The game's own VLC decoder, PictureShow's in place of libpress's DecDCTvlc
+// The game's own VLC decoder, DecodePicture's in place of libpress's DecDCTvlc
 // (hand-written, src/langimg/vlc.s): its table (gVlcTable, pairs of bytes)
 // unpacked into the scratchpad, then a strip's bitstream decoded into run-level
 // codes

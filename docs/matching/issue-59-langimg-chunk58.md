@@ -84,7 +84,7 @@ constants; the matched functions build the same with it).
 | `Mr3Pic::Update` | matched | the camera's interpolation (Group 5ad) |
 | `Mr3Pic::Draw` | matches | a model drawn flat in a box, with two lines of text (group D47) |
 | `DashboardStaticInit` | matches | globals reset |
-| `TextsGet` | matches | a buffer's word |
+| `Texts::Get` | matches | a buffer's word |
 | `TrackMapInit` | matches | a point and two values set |
 | `TrackMapDraw` | matches | the map drawn |
 | `WorkBuf::WorkBuf` | matches | a buffer's constructor |
@@ -92,7 +92,7 @@ constants; the matched functions build the same with it).
 | `WorkBuf::Free` | matches | a buffer's memory freed if it's its own |
 | `WorkBuf::Set` | matches | a buffer given memory |
 | `WorkBuf::Alloc` | matches | a buffer's memory allocated |
-| `PictureRgb24To15` | matches | a movie strip's pixels made 15-bit in place, dithered through the GTE (Group 5p, wave 4) |
+| `WorkBuf::Rgb24To15` | matches | a movie strip's pixels made 15-bit in place, dithered through the GTE (Group 5p, wave 4) |
 
 ## Group C large functions, continued
 
@@ -254,7 +254,7 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5p, wave 4
 
-- `PictureRgb24To15` matches (322 instructions, never written before). It
+- `WorkBuf::Rgb24To15` matches (322 instructions, never written before). It
   turns a decoded movie strip's 24-bit pixels into 15-bit ones in place:
   for each four rows, the rows' bytes copied to the scratchpad
   (`0x1F800200`, four words at a time), then each row's pixels, four at a

@@ -69,7 +69,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 
 - **Locals read first.** The four volume handlers matched with the menu
   and the key's code read into locals before anything else.
-- **Callees returning `int`.** The sprite draws (`PictureShow`) and the
+- **Callees returning `int`.** The sprite draws (`WorkBuf::DecodePicture`) and the
   key bindings' registers after the calls came right with `int`
   returns, as the techniques say to try first.
 - **A stack array's address kept.** `DbLoad` passes a local table

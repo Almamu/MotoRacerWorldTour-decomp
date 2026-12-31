@@ -96,9 +96,9 @@ void ShowPicture(int x, const char *name) {
     DrawSync(0);
     SetDispMask(0);
     b.Set(work, 0x7000);
-    PictureShow(&b, (BsPicture *)(img + 4), 1, 0, 0, 0);
+    b.DecodePicture((BsPicture *)(img + 4), 1, 0, 0, 0);
     DrawSync(0);
-    PictureShow(&b, (BsPicture *)(img + 4), 1, 0, 0x100, 0);
+    b.DecodePicture((BsPicture *)(img + 4), 1, 0, 0x100, 0);
     DrawSync(0);
     SetDispMask(1);
     if (img) {

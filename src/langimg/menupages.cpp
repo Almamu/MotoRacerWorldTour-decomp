@@ -342,39 +342,35 @@ void StandShowStats(Scene *o) {
   r->m_dist2Time /= 10;
   r->m_topSpeedTime /= 10;
   r->m_rangeTime /= 10;
-  sprintf(
-      s->m_measureTexts[8]->m_letters, gMenuSpeedRangeFormat, r->m_speed1,
-      TextsGet(gTexts, s->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
+  sprintf(s->m_measureTexts[8]->m_letters, gMenuSpeedRangeFormat, r->m_speed1,
+          gTexts->Get(s->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
   s->ShowTime(0, r->m_speed1Time);
-  sprintf(
-      s->m_measureTexts[9]->m_letters, gMenuSpeedRangeFormat, r->m_speed2,
-      TextsGet(gTexts, s->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
+  sprintf(s->m_measureTexts[9]->m_letters, gMenuSpeedRangeFormat, r->m_speed2,
+          gTexts->Get(s->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
   s->ShowTime(1, r->m_speed2Time);
   s->ShowTime(2, r->m_dist1Time);
   s->ShowTime(3, r->m_dist2Time);
-  sprintf(
-      s->m_measureTexts[10]->m_letters, "%d - %d %s", r->m_rangeLo,
-      r->m_rangeHi,
-      TextsGet(gTexts, s->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
+  sprintf(s->m_measureTexts[10]->m_letters, "%d - %d %s", r->m_rangeLo,
+          r->m_rangeHi,
+          gTexts->Get(s->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
   s->ShowTime(4, r->m_rangeTime);
   // The original's format has a 0 flag a string doesn't take: called through
   // its address, which -Wall's format check doesn't follow (the same call)
-  (&sprintf)(
-      s->m_measureTexts[5]->m_letters, "%d %02s", SpeedInUnits(r->m_topSpeed),
-      TextsGet(gTexts, s->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
+  (&sprintf)(s->m_measureTexts[5]->m_letters, "%d %02s",
+             SpeedInUnits(r->m_topSpeed),
+             gTexts->Get(s->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
   if (r->m_topSpeedTime) {
-    a = TextsGet(gTexts, s->m_topSpeedLabel);
+    a = gTexts->Get(s->m_topSpeedLabel);
     sprintf(s->m_measureTexts[6]->m_letters, "%s %d.%02ds", a,
             r->m_topSpeedTime / 100, r->m_topSpeedTime % 100);
   } else {
     sprintf(s->m_measureTexts[6]->m_letters, "%s -.-",
-            TextsGet(gTexts, s->m_topSpeedLabel));
+            gTexts->Get(s->m_topSpeedLabel));
   }
   n = SpeedInUnits(r->m_dist1Speed);
-  sprintf(
-      s->m_measureTexts[7]->m_letters, "%s %d %s",
-      TextsGet(gTexts, s->m_dist1Label), n,
-      TextsGet(gTexts, s->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
+  sprintf(s->m_measureTexts[7]->m_letters, "%s %d %s",
+          gTexts->Get(s->m_dist1Label), n,
+          gTexts->Get(s->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
 }
 
 /* The view's four items shown (flag 2) or hidden, and its layout's two
@@ -586,7 +582,7 @@ void MenuFirstPageDisp(Scene *o) {
     WorkBuf b;
 
     b.Set(p, 0x7000);
-    PictureShow(&b, a, 1, 0, gDrawBuffer << 8, 0);
+    b.DecodePicture(a, 1, 0, gDrawBuffer << 8, 0);
     if (p) {
       delete[] p;
     }

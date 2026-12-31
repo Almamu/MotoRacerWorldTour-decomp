@@ -632,7 +632,7 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | Address | What | Source |
 | --- | --- | --- |
 | 0x8014D0C0-0x8014D3F8 | chunk_00's file: the movie player's globals, the pad handlers of the movie and of the language choice | `src/sces/movie.cpp` |
-| 0x8014D3F8-0x8019D480 | chunk_01's file (main): the global CPair, the movie table, `_ramsize` and `_stacksize`, then the two VLC buffers (0x28000 bytes each) | `src/sces/main.cpp` |
+| 0x8014D3F8-0x8019D480 | chunk_01's file (main): the global WorkBuf, the movie table, `_ramsize` and `_stacksize`, then the two VLC buffers (0x28000 bytes each) | `src/sces/main.cpp` |
 | 0x8019D480-0x8019DB74 | chunk_01b's file: the archive, a lower-casing table nothing reads, `Crc32Table`, libsnd's sequence table, the display's globals | `src/sces/system.cpp` |
 | 0x8019DB74-0x8019DC88 | the VLC decoder's table (108 run/level pairs), its limit and state | `src/sces/vlc.s` (hand-written) |
 | 0x8019DC88-0x801A050C | the language choice's sound bank, a VAB: header `gMenuVh` (0xC20 bytes), body `gMenuVb` (0x1C60) | `src/sces/resources.c` (`src/sces/data/menu.vh`, `menu.vb`) |
@@ -688,10 +688,10 @@ The file ends at 0x801C0A58; the zeros after it up to its 2 KB sector
 - **chunk_01 was two files.** Its data is the movie table, `_ramsize` and
   `_stacksize`, then the VLC buffers, then the archive's pointer and two
   more words (0, 1) and the tables: uninitialised buffers come at the end
-  of a file's data, so a file ends after them, and the CPair's
+  of a file's data, so a file ends after them, and the WorkBuf's
   initialiser and finaliser (the last functions before `CdDaReadToc`)
   end a file too. `chunk_01` is that file now (0x80135024-0x801354FC: the
-  language choice's callbacks, `main`, the CPair's init and fini), with
+  language choice's callbacks, `main`, the WorkBuf's init and fini), with
   `gMr3DatFileName` (the unreferenced `"\\MR3.DAT;1"`, which `chunk_00` had
   spelled out) as its `.rodata`; `chunk_01b` the rest (0x801354FC-0x801365F8:
   LZSS, the archive, CRC-32, sound and display), its data the next.
@@ -707,7 +707,7 @@ The file ends at 0x801C0A58; the zeros after it up to its 2 KB sector
   were in the disassembly before), `tools/bin2c.py` writes each as an
   initialiser at build time (`build/sces/src/sces/data/*.inc`, the
   Makefile's `sces_RESOURCES`), and each array ends with a `0`. The code
-  passes `PictureShow` a picture past its magic (`gPresentsBs + 4`), and
+  passes `WorkBuf::DecodePicture` a picture past its magic (`gPresentsBs + 4`), and
   `SsVabTransBody` the body (`gMenuVb`, not `gMenuVh` + 0xC24).
 - **The VLC decoder's data** follows chunk_01b's, so it's the next object
   (`vlc`, hand-written assembly): `src/sces/vlc.s`, with its `.data`. The

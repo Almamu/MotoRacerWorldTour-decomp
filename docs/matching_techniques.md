@@ -1369,7 +1369,7 @@ the top block took the original's place.
   written after the first call, not at its declaration.
   The same when the counter is set before the call but its block's first
   instruction should be the call's argument: the boot executable's
-  `PictureShow` has `addu $a0, $zero, $zero` (`DecDCTReset(0)`) in the
+  `WorkBuf::DecodePicture` has `addu $a0, $zero, $zero` (`DecDCTReset(0)`) in the
   delay slot of the branch after `bcmp` and `i = 0` after the next load.
   Written before the call, `i = 0` came first in the block (the delay
   slot); written after `DecDCTReset(0);`, sched2 still moves it above the
@@ -2856,7 +2856,7 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   was written with a label and a `goto` (`if (n) { next: ...; if (++i <
   n) goto next; }`): without the loop notes loop.c skips it, and its
   references aren't weighted by loop depth either, which moves the saved
-  registers too. The boot executable's `PictureShow` (BS pictures):
+  registers too. The boot executable's `WorkBuf::DecodePicture` (BS pictures):
   128 aligned to 91 with that alone (32 now); its inner `for` loop stays
   a loop, strength-reduced like the original's.
 - **A counter decremented at the top of the body.** When the original
@@ -6620,7 +6620,7 @@ That raised the model's pointer too (its list address now computed inside
 the `do`), past the planes' constant 1. A copy of the pointer for the loop,
 set before the `do` (`m2 = mdl;`), took the extra reference off it and
 matched the function. The same `do` gives a `goto` loop a C loop's
-weights without the loop pass: the boot executable's `PictureShow`
+weights without the loop pass: the boot executable's `WorkBuf::DecodePicture`
 loops over its columns with a `goto` (as a C loop, the loop pass hoists
 `(mode + 2) * 4` and strength-reduces `x + i * 16`, which the original
 doesn't), but its `i`, `buf` and `image` take `$s3`-`$s5` in the order
@@ -7472,7 +7472,7 @@ the block) gives exactly the original's registers, though there it also
 changes the schedule. `tools/regprio.py --local` lists each block's local
 pseudos with the registers they got.
 
-**An index bumped in a variable of its own.** chunk_59's `PictureShow`
+**An index bumped in a variable of its own.** chunk_59's `WorkBuf::DecodePicture`
 ended its strip loop with `bs += tab[++i] >> 2;`, and loop.c made
 `&tab[i]` a giv stepped by 4 and the mask's row (`(u8 *)mk + i * 2 + 0x34`
 inside the loop) another, both spilled: four instructions too many. The
@@ -7909,7 +7909,7 @@ insn), the `sll` is first, as the original's. Either alone was worse
   one loaded first lives longest and comes last in global alloc's order.
   Three `GTE_MTC2`s, each channel dying one instruction after the last,
   give them equal live lengths, and the tie goes by declaration order
-  (`$v1`, `$a0`, `$a1`: the boot executable's `Rgb24To15`, which
+  (`$v1`, `$a0`, `$a1`: the boot executable's `WorkBuf::Rgb24To15`, which
   `config/sces/handwritten.txt` had as hand-written; it's C with GTE
   moves).
 - **A callee's ignored result.** A call declared `void` leaves `$v0`
@@ -9337,7 +9337,7 @@ it, as the original's (found by the permuter; issue #1589).
   instruction per `asm` statement, with registers GCC chooses, as the
   original's are.
 - **One `mtc2` per `asm` orders the values' registers.** chunk_58's
-  `PictureRgb24To15` sets IR1-IR3 from a pixel's red, green and blue and reads
+  `WorkBuf::Rgb24To15` sets IR1-IR3 from a pixel's red, green and blue and reads
   ORGB back; with the three moves in one `asm` (three inputs) all three
   values die at it, red (loaded first) lives longest and global alloc gives
   it the last of the three registers (`$a1`, the original's `$v1`). As

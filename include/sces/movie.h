@@ -114,8 +114,6 @@ u_long *strNext(DECENV *dec);
 void strCallback(void);
 void MovieKeySkip(int *key);
 void MovieScreenInit(int w, int h);
-void Rgb24To15(CPair *buf, u_long *p, int w,
-               int h); /* 24-bit MDEC output to 15-bit, dithered */
 void MovieKeyStop(int *key);
 #ifdef __cplusplus
 extern "C" {

@@ -13,7 +13,7 @@
  * one of its small externs, as it is screenlist.cpp's (the ordering tables'
  * code reads it with $gp). */
 
-char *TextsGet(Texts *t, int id) { return t->m_byId[id]; }
+char *Texts::Get(int id) { return m_byId[id]; }
 
 void TrackMapInit(TrackMap *c, int a, int b) {
   c->m_x = a;

@@ -90,9 +90,9 @@ are computed in another order. A local `DECENV *dec` made it much worse;
 | Function | Chunk | Was | Now | What did it |
 |---|---|---|---|---|
 | `Archive::FindEntry` | 01 | parked, 30 off | matches | `found` set inside both search loops; `hash != p->hash` |
-| `Rgb24To15` | 00 | asm ("hand-written") | matches | C with one `mtc2` per channel |
+| `WorkBuf::Rgb24To15` | 00 | asm ("hand-written") | matches | C with one `mtc2` per channel |
 | `MoviePlay` | 00 | parked, 57 aligned | parked, instructions match | `hdr` reused for the END sector; two callees return `int`; `.rodata` order left |
-| `PictureShow` | 00 | parked, 128 aligned | matches (Group 2q: 2 aligned, Group 2r) | a `goto` column loop, one `return`, byte sizes |
+| `WorkBuf::DecodePicture` | 00 | parked, 128 aligned | matches (Group 2q: 2 aligned, Group 2r) | a `goto` column loop, one `return`, byte sizes |
 
 ### Archive::FindEntry
 
@@ -139,7 +139,7 @@ prints `retryMsg`, declared `extern` before the function, and a block
 after the check declares `static const char m[] asm("retryMsg") =
 "Retry \n";`, which GCC writes out there (matching_techniques.md, Data).
 
-### PictureShow
+### DecodePicture
 
 - The column loop as a `goto` loop: the original recomputes `x + i * 16`
   and `&offsets[i]` each pass, and a C loop strength-reduces them.

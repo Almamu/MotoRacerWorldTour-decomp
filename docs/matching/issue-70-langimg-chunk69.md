@@ -6,7 +6,7 @@ one). Through its two views (`m_A80`, `m_A84`, chosen by the mode at
 - a screen's three request flags set when a state is 2, and those
   requests handled (one copies a name back);
 - a name copied between the screen's drawing and a record (`m_A9C`);
-- a 0x7000-byte buffer passed to `PictureShow` through chunk_58's
+- a 0x7000-byte buffer passed to `WorkBuf::DecodePicture` through chunk_58's
   buffer class;
 - timers and a flag set or cleared;
 - a part of the screen moved by a fraction of the time;
@@ -76,7 +76,7 @@ global.
 | `MenuSrChampPreOpen` | matches | the record set up, with a label (group 5, wave 3) |
 | `MenuSrSinglePreOpen` | matches | the record set up (group 5, wave 4) |
 | `MenuFirstPageOpen` | matches | a timer set, a flag cleared |
-| `MenuFirstPageDisp` | matches | a buffer passed to `PictureShow` |
+| `MenuFirstPageDisp` | matches | a buffer passed to `WorkBuf::DecodePicture` |
 | `MenuFirstPageClose` | matches | a timer reset |
 | `MenuLectureOpen` | matches | the 0x15AC-byte block passed on |
 | `MenuLectureClose` | matches | the block copied back |
@@ -116,7 +116,7 @@ list, its effect, then a flash) matches:
   texts at 0x2180) matches. The times go through an inline function that
   reads the text's pointer inside each branch (`Time69(s, k, v)`, not the
   pointer passed in). Two of the lines pass `SpeedInUnits`'s and
-  `TextsGet`'s results straight as `sprintf`'s arguments, which put
+  `Texts::Get`'s results straight as `sprintf`'s arguments, which put
   the results in the original's saved registers (written into locals, the
   last two came out swapped; the permuter found the first). The screen's
   0x14 is read as a word here and as a `short` by `MenuLectureClose`: a

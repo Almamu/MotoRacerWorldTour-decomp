@@ -102,7 +102,7 @@ void WorkBuf::Alloc(int n) {
 /* A decoded movie strip's 24-bit pixels made 15-bit in place, with a 4x4
  * ordered dither, through the GTE's IR and ORGB: each four rows copied to the
  * scratchpad first. */
-void PictureRgb24To15(WorkBuf *bf, u_long *p, int w, int h) {
+void WorkBuf::Rgb24To15(u_long *p, int w, int h) {
   u16 *q = (u16 *)p;
   u32 *t = (u32 *)q;
   int n;
@@ -137,7 +137,7 @@ void PictureRgb24To15(WorkBuf *bf, u_long *p, int w, int h) {
 }
 
 /* After the tables (0x800C8C0C): the texts in the language played, which
- * TextsGet is given (chunk_03, 22, 27, 37 and 69 read it; chunk_27 and
+ * Texts::Get reads (chunk_03, 22, 27, 37 and 69 read it; chunk_27 and
  * chunk_37 set it), then the languages' names, in Latin-1, and their table,
  * which nothing reads. */
 Texts *gTexts = 0;
@@ -146,8 +146,8 @@ char *gLanguageNames[6] = {"English",  "Fran\347ais", "Deutsch",
 
 /* A movie frame decoded and loaded: by strips (a bitstream each, with the
  * mask or colour key applied), or in one piece. */
-int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y,
-                PictureMask *mk) {
+int WorkBuf::DecodePicture(BsPicture *h, int mode, int x, int y,
+                           PictureMask *mk) {
   int r = 0;
   u_long *tab = h->m_data;
 
@@ -165,15 +165,15 @@ int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y,
       do {
         int sz = DecDCTBufSize(bs) * 4;
         int words = m2 * (h->m_height << 2);
-        u_long *buf = (u_long *)d->m_base;
+        u_long *buf = (u_long *)m_base;
         u_long *out = (u_long *)((u8 *)buf + sz) + 1;
 
-        if (sz + words * 4 < d->m_size) {
+        if (sz + words * 4 < m_size) {
           RECT rc;
           u16 *q;
 
-          VlcDecode(bs, (u_long *)d->m_base);
-          DecDCTin((u_long *)d->m_base, mode);
+          VlcDecode(bs, (u_long *)m_base);
+          DecDCTin((u_long *)m_base, mode);
           rc.w = 16;
           rc.y = y;
           rc.x = x + i * 16;
@@ -181,7 +181,7 @@ int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y,
           DecDCTout(out, words);
           DecDCToutSync(0);
           if (mode) {
-            PictureRgb24To15(d, out, 16, h->m_height);
+            Rgb24To15(out, 16, h->m_height);
           } else if (q = (u16 *)out, mk) {
             int w = h->m_width >> 4;
             u16 *src = &mk->m_words[i] + (h->m_height - 2) * w + 13;
@@ -229,16 +229,16 @@ int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y,
     return r;
   } else {
     int sz = DecDCTBufSize(tab);
-    u_long *out = (u_long *)d->m_base + sz + 1;
+    u_long *out = (u_long *)m_base + sz + 1;
     int words = h->m_height * 8;
 
-    if (sz * 4 + h->m_height * 32 < d->m_size) {
+    if (sz * 4 + h->m_height * 32 < m_size) {
       RECT rc;
 
       DecDCTReset(0);
       VlcTableLoad();
-      VlcDecode(tab, (u_long *)d->m_base);
-      DecDCTin((u_long *)d->m_base, 0);
+      VlcDecode(tab, (u_long *)m_base);
+      DecDCTin((u_long *)m_base, 0);
       rc.w = 16;
       rc.y = y;
       rc.h = h->m_height;
