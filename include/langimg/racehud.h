@@ -193,6 +193,10 @@ struct HudContext {
 // their kinds), the lamps' kinds and levels; the step (STEP_*, each
 // gStartLightSteps's length), how far along it is (in 4096ths), when it started
 // and how long it is.
+// The lamps' frame at its full size
+#define STARTLIGHTS_FULL_W 150
+#define STARTLIGHTS_FULL_H 50
+
 struct StartLights {
   // The steps (m_step); the odd ones between the lamps' are waits
   enum {
@@ -232,9 +236,19 @@ extern HudLayoutList *gHudLayouts; // an SDF variable
 // A marker on the map's edge (gMapMarkers): its kind, the racer's index and
 // place, where it is; its distance, colour and the next in the list. Only
 // dashboard.cpp (the map's) makes and reads them.
+#define MAPMARKER_WHO_NONE 0xF   // who: no racer (MapMarker::Reset)
+#define MAPMARKER_EDGE_MARGIN 15 // the edge markers' distance from the screen's
+
 struct MapMarker {
-  u32 kind : 4;
-  u32 who : 4; // 0xF: none (MapMarker::Reset)
+  // Where it is (kind)
+  enum {
+    KIND_ON_SCREEN, // on the screen
+    KIND_LEFT,      // off its left edge
+    KIND_RIGHT,     // off its right edge
+    KIND_BEHIND     // behind the camera (at its bottom)
+  };
+  u32 kind : 4; // KIND_*
+  u32 who : 4;  // MAPMARKER_WHO_NONE: none
   u32 place : 4;
   int x : 10;
   int y : 10;
@@ -243,10 +257,11 @@ struct MapMarker {
   MapMarker *m_next;
 
   // The map's markers (chunk_57): all cleared (gMapMarkers), drawn for camera
-  // c (not for me), and sorted into a list
+  // (not for me) at a range (gMapDistanceShifts' index), and sorted into a list
   static void Reset();
-  static void Draw(Race *r, Camera *c, RaceEntry *me, int s);
-  static MapMarker *Sort(MapMarker *m, Camera *c, MotoBase **bodies, int s);
+  static void Draw(Race *race, Camera *camera, RaceEntry *me, int range);
+  static MapMarker *Sort(MapMarker *marker, Camera *camera, MotoBase **bodies,
+                         int range);
 };
 extern StartLights gStartLights; // the start's lights (racedraw.cpp)
 
