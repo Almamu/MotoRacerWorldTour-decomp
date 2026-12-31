@@ -439,10 +439,10 @@ void CModuleMr3::RaceReset() {
         m_replayInput->Clear();
       }
     }
-    for (i = 1; i >= 0; i--) {
+    for (i = Race::MAX_PLAYERS - 1; i >= 0; i--) {
       (&((BikeControls *)m_controls)[i])->Clear();
     }
-    for (i = 1; i >= 0; i--) {
+    for (i = Race::MAX_PLAYERS - 1; i >= 0; i--) {
       m_signs[i].Release();
     }
     switch (gDisplayTable.GetDisplay(m_display)->m_screens.m_layout) {
@@ -538,12 +538,12 @@ void CModuleMr3::RaceReset() {
       }
     }
     gFrustum.SetView(gFrustum.m_farMax, gFrustum.m_baseHalfFov, 0x800, 0);
-    for (i = 1; i >= 0; i--) {
+    for (i = Race::MAX_PLAYERS - 1; i >= 0; i--) {
       m_frustums[i].SetView(m_frustums[i].m_farMax, m_frustums[i].m_baseHalfFov,
                             0x800, 0);
     }
     RacePanel::Get()->Setup(this);
-    for (i = 1; i >= 0; i--) {
+    for (i = Race::MAX_PLAYERS - 1; i >= 0; i--) {
       s_slipstreamFrame[i] = -1;
       if (RaceGap::Get()) {
         RaceGap::Get()->Clear(i);

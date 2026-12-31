@@ -107,7 +107,7 @@ int CModuleMr3::RaceInit() {
   // each player's layouts' labels (a bit each) hidden by the mode: 0-4 for
   // the two trial players on split screens, 7 and 8 with a lap alone or a
   // shadow, 0 and 1 (the best lap's) in the trial
-  for (i = 1; i >= 0; i--) {
+  for (i = Race::MAX_PLAYERS - 1; i >= 0; i--) {
     for (j = 0; j < Race::STATE_COUNT; j++) {
       HudLayout *layout = gHudLayouts->Find(m_race->m_mode, j, i);
 
@@ -292,7 +292,7 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
   m_race->m_mode = c->m_mode;
   m_race->m_trackKind = c->m_kind;
   m_race->m_laps = c->m_laps;
-  for (i = 0; i < 2; i++) { // the players'
+  for (i = 0; i < Race::MAX_PLAYERS; i++) {
     m_cameras[i] = new Camera;
   }
   for (i = 0; i < 3; i++) { // the places' boxes'
@@ -337,7 +337,7 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
       gCamViewHeights = gCamCrossHeights;
     }
   }
-  for (i = 0; i < 2; i++) {
+  for (i = 0; i < Race::MAX_PLAYERS; i++) {
     Camera *camera = m_cameras[i];
 
     camera->SetMotion(m_race->m_settings->m_camMotion, gCamViewHeights,
@@ -501,7 +501,7 @@ int CModuleMr3::Start(int *args) {
     int i = 0;
 
     run = m_race;
-    for (; i < 2; i++) {
+    for (; i < Race::MAX_PLAYERS; i++) {
       RaceEntry *b = run->EntryAt(run->m_humanEntries[i]);
 
       if (b) {
@@ -609,7 +609,7 @@ int CModuleMr3::Start(int *args) {
       }
     }
   }
-  for (int i = 1; i >= 0; i--) {
+  for (int i = Race::MAX_PLAYERS - 1; i >= 0; i--) {
     m_playerEntry[i] = -1;
   }
   RaceInit();

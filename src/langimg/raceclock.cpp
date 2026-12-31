@@ -73,14 +73,14 @@ inline void Record::CopyFrom(Record *src) {
   }
 }
 
-// A time added to, kept at most Race::TIME_MAX
+// A time added to, kept at most RACE_TIME_MAX
 inline void CModuleMr3::AddTime(u32 *time, u32 dt) {
   u32 sum = *time + dt;
 
-  if (sum < Race::TIME_MAX) {
+  if (sum < RACE_TIME_MAX) {
     *time = sum;
   } else {
-    *time = Race::TIME_MAX;
+    *time = RACE_TIME_MAX;
   }
 }
 
@@ -89,7 +89,7 @@ void CModuleMr3::StartCountdown() {
 
   m_race->m_kind = Race::STATE_COUNTDOWN;
   gDisplayTable.GetDisplay(m_display);
-  for (i = 0; i < 2; i++) { // the players'
+  for (i = 0; i < Race::MAX_PLAYERS; i++) {
     RaceEntry *entry = m_race->EntryAt(m_playerEntry[i]);
 
     if (entry && entry->m_bike) {

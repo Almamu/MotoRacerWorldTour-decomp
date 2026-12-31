@@ -518,6 +518,8 @@ struct RaceSettings {
   char *m_lengthKm;    // its length's text in km ("KLM", by gSpeedUnits)
   char *m_lengthMiles; // and in miles
 };
+// A time's highest, 59'59"999 (the times added stop there: raceclock.cpp)
+#define RACE_TIME_MAX (SECONDS(60 * 60) - 1)
 struct Race {
   // The race's entries (m_entries) and so its bikes
   enum { MAX_ENTRIES = 5 };
@@ -535,8 +537,6 @@ struct Race {
     RANK_ENTRY_MASK = 0xF,
     RANK_POINTS_SHIFT = 8
   };
-  // A time's highest, 59'59"999 (the times added to stop there: raceclock.cpp)
-  enum { TIME_MAX = SECONDS(60 * 60) - 1 };
   // m_endStatus (the race module's "EndOfRaceStatus" variable)
   enum {
     END_STATUS_ARRIVED = 1, // not all the players' entries are out
