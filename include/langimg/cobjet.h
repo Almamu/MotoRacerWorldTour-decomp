@@ -139,6 +139,9 @@ public:
   void StopAnims(int id);
   void RestartAnims(int id);
   int ApplyAnim(CanimMove *e);
+  // Where an object is on screen by the view (frustum.cpp; static: the object
+  // its second argument)
+  static void ScreenPosition(Matrix *view, Cobjet *o, long *sxy);
 };
 
 // An object's vtable, as the class tables take it from a made one (the level's
@@ -223,6 +226,12 @@ struct CobjetAngles : SVECTOR {
     SVECTOR::operator=(v);
     return *this;
   }
+
+  // The cache (below): cleared, an object's angles stored, and found (0 if
+  // not there)
+  static void Clear();
+  static void Cache(Cobjet *o, SVECTOR *v);
+  static int Cached(Cobjet *o, SVECTOR *out);
 };
 struct CobjetStackMatrix : Matrix {
   CobjetStackMatrix() {}
@@ -233,13 +242,10 @@ struct CobjetStackMatrix : Matrix {
 extern Cobjet *gCobjetAngleObjectList[10];
 extern CobjetAngles gCobjetAngles[10];
 // A cache of the angles of the last 10 objects animated (canim.cpp's), the
-// oldest overwritten; its functions are the cache's (plain), the object its
+// oldest overwritten; its functions are CobjetAngles' statics, the object its
 // key: gCobjetAngleObjectList, the objects whose angles are cached, and
 // gCobjetAngles, their angles
 extern int gCobjetAngleLast; // the cache's last entry
-void CobjetAnglesClear(void);
-void CobjetAnglesCache(Cobjet *o, SVECTOR *v);
-int CobjetAnglesCached(Cobjet *o, SVECTOR *out); // 0 if not there
 
 // The scene's sounds of an object (scenesound.cpp's)
 void SceneSoundStart(Cobjet *o);
@@ -261,7 +267,5 @@ extern ModelTable *gModels;
 // (chunk_03's Frustum::SetView), as a CobjetList *; the modules keep and put it
 // back (module.h's CModuleKeep::m_objects) but nothing sets it but to 0
 extern CobjetList *gFarScaledObjects;
-// Where an object is on screen: plain, the object being its second argument
-void CobjetScreenPosition(Matrix *view, Cobjet *o, long *sxy);
 
 #endif

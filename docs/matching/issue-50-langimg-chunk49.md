@@ -77,7 +77,7 @@ globals.
 | `CanimKey::CanimKey` | matches | a base's fields set |
 | `CanimBase::CanimBase` | matches | the owner's constructor |
 | `CanimBase::~CanimBase` | matches | the owner's destructor |
-| `CanimClocksUpdate`, `CanimGameClockUpdate` | match | timers saved |
+| `CanimBase::UpdateClocks`, `CanimBase::UpdateGameClock` | match | timers saved |
 | `CanimBase::NewKey` | matches | returns 0 |
 | `CanimBase::Start` | matches | a time, a direction and a link set |
 | `CanimBase::Seek` | matches | the current link set and stepped by time |
@@ -112,7 +112,7 @@ globals.
 - `CanimMove::Start` written and parked (45 off): a derived object's update
   (`Obj49k`): a virtual function by its fourth argument, the base update
   `CanimBase::Start`, then the current key's angles eased into 0x74 (chunk_50's
-  `CanimAngleNear`), its flag bits 8-9 and 10-11 set from a distance test
+  `CanimMove::AngleNear`), its flag bits 8-9 and 10-11 set from a distance test
   and an angle comparison, then chunk_50's `CanimMove::Tangents` and
   `CanimMove::AngleTangents`. The vtable call loads its offset and function in each
   branch into two locals and makes one call; the angle comparison is an

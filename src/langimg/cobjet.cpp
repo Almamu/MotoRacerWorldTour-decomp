@@ -19,7 +19,7 @@
 /* The Cobjet file (docs/source_files.md): CName, Cobjet, the angle cache and
  * the matrix stack, to GCC's static initializer and
  * MatRotationSV, its deferred inline. Once three objects for their flags (the
- * old chunk_02a and 02b, chunk_02c's CobjetAnglesCache, chunk_02d and
+ * old chunk_02a and 02b, chunk_02c's CobjetAngles::Cache, chunk_02d and
  * chunk_03's head); one with the game's flags, the angle cache's and matrix
  * stack's tables reached through their small declarations (cobjet.h) where the
  * original builds an entry's address with one la
@@ -331,7 +331,7 @@ void Cobjet::GetPosition(Vector3 *out) {
 
 /* The object's angles, from the cache or its matrix. */
 void Cobjet::GetAngles(SVECTOR *out) {
-  if (!CobjetAnglesCached(this, out)) {
+  if (!CobjetAngles::Cached(this, out)) {
     SVECTOR b;
     SVECTOR a;
 
@@ -352,7 +352,7 @@ static CobjetStackMatrix gCobjetMatrixStack[32];
 Cobjet *gCobjetAngleObjectList[10];
 
 /* Empties the angle cache. */
-void CobjetAnglesClear(void) {
+void CobjetAngles::Clear() {
   int i;
 
   for (i = 9; i >= 0; i--) {
@@ -362,7 +362,7 @@ void CobjetAnglesClear(void) {
 }
 
 /* Caches an object's angles, over the oldest entry. */
-void CobjetAnglesCache(Cobjet *o, SVECTOR *v) {
+void CobjetAngles::Cache(Cobjet *o, SVECTOR *v) {
   Cobjet **p;
 
   if (++gCobjetAngleLast >= 10) {
@@ -381,7 +381,7 @@ int gCobjetUnusedWord = 0x5F6D;
 int gCobjetMatrixDepth = -1;
 
 /* An object's angles from the cache, newest first; 0 if not there. */
-int CobjetAnglesCached(Cobjet *o, SVECTOR *out) {
+int CobjetAngles::Cached(Cobjet *o, SVECTOR *out) {
   int i = gCobjetAngleLast;
   int start = i;
 

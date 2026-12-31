@@ -15,9 +15,9 @@
 #include <stdarg.h>
 
 /* The animations' second file (canim.cpp): CanimMove and CanimMoveCamera,
- * to CanimAngleNear and CanimMoveCamera's synthesized destructor, which GCC
- * writes at the end; its data is their vtables (CanimMoveCamera's first: the
- * class defined last). */
+ * to CanimMove::AngleNear and CanimMoveCamera's synthesized destructor, which
+ * GCC writes at the end; its data is their vtables (CanimMoveCamera's first:
+ * the class defined last). */
 
 CanimMoveKey::CanimMoveKey() {
   m_bits.m_moves = 1;
@@ -61,9 +61,9 @@ void CanimMove::Start(int dflt, int dir, int e, int sub) {
 
     t = *k->m_ang;
     p = (CanimMoveKey *)m_key;
-    CanimAngleNear(&m_ang.vx, t.vx);
-    CanimAngleNear(&m_ang.vy, t.vy);
-    CanimAngleNear(&m_ang.vz, t.vz);
+    CanimMove::AngleNear(&m_ang.vx, t.vx);
+    CanimMove::AngleNear(&m_ang.vy, t.vy);
+    CanimMove::AngleNear(&m_ang.vz, t.vz);
     m_lastAng = m_ang;
     a.Set(*p->m_pos);
     b.Set(*k->m_pos);
@@ -199,7 +199,7 @@ int CanimMove::Update() {
       } else if (gCobjetAnimated->m_matp) {
         CopyWithOwnX(&pos, this, &m_pos);
         ang = m_ang;
-        CobjetAnglesCache(gCobjetAnimated, &ang);
+        CobjetAngles::Cache(gCobjetAnimated, &ang);
         if (gCobjetAnimated->m_flags & 0x8000) {
           gCobjetAnimated->SetRotationXZY(&ang, &pos);
         } else {
@@ -546,7 +546,7 @@ int CanimMoveCamera::Update() {
 }
 
 /* An angle brought within half a turn of b (in 4096ths). */
-void CanimAngleNear(short *a, short b) {
+void CanimMove::AngleNear(short *a, short b) {
   // The loop through a copy of the pointer keeps the angle in $a2 and the test
   // after it reads that register; the limit in a variable gives its addiu and
   // slt (with a alone GCC reloads the angle after the loop, and compares with

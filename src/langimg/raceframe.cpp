@@ -781,7 +781,7 @@ int CModuleMr3::FrameBegin() {
       a = ReplayPlay();
     }
     gTimer.EndFrame(a);
-    CanimGameClockUpdate();
+    CanimBase::UpdateGameClock();
   }
   if (m_reset) {
     StartSeqs();

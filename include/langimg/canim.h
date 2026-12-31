@@ -120,11 +120,11 @@ public:
     CLOCK_COUNT
   };
 
-  // The clocks, set each frame (CanimClocksUpdate, CanimGameClockUpdate), and
-  // their steps, by CLOCK_*: canim.cpp's .sbss, the steps then the clocks
-  // (each array of 12 bytes on 8: the word after the steps is the
-  // alignment's). GCC writes a class's static members in the reverse of the
-  // order the class declares them.
+  // The clocks, set each frame (CanimBase::UpdateClocks,
+  // CanimBase::UpdateGameClock), and their steps, by CLOCK_*: canim.cpp's
+  // .sbss, the steps then the clocks (each array of 12 bytes on 8: the word
+  // after the steps is the alignment's). GCC writes a class's static members in
+  // the reverse of the order the class declares them.
   static int s_clockTimes[CLOCK_COUNT];
   static int s_clockSteps[CLOCK_COUNT];
 
@@ -167,6 +167,10 @@ public:
   void Seek(int dir, int *t, int n);
   // The key after its key, by its order and direction
   CanimKey *NextKey();
+  // The animations' clocks stepped (canim.cpp): the real time's (the module
+  // runner's frame) and the game's (the race's frame)
+  static void UpdateClocks();
+  static void UpdateGameClock();
 };
 
 // CanimMovePath::m_flags and CanimMove::m_turnFlags
@@ -230,6 +234,8 @@ public:
   // angles
   void Tangents();
   void AngleTangents();
+  // An angle brought within half a turn of b (in 4096ths)
+  static void AngleNear(short *a, short b);
 };
 
 // A camera's move (0xA0 bytes): its target too
@@ -295,11 +301,5 @@ inline void *&VtableOf(CanimBase *o) { return *(void **)(&o->m_endKey + 1); }
 struct CanimTable {
   CanimBase **m_items;
 };
-
-void CanimClocksUpdate(void);    // the real time's (the module runner's frame)
-void CanimGameClockUpdate(void); // the game's (the race's frame)
-
-// An angle brought within half a turn of b (in 4096ths)
-void CanimAngleNear(short *a, short b);
 
 #endif

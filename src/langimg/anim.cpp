@@ -13,7 +13,7 @@
 
 /* The animations' poses and drawing: one file (docs/source_files.md), the old
  * chunk_62, chunk_63 and chunk_64's head, to the deferred inlines
- * MatRotationSV (0x800928CC) and PosFromVec that end it. Its data,
+ * MatRotationSV (0x800928CC) and Vector3::ToSVector that end it. Its data,
  * gAnimDrawByKind, names chunk_62's and chunk_63's drawing functions. Built
  * with GCC 2.91.66, -G8, split addresses, -fmove-all-movables
  * (docs/matching/issue-63-langimg-chunk62.md, issue-64-langimg-chunk63.md,
@@ -3242,7 +3242,7 @@ void PoseInitDefaults(void) {
     Vector3 v;
 
     v.Zero();
-    PosFromVec((SVECTOR *)&gPoseDefaultPosition, &v);
+    Vector3::ToSVector((SVECTOR *)&gPoseDefaultPosition, &v);
   }
   if (++gPoseDefaultAnglesRefs == 1) {
     SVECTOR v;

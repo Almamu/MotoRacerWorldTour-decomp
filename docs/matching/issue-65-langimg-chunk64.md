@@ -36,7 +36,7 @@ globals `gPoseDefaultPositionRefs`, `gPoseDefaultAnglesRefs` and `gPoseDefaultAn
 - **A "next" pointer.** `Anim::LinkParents` walks its channels with the
   element and the next one's address: `Chan64 *c = p++;` at the top of
   the loop matched; `c++` at the bottom gave two derived pointers.
-- **Loads first, through locals.** `PosFromVec` copies three halves of
+- **Loads first, through locals.** `Vector3::ToSVector` copies three halves of
   a vector's words, loading all three before storing:
   `short x = s->m_00; ...` and then the stores.
 - **Inline functions with pointer parameters.** `AnimList::Update` copies a
@@ -70,7 +70,7 @@ globals `gPoseDefaultPositionRefs`, `gPoseDefaultAnglesRefs` and `gPoseDefaultAn
 | `AnimList::Draw` | matches | each object's matrix from the eye's, then its call |
 | `PoseInitDefaults` | matches | the defaults set up |
 | `MatRotationSV_64` | matches | a vector's shorts passed on |
-| `PosFromVec` | matches | a vector's words to shorts |
+| `Vector3::ToSVector` | matches | a vector's words to shorts |
 | `Backdrop::Matrix` | matches | the backdrop's matrix from the camera (Group 4 pass) |
 | `ClipPolygonPlane` | hand-written | a polygon clipped against the near plane (Group 4 pass) |
 | `Backdrop::DrawFace` | matches | a face transformed, clipped against four planes, projected and drawn as a fan (Group 4ad) |

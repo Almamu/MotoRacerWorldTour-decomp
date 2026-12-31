@@ -15,7 +15,8 @@
 #include <stdarg.h>
 
 /* The animations' last file (canim.cpp): CanimVertex, a model's points;
- * its data is its vtable, and PosFromVec's copy (a deferred inline) ends it. */
+ * its data is its vtable, and Vector3::ToSVector's copy (a deferred inline)
+ * ends it. */
 
 CanimVertexKey::CanimVertexKey() { m_points = 0; }
 
@@ -229,7 +230,7 @@ int CanimVertex::Update() {
             d->vy = y;
             d->vz = z;
           }
-          PosFromVec(pa, (Vector3 *)pw);
+          Vector3::ToSVector(pa, (Vector3 *)pw);
           SVecAdd(d, pa);
         } while (--i >= 0);
         r = 1;

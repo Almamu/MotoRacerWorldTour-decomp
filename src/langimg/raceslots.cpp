@@ -15,6 +15,7 @@
 #include "langimg/loading.h"
 #include "langimg/mr3.h"
 #include "langimg/music.h"
+#include "langimg/particle.h"
 #include "langimg/racehud.h"
 #include "langimg/racepanel.h"
 #include "langimg/render.h"
@@ -113,7 +114,6 @@ char *CModuleMr3::LevelFileName(int i, int x, int f) {
 extern int gLevelRoot21, gMr3BufferSizes;
 struct HudUnits;
 extern HudUnits *gHudUnits; // racepanel.cpp's
-void OnTexturesLoaded(void);
 
 /* The level file's data, then the loader's: its literals (the classes' names)
  * follow it in .data. */
@@ -137,7 +137,7 @@ int RaceSlots::Load() {
 
   VrmLoad(CModuleMr3::VrmFileName(gGameState.m_track, gGameState.m_mode,
                                   gGameState.m_twoPlayers));
-  OnTexturesLoaded();
+  Particles::OnTexturesLoaded();
   Race::LoadSounds();
   CModuleMr3::LevelFileName(gGameState.m_track, gGameState.m_mode,
                             gGameState.m_twoPlayers);

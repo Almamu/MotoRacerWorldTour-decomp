@@ -452,8 +452,8 @@ void MenuCurveDraw(Scene *m) {
   int lx, ly, x, y, i, j, k;
   u32 *r;
 
-  CobjetScreenPosition(&gCamera->m_view, s->m_curveCorners[0], (long *)&c[0]);
-  CobjetScreenPosition(&gCamera->m_view, s->m_curveCorners[1], (long *)&c[2]);
+  Cobjet::ScreenPosition(&gCamera->m_view, s->m_curveCorners[0], (long *)&c[0]);
+  Cobjet::ScreenPosition(&gCamera->m_view, s->m_curveCorners[1], (long *)&c[2]);
   x0 = c[0] + 10;
   lx = x0;
   y0 = c[1] - 10;

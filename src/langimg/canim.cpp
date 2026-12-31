@@ -19,7 +19,7 @@
  * animation table and the object animated; then canimmove.cpp, canimside.cpp
  * and canimvertex.cpp. Each file's vtables end its data. GCC never writes a
  * synthesized destructor mid-file, and _._15CanimMoveCamera follows
- * CanimAngleNear: a file ends there (docs/decomp.md, "Vtables"). All four
+ * CanimMove::AngleNear: a file ends there (docs/decomp.md, "Vtables"). All four
  * build with -G1024 for cc1 (Makefile).
  * (docs/matching/issue-50-langimg-chunk49.md) */
 
@@ -79,14 +79,14 @@ CanimBase::~CanimBase() {
   m_keys = 0;
 }
 
-void CanimClocksUpdate(void) {
+void CanimBase::UpdateClocks() {
   CanimBase::s_clockTimes[CanimBase::CLOCK_NOW] = gTimer.m_now.m_t;
   CanimBase::s_clockTimes[CanimBase::CLOCK_RUN] = gTimer.m_runTime;
   CanimBase::s_clockSteps[CanimBase::CLOCK_RUN] =
       CanimBase::s_clockSteps[CanimBase::CLOCK_NOW] = gTimer.m_elapsed;
 }
 
-void CanimGameClockUpdate(void) {
+void CanimBase::UpdateGameClock() {
   CanimBase::s_clockTimes[CanimBase::CLOCK_GAME] = gTimer.m_gameTime;
   CanimBase::s_clockSteps[CanimBase::CLOCK_GAME] = gTimer.m_frameMs;
 }

@@ -56,11 +56,6 @@ struct Random {
 // chunk_68
 SVECTOR *SVecAdd(SVECTOR *v, SVECTOR *a);
 
-// d's position as shorts from s: an inline the game calls rather than inlines,
-// its body in langimg/vecmath_late.h, which a file using it includes at its end
-// (on Sony's SVECTOR, so not a member: as s's, its calls swap their registers)
-inline void PosFromVec(SVECTOR *d, Vector3 *s);
-
 // Sony's SVECTOR's sum and difference (chunk_68), returned by value
 SVECTOR operator+(const SVECTOR &a, const SVECTOR &b);
 SVECTOR operator-(const SVECTOR &a, const SVECTOR &b);
@@ -68,7 +63,8 @@ SVECTOR operator-(const SVECTOR &a, const SVECTOR &b);
 // The small vector and matrix helpers the original's files inline (one copy
 // per file in the binary, written by GCC)
 
-// s's words as shorts in d, all three read first (PosFromVec's code, inlined)
+// s's words as shorts in d, all three read first (Vector3::ToSVector's code,
+// inlined)
 inline void SVecFromVec(SVECTOR *d, Vector3 *s) {
   int x = s->vx;
   int y = s->vy;

@@ -1181,9 +1181,9 @@ void MenuWorldEndDraw(Scene *m) {
       DVECTOR *pa = &pt[0];
       DVECTOR *pb;
 
-      CobjetScreenPosition(&gCamera->m_view, from, (long *)pa);
+      Cobjet::ScreenPosition(&gCamera->m_view, from, (long *)pa);
       pb = &pt[1];
-      CobjetScreenPosition(&gCamera->m_view, at, (long *)pb);
+      Cobjet::ScreenPosition(&gCamera->m_view, at, (long *)pb);
       p = (u_long *)gPacketNext;
       p[0] = 0x06000000;
       p[6] = GPU_POLYLINE_END;
@@ -1300,7 +1300,7 @@ int GameSetup(void) {
   int r;
 
   SfxInit();
-  CobjetAnglesClear();
+  CobjetAngles::Clear();
   gUnreadGameSetupWord = 0;
   gHudVisibleList = new HudList;
   gHudVisibleList->Alloc(0x40);

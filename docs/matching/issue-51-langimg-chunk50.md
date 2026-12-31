@@ -33,7 +33,7 @@ globals.
   two vectors' addresses in saved registers; with pointer locals
   (chunk_40's technique) for the calls, and the vector itself (not the
   pointer) for the two copies, it matched.
-- **An angle in a register.** `CanimAngleNear` keeps the angle in a
+- **An angle in a register.** `CanimMove::AngleNear` keeps the angle in a
   register through its loop; with `*a` in the loop GCC reloads it, and
   with a local, the loop's shape changed. Parked.
 
@@ -51,7 +51,7 @@ globals.
 | `CanimMove::KeepState` | matches | the last position kept |
 | `__15CanimMoveCamera`, `CanimSideKey::CanimSideKey`, `__9CanimSide` | match | constructors |
 | `CanimMoveCamera::Update` | matches | a value passed to a global, then a call |
-| `CanimAngleNear` | parked | an angle within half a turn: the angle's register |
+| `CanimMove::AngleNear` | parked | an angle within half a turn: the angle's register |
 | `_._15CanimMoveCamera`, `_._9CanimSide` | match | destructors |
 | `CanimSide::Start`, `CanimSide::ApplyKey` | match | a mesh's polygons copied to and from its primitives |
 | `CanimSide::KeepState`, `CanimSide::SetPrims`, `CanimSide::BlendPrims` | asm | 131 to 239 instructions (`CanimSide::BlendPrims` matches, group 4p) |
@@ -115,7 +115,7 @@ globals.
 
 ## Third wave, group 3
 
-- **`CanimAngleNear`** (an angle brought within half a turn) matches. The
+- **`CanimMove::AngleNear`** (an angle brought within half a turn) matches. The
   loop goes through a copy of the pointer (`short *p = a; while (b < *p)
   *p -= 0x1000;`) and the test after it reads through `a`, against the
   limit in a variable (`int h = 0x800; if (h < b - *a)`). The angle then

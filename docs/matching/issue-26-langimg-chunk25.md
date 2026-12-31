@@ -33,7 +33,7 @@ still matches with it).
 - `ModuleRunner::Post`: the list's index as a byte offset (`(char *)q + (n << 2)`); the word after its jump table, which its `.s` carried, spelled out in `.rodata` (`D_800B74B0`).
 - `GameMenuKeys::Find`: the found entry returned out of line (`goto found`), the counter set before the pointer.
 - `GameMenuKeys::FindCurrent`: the search with its test at the top (a `goto`), the pointer set right after the count.
-- `CModuleKeep::Start`: `CobjetAnglesClear` declared as defined, without arguments (passing `k` kept it in another register).
+- `CModuleKeep::Start`: `CobjetAngles::Clear` declared as defined, without arguments (passing `k` kept it in another register).
 
 ## The functions
 

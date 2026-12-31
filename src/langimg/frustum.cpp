@@ -108,7 +108,7 @@ static inline void RotateTrans(long *a, long *b) {
 }
 
 /* Where an object's position is on screen, seen through view. */
-void CobjetScreenPosition(Matrix *view, Cobjet *o, long *sxy) {
+void Cobjet::ScreenPosition(Matrix *view, Cobjet *o, long *sxy) {
   Vector3 pos;
   Matrix rot;
   Matrix m;
