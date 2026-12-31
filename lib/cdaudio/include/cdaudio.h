@@ -34,8 +34,14 @@ void CdDaUpdate(void);
 // The drive's ready callback: errors noted; at a track's end, the next (or the
 // first again when looping)
 void CdDaReady(int status, u8 *result);
-// count tracks of the list played (mode: 0xFF loop, 0x100 fade the playing
-// one out first); 1
+// CdDaPlay's mode: the low byte the loop flag, then the fade bit
+enum {
+  CDDA_LOOP = 0x01,
+  CDDA_LOOP_MASK = 0xFF,
+  CDDA_FADE = 0x100 // the playing track faded out first
+};
+
+// count tracks of the list played (mode: CDDA_*); 1
 int CdDaPlay(int *tracks, int count, int mode);
 // Stopped (faded out), waiting for the drive if wait; 0 if it wasn't playing
 int CdDaStop(int wait);

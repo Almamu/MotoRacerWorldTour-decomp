@@ -7,6 +7,7 @@
 #include "langimg/gamestate.h"
 #include "langimg/module.h"
 #include "langimg/picture.h"
+#include "langimg/units.h"
 #include "langimg/vecmath.h"
 #include "langimg/vrm.h"
 #include <libetc.h>
@@ -18,8 +19,8 @@
  * screen, Game::Init and the VRAM bank's table (docs/source_files.md;
  * docs/matching/issue-73-langimg-chunk72.md) */
 
-// A three-point Gouraud line (LINE_G3) as words
-struct LineG3Words {
+// A Gouraud-shaded triangle (POLY_G3) as words
+struct PolyG3Words {
   u32 m_tag;
   u32 m_colour0;
   u32 m_xy0;
@@ -28,35 +29,46 @@ struct LineG3Words {
   u32 m_colour2;
   u32 m_xy2;
 };
-void GameState::ClearRaceFlags(u32 *p) { *p = 0; }
+void GameState::ClearRaceFlags(u32 *flags) { *flags = 0; }
 
-/* The loading spinner: 32 lines out from (460, 425), their length
- * swinging between 11 and 16. */
+/* The loading spinner: SPINNER_SEGMENTS triangles out from (SPINNER_X,
+ * SPINNER_Y), yellow in the middle and red at the ends, their length swinging
+ * between 11 and 16. */
 void Loading::DrawSpinner(void) {
-  LineG3Words p;
-  LineG3Words *l = &p;
-  int a, r;
+  PolyG3Words triangle;
+  PolyG3Words *packet = &triangle;
+  int angle, radius;
 
-  p.m_tag = 0x06000000;
-  l->m_colour0 = 0x30007F7F;
-  l->m_colour1 = 0x7F;
-  l->m_colour2 = 0x7F;
-  l->m_xy0 = 0x01A901CC;
-  r = 16 - s_spinnerSize;
-  for (a = 0; a < 0x1000;) {
-    int n;
+  // the tag: the packet's length in words, after it
+  triangle.m_tag = (sizeof(triangle) / sizeof(u32) - 1) << 24;
+  packet->m_colour0 = GPU_POLY_G3 << GPU_CODE_SHIFT | RGB(0x7F, 0x7F, 0);
+  packet->m_colour1 = RGB(0x7F, 0, 0);
+  packet->m_colour2 = RGB(0x7F, 0, 0);
+  packet->m_xy0 = SPINNER_Y << 16 | SPINNER_X;
+  radius = SPINNER_RADIUS - s_spinnerSize;
+  for (angle = 0; angle < DEGREES(360);) {
+    int nextAngle;
 
-    l->m_xy1 = (u16)(r * rcossin_tbl[a & 0xFFF][0] / 4096 + 0x1CC) |
-               ((r * rcossin_tbl[a & 0xFFF][1] / 4096 + 0x1A9) << 16);
-    n = a + 0x80;
-    l->m_xy2 = (u16)(r * rcossin_tbl[n & 0xFFF][0] / 4096 + 0x1CC) |
-               ((r * rcossin_tbl[n & 0xFFF][1] / 4096 + 0x1A9) << 16);
-    DrawPrim(l);
-    a = n;
+    packet->m_xy1 =
+        (u16)(radius * rcossin_tbl[angle & (DEGREES(360) - 1)][0] / FIXED(1) +
+              SPINNER_X) |
+        ((radius * rcossin_tbl[angle & (DEGREES(360) - 1)][1] / FIXED(1) +
+          SPINNER_Y)
+         << 16);
+    nextAngle = angle + DEGREES(360) / SPINNER_SEGMENTS;
+    packet->m_xy2 =
+        (u16)(radius * rcossin_tbl[nextAngle & (DEGREES(360) - 1)][0] /
+                  FIXED(1) +
+              SPINNER_X) |
+        ((radius * rcossin_tbl[nextAngle & (DEGREES(360) - 1)][1] / FIXED(1) +
+          SPINNER_Y)
+         << 16);
+    DrawPrim(packet);
+    angle = nextAngle;
   }
   s_spinnerSize += s_spinnerStep;
   if (s_spinnerStep > 0) {
-    if (s_spinnerSize >= 5) {
+    if (s_spinnerSize >= SPINNER_SWING) {
       s_spinnerStep = -1;
     }
   } else if (s_spinnerSize <= 0) {
@@ -65,14 +77,14 @@ void Loading::DrawSpinner(void) {
 }
 
 /* A picture shown full screen: the named one, or the default one. */
-void Loading::ShowPicture(int x, const char *name) {
-  WorkBuf b;
-  RECT r;
+void Loading::ShowPicture(int unused, const char *name) {
+  WorkBuf decoder;
+  RECT vram;
   void *work;
 
   DrawSync(0);
   VSync(0);
-  work = malloc(0x7000);
+  work = malloc(PICTURE_WORK_SIZE);
   if (work) {
     u8 *img;
 
@@ -84,17 +96,19 @@ void Loading::ShowPicture(int x, const char *name) {
     if (!img) {
       img = (u8 *)Archive::LoadFile(s_defaultPicture, 0, 0);
     }
-    r.w = 512;
-    r.h = 512;
-    r.x = 0;
-    r.y = 0;
-    ClearImage(&r, 0, 0, 0);
+    // both display buffers, one above the other
+    vram.w = 512;
+    vram.h = 512;
+    vram.x = 0;
+    vram.y = 0;
+    ClearImage(&vram, 0, 0, 0);
     DrawSync(0);
     SetDispMask(0);
-    b.Set(work, 0x7000);
-    b.DecodePicture((BsPicture *)(img + 4), 1, 0, 0, 0);
+    decoder.Set(work, PICTURE_WORK_SIZE);
+    // into each display buffer (y 0 and 256)
+    decoder.DecodePicture((BsPicture *)(img + 4), 1, 0, 0, 0);
     DrawSync(0);
-    b.DecodePicture((BsPicture *)(img + 4), 1, 0, 0x100, 0);
+    decoder.DecodePicture((BsPicture *)(img + 4), 1, 0, 0x100, 0);
     DrawSync(0);
     SetDispMask(1);
     if (img) {
@@ -112,7 +126,7 @@ void Loading::ShowPicture(int x, const char *name) {
 // The state's address is one `la` (small data to cc1 at -G5956), which can't
 // go into GameState::Reset's delay slot: the 1 kept in $s0 goes there.
 int Game::Init(void) {
-  DisplayHolder *g;
+  DisplayHolder *holder;
   int on = 1;
 
   InitHook();
@@ -120,20 +134,25 @@ int Game::Init(void) {
   ResetCallback();
   InitGeom();
   InputInit(0, 2);
-  InputSetModes(0x16);
-  InputSetRumbleModes(1);
+  // bit 2 is set too: nothing reads it
+  InputSetModes(INPUT_MODE_DIGITAL | INPUT_MODE_ANALOG | 2);
+  InputSetRumbleModes(INPUT_RUMBLE_ACTUATORS);
   Cd::Start(0);
   CdDaSetWaitCallback((void (*)(int))Loading::DrawSpinner);
   s_initDone = on;
   gMr3ModuleRunner.Tick(1);
-  g = new DisplayHolder(-1, -1, 0x200, 0x100, DisplayBase::KIND_PLAYSTATION);
-  gDisplayTable.Add(g);
-  g->m_display->MakeScreens(
-      0xE, 2, 8, 4, g->m_display->m_width, g->m_display->m_height, on,
+  holder =
+      new DisplayHolder(-1, -1, 0x200, 0x100, DisplayBase::KIND_PLAYSTATION);
+  gDisplayTable.Add(holder);
+  // 14 screens before 2 rows of 8, 4 screens made, the display's size; then
+  // each screen's ordering table (Screen::AllocOt's two values), the first 14
+  // and then the rows' columns'
+  holder->m_display->MakeScreens(
+      0xE, 2, 8, 4, holder->m_display->m_width, holder->m_display->m_height, on,
       ScreenList::MAKE_OT | ScreenList::MAKE_OT_SECOND, 2, 0, 2, 0, 7, on, 2,
       on, 2, on, 2, on, 2, on, 2, on, 2, on, 7, on, 2, 0, 2, 0, 2, 0, 2, 0, 2,
       0, 2, 0, 2, 0, 7, on, 2, 0, 2, 0, 2, 0, 0x800, 0xC0);
-  gDisplay = g->m_display;
+  gDisplay = holder->m_display;
   SetGeomScreen(0x100);
   Archive::OpenMain();
   return 1;
@@ -146,14 +165,14 @@ void Vrm::FillTable(void) {
   void **out = s_table;
   int *ids = s_tableHashes;
 
-  for (; i < 163; i++) {
-    VrmChunk *e = Vrm::FindChunk(*ids);
-    char *p = 0;
+  for (; i < TABLE_HASHES; i++) {
+    VrmChunk *chunk = Vrm::FindChunk(*ids);
+    char *descriptor = 0;
 
-    if (e) {
-      p = gVrmData + e->m_offset;
+    if (chunk) {
+      descriptor = gVrmData + chunk->m_offset;
     }
-    *out++ = p;
+    *out++ = descriptor;
     ids++;
   }
 }
@@ -167,10 +186,10 @@ int *Vrm::s_tableHashes = 0;
 int Loading::s_startPhase = 1;
 
 /* This file's .sbss (0x800CC030; docs/data_map.md, ".bss"): the VRAM bank's
- * chunks by id (Vrm::FillTable fills the first 163), 0x490 bytes, all that's
- * left before the libraries'. */
+ * chunks by id (Vrm::FillTable fills the first TABLE_HASHES), 0x490 bytes, all
+ * that's left before the libraries'. */
 /* Before it on 8 (the word at 0x800CBF24 is the alignment of this file's .sbss,
  * as at chunk_07c's start): 0x108 bytes nothing reads (docs/data_map.md,
  * ".bss") */
 int Loading::s_unreadWords[66];
-void *Vrm::s_table[292];
+void *Vrm::s_table[TABLE_SIZE];

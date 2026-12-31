@@ -350,7 +350,7 @@ struct GameState {
   static int CompareRanks(const void *a, const void *b);
   // m_raceFlags cleared (RaceDone; loading.cpp's, chunk_72). Static: it's
   // given the field's address
-  static void ClearRaceFlags(u32 *p);
+  static void ClearRaceFlags(u32 *flags);
   void SetFlagPtrs();
   // The stage's number (the championship's times 3 and the stage) at its last
   // race, or -1

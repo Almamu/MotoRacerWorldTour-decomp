@@ -15,6 +15,14 @@
 // so the cast truncates as theirs did.
 #define FIXED(x) ((int)((x) * ONE))
 
+// 16-bit fixed point (16.16, 0x10000 = 1.0): the timer's rates (Timer::m_fps,
+// m_avgFps).
+#define FIXED16(x) ((int)((x) * 65536))
+
+// Colours: the GPU's 24-bit colour words, red in the low byte, then green and
+// blue (a primitive's colour word below its code; libgpu's setRGB0 order).
+#define RGB(r, g, b) ((r) | (g) << 8 | (b) << 16)
+
 // Angles: the SDK's, ONE to the turn (rsin/rcos and rcossin_tbl's index,
 // a & 0xFFF), 0x400 a right angle: DEGREES(90) == 0x400. Exact for multiples
 // of 45 degrees.

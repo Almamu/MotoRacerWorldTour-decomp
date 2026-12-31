@@ -44,132 +44,132 @@ void terminate(void);
 // with the last argument's store.
 int printf(const char *fmt, ...) {}
 
-/* A time as "mm : ss : cc", leaving out the minutes (flag 4), the seconds
- * (flag 2) or the hundredths (flag 1) when they're 0. */
-char *TimeToStr(char *d, u32 ms, int flags) {
-  int m;
-  int sec;
-  int cs;
+/* A time as "mm : ss : cc", leaving out the parts flags (TIME_SKIP_*) name
+ * when they're 0. */
+char *TimeToStr(char *out, u32 ms, int flags) {
+  int minutes;
+  int seconds;
+  int hundredths;
 
-  if (!TimeSplit(ms, &m, &sec, &cs)) {
-    return d;
+  if (!TimeSplit(ms, &minutes, &seconds, &hundredths)) {
+    return out;
   }
-  if (m > 0 || !(flags & 4)) {
-    d = IntToStrPad(d, m, 2, '0');
-    *d++ = ' ';
-    *d++ = ':';
-    *d++ = ' ';
+  if (minutes > 0 || !(flags & TIME_SKIP_MINUTES)) {
+    out = IntToStrPad(out, minutes, 2, '0');
+    *out++ = ' ';
+    *out++ = ':';
+    *out++ = ' ';
   }
-  if (sec > 0 || !(flags & 2)) {
-    d = IntToStrPad(d, sec, 2, '0');
-    *d++ = ' ';
-    *d++ = ':';
-    *d++ = ' ';
+  if (seconds > 0 || !(flags & TIME_SKIP_SECONDS)) {
+    out = IntToStrPad(out, seconds, 2, '0');
+    *out++ = ' ';
+    *out++ = ':';
+    *out++ = ' ';
   }
-  if (cs > 0 || !(flags & 1)) {
-    d = IntToStrPad(d, cs, 2, '0');
+  if (hundredths > 0 || !(flags & TIME_SKIP_HUNDREDTHS)) {
+    out = IntToStrPad(out, hundredths, 2, '0');
   }
-  return d;
+  return out;
 }
 
-/* A time as "m : ss", leaving out the minutes (flag 2) or the seconds
- * (flag 1) when they're 0. */
-char *TimeToStrMinSec(char *d, u32 ms, int flags) {
-  int m;
-  int sec;
-  int cs;
+/* A time as "m : ss", leaving out the parts flags (MINSEC_SKIP_*) name when
+ * they're 0. */
+char *TimeToStrMinSec(char *out, u32 ms, int flags) {
+  int minutes;
+  int seconds;
+  int hundredths;
 
-  if (!TimeSplit(ms, &m, &sec, &cs)) {
-    return d;
+  if (!TimeSplit(ms, &minutes, &seconds, &hundredths)) {
+    return out;
   }
-  if (m > 0 || !(flags & 2)) {
-    d = IntToStr(d, m);
-    *d++ = ' ';
-    *d++ = ':';
-    *d++ = ' ';
+  if (minutes > 0 || !(flags & MINSEC_SKIP_MINUTES)) {
+    out = IntToStr(out, minutes);
+    *out++ = ' ';
+    *out++ = ':';
+    *out++ = ' ';
   }
-  if (sec > 0 || !(flags & 1)) {
-    d = IntToStrPad(d, sec, 2, '0');
+  if (seconds > 0 || !(flags & MINSEC_SKIP_SECONDS)) {
+    out = IntToStrPad(out, seconds, 2, '0');
   }
-  return d;
+  return out;
 }
 
 /* The number's digits, then a 0; returns the 0's address. */
-char *IntToStr(char *d, int v) {
-  char buf[16];
-  int i = 15;
-  char *p = &buf[15];
-  int q;
+char *IntToStr(char *out, int value) {
+  char digits[16];
+  int i = sizeof(digits) - 1;
+  char *digit = &digits[sizeof(digits) - 1];
+  int quotient;
 
   do {
-    int r;
+    int remainder;
 
-    DIV(v, 10);
-    MFLO(q);
-    v = q;
-    MFHI(r);
-    *p-- = r + '0';
-  } while (--i && q);
-  i = 15 - i;
+    DIV(value, 10);
+    MFLO(quotient);
+    value = quotient;
+    MFHI(remainder);
+    *digit-- = remainder + '0';
+  } while (--i && quotient);
+  i = sizeof(digits) - 1 - i;
   do {
-    *d++ = *++p;
+    *out++ = *++digit;
   } while (--i);
-  *d = 0;
-  return d;
+  *out = 0;
+  return out;
 }
 
 /* The number's digits, padded on the left to width with pad. */
-char *IntToStrPad(char *d, int v, int width, int pad) {
-  char buf[32];
-  int i = 31;
-  char *p = &buf[31];
-  int q;
+char *IntToStrPad(char *out, int value, int width, int pad) {
+  char digits[32];
+  int i = sizeof(digits) - 1;
+  char *digit = &digits[sizeof(digits) - 1];
+  int quotient;
 
   if (width > i) {
     width = i;
   }
   do {
-    int r;
+    int remainder;
 
-    DIV(v, 10);
-    MFLO(q);
-    v = q;
-    MFHI(r);
-    *p-- = r + '0';
+    DIV(value, 10);
+    MFLO(quotient);
+    value = quotient;
+    MFHI(remainder);
+    *digit-- = remainder + '0';
     width--;
-  } while (--i && q);
+  } while (--i && quotient);
   if (width > 0) {
     do {
-      *p-- = pad;
+      *digit-- = pad;
       if (!--i) {
         break;
       }
     } while (--width);
   }
-  i = 31 - i;
+  i = sizeof(digits) - 1 - i;
   do {
-    *d++ = *++p;
+    *out++ = *++digit;
   } while (--i);
-  *d = 0;
-  return d;
+  *out = 0;
+  return out;
 }
 
 /* stricmp */
 /* stricmp */
-int stricmp(const char *a, const char *b) {
-  const u8 *p = (const u8 *)a;
-  const u8 *x;
-  const u8 *y;
-  u32 c;
+int stricmp(const char *left, const char *right) {
+  const u8 *leftChars = (const u8 *)left;
+  const u8 *leftFolded;
+  const u8 *rightFolded;
+  u32 letter;
 
   do {
-    c = *p++;
-    x = &gCaseFold[c];
-    y = &gCaseFold[*(const u8 *)b++];
-    if (*x != *y) {
-      return *x - *y;
+    letter = *leftChars++;
+    leftFolded = &gCaseFold[letter];
+    rightFolded = &gCaseFold[*(const u8 *)right++];
+    if (*leftFolded != *rightFolded) {
+      return *leftFolded - *rightFolded;
     }
-  } while (c);
+  } while (letter);
   return 0;
 }
 
@@ -178,24 +178,24 @@ int stricmp(const char *a, const char *b) {
 /* strnicmp */
 /* strnicmp */
 /* strnicmp */
-int strnicmp(const char *a, const char *b, int n) {
-  const u8 *p = (const u8 *)a;
-  const u8 *x;
-  const u8 *y;
-  short c;
+int strnicmp(const char *left, const char *right, int count) {
+  const u8 *leftChars = (const u8 *)left;
+  const u8 *leftFolded;
+  const u8 *rightFolded;
+  short letter;
 
-  if (n)
+  if (count)
     do {
-      c = *p++;
-      x = &gCaseFold[c];
-      y = &gCaseFold[*(const u8 *)b++];
-      if (*x != *y) {
-        return *x - *y;
+      letter = *leftChars++;
+      leftFolded = &gCaseFold[letter];
+      rightFolded = &gCaseFold[*(const u8 *)right++];
+      if (*leftFolded != *rightFolded) {
+        return *leftFolded - *rightFolded;
       }
-      if (!c) {
+      if (!letter) {
         return 0;
       }
-    } while (--n);
+    } while (--count);
   return 0;
 }
 
@@ -203,23 +203,23 @@ int strnicmp(const char *a, const char *b, int n) {
  * with zeroes. Returns the length. The digits go through DIV (a constant
  * divisor, reloaded into $s0 each time). */
 int StrFormatV(char *dst, const char *format, va_list ap) {
-  s8 *d = (s8 *)dst;
+  s8 *out = (s8 *)dst;
   s8 *fmt = (s8 *)format;
-  s8 *start = d;
-  s8 buf[16];
-  s8 *p;
+  s8 *start = out;
+  s8 digits[16];
+  s8 *digit;
   s8 *str;
-  s8 c;
+  s8 fmtChar;
   int pad;
   int skip;
-  int w;
-  int n;
+  int width;
+  int number;
   int i;
 
-  c = *fmt++;
-  while (c) {
+  fmtChar = *fmt++;
+  while (fmtChar) {
     pad = ' ';
-    if (c == '%') {
+    if (fmtChar == '%') {
       skip = 1;
       if (*fmt == '0') {
         pad = '0';
@@ -227,49 +227,49 @@ int StrFormatV(char *dst, const char *format, va_list ap) {
         skip = 0;
       }
       fmt += skip;
-      c = *fmt;
-      w = 0;
-      if (c == '*') {
-        w = va_arg(ap, int);
+      fmtChar = *fmt;
+      width = 0;
+      if (fmtChar == '*') {
+        width = va_arg(ap, int);
         skip = 1;
       } else {
-        while (c >= '0' && c <= '9') {
+        while (fmtChar >= '0' && fmtChar <= '9') {
           fmt++;
-          w = w * 10 + c - '0';
-          c = *fmt;
+          width = width * 10 + fmtChar - '0';
+          fmtChar = *fmt;
         }
         skip = 1;
       }
-      switch (c) {
+      switch (fmtChar) {
       case 'd':
         i = 0;
-        n = va_arg(ap, int);
-        if (n < 0) {
-          *d++ = '-';
-          n = -n;
+        number = va_arg(ap, int);
+        if (number < 0) {
+          *out++ = '-';
+          number = -number;
         }
-        buf[0] = 0;
-        p = &buf[1];
+        digits[0] = 0;
+        digit = &digits[1];
         do {
-          int r;
+          int remainder;
 
-          DIV(n, 10);
-          MFHI(r);
-          *p++ = r + '0';
-          MFLO(n);
+          DIV(number, 10);
+          MFHI(remainder);
+          *digit++ = remainder + '0';
+          MFLO(number);
           i++;
-        } while (n);
-        for (n = w - i; n > 0; n--) {
-          *d++ = pad;
+        } while (number);
+        for (number = width - i; number > 0; number--) {
+          *out++ = pad;
         }
-        for (p--; *p; p--) {
-          *d++ = *p;
+        for (digit--; *digit; digit--) {
+          *out++ = *digit;
         }
         break;
       case 's':
         str = va_arg(ap, s8 *);
         while (*str) {
-          *d++ = *str++;
+          *out++ = *str++;
         }
         break;
       default:
@@ -278,47 +278,47 @@ int StrFormatV(char *dst, const char *format, va_list ap) {
       }
       fmt += skip;
     } else {
-      *d++ = c;
+      *out++ = fmtChar;
     }
-    c = *fmt++;
+    fmtChar = *fmt++;
   }
-  *d = 0;
-  return d - start;
+  *out = 0;
+  return out - start;
 }
 
 /* strupr */
-char *strupr(char *s) {
-  s8 *p;
+char *strupr(char *str) {
+  s8 *cursor;
 
-  for (p = (s8 *)s; *p; p++) {
-    u8 c = *p;
+  for (cursor = (s8 *)str; *cursor; cursor++) {
+    u8 letter = *cursor;
 
-    if (c >= 'a' && c <= 'z') {
-      *p = c - 0x20;
+    if (letter >= 'a' && letter <= 'z') {
+      *cursor = letter - ('a' - 'A');
     }
   }
-  return s;
+  return str;
 }
 
 /* strlwr */
-char *strlwr(char *s) {
-  s8 *p;
+char *strlwr(char *str) {
+  s8 *cursor;
 
-  for (p = (s8 *)s; *p; p++) {
-    u8 c = *p;
+  for (cursor = (s8 *)str; *cursor; cursor++) {
+    u8 letter = *cursor;
 
-    if (c >= 'A' && c <= 'Z') {
-      *p = c + 0x20;
+    if (letter >= 'A' && letter <= 'Z') {
+      *cursor = letter + ('a' - 'A');
     }
   }
-  return s;
+  return str;
 }
 
 extern "C" void __throw(void) {}
 
 void terminate(void) {}
 
-u16 Swap16(u16 x) { return (x >> 8) | (x << 8); }
+u16 Swap16(u16 value) { return (value >> 8) | (value << 8); }
 
 /* The CRC table copied to the scratchpad (0x1F800000), which gCrcTable then
  * points at, unless the stack (a local's address) is at 0x1800xxxx. */
@@ -326,13 +326,13 @@ void CrcTableToScratchpad(void) {
   int here;
 
   if (((int)&here >> 16) != 0x1800) {
-    u32 *s = gCrcTableData;
-    u32 *d = (u32 *)0x1F800000;
+    u32 *src = gCrcTableData;
+    u32 *dst = (u32 *)0x1F800000;
     int i;
 
-    gCrcTable[0] = d;
-    for (i = 255; i != -1; i--) {
-      *d++ = *s++;
+    gCrcTable[0] = dst;
+    for (i = 255; i != -1; i--) { // the table's 256 words
+      *dst++ = *src++;
     }
   }
 }
@@ -340,206 +340,210 @@ void CrcTableToScratchpad(void) {
 void CrcTableReset(void) { gCrcTable[0] = gCrcTableData; }
 
 /* CRC-32 of n bytes, through the table gCrcTable points at. */
-u32 Crc32(const void *src, int n, u32 crc) {
-  u8 *p = (u8 *)src;
-  u32 *t = gCrcTable[0];
-  int r = (u32)p & 3;
-  int k;
-  int w;
+u32 Crc32(const void *src, int size, u32 crc) {
+  u8 *bytes = (u8 *)src;
+  u32 *table = gCrcTable[0];
+  int misalign = (u32)bytes & 3;
+  int bytesLeft;
+  int word;
 
-  if (r) {
-    k = 4 - r;
-    while (n) {
-      if (!k) {
+  if (misalign) {
+    bytesLeft = 4 - misalign;
+    while (size) {
+      if (!bytesLeft) {
         break;
       }
-      k--;
-      crc = t[(*p++ ^ crc) & 0xFF] ^ (crc >> 8);
-      n--;
+      bytesLeft--;
+      crc = table[(*bytes++ ^ crc) & 0xFF] ^ (crc >> 8);
+      size--;
     }
   }
-  k = n & 3;
-  n >>= 2;
-  while (n) {
-    w = *(int *)p;
-    p += 4;
-    n--;
-    crc = t[(crc ^ w) & 0xFF] ^ (crc >> 8);
-    w >>= 8;
-    crc = t[(crc ^ w) & 0xFF] ^ (crc >> 8);
-    w >>= 8;
-    crc = t[(crc ^ w) & 0xFF] ^ (crc >> 8);
-    w >>= 8;
-    crc = t[(crc ^ w) & 0xFF] ^ (crc >> 8);
+  bytesLeft = size & 3;
+  size >>= 2;
+  while (size) {
+    word = *(int *)bytes;
+    bytes += 4;
+    size--;
+    crc = table[(crc ^ word) & 0xFF] ^ (crc >> 8);
+    word >>= 8;
+    crc = table[(crc ^ word) & 0xFF] ^ (crc >> 8);
+    word >>= 8;
+    crc = table[(crc ^ word) & 0xFF] ^ (crc >> 8);
+    word >>= 8;
+    crc = table[(crc ^ word) & 0xFF] ^ (crc >> 8);
   }
-  if (k) {
-    w = *(int *)p;
+  if (bytesLeft) {
+    word = *(int *)bytes;
     do {
-      crc = t[(crc ^ w) & 0xFF] ^ (crc >> 8);
-      w >>= 8;
-    } while (--k);
+      crc = table[(crc ^ word) & 0xFF] ^ (crc >> 8);
+      word >>= 8;
+    } while (--bytesLeft);
   }
   return crc;
 }
 
 /* Relocates code: each entry an offset and its kind (DXR_RELOC_*), up to
  * Dxr::RELOC_END. */
-void Dxr::Relocate(u8 *base, u32 *r) {
-  u32 e = *r;
-  u32 t;
+void Dxr::Relocate(u8 *base, u32 *relocs) {
+  u32 entry = *relocs;
+  u32 next;
 
-  if (e == (u32)RELOC_END) {
+  if (entry == (u32)RELOC_END) {
     return;
   }
   do {
-    u8 *p = base + (e & ~RELOC_KINDS);
+    u8 *target = base + (entry & ~RELOC_KINDS);
 
-    r++;
-    switch (e & RELOC_KINDS) {
+    relocs++;
+    switch (entry & RELOC_KINDS) {
     case RELOC_WORD:
-      *(u32 *)p += (u32)base;
+      *(u32 *)target += (u32)base;
       break;
     case RELOC_HI16:
-      *(u16 *)p = ((u32)base + *r++ + 0x8000) >> 16;
+      // the address' high half, rounded for the lo16's sign
+      *(u16 *)target = ((u32)base + *relocs++ + 0x8000) >> 16;
       break;
     case RELOC_LO16:
-      *(u16 *)p += (u32)base;
+      *(u16 *)target += (u32)base;
       break;
     case RELOC_JUMP:
-      *(u32 *)p += ((u32)base << 4) >> 6;
+      *(u32 *)target += ((u32)base << 4) >> 6; // base's word index, 26 bits
       break;
     }
-    t = *r;
-    e = t;
-  } while (t != (u32)RELOC_END);
+    next = *relocs;
+    entry = next;
+  } while (next != (u32)RELOC_END);
 }
 
 /* Loads an overlay, relocates it and runs it, then resets the system. */
 void Dxr::Run(const char *name) {
-  u32 *ov;
+  u32 *overlay;
   u8 *code;
-  Display *g;
+  Display *display;
 
   Cd::MusicStop(1);
-  ov = (u32 *)Archive::LoadFile(name, 0, 0);
-  code = (u8 *)(ov + 2);
-  g = gDisplay;
-  Relocate(code, (u32 *)(code + (ov[0] >> 2 << 2)));
+  overlay = (u32 *)Archive::LoadFile(name, 0, 0);
+  // after two words: the code's size, then the relocations'; the code's first
+  // word its entry point
+  code = (u8 *)(overlay + 2);
+  display = gDisplay;
+  Relocate(code, (u32 *)(code + (overlay[0] >> 2 << 2)));
   CdDaEnd();
   Sfx::Quit();
   InputStop();
-  g->ClearCallbacks();
+  display->ClearCallbacks();
   StopCallback();
   FlushCache();
-  ((void (*)(void))ov[2])();
+  ((void (*)(void))overlay[2])();
   ResetCallback();
-  ResetGraph(3);
-  g->SetCallbacks();
-  if (ov) {
-    free(ov);
+  ResetGraph(3); // the drawing reset, the display kept
+  display->SetCallbacks();
+  if (overlay) {
+    free(overlay);
   }
   InputInit(0, 2);
   CdInit();
   CdDaStart(0);
   SetDispMask(0);
-  g->Flip();
-  g->Clear(0);
+  display->Flip();
+  display->Clear(0);
   SetDispMask(1);
   Sfx::Init();
 }
 
-void Music::Play(int a, int b) {
+void Music::Play(int track, int loop) {
   Cd::MusicPrepare(2);
   Cd::MusicStop(0);
-  s_tracks[0] = a + 1;
-  Cd::MusicPlay(s_tracks, 1, b ? 0x101 : 0);
+  s_tracks[0] = track + 1;
+  Cd::MusicPlay(s_tracks, 1, loop ? CDDA_FADE | CDDA_LOOP : 0);
 }
 
-void Music::Stop(int a) {
+void Music::Stop(int wait) {
   Cd::MusicPrepare(2);
-  Cd::MusicStop(a);
+  Cd::MusicStop(wait);
 }
 
 int Music::Ended(void) {
-  int r = CdDaEnded();
+  int ended = CdDaEnded();
 
-  if (r) {
+  if (ended) {
     CdDaSetEnded(0);
   }
-  return r;
+  return ended;
 }
 
-int SpeedInUnits(int x) {
+int SpeedInUnits(int speed) {
   if (gGameState.m_settings.m_speedUnits) {
-    return x * 36 / 0xA000;
+    return speed * 36 / 0xA000;
   }
-  return x * 85 / 0x26000;
+  return speed * 85 / 0x26000;
 }
 
-/* Feeds a key to n sequences; returns the longest one completed's value, or
+/* Feeds a key to count sequences; returns the longest one completed's value, or
  * -1. */
-// (s[i] indexed: the loop pass keeps a pointer to each field, as the
-// original; c reused for the advanced step)
-int KeySeq::Feed(int key, KeySeq *s, int n, int unused) {
-  int r = -1;
+// (seqs[i] indexed: the loop pass keeps a pointer to each field, as the
+// original; seqKey reused for the advanced step)
+int KeySeq::Feed(int key, KeySeq *seqs, int count, int unused) {
+  int value = -1;
   int best = 0;
   int i;
-  int p;
-  int c;
+  int pos;
+  int seqKey;
 
-  if (!s) {
+  if (!seqs) {
     return -1;
   }
-  if (n <= 0) {
+  if (count <= 0) {
     return -1;
   }
-  for (i = 0; i < n; i++) {
-    p = s[i].m_pos;
-    if (p > 8) {
-      s[i].m_pos = 0;
-      p = 0;
+  for (i = 0; i < count; i++) {
+    pos = seqs[i].m_pos;
+    if (pos > MAX_KEYS) {
+      seqs[i].m_pos = 0;
+      pos = 0;
     }
-    if (p < 0) {
-      s[i].m_pos = 0;
-      p = 0;
+    if (pos < 0) {
+      seqs[i].m_pos = 0;
+      pos = 0;
     }
-    c = s[i].m_keys[p];
-    if (!c) {
+    seqKey = seqs[i].m_keys[pos];
+    if (!seqKey) {
       continue;
     }
-    if (p) {
-      s[i].m_time++;
+    if (pos) {
+      seqs[i].m_time++;
     }
     if (key) {
-      if (c == key) {
-        if (!s[i].m_held) {
-          c = s[i].m_pos + 1;
-          s[i].m_pos = c;
-          s[i].m_time = 0;
-          s[i].m_held = 1;
-          if (!s[i].m_keys[c]) {
-            if (best < c) {
-              r = s[i].m_value;
-              best = c;
+      if (seqKey == key) {
+        if (!seqs[i].m_held) {
+          seqKey = seqs[i].m_pos + 1;
+          seqs[i].m_pos = seqKey;
+          seqs[i].m_time = 0;
+          seqs[i].m_held = 1;
+          if (!seqs[i].m_keys[seqKey]) {
+            if (best < seqKey) {
+              value = seqs[i].m_value;
+              best = seqKey;
             }
-            s[i].m_pos = 0;
+            seqs[i].m_pos = 0;
           }
         }
-      } else if (s[i].m_pos <= 0 || s[i].m_keys[s[i].m_pos - 1] != key) {
-        s[i].m_pos = 0;
-        s[i].m_held = 0;
-        s[i].m_time = 0;
+      } else if (seqs[i].m_pos <= 0 ||
+                 seqs[i].m_keys[seqs[i].m_pos - 1] != key) {
+        seqs[i].m_pos = 0;
+        seqs[i].m_held = 0;
+        seqs[i].m_time = 0;
       }
     } else {
-      s[i].m_held = 0;
+      seqs[i].m_held = 0;
     }
-    if (s[i].m_pos && s[i].m_time > 60) {
-      s[i].m_pos = 0;
-      s[i].m_time = 0;
-      s[i].m_held = 0;
+    if (seqs[i].m_pos && seqs[i].m_time > KEY_TIMEOUT) {
+      seqs[i].m_pos = 0;
+      seqs[i].m_time = 0;
+      seqs[i].m_held = 0;
     }
   }
-  return r;
+  return value;
 }
 
 /* Their data, .data after the timer's (0x800BC93C), and .bss (0x800D6148), in
