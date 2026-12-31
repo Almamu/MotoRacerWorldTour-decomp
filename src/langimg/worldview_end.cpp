@@ -10,68 +10,68 @@
  * file of chunk_60b and chunk_61, built without
  * -fno-expensive-optimizations (docs/matching/issue-62-langimg-chunk61.md). */
 
-TrackCam *TrackCamSet::AtPoint(CModuleMr3 *g, int time, RaceEntry *r,
-                               TrackSections *t) {
-  int lap, odd, k;
+TrackCam *TrackCamSet::AtPoint(CModuleMr3 *module, int time, RaceEntry *entry,
+                               TrackSections *sections) {
+  int lap, oddLap, camId;
 
-  if (r->m_sec == -1) {
+  if (entry->m_sec == -1) {
     goto none;
   }
-  lap = r->m_lap;
-  odd = lap >= 0 ? lap % 2 : 0;
-  if (!odd) {
-    u32 w = t->m_sections[r->m_sec].m_points[r->m_pt].m_cams;
+  lap = entry->m_lap;
+  oddLap = lap >= 0 ? lap % 2 : 0;
+  if (!oddLap) {
+    u32 cams = sections->m_sections[entry->m_sec].m_points[entry->m_pt].m_cams;
 
-    k = (int)(w << 10) >> 25;
+    camId = (int)(cams << 10) >> 25; // bits 15-21: the even laps' camera
   } else {
-    u32 w = t->m_sections[r->m_sec].m_points[r->m_pt].m_cams;
+    u32 cams = sections->m_sections[entry->m_sec].m_points[entry->m_pt].m_cams;
 
-    k = (int)(w << 3) >> 25;
-    if ((k & CAM_NONE) != CAM_NONE) {
+    camId = (int)(cams << 3) >> 25; // bits 22-28: the odd laps'
+    if ((camId & CAM_NONE) != CAM_NONE) {
       goto found;
     }
-    k = (int)(w << 10) >> 25;
+    camId = (int)(cams << 10) >> 25;
   }
-  if ((k & CAM_NONE) == CAM_NONE) {
+  if ((camId & CAM_NONE) == CAM_NONE) {
     goto none;
   }
 found:
-  if (m_current != m_byId[k]) {
-    m_byId[k]->Enter();
+  if (m_current != m_byId[camId]) {
+    m_byId[camId]->Enter();
   }
-  m_current = m_byId[k];
-  return m_byId[k];
+  m_current = m_byId[camId];
+  return m_byId[camId];
 none:
   return 0;
 }
 
-/* The nearest zone around v that applies to b, else the nearest. */
-TrackCam *TrackCamSet::Nearest(CModuleMr3 *g, Vector3 *v, int b) {
-  u32 best = 0x7FFFFFFF;
-  u32 any = 0x7FFFFFFF;
-  TrackCam *r = 0;
-  TrackCam *ra = 0;
-  TrackCam *p;
-  u32 d;
+/* The nearest zone around pos that applies to player, else the nearest. */
+TrackCam *TrackCamSet::Nearest(CModuleMr3 *module, Vector3 *pos, int player) {
+  u32 best = 0x7FFFFFFF; // further than any
+  u32 bestAny = 0x7FFFFFFF;
+  TrackCam *nearest = 0;
+  TrackCam *nearestAny = 0;
+  TrackCam *cam;
+  u32 dist;
 
-  for (p = m_list; p; p = p->m_next) {
-    int m = 1 << b;
+  for (cam = m_list; cam; cam = cam->m_next) {
+    int playerBit = 1 << player;
 
-    Vector3 t = *v - p->m_pos;
-    d = t.Length();
-    if (!(p->m_skip & m) && p->InZone(v) == 1 && d < best) {
-      best = d;
-      r = p;
+    Vector3 offset = *pos - cam->m_pos;
+    dist = offset.Length();
+    if (!(cam->m_skip & playerBit) && cam->InZone(pos) == 1 && dist < best) {
+      best = dist;
+      nearest = cam;
     }
-    if (d < any) {
-      any = d;
-      ra = p;
+    if (dist < bestAny) {
+      bestAny = dist;
+      nearestAny = cam;
     }
   }
-  if (!r) {
-    r = ra;
+  if (!nearest) {
+    nearest = nearestAny;
   }
-  return r;
+  return nearest;
 }
 
 /* chunk_61's and this chunk's .sbss (0x800CBDC8), one file's: commons

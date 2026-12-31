@@ -24,7 +24,7 @@ public:
   // A picture (name, else s_defaultPicture) shown full screen
   static void ShowPicture(int x, const char *name);
   // s_startPhase set (chunk_72e; the scene's Scene::Press sets 2)
-  static void SetStartPhase(int a);
+  static void SetStartPhase(int phase);
 
   // chunk_72's .sbss: 0x108 bytes nothing reads, then Vrm::s_table (GCC 2.91
   // writes uninitialized static members in the reverse of their declarations:

@@ -54,7 +54,7 @@ int StrFormatV(char *d, const char *fmt, va_list ap);
 // A halfword's bytes swapped
 u16 Swap16(u16 x);
 // n bytes of d set to c, by words where it can
-void MemFill(void *d, u32 c, int n);
+void MemFill(void *dst, u32 value, int count);
 
 // The CRC table copied to the scratchpad and used from there (unless the
 // stack is there); back to gCrcTableData

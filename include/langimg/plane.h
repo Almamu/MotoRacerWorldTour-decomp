@@ -16,11 +16,11 @@ struct Plane {
   int m_d : 31;
   int m_flip : 1;
 
-  Plane *Init();                    // the constructor: no normal, distance 0
-  void Set(Vector3 *n, Vector3 *v); // the plane through v with the normal n
-  void SetPoint(Vector3 *v);        // its distance, from v on it
-  int DistXZ(Vector3 *v);           // v's distance from it, on x and z only
-  int Dist(Vector3 *v);             // v's distance from it
+  Plane *Init(); // the constructor: no normal, distance 0
+  void Set(Vector3 *normal, Vector3 *point); // the plane through point, normal
+  void SetPoint(Vector3 *point);             // its distance, from point on it
+  int DistXZ(Vector3 *point); // point's distance from it, on x and z only
+  int Dist(Vector3 *point);   // point's distance from it
 };
 
 #endif
