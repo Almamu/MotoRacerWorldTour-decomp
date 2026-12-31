@@ -269,7 +269,7 @@ int CModuleMenu::Start(int *a) {
     m_cardIcon.m_frame[0] = (CardFrame *)gCardIconFrame;
     m_cardIcon.m_frame[1] = (CardFrame *)gCardIconFrame;
     m_cardIcon.m_frame[2] = (CardFrame *)gCardIconFrame;
-    CardSetup(&m_cardIcon, "BESCES-03037O", "Moto Racer World Tour");
+    Card::Setup(&m_cardIcon, "BESCES-03037O", "Moto Racer World Tour");
   }
   an0 = new CanimVertex;
   an1 = new CanimMove;

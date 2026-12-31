@@ -2,11 +2,11 @@
 #include "langimg/memcard.h"
 #include <stdio.h>
 
-/* chunk_72's CharToSjis, built with -fno-cse-follow-jumps
+/* chunk_72's Card::CharToSjis, built with -fno-cse-follow-jumps
  * -fno-cse-skip-blocks (docs/matching/issue-73-langimg-chunk72.md). */
 
 /* A character's glyph. */
-int CharToSjis(int ch) {
+int Card::CharToSjis(int ch) {
   int range = 0;
   int punct = 0;
   int r;

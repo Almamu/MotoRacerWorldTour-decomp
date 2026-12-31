@@ -337,7 +337,7 @@ struct CModuleMenu : CModuleKeep {
   int m_endCine;    // the end cinematic to play as the menus quit
   int m_endCineCheat;  // the START page's cheat key 9: the menus quit to the
                        // end cinematic once faded (m_endCine)
-  CardIcon m_cardIcon; // 0xC0: the save files' icon (CardSetup)
+  CardIcon m_cardIcon; // 0xC0: the save files' icon (Card::Setup)
 
   // CModuleMenu's methods (chunk_27): its script and scene loaded (f: 1 at its
   // start, 2 back from a race) and set up; m_fresh set: 0 when the menus come

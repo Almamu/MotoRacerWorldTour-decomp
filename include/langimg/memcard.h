@@ -4,7 +4,7 @@
 // The memory card (chunks 72b, 72c and 73): the card's events and their
 // counts, files read and written a sector at a time with a running sum,
 // saves with their header (title in Shift-JIS, icon), the directory, and a
-// slot's requests run by a state machine (CardUpdate) a step at a time.
+// slot's requests run by a state machine (Card::Update) a step at a time.
 // The globals are read split (their addresses taken apart), so they're
 // declared as arrays of unknown size and used as [0].
 
@@ -60,10 +60,10 @@ struct CardSector {
 
 // A memory card slot (0x46CC bytes): its state, and the request it runs
 struct CardSlot {
-  // The request's steps (m_state, CardUpdate's cases): each call starts a
+  // The request's steps (m_state, Card::Update's cases): each call starts a
   // BIOS operation or polls the one started
   enum {
-    STATE_CHECK,         // ask the card's status (CardRequestCheck)
+    STATE_CHECK,         // ask the card's status (Card::RequestCheck)
     STATE_CHECK_WAIT,    // wait for it
     STATE_CLEAR,         // clear the new card's flag
     STATE_CLEAR_WAIT,    // wait for it
@@ -72,18 +72,18 @@ struct CardSlot {
     STATE_READ_DIR,      // list the files, start reading the first header
     STATE_READ_DIR_WAIT, // read the headers' titles
     STATE_LOAD_WAIT,     // read the file's sectors
-    STATE_LOAD,          // open the file to load (CardRequestLoad)
-    STATE_SAVE,          // create the file to save (CardRequestSave)
+    STATE_LOAD,          // open the file to load (Card::RequestLoad)
+    STATE_SAVE,          // create the file to save (Card::RequestSave)
     STATE_SAVE_EXISTING, // open the file to save, already there
     STATE_SAVE_WAIT,     // write the file's sectors
-    STATE_FORMAT,        // format the card (CardRequestFormat)
+    STATE_FORMAT,        // format the card (Card::RequestFormat)
     STATE_FORMAT_WAIT,   // only polls the card (nothing sets it)
     STATE_FORMAT_CHECK,  // the format's first block read: the result
     STATE_INFO,          // ask the card's status again (nothing sets it)
     STATE_INFO_WAIT,     // wait for it, to STATE_CHECK_WAIT unless done
     STATE_IDLE           // no request: poll the card's status
   };
-  // What CardUpdate returns (m_result), and the file and directory
+  // What Card::Update returns (m_result), and the file and directory
   // functions
   enum {
     RESULT_BUSY,            // still running
@@ -100,7 +100,7 @@ struct CardSlot {
     RESULT_BAD_SUM,         // a sector's sum didn't match
     RESULT_DIR_READ         // the directory read is done
   };
-  // The card's events (m_status, CardSwResult, CardHwResult): which handler
+  // The card's events (m_status, Card::SwResult, Card::HwResult): which handler
   // ran last
   enum {
     EVENT_NONE = -1, // none since the reset
@@ -111,7 +111,7 @@ struct CardSlot {
   };
 
   int m_state;        // the request's step (STATE_*)
-  int m_result;       // what CardUpdate returns (RESULT_*)
+  int m_result;       // what Card::Update returns (RESULT_*)
   int m_status;       // the last event's (EVENT_*)
   char *m_text;       // a load's file name, a save's title
   char *m_saveName;   // a save's file name
@@ -132,9 +132,10 @@ struct CardSlot {
 
 // memcard_requests.cpp's uninitialized globals, in the order of its .bss (GCC
 // writes them in the order of their first declarations, these):
-// - the file read a sector at a time (CardFileRead), written (CardFileWrite)
-//   and read in one go (CardFileReadAll), and the directory read's
-//   (CardDirRead), each with its file, position, bytes left, tries, events,
+// - the file read a sector at a time (Card::FileRead), written
+// (Card::FileWrite)
+//   and read in one go (Card::FileReadAll), and the directory read's
+//   (Card::DirRead), each with its file, position, bytes left, tries, events,
 //   buffer and the sum so far (gCardSum, Crc32's)
 extern int gCardRdFd[], gCardRdPos[], gCardRdLeft[], gCardRdTries[],
     gCardRdEvents[];
@@ -172,54 +173,6 @@ extern char *gCardPrefix[]; // the game's files' prefix
 extern int gCardNames[];      // the cards' ports (printed bu%02x)
 extern int gCardGameOnly[];   // list only the game's files
 extern int gCardPollFrames[]; // frames since the card's status was asked
-void CardSwOnIoe(void);
-void CardSwOnError(void);
-void CardSwOnTimeout(void);
-void CardSwOnNewCard(void);
-void CardHwOnIoe(void);
-void CardHwOnError(void);
-void CardHwOnTimeout(void);
-void CardHwOnNewCard(void);
-void CardEventsClear(void);
-void CardEventsOpen(void);
-void CardEventsClose(void);
-// The pending events taken, the result set to -1
-void CardSwReset(void);
-void CardHwReset(void);
-int CardSwResult(void);
-int CardHwResult(void);
-
-// A file read and written a sector (0x800 bytes) at a time, each with the
-// sum (Crc32) of what came before: flags 0 starts, flags 1 polls (the
-// progress in thousandths to *buf). 0 while busy, 1 when done, else an error
-int CardFileRead(int n, char *name, int *buf, int size, int flags);
-int CardFileWrite(int n, char *path, u8 *hdr, int size, int flags);
-// A save: the header filled in and the file created, then written
-int CardFileSave(int n, char *name, char *title, u8 *hdr, int size, int flags);
-// A file read in one go, polled the same way
-int CardFileReadAll(char *name, int *buf, int size, int flags);
-// A file erased and taken out of the directory
-int CardFileErase(int n, char *name);
-// The directory read: mode 0 lists the files and reads their headers, mode
-// 1 polls, mode 2 lists only. RESULT_DIR_READ when done, RESULT_NO_FILES with
-// no files
-int CardDirRead(int n, int *out, int mode);
-
-// The slots: set up, and the requests put on an idle one; CardUpdate runs
-// a slot's request a step at a time
-int CardInit(void);
-int CardQuit(void);
-int CardSetup(CardIcon *icon, char *prefix, char *title);
-int CardRequestCheck(int n);
-int CardRequestLoad(int n, char *name, u8 *buf, int size);
-int CardRequestSave(int n, char *name, char *title, u8 *hdr, int size);
-int CardErase(int n, char *name);
-int CardRequestFormat(int n);
-int CardFreeSpace(int n);
-int CardState(int n);
-void CardCancel(int n);
-void CardSetGameOnly(int v);
-int CardUpdate(int n, int *out);
 
 // A range of characters with Shift-JIS glyphs: its first glyph, its first
 // character
@@ -229,7 +182,64 @@ struct SjisRange {
 };
 extern SjisRange gSjisRanges[];
 extern u16 gSjisPunct[]; // the punctuation's glyphs
-// A character's Shift-JIS code (chunk_72b)
-int CharToSjis(int ch);
+
+// The memory card driver: the BIOS's card events, the files read and written
+// on a card, its directory, and the slots' requests (on gCardSlots)
+class Card {
+public:
+  // The events' handlers (opened by EventsOpen)
+  static void SwOnIoe(void);
+  static void SwOnError(void);
+  static void SwOnTimeout(void);
+  static void SwOnNewCard(void);
+  static void HwOnIoe(void);
+  static void HwOnError(void);
+  static void HwOnTimeout(void);
+  static void HwOnNewCard(void);
+  static void EventsClear(void);
+  static void EventsOpen(void);
+  static void EventsClose(void);
+  // The pending events taken, the result set to -1
+  static void SwReset(void);
+  static void HwReset(void);
+  static int SwResult(void);
+  static int HwResult(void);
+
+  // A file read and written a sector (0x800 bytes) at a time, each with the
+  // sum (Crc32) of what came before: flags 0 starts, flags 1 polls (the
+  // progress in thousandths to *buf). 0 while busy, 1 when done, else an error
+  static int FileRead(int n, char *name, int *buf, int size, int flags);
+  static int FileWrite(int n, char *path, u8 *hdr, int size, int flags);
+  // A save: the header filled in and the file created, then written
+  static int FileSave(int n, char *name, char *title, u8 *hdr, int size,
+                      int flags);
+  // A file read in one go, polled the same way
+  static int FileReadAll(char *name, int *buf, int size, int flags);
+  // A file erased and taken out of the directory
+  static int FileErase(int n, char *name);
+  // The directory read: mode 0 lists the files and reads their headers, mode
+  // 1 polls, mode 2 lists only. RESULT_DIR_READ when done, RESULT_NO_FILES with
+  // no files
+  static int DirRead(int n, int *out, int mode);
+
+  // The slots: set up, and the requests put on an idle one; Card::Update runs
+  // a slot's request a step at a time
+  static int Init(void);
+  static int Quit(void);
+  static int Setup(CardIcon *icon, char *prefix, char *title);
+  static int RequestCheck(int n);
+  static int RequestLoad(int n, char *name, u8 *buf, int size);
+  static int RequestSave(int n, char *name, char *title, u8 *hdr, int size);
+  static int Erase(int n, char *name);
+  static int RequestFormat(int n);
+  static int FreeSpace(int n);
+  static int State(int n);
+  static void Cancel(int n);
+  static void SetGameOnly(int v);
+  static int Update(int n, int *out);
+
+  // A character's Shift-JIS code (chunk_72b)
+  static int CharToSjis(int ch);
+};
 
 #endif
