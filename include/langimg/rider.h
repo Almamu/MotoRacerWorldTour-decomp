@@ -59,9 +59,10 @@ struct RiderState {
   int m_unusedF8, m_unusedFC, m_unused100; // only cleared
   int m_crouchWeight;                      // the crouch's blend (0 to 0x1000)
   int m_unused108;                         // only cleared
-  // RiderState::AnimRide's gesture: on (m_gestureOn) once the entry's flag byte
-  // 1 is 1, its player's index * 200 + 2600 ms into the race, it blends poses 8
-  // to 15 over a second (m_gestureMs), then holds pose 15 (m_gestureHeld)
+  // RiderState::AnimRide's gesture: on (m_gestureOn) while the entry's mode is
+  // RaceEntry::MODE_NOT_STARTED, its player's index * 200 + 2600 ms into the
+  // race, it blends poses 8 to 15 over a second (m_gestureMs), then holds pose
+  // 15 (m_gestureHeld)
   s8 m_gestureHeld, m_gestureOn;
   short m_lookBlend; // 0x1000 looking ahead, down to 0 looking back
   int m_gestureMs;
@@ -80,12 +81,16 @@ struct RiderState {
   u16 m_holdMs;                // how long
   s8 m_lookSide; // the side the rider looks back to (-1, 1; 0 not chosen)
 
-  // The pose while riding (flag: chunk_38 passes a test of the game mode)
-  void AnimRide(struct RaceEntry *o, struct Pose *an, int flag);
-  // The pose from the player's input (chunk_38: in the game modes 5 and 6)
-  void AnimFromInput(struct RaceEntry *o, struct Pose *an);
-  // The pose holding on (chunk_38: in the game modes 5 and 6)
-  void AnimHold(struct RaceEntry *o, struct Pose *a);
+  // The pose while riding, from the rider's pose set (poses). jumpCrouch: the
+  // rider crouches at the jumps and landings (m_jumpState), else bounces
+  // (m_bounce); RaceEntry::Animate passes the race's category not 1 for a
+  // player, 2 for the AI
+  void AnimRide(struct RaceEntry *entry, struct Pose *poses, int jumpCrouch);
+  // The pose from the player's input (RaceEntry::Animate: in the categories 5
+  // and 6)
+  void AnimFromInput(struct RaceEntry *entry, struct Pose *poses);
+  // The pose holding on (RaceEntry::Animate: in the categories 5 and 6)
+  void AnimHold(struct RaceEntry *entry, struct Pose *poses);
   // The state reset; 1
   int Reset();
   // Empty in the shipped game. chunk_38 passes a turn of 0x320 or -0x320 (by
