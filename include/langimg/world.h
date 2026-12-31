@@ -14,12 +14,18 @@
 
 // The classes are declared outside extern "C" (their destructors' member
 // calls need it: docs/decomp.md, "C++ names")
+// WorldCell::m_sector: none
+#define WORLD_SECTOR_NONE (-1)
+// A face's size (WorldFace), and with its colour word (WorldFaceSet::m_wide)
+#define WORLD_FACE_SIZE 8
+#define WORLD_WIDE_FACE_SIZE 12
+
 // A cell of the grid (12 bytes): its objects and its sector
 struct WorldCell {
   short m_x, m_z;     // its place on the grid (x, z)
   Cobjet **m_objects; // the objects in it
   u16 m_count;        // how many (bit 15: visited, at run time)
-  short m_sector;     // its sector, or -1
+  short m_sector;     // its sector, or WORLD_SECTOR_NONE
 };
 
 // A sector (16 bytes): a batch of the ground's faces, on one block
@@ -145,6 +151,19 @@ struct World {
 // made into packets once per frame's parity, and the blocks they're on, placed
 // from the camera. Its pools hand out fixed-size items.
 
+// A PiecePool's most items (its m_n is a short)
+#define WORLDVIEW_POOL_MAX_ITEMS 0x7FFF
+// A face's node's size (WorldPiece): a flat one's packet a textured quad's 10
+// words (POLY_FT4), a shaded one's all of m_packet (POLY_GT4)
+#define WORLDVIEW_FLAT_NODE_SIZE 0x38
+#define WORLDVIEW_SHADED_NODE_SIZE 0x44
+// The frames' parities (m_frame & 1), each with its own nodes: an entry not
+// seen for this many frames has none left (WorldViewSector)
+#define WORLDVIEW_PARITIES 2
+// WorldView::m_load: all of a pool or of the frame's lines (Frustum::SetView:
+// 0x100 is the far distance as it is)
+#define WORLDVIEW_LOAD_ALL 281
+
 // A pool of the sectors' entries (0x68 bytes each, WorldViewSector)
 struct NodePool {
   WorldViewSector *m_used;  // the entries in use (the newest; they're linked
@@ -154,7 +173,7 @@ struct NodePool {
   short m_freeCount;        // how many free
   short m_count;            // how many
 
-  void Alloc(int n);
+  void Alloc(int count);
   NodePool();  // zeroed
   ~NodePool(); // Free
   void Free();
@@ -173,13 +192,13 @@ struct PiecePool {
   u8 **m_free;
   u8 *m_items; // 0x0C
 
-  void Alloc(int n, int size);
+  void Alloc(int count, int size);
   PiecePool();  // zeroed
   ~PiecePool(); // Free
   void Free();
   void Reset();
   // A chain of pieces added (worldview.cpp's own)
-  void NodeListAddChain(struct WorldPiece *n);
+  void NodeListAddChain(struct WorldPiece *piece);
   // A free piece taken, or 0 (worldview.cpp's inline)
   inline struct WorldPiece *Take();
 };
@@ -214,13 +233,14 @@ struct IdTable {
   short m_nfree;
   short m_blockCount; // 0x1C
 
-  void Alloc(int n, int m, WorldBlock *blocks, SVector *points);
+  void Alloc(int itemCount, int blockCount, WorldBlock *blocks,
+             SVector *points);
   IdTable();  // zeroed
   ~IdTable(); // Free
   void Free();
   void Reset();
-  WorldViewBlock *Ref(int i);
-  void Release(int i);
+  WorldViewBlock *Ref(int block);
+  void Release(int block);
 };
 
 // A face's node of a PiecePool (chunk_60b's WorldView::MakePackets makes them,
@@ -231,6 +251,15 @@ struct WorldPiece {
   WorldPiece *m_next;
   // m_flags
   enum { FLAG_TWO_SIDED = 0x10 };
+  // its kind (WorldView::MakePackets): flat or shaded, three or four points
+  enum {
+    KIND_QUAD = 1,
+    KIND_SHADED = 2,
+    KIND_FT3 = 0,
+    KIND_FT4 = KIND_QUAD,
+    KIND_GT3 = KIND_SHADED,
+    KIND_GT4 = KIND_SHADED | KIND_QUAD
+  };
 
   int m_flags;      // 0x08: FLAG_TWO_SIDED and 0x20 from the face's flags
   u32 m_depth;      // 0x0C
@@ -274,8 +303,9 @@ struct WorldView {
   PiecePool m_shaded; // 0x4C: the shaded faces' (0x44 bytes)
   // From 0x5C, cleared each frame: the load (WorldView::Draw), then half the
   // flat and the shaded nodes in use
-  u16 m_load; // the most of the pools' shares in use (281: all) and the
-              // frame's times' (Frustum::SetView shortens the view by it)
+  u16 m_load; // the most of the pools' shares in use (WORLDVIEW_LOAD_ALL: all)
+              // and the frame's times' (Frustum::SetView shortens the view by
+              // it)
   u16 m_flatHalf;
   u16 m_shadedHalf;
   short m_unused62[5]; // cleared each frame, never read
@@ -283,8 +313,9 @@ struct WorldView {
   u16 m_shadedMost;
   u16 m_sectorsMost; // 0x70
 
-  void Setup(int a, int b, int c, int e, int f, WorldMesh *g, WorldBlock *k,
-             int l);
+  // Its pools and table made, for the mesh and its blocks; spareCount unread
+  void Setup(int blockCount, int sectorCount, int flatCount, int shadedCount,
+             int spareCount, WorldMesh *mesh, WorldBlock *blocks, int index);
   WorldView();  // its pools' and table's constructors, then zeroed
   ~WorldView(); // Free, then its members' destructors
   void Free();
@@ -295,19 +326,20 @@ struct WorldView {
   void PlacePoints();
   void DrawSectors();
   // A sector's faces made into packets (worldview.cpp's own)
-  void MakePackets(struct WorldViewSector *e, struct WorldFace *f, int b);
-  // A cell's sector added, its entry made the first time (f, 0 or 1, unread);
-  // its frame set
-  void AddSector(WorldCell *w, int f);
-  // A strip's faces drawn, p the first (hand-written: worldview_draw.s)
-  void DrawGT3(WorldPiece *p);
-  void DrawGT4(WorldPiece *p);
-  void DrawFT3(WorldPiece *p);
-  void DrawFT4(WorldPiece *p);
+  void MakePackets(struct WorldViewSector *entry, struct WorldFace *face,
+                   int count);
+  // A cell's sector added, its entry made the first time (visList, the visible
+  // list it is from, 0 or 1, unread); its frame set
+  void AddSector(WorldCell *cell, int visList);
+  // A strip's faces drawn, first the first (hand-written: worldview_draw.s)
+  void DrawGT3(WorldPiece *first);
+  void DrawGT4(WorldPiece *first);
+  void DrawFT3(WorldPiece *first);
+  void DrawFT4(WorldPiece *first);
 
-  // A strip's n points (indices idx into pts) projected into the scratchpad
-  // (worldview.cpp)
-  static void Project(SVector *pts, short *idx, int n);
+  // A strip's count points (indices into points) projected into the
+  // scratchpad (worldview.cpp)
+  static void Project(SVector *points, short *indices, int count);
 };
 
 // The players' views (modulemr3.cpp's)

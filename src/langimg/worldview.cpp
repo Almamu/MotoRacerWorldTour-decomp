@@ -4,6 +4,7 @@
 #include "langimg/frame.h"
 #include "langimg/mr3.h"
 #include "langimg/screen.h"
+#include "langimg/spadstack.h"
 #include "langimg/vecmath.h"
 #include <inline_c.h>
 #include <libgpu.h>
@@ -21,9 +22,10 @@ int gUnreadColours[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 char *gAuthorName = "C.LOISEL";
 
 // The view's load (WorldView::Draw): the lines a frame may take (the frames it
-// takes, 3, by the race's mode: Race::MODE_RACE_2P's own, times 312 lines,
-// less 78)
-int gWorldViewFrameLines = 858;
+// takes, 3, by the race's mode: Race::MODE_RACE_2P's own, less a quarter of
+// one)
+int gWorldViewFrameLines =
+    3 * Display::LINES_PER_FRAME - Display::LINES_PER_FRAME / 4;
 s8 gWorldViewFrames = 3;
 s8 gWorldViewFramesRace2P = 3;
 PiecePool::PiecePool() { memset(this, 0, sizeof(PiecePool)); }
@@ -31,79 +33,80 @@ PiecePool::PiecePool() { memset(this, 0, sizeof(PiecePool)); }
 // Free, then GCC's test of the delete flag
 PiecePool::~PiecePool() { PiecePool::Free(); }
 
-/* n items of size bytes (n up to 0x7FFF). */
-void PiecePool::Alloc(int n, int size) {
-  if (n > 0x7FFF) {
-    n = 0x7FFF;
+/* count items of size bytes (up to WORLDVIEW_POOL_MAX_ITEMS). */
+void PiecePool::Alloc(int count, int size) {
+  if (count > WORLDVIEW_POOL_MAX_ITEMS) {
+    count = WORLDVIEW_POOL_MAX_ITEMS;
   }
-  if (n < 0) {
-    n = 0;
+  if (count < 0) {
+    count = 0;
   }
   m_size = size;
-  m_n = n;
-  m_items = (u8 *)calloc(n, size);
-  m_free = (u8 **)calloc(n, 4);
+  m_n = count;
+  m_items = (u8 *)calloc(count, size);
+  m_free = (u8 **)calloc(count, sizeof(u8 *));
   PiecePool::Reset();
 }
 
 void PiecePool::Free() {
-  PiecePool *o = this;
+  PiecePool *pool = this;
 
-  if (o->m_items) {
-    free(o->m_items);
-    o->m_items = 0;
+  if (pool->m_items) {
+    free(pool->m_items);
+    pool->m_items = 0;
   }
-  if (o->m_free) {
-    free(o->m_free);
-    o->m_free = 0;
+  if (pool->m_free) {
+    free(pool->m_free);
+    pool->m_free = 0;
   }
-  memset(o, 0, 0x10);
+  memset(pool, 0, sizeof(PiecePool));
 }
 
 /* Every item free. */
 void PiecePool::Reset() {
-  u8 *e = m_items;
+  u8 *item = m_items;
   int i;
 
   m_nfree = m_n;
   for (i = 0; i < m_n; i++) {
-    m_free[i] = e;
-    e += m_size;
+    m_free[i] = item;
+    item += m_size;
   }
 }
 
-IdTable::IdTable() { memset(this, 0, 0x20); }
+IdTable::IdTable() { memset(this, 0, sizeof(IdTable)); }
 
 // Free, then GCC's test of the delete flag
 IdTable::~IdTable() { IdTable::Free(); }
 
-void IdTable::Alloc(int n, int m, WorldBlock *blocks, SVector *points) {
+void IdTable::Alloc(int itemCount, int blockCount, WorldBlock *blocks,
+                    SVector *points) {
   m_blocks = blocks;
-  m_n = n;
-  m_blockCount = m;
+  m_n = itemCount;
+  m_blockCount = blockCount;
   m_points = points;
-  m_refs = new IdRef[m];
-  m_free = new short[n];
-  m_items = new WorldViewBlock[n];
+  m_refs = new IdRef[blockCount];
+  m_free = new short[itemCount];
+  m_items = new WorldViewBlock[itemCount];
   IdTable::Reset();
 }
 
 void IdTable::Free() {
-  IdTable *o = this;
+  IdTable *table = this;
 
-  if (o->m_refs) {
-    delete[] o->m_refs;
-    o->m_refs = 0;
+  if (table->m_refs) {
+    delete[] table->m_refs;
+    table->m_refs = 0;
   }
-  if (o->m_free) {
-    delete[] o->m_free;
-    o->m_free = 0;
+  if (table->m_free) {
+    delete[] table->m_free;
+    table->m_free = 0;
   }
-  if (o->m_items) {
-    delete[] o->m_items;
-    o->m_items = 0;
+  if (table->m_items) {
+    delete[] table->m_items;
+    table->m_items = 0;
   }
-  memset(o, 0, 0x20);
+  memset(table, 0, sizeof(IdTable));
 }
 
 void IdTable::Reset() {
@@ -123,50 +126,50 @@ void IdTable::Reset() {
  * address is summed as an int, the index first (as a pointer sum the
  * array's address came first), and the item's address is summed again
  * for the return, after the stores. */
-WorldViewBlock *IdTable::Ref(int i) {
-  IdTable *o = this;
+WorldViewBlock *IdTable::Ref(int block) {
+  IdTable *table = this;
 
-  IdRef *r = (IdRef *)(i * 4 + (int)o->m_refs);
-  WorldViewBlock *t;
-  int k;
+  IdRef *ref = (IdRef *)(block * 4 + (int)table->m_refs);
+  WorldViewBlock *item;
+  int itemIndex;
 
-  if (r->m_n > 0) {
-    r->m_n++;
-    return &o->m_items[o->m_refs[i].m_item];
+  if (ref->m_n > 0) {
+    ref->m_n++;
+    return &table->m_items[table->m_refs[block].m_item];
   }
-  if (o->m_nfree) {
-    k = o->m_free[--o->m_nfree];
-    r->m_n = 1;
-    o->m_refs[i].m_item = k;
-    t = &o->m_items[k];
-    t->m_points = o->m_points + o->m_blocks[i].m_idx;
-    t->m_pos.vx = o->m_blocks[i].m_x << 12;
-    t->m_pos.vy = 0;
-    t->m_pos.vz = o->m_blocks[i].m_z << 12;
-    t->m_next = 0;
-    t->m_prev = o->m_last;
-    o->m_last->m_next = t;
-    o->m_last = t;
-    return &o->m_items[k];
+  if (table->m_nfree) {
+    itemIndex = table->m_free[--table->m_nfree];
+    ref->m_n = 1;
+    table->m_refs[block].m_item = itemIndex;
+    item = &table->m_items[itemIndex];
+    item->m_points = table->m_points + table->m_blocks[block].m_idx;
+    item->m_pos.vx = table->m_blocks[block].m_x << 12;
+    item->m_pos.vy = 0;
+    item->m_pos.vz = table->m_blocks[block].m_z << 12;
+    item->m_next = 0;
+    item->m_prev = table->m_last;
+    table->m_last->m_next = item;
+    table->m_last = item;
+    return &table->m_items[itemIndex];
   }
   return 0;
 }
 
 /* An id released: its item unlinked and its index free again. */
-void IdTable::Release(int i) {
-  m_refs[i].m_n--;
-  if (!m_refs[i].m_n) {
-    WorldViewBlock *t = &m_items[m_refs[i].m_item];
+void IdTable::Release(int block) {
+  m_refs[block].m_n--;
+  if (!m_refs[block].m_n) {
+    WorldViewBlock *item = &m_items[m_refs[block].m_item];
 
-    if (t->m_prev) {
-      t->m_prev->m_next = t->m_next;
+    if (item->m_prev) {
+      item->m_prev->m_next = item->m_next;
     }
-    if (t->m_next) {
-      t->m_next->m_prev = t->m_prev;
+    if (item->m_next) {
+      item->m_next->m_prev = item->m_prev;
     } else {
-      m_last = t->m_prev;
+      m_last = item->m_prev;
     }
-    m_free[m_nfree++] = m_refs[i].m_item;
+    m_free[m_nfree++] = m_refs[block].m_item;
   }
 }
 
@@ -175,55 +178,57 @@ NodePool::NodePool() { memset(this, 0, sizeof(NodePool)); }
 // Free, then GCC's test of the delete flag
 NodePool::~NodePool() { NodePool::Free(); }
 
-void NodePool::Alloc(int n) {
-  m_count = n;
-  m_items = (WorldViewSector *)calloc(n, sizeof(WorldViewSector));
-  m_free = (WorldViewSector **)calloc(n, sizeof(WorldViewSector *));
+void NodePool::Alloc(int count) {
+  m_count = count;
+  m_items = (WorldViewSector *)calloc(count, sizeof(WorldViewSector));
+  m_free = (WorldViewSector **)calloc(count, sizeof(WorldViewSector *));
   NodePool::Reset();
 }
 
 void NodePool::Free() {
-  NodePool *p = this;
+  NodePool *pool = this;
 
-  if (p->m_items) {
-    free(p->m_items);
-    p->m_items = 0;
+  if (pool->m_items) {
+    free(pool->m_items);
+    pool->m_items = 0;
   }
-  if (p->m_free) {
-    free(p->m_free);
-    p->m_free = 0;
+  if (pool->m_free) {
+    free(pool->m_free);
+    pool->m_free = 0;
   }
-  memset(p, 0, 0x10);
+  memset(pool, 0, sizeof(NodePool));
 }
 
 /* Every item free. */
 void NodePool::Reset() {
-  WorldViewSector *e = m_items;
+  WorldViewSector *item = m_items;
   int i;
 
   m_used = 0;
   m_freeCount = m_count;
   for (i = 0; i < m_count; i++) {
-    m_free[i] = e;
-    e++;
+    m_free[i] = item;
+    item++;
   }
 }
 
 /* The constructor: the members' (the blocks' table, the sectors' pool, the
  * flat and shaded pieces' pools), then the view zeroed. */
-WorldView::WorldView() { memset(this, 0, 0x74); }
+WorldView::WorldView() { memset(this, 0, sizeof(WorldView)); }
 
 /* The destructor: freed, then the members' destructors (GCC's, in reverse). */
 WorldView::~WorldView() { WorldView::Free(); }
 
-void WorldView::Setup(int a, int b, int c, int e, int f, WorldMesh *g,
-                      WorldBlock *k, int l) {
-  m_index = l;
-  m_mesh = g;
-  m_blocks.IdTable::Alloc(b < a ? b : a, a, k, g->m_points);
-  m_sectors.NodePool::Alloc(b);
-  m_flat.PiecePool::Alloc(c, 0x38);
-  m_shaded.PiecePool::Alloc(e, 0x44);
+void WorldView::Setup(int blockCount, int sectorCount, int flatCount,
+                      int shadedCount, int spareCount, WorldMesh *mesh,
+                      WorldBlock *blocks, int index) {
+  m_index = index;
+  m_mesh = mesh;
+  m_blocks.IdTable::Alloc(sectorCount < blockCount ? sectorCount : blockCount,
+                          blockCount, blocks, mesh->m_points);
+  m_sectors.NodePool::Alloc(sectorCount);
+  m_flat.PiecePool::Alloc(flatCount, WORLDVIEW_FLAT_NODE_SIZE);
+  m_shaded.PiecePool::Alloc(shadedCount, WORLDVIEW_SHADED_NODE_SIZE);
 }
 
 void WorldView::Free() {
@@ -231,7 +236,7 @@ void WorldView::Free() {
   m_sectors.NodePool::Free();
   m_flat.PiecePool::Free();
   m_shaded.PiecePool::Free();
-  memset(this, 0, 0x74);
+  memset(this, 0, sizeof(WorldView));
 }
 
 void WorldView::BeginFrame() {
@@ -249,157 +254,163 @@ void WorldView::BeginFrame() {
 /* A view drawn: the GTE's far colour and depth cueing cleared around its
  * parts (chunk_61's WorldView::DrawSectors last), then its pools' use brought
  * up to date (half of each in use, the most) and its load, the most of their
- * shares and the frame's two times' (281: all). The last maximum is taken in
- * the quotient's variable (u) against a copy of the first (k = s), and the copy
- * kept with a dead k = 0 at the end: k then lives past the end of the CSE
- * block, longer than s, so its register is the one the test and the move use
- * (without it the copy is propagated away, 20 off; the maximum in k: 4 off, the
+ * shares and the frame's two times' (WORLDVIEW_LOAD_ALL: all). The last maximum
+ * is taken in the quotient's variable (drawLoad) against a copy of the first
+ * (loadCopy = vsyncLoad), and the copy kept with a dead loadCopy = 0 at the
+ * end: loadCopy then lives past the end of the CSE block, longer than
+ * vsyncLoad, so its register is the one the test and the move use (without it
+ * the copy is propagated away, 20 off; the maximum in loadCopy: 4 off, the
  * quotient in $a1). The zeros for the GTE are constant operands: the
  * reload register, set after the argument's copy as the original's (with
  * a register variable set to 0 it came first). */
 void WorldView::Draw() {
-  int d;
-  int a, b, c;
-  int k, s, t;
-  u16 w, h;
-  int e, f;
+  int inUse;
+  int flatLoad, shadedLoad, sectorLoad;
+  int loadCopy, vsyncLoad, poolLoad;
+  u16 sectorCount, shadedCount;
+  int shadedDivisor, count;
 
-  GTE_CTC2(0, 21);
+  GTE_CTC2(0, 21); // the far colour (RFC, GFC, BFC)
   GTE_CTC2(0, 22);
   GTE_CTC2(0, 23);
   ReleaseOld();
   BuildPending();
   PlacePoints();
   DrawSectors();
-  GTE_CTC2(0, 27);
+  GTE_CTC2(0, 27); // the depth cueing (DQA, DQB)
   GTE_CTC2(0, 28);
   m_flatHalf = (m_flat.m_n - m_flat.m_nfree) / 2;
-  d = m_flat.m_n - m_flat.m_nfree;
+  inUse = m_flat.m_n - m_flat.m_nfree;
   m_shadedHalf = (m_shaded.m_n - m_shaded.m_nfree) / 2;
-  if (m_flatMost < d) {
-    m_flatMost = d;
+  if (m_flatMost < inUse) {
+    m_flatMost = inUse;
   }
-  d = m_shaded.m_n - m_shaded.m_nfree;
-  if (m_shadedMost < d) {
-    m_shadedMost = d;
+  inUse = m_shaded.m_n - m_shaded.m_nfree;
+  if (m_shadedMost < inUse) {
+    m_shadedMost = inUse;
   }
-  d = m_sectors.m_count - m_sectors.m_freeCount;
-  w = m_sectors.m_count;
-  if (m_sectorsMost < d) {
-    m_sectorsMost = d;
+  inUse = m_sectors.m_count - m_sectors.m_freeCount;
+  sectorCount = m_sectors.m_count;
+  if (m_sectorsMost < inUse) {
+    m_sectorsMost = inUse;
   }
-  h = m_shaded.m_n;
-  a = m_flat.m_n ? m_flatHalf * 562 / m_flat.m_n : 0;
-  e = (short)h;
-  b = e ? m_shadedHalf * 562 / e : 0;
-  f = (short)w;
-  c = f ? d * 281 / f : 0;
-  if (b < a) {
-    b = a;
+  shadedCount = m_shaded.m_n;
+  flatLoad =
+      m_flat.m_n ? m_flatHalf * (2 * WORLDVIEW_LOAD_ALL) / m_flat.m_n : 0;
+  shadedDivisor = (short)shadedCount;
+  shadedLoad = shadedDivisor
+                   ? m_shadedHalf * (2 * WORLDVIEW_LOAD_ALL) / shadedDivisor
+                   : 0;
+  count = (short)sectorCount;
+  sectorLoad = count ? inUse * WORLDVIEW_LOAD_ALL / count : 0;
+  if (shadedLoad < flatLoad) {
+    shadedLoad = flatLoad;
   }
-  t = c;
-  if (t < b) {
-    t = b;
+  poolLoad = sectorLoad;
+  if (poolLoad < shadedLoad) {
+    poolLoad = shadedLoad;
   }
   if (gRace->m_race->m_mode == Race::MODE_RACE_2P) {
-    f = gWorldViewFramesRace2P;
+    count = gWorldViewFramesRace2P;
   } else {
-    f = gWorldViewFrames;
+    count = gWorldViewFrames;
   }
-  gWorldViewFrameLines = f * 312 - 78;
-  s = gDisplay->m_vsync * 281 / gWorldViewFrameLines;
-  if (s < t) {
-    s = t;
+  gWorldViewFrameLines =
+      count * Display::LINES_PER_FRAME - Display::LINES_PER_FRAME / 4;
+  vsyncLoad = gDisplay->m_vsync * WORLDVIEW_LOAD_ALL / gWorldViewFrameLines;
+  if (vsyncLoad < poolLoad) {
+    vsyncLoad = poolLoad;
   }
   {
-    int u = gDisplay->m_drawTime * 281 / gWorldViewFrameLines;
+    int drawLoad =
+        gDisplay->m_drawTime * WORLDVIEW_LOAD_ALL / gWorldViewFrameLines;
 
-    k = s;
-    if (u < k) {
-      u = k;
+    loadCopy = vsyncLoad;
+    if (drawLoad < loadCopy) {
+      drawLoad = loadCopy;
     }
-    m_load = u;
-    k = 0;
+    m_load = drawLoad;
+    loadCopy = 0;
   }
 }
 
 /* A chain of nodes added, unlinked. */
-void PiecePool::NodeListAddChain(WorldPiece *n) {
-  int i = m_nfree;
+void PiecePool::NodeListAddChain(WorldPiece *piece) {
+  int freeCount = m_nfree;
 
   do {
     WorldPiece *next;
 
-    m_free[i] = (u8 *)n;
-    next = n->m_next;
-    n->m_next = 0;
-    n = next;
-    i++;
-  } while (n);
-  m_nfree = i;
+    m_free[freeCount] = (u8 *)piece;
+    next = piece->m_next;
+    piece->m_next = 0;
+    piece = next;
+    freeCount++;
+  } while (piece);
+  m_nfree = freeCount;
 }
 
 /* The entries past their frame released: their nodes given back for this
- * parity, and those two frames old freed. */
+ * parity, and those not seen in either parity's frame freed. */
 void WorldView::ReleaseOld() {
   int frame = m_frame;
-  WorldViewSector *e = m_sectors.m_used;
-  int par = frame & 1;
+  WorldViewSector *entry = m_sectors.m_used;
+  int parity = frame & 1;
 
-  if (e) {
-    int old = frame - 2;
+  if (entry) {
+    int stale = frame - WORLDVIEW_PARITIES;
 
     do {
-      int rm = 0;
-      int f = (s8)e->m_failed;
+      int release = 0;
+      int failed = (s8)entry->m_failed;
       WorldViewSector *next;
 
-      if (par) {
-        f >>= 1;
+      if (parity) {
+        failed >>= 1;
       }
-      next = e->m_next;
-      f &= 1;
-      if (e->m_frame != frame || f) {
-        if (e->m_ft3[par]) {
-          m_flat.NodeListAddChain(e->m_ft3[par]);
-          e->m_ft3[par] = 0;
+      next = entry->m_next;
+      failed &= 1;
+      if (entry->m_frame != frame || failed) {
+        if (entry->m_ft3[parity]) {
+          m_flat.NodeListAddChain(entry->m_ft3[parity]);
+          entry->m_ft3[parity] = 0;
         }
-        if (e->m_ft4[par]) {
-          m_flat.NodeListAddChain(e->m_ft4[par]);
-          e->m_ft4[par] = 0;
+        if (entry->m_ft4[parity]) {
+          m_flat.NodeListAddChain(entry->m_ft4[parity]);
+          entry->m_ft4[parity] = 0;
         }
-        if (e->m_gt3[par]) {
-          m_shaded.NodeListAddChain(e->m_gt3[par]);
-          e->m_gt3[par] = 0;
+        if (entry->m_gt3[parity]) {
+          m_shaded.NodeListAddChain(entry->m_gt3[parity]);
+          entry->m_gt3[parity] = 0;
         }
-        if (e->m_gt4[par]) {
-          m_shaded.NodeListAddChain(e->m_gt4[par]);
-          e->m_gt4[par] = 0;
+        if (entry->m_gt4[parity]) {
+          m_shaded.NodeListAddChain(entry->m_gt4[parity]);
+          entry->m_gt4[parity] = 0;
         }
-        e->m_done[par] = 0;
-        if (frame - e->m_frame >= 2) {
-          e->m_frame = old;
-          rm = 1;
+        entry->m_done[parity] = 0;
+        if (frame - entry->m_frame >= WORLDVIEW_PARITIES) {
+          entry->m_frame = stale;
+          release = 1;
         }
       }
-      if (rm == 1) {
-        NodePool *p;
+      if (release == 1) {
+        NodePool *pool;
 
-        *e->m_owner = 0;
-        m_blocks.Release(e->m_id);
-        p = &m_sectors;
-        if (e->m_next) {
-          e->m_next->m_prev = e->m_prev;
+        *entry->m_owner = 0;
+        m_blocks.Release(entry->m_id);
+        pool = &m_sectors;
+        if (entry->m_next) {
+          entry->m_next->m_prev = entry->m_prev;
         }
-        if (e->m_prev) {
-          e->m_prev->m_next = e->m_next;
+        if (entry->m_prev) {
+          entry->m_prev->m_next = entry->m_next;
         } else {
-          m_sectors.m_used = e->m_next;
+          m_sectors.m_used = entry->m_next;
         }
-        p->m_free[p->m_freeCount++] = e;
+        pool->m_free[pool->m_freeCount++] = entry;
       }
-      e = next;
-    } while (e);
+      entry = next;
+    } while (entry);
   }
 }
 
@@ -408,72 +419,72 @@ void WorldView::ReleaseOld() {
 
 // An item taken from the pool and put at the head of its list, or 0
 inline WorldViewSector *NodePool::Take() {
-  WorldViewSector *n;
+  WorldViewSector *entry;
 
   if (!m_freeCount) {
     return 0;
   }
-  n = m_free[--m_freeCount];
-  n->m_prev = 0;
-  n->m_next = m_used;
+  entry = m_free[--m_freeCount];
+  entry->m_prev = 0;
+  entry->m_next = m_used;
   if (m_used) {
-    m_used->m_prev = n;
+    m_used->m_prev = entry;
   }
-  m_used = n;
-  return n;
+  m_used = entry;
+  return entry;
 }
 
-// A sprite's node taken from the holder's pool (NodePool::Take) and filled
-// from the game's table, then its frame set. Global CSE's PRE copies the test's
-// load of h->m_00 for the last read; the second CSE pass (after loop) takes
+// A cell's sector's entry taken from the pool (NodePool::Take) and filled from
+// the world's sectors, then its frame set. Global CSE's PRE copies the test's
+// load of the entry for the last read; the second CSE pass (after loop) takes
 // that copy out again.
-void WorldView::AddSector(WorldCell *w, int f) {
-  if (gRace && w) {
-    WorldFaceSet *m = m_mesh->m_faceSet;
-    World *b = gRace->m_world;
-    WorldSector *tbl = (WorldSector *)b->m_sectors;
-    short *ids = b->m_indices;
-    int wide = m->m_wide == 1;
-    u16 t = m_frame;
-    u8 *frames = m->m_faces;
-    WorldSector *e;
-    WorldViewSector *n;
+void WorldView::AddSector(WorldCell *cell, int visList) {
+  if (gRace && cell) {
+    WorldFaceSet *faceSet = m_mesh->m_faceSet;
+    World *world = gRace->m_world;
+    WorldSector *sectors = (WorldSector *)world->m_sectors;
+    short *indices = world->m_indices;
+    int wide = faceSet->m_wide == 1;
+    u16 frame = m_frame;
+    u8 *faces = faceSet->m_faces;
+    WorldSector *sector;
+    WorldViewSector *entry;
 
-    if (w->m_sector == -1) {
+    if (cell->m_sector == WORLD_SECTOR_NONE) {
       return;
     }
-    e = &tbl[w->m_sector];
-    if (!e->m_views[m_index]) {
-      n = m_sectors.Take();
-      if (!n) {
+    sector = &sectors[cell->m_sector];
+    if (!sector->m_views[m_index]) {
+      entry = m_sectors.Take();
+      if (!entry) {
         return;
       }
-      e->m_views[m_index] = n;
-      n->m_failed = 0;
-      n->m_done[0] = 0;
-      n->m_done[1] = 0;
-      n->m_frame = t - 2;
-      n->m_pointCount = e->m_pointCount;
-      n->m_faceCount = e->m_faceCount;
-      n->m_ft3[0] = 0;
-      n->m_ft4[0] = 0;
-      n->m_gt3[0] = 0;
-      n->m_gt4[0] = 0;
-      n->m_ft3[1] = 0;
-      n->m_ft4[1] = 0;
-      n->m_gt3[1] = 0;
-      n->m_gt4[1] = 0;
-      n->m_indices = &ids[e->m_firstIndex];
+      sector->m_views[m_index] = entry;
+      entry->m_failed = 0;
+      entry->m_done[0] = 0;
+      entry->m_done[1] = 0;
+      entry->m_frame = frame - WORLDVIEW_PARITIES; // not seen
+      entry->m_pointCount = sector->m_pointCount;
+      entry->m_faceCount = sector->m_faceCount;
+      entry->m_ft3[0] = 0;
+      entry->m_ft4[0] = 0;
+      entry->m_gt3[0] = 0;
+      entry->m_gt4[0] = 0;
+      entry->m_ft3[1] = 0;
+      entry->m_ft4[1] = 0;
+      entry->m_gt3[1] = 0;
+      entry->m_gt4[1] = 0;
+      entry->m_indices = &indices[sector->m_firstIndex];
       if (wide) {
-        n->m_faces = frames + e->m_firstFace * 12;
+        entry->m_faces = faces + sector->m_firstFace * WORLD_WIDE_FACE_SIZE;
       } else {
-        n->m_faces = frames + e->m_firstFace * 8;
+        entry->m_faces = faces + sector->m_firstFace * WORLD_FACE_SIZE;
       }
-      n->m_block = m_blocks.Ref(e->m_block);
-      n->m_id = e->m_block;
-      n->m_owner = &e->m_views[m_index];
+      entry->m_block = m_blocks.Ref(sector->m_block);
+      entry->m_id = sector->m_block;
+      entry->m_owner = &sector->m_views[m_index];
     }
-    e->m_views[m_index]->m_frame = t;
+    sector->m_views[m_index]->m_frame = frame;
   }
 }
 
@@ -487,7 +498,7 @@ inline WorldPiece *PiecePool::Take() {
   return (WorldPiece *)m_free[--m_nfree];
 }
 
-/* An entry's n faces made into packets, one list of each kind (flat or
+/* An entry's count faces made into packets, one list of each kind (flat or
  * shaded, three or four points), each node from its kind's pool; the lists
  * kept for this frame's parity, with whether a pool ran out.
  * The lists' heads and tails are eight scalars, initialized where they're
@@ -496,293 +507,304 @@ inline WorldPiece *PiecePool::Take() {
  * address taken before the pool's test, the fail flag set in each case
  * before the jump out, and the mask computed right after the first colour
  * (or the colours' pointer), as the original orders it. In every case the
- * code is or-ed into the first colour as a statement of its own (c0 |=
- * code << 24), in the shaded ones right after c[0]'s read (Group 5ad). */
-void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
-  WorldPiece *h0 = 0, *h1 = 0, *h2 = 0, *h3 = 0;
-  WorldPiece *t0 = 0, *t1 = 0, *t2 = 0, *t3 = 0;
-  int full;
-  int step;
-  int fail = 0;
-  int par;
+ * code is or-ed into the first colour as a statement of its own (colour0 |=
+ * code << GPU_CODE_SHIFT), in the shaded ones right after colours[0]'s read
+ * (Group 5ad). The tags' lengths are the packets' words, as libgpu's
+ * setPolyFT3 and the others set them. */
+void WorldView::MakePackets(WorldViewSector *entry, WorldFace *face,
+                            int count) {
+  WorldPiece *ft3Head = 0, *ft4Head = 0, *gt3Head = 0, *gt4Head = 0;
+  WorldPiece *ft3Tail = 0, *ft4Tail = 0, *gt3Tail = 0, *gt4Tail = 0;
+  int wide;
+  int faceSize;
+  int failed = 0;
+  int parity;
 
-  full = m_mesh->m_faceSet->m_wide == 1;
-  step = 8;
-  if (full) {
-    step = 12;
+  wide = m_mesh->m_faceSet->m_wide == 1;
+  faceSize = WORLD_FACE_SIZE;
+  if (wide) {
+    faceSize = WORLD_WIDE_FACE_SIZE;
   }
   do {
-    u32 fl = f->m_flags;
-    u32 q = fl & WorldFace::FLAG_QUAD;
-    int k = q == WorldFace::FLAG_QUAD;
-    WorldFaceTex *uv;
+    u32 faceFlags = face->m_flags;
+    u32 quad = faceFlags & WorldFace::FLAG_QUAD;
+    int kind = quad == WorldFace::FLAG_QUAD;
+    WorldFaceTex *tex;
 
-    if (fl & WorldFace::FLAG_SHADED) {
-      k |= 2;
+    if (faceFlags & WorldFace::FLAG_SHADED) {
+      kind |= WorldPiece::KIND_SHADED;
     }
-    uv = (WorldFaceTex *)(m_mesh->m_faceSet->m_textures + f->m_texture);
-    switch (k) {
-    case 0: {
-      WorldPiece *p;
-      u32 *pk;
+    tex = (WorldFaceTex *)(m_mesh->m_faceSet->m_textures + face->m_texture);
+    switch (kind) {
+    case WorldPiece::KIND_FT3: {
+      WorldPiece *piece;
+      u32 *packet;
       int code;
-      int m;
-      u32 w;
-      u32 c0;
-      u32 u0, u1;
-      u16 u2;
+      int pieceFlags;
+      u32 points;
+      u32 colour0;
+      u32 uv0, uv1;
+      u16 uv2;
 
-      p = m_flat.Take();
-      pk = p->m_packet;
-      if (!p) {
-        fail = 1;
+      piece = m_flat.Take();
+      packet = piece->m_packet;
+      if (!piece) {
+        failed = 1;
         goto done;
       }
-      code = (fl & WorldFace::FLAG_SEMI_TRANS) ? GPU_POLY_FT3 | GPU_SEMI_TRANS
-                                               : GPU_POLY_FT3;
-      w = f->m_points;
-      if (full) {
-        c0 = f->m_colour;
+      code = (faceFlags & WorldFace::FLAG_SEMI_TRANS)
+                 ? GPU_POLY_FT3 | GPU_SEMI_TRANS
+                 : GPU_POLY_FT3;
+      points = face->m_points;
+      if (wide) {
+        colour0 = face->m_colour;
       } else {
-        c0 = uv->m_colors[0];
+        colour0 = tex->m_colors[0];
       }
-      c0 |= code << GPU_CODE_SHIFT;
-      m = (int)((fl << 30) & 0xC0000000) >> 9;
-      u0 = uv->m_uv0;
-      u1 = uv->m_uv1;
-      u2 = uv->m_uv23s[0];
-      pk[1] = c0;
-      ((u8 *)pk)[3] = 7;
-      pk[3] = u0;
-      pk[5] = u1;
-      ((u16 *)pk)[14] = u2;
-      if (fl & WorldFace::FLAG_TWO_SIDED) {
-        m |= WorldPiece::FLAG_TWO_SIDED;
+      colour0 |= code << GPU_CODE_SHIFT;
+      // the face's depth bias (its low two bits), signed, from bit 21
+      pieceFlags = (int)((faceFlags << 30) & 0xC0000000) >> 9;
+      uv0 = tex->m_uv0;
+      uv1 = tex->m_uv1;
+      uv2 = tex->m_uv23s[0];
+      packet[1] = colour0;
+      ((u8 *)packet)[3] = 7;
+      packet[3] = uv0;
+      packet[5] = uv1;
+      ((u16 *)packet)[14] = uv2;
+      if (faceFlags & WorldFace::FLAG_TWO_SIDED) {
+        pieceFlags |= WorldPiece::FLAG_TWO_SIDED;
       }
-      if (fl & 0x80) {
-        m |= 0x20;
+      if (faceFlags & 0x80) { // its meaning isn't known
+        pieceFlags |= 0x20;
       }
-      p->m_flags = m;
-      p->m_depth = w;
-      p->m_tex = uv;
-      if (!h0) {
-        h0 = p;
+      piece->m_flags = pieceFlags;
+      piece->m_depth = points;
+      piece->m_tex = tex;
+      if (!ft3Head) {
+        ft3Head = piece;
       } else {
-        t0->m_next = p;
+        ft3Tail->m_next = piece;
       }
-      t0 = p;
+      ft3Tail = piece;
       break;
     }
-    case 1: {
-      WorldPiece *p;
-      u32 *pk;
+    case WorldPiece::KIND_FT4: {
+      WorldPiece *piece;
+      u32 *packet;
       int code;
-      int m;
-      u32 w;
-      u32 c0;
-      u32 u0, u1;
-      u16 u2, u3;
+      int pieceFlags;
+      u32 points;
+      u32 colour0;
+      u32 uv0, uv1;
+      u16 uv2, uv3;
 
-      p = m_flat.Take();
-      pk = p->m_packet;
-      if (!p) {
-        fail = 1;
+      piece = m_flat.Take();
+      packet = piece->m_packet;
+      if (!piece) {
+        failed = 1;
         goto done;
       }
-      code = (fl & WorldFace::FLAG_SEMI_TRANS) ? GPU_POLY_FT4 | GPU_SEMI_TRANS
-                                               : GPU_POLY_FT4;
-      w = f->m_points;
-      if (full) {
-        c0 = f->m_colour;
+      code = (faceFlags & WorldFace::FLAG_SEMI_TRANS)
+                 ? GPU_POLY_FT4 | GPU_SEMI_TRANS
+                 : GPU_POLY_FT4;
+      points = face->m_points;
+      if (wide) {
+        colour0 = face->m_colour;
       } else {
-        c0 = uv->m_colors[0];
+        colour0 = tex->m_colors[0];
       }
-      c0 |= code << GPU_CODE_SHIFT;
-      m = (int)((fl << 30) & 0xC0000000) >> 9;
-      u0 = uv->m_uv0;
-      u1 = uv->m_uv1;
-      u2 = uv->m_uv23s[0];
-      u3 = uv->m_uv23s[1];
-      pk[1] = c0;
-      ((u8 *)pk)[3] = 9;
-      pk[3] = u0;
-      pk[5] = u1;
-      ((u16 *)pk)[18] = u2;
-      ((u16 *)pk)[14] = u3;
-      if (fl & WorldFace::FLAG_TWO_SIDED) {
-        m |= WorldPiece::FLAG_TWO_SIDED;
+      colour0 |= code << GPU_CODE_SHIFT;
+      // the face's depth bias (its low two bits), signed, from bit 21
+      pieceFlags = (int)((faceFlags << 30) & 0xC0000000) >> 9;
+      uv0 = tex->m_uv0;
+      uv1 = tex->m_uv1;
+      uv2 = tex->m_uv23s[0];
+      uv3 = tex->m_uv23s[1];
+      packet[1] = colour0;
+      ((u8 *)packet)[3] = 9;
+      packet[3] = uv0;
+      packet[5] = uv1;
+      ((u16 *)packet)[18] = uv2;
+      ((u16 *)packet)[14] = uv3;
+      if (faceFlags & WorldFace::FLAG_TWO_SIDED) {
+        pieceFlags |= WorldPiece::FLAG_TWO_SIDED;
       }
-      if (fl & 0x80) {
-        m |= 0x20;
+      if (faceFlags & 0x80) { // its meaning isn't known
+        pieceFlags |= 0x20;
       }
-      p->m_flags = m;
-      p->m_depth = w;
-      p->m_tex = uv;
-      if (!h1) {
-        h1 = p;
+      piece->m_flags = pieceFlags;
+      piece->m_depth = points;
+      piece->m_tex = tex;
+      if (!ft4Head) {
+        ft4Head = piece;
       } else {
-        t1->m_next = p;
+        ft4Tail->m_next = piece;
       }
-      t1 = p;
+      ft4Tail = piece;
       break;
     }
-    case 2: {
-      WorldPiece *p;
-      u32 *pk;
+    case WorldPiece::KIND_GT3: {
+      WorldPiece *piece;
+      u32 *packet;
       int code;
-      int m;
-      u32 w;
-      u32 *c;
-      u32 c0, c1, c2;
-      u32 u0, u1;
-      u16 u2;
+      int pieceFlags;
+      u32 points;
+      u32 *colours;
+      u32 colour0, colour1, colour2;
+      u32 uv0, uv1;
+      u16 uv2;
 
-      p = m_shaded.Take();
-      pk = p->m_packet;
-      if (!p) {
-        fail = 1;
+      piece = m_shaded.Take();
+      packet = piece->m_packet;
+      if (!piece) {
+        failed = 1;
         goto done;
       }
-      code = (fl & WorldFace::FLAG_SEMI_TRANS) ? GPU_POLY_GT3 | GPU_SEMI_TRANS
-                                               : GPU_POLY_GT3;
-      w = f->m_points;
-      c = uv->m_colors;
-      if (full) {
-        c = f->m_colours;
+      code = (faceFlags & WorldFace::FLAG_SEMI_TRANS)
+                 ? GPU_POLY_GT3 | GPU_SEMI_TRANS
+                 : GPU_POLY_GT3;
+      points = face->m_points;
+      colours = tex->m_colors;
+      if (wide) {
+        colours = face->m_colours;
       }
-      m = (int)((fl << 30) & 0xC0000000) >> 9;
-      c0 = c[0];
-      c0 |= code << GPU_CODE_SHIFT;
-      c1 = c[1];
-      c2 = c[2];
-      u0 = uv->m_uv0;
-      u1 = uv->m_uv1;
-      u2 = uv->m_uv23s[0];
-      ((u8 *)pk)[3] = 9;
-      pk[3] = u0;
-      pk[6] = u1;
-      ((u16 *)pk)[18] = u2;
-      pk[1] = c0;
-      pk[4] = c1;
-      pk[7] = c2;
-      if (fl & WorldFace::FLAG_TWO_SIDED) {
-        m |= WorldPiece::FLAG_TWO_SIDED;
+      // the face's depth bias (its low two bits), signed, from bit 21
+      pieceFlags = (int)((faceFlags << 30) & 0xC0000000) >> 9;
+      colour0 = colours[0];
+      colour0 |= code << GPU_CODE_SHIFT;
+      colour1 = colours[1];
+      colour2 = colours[2];
+      uv0 = tex->m_uv0;
+      uv1 = tex->m_uv1;
+      uv2 = tex->m_uv23s[0];
+      ((u8 *)packet)[3] = 9;
+      packet[3] = uv0;
+      packet[6] = uv1;
+      ((u16 *)packet)[18] = uv2;
+      packet[1] = colour0;
+      packet[4] = colour1;
+      packet[7] = colour2;
+      if (faceFlags & WorldFace::FLAG_TWO_SIDED) {
+        pieceFlags |= WorldPiece::FLAG_TWO_SIDED;
       }
-      if (fl & 0x80) {
-        m |= 0x20;
+      if (faceFlags & 0x80) { // its meaning isn't known
+        pieceFlags |= 0x20;
       }
-      p->m_flags = m;
-      p->m_depth = w;
-      p->m_tex = uv;
-      if (!h2) {
-        h2 = p;
+      piece->m_flags = pieceFlags;
+      piece->m_depth = points;
+      piece->m_tex = tex;
+      if (!gt3Head) {
+        gt3Head = piece;
       } else {
-        t2->m_next = p;
+        gt3Tail->m_next = piece;
       }
-      t2 = p;
+      gt3Tail = piece;
       break;
     }
-    case 3: {
-      WorldPiece *p;
-      u32 *pk;
+    case WorldPiece::KIND_GT4: {
+      WorldPiece *piece;
+      u32 *packet;
       int code;
-      int m;
-      u32 w;
-      u32 *c;
-      u32 c0, c1, c2, c3;
-      u32 u0, u1;
-      u16 u2, u3;
+      int pieceFlags;
+      u32 points;
+      u32 *colours;
+      u32 colour0, colour1, colour2, colour3;
+      u32 uv0, uv1;
+      u16 uv2, uv3;
 
-      p = m_shaded.Take();
-      pk = p->m_packet;
-      if (!p) {
-        fail = 1;
+      piece = m_shaded.Take();
+      packet = piece->m_packet;
+      if (!piece) {
+        failed = 1;
         goto done;
       }
-      code = (fl & WorldFace::FLAG_SEMI_TRANS) ? GPU_POLY_GT4 | GPU_SEMI_TRANS
-                                               : GPU_POLY_GT4;
-      w = f->m_points;
-      c = uv->m_colors;
-      if (full) {
-        c = f->m_colours;
+      code = (faceFlags & WorldFace::FLAG_SEMI_TRANS)
+                 ? GPU_POLY_GT4 | GPU_SEMI_TRANS
+                 : GPU_POLY_GT4;
+      points = face->m_points;
+      colours = tex->m_colors;
+      if (wide) {
+        colours = face->m_colours;
       }
-      c0 = c[0];
-      c0 |= code << GPU_CODE_SHIFT;
-      m = (int)((fl << 30) & 0xC0000000) >> 9;
-      c1 = c[1];
-      c2 = c[2];
-      c3 = c[3];
-      u0 = uv->m_uv0;
-      u1 = uv->m_uv1;
-      u2 = uv->m_uv23s[0];
-      u3 = uv->m_uv23s[1];
-      ((u8 *)pk)[3] = 12;
-      pk[3] = u0;
-      pk[6] = u1;
-      ((u16 *)pk)[24] = u2;
-      ((u16 *)pk)[18] = u3;
-      pk[1] = c0;
-      pk[4] = c1;
-      pk[10] = c2;
-      pk[7] = c3;
-      if (fl & WorldFace::FLAG_TWO_SIDED) {
-        m |= WorldPiece::FLAG_TWO_SIDED;
+      colour0 = colours[0];
+      colour0 |= code << GPU_CODE_SHIFT;
+      // the face's depth bias (its low two bits), signed, from bit 21
+      pieceFlags = (int)((faceFlags << 30) & 0xC0000000) >> 9;
+      colour1 = colours[1];
+      colour2 = colours[2];
+      colour3 = colours[3];
+      uv0 = tex->m_uv0;
+      uv1 = tex->m_uv1;
+      uv2 = tex->m_uv23s[0];
+      uv3 = tex->m_uv23s[1];
+      ((u8 *)packet)[3] = 12;
+      packet[3] = uv0;
+      packet[6] = uv1;
+      ((u16 *)packet)[24] = uv2;
+      ((u16 *)packet)[18] = uv3;
+      packet[1] = colour0;
+      packet[4] = colour1;
+      packet[10] = colour2;
+      packet[7] = colour3;
+      if (faceFlags & WorldFace::FLAG_TWO_SIDED) {
+        pieceFlags |= WorldPiece::FLAG_TWO_SIDED;
       }
-      if (fl & 0x80) {
-        m |= 0x20;
+      if (faceFlags & 0x80) { // its meaning isn't known
+        pieceFlags |= 0x20;
       }
-      p->m_flags = m;
-      p->m_depth = w;
-      p->m_tex = uv;
-      if (!h3) {
-        h3 = p;
+      piece->m_flags = pieceFlags;
+      piece->m_depth = points;
+      piece->m_tex = tex;
+      if (!gt4Head) {
+        gt4Head = piece;
       } else {
-        t3->m_next = p;
+        gt4Tail->m_next = piece;
       }
-      t3 = p;
+      gt4Tail = piece;
       break;
     }
     }
-    f = (WorldFace *)((u8 *)f + step);
-  } while (--n);
+    face = (WorldFace *)((u8 *)face + faceSize);
+  } while (--count);
 done:
-  par = m_frame & 1;
-  e->m_failed = (e->m_failed & ~(1 << par)) | (fail << par);
-  e->m_ft3[par] = h0;
-  e->m_ft4[par] = h1;
-  e->m_gt3[par] = h2;
-  e->m_gt4[par] = h3;
-  if (h0) {
-    t0->m_next = 0;
+  parity = m_frame & 1;
+  entry->m_failed = (entry->m_failed & ~(1 << parity)) | (failed << parity);
+  entry->m_ft3[parity] = ft3Head;
+  entry->m_ft4[parity] = ft4Head;
+  entry->m_gt3[parity] = gt3Head;
+  entry->m_gt4[parity] = gt4Head;
+  if (ft3Head) {
+    ft3Tail->m_next = 0;
   }
-  if (h1) {
-    t1->m_next = 0;
+  if (ft4Head) {
+    ft4Tail->m_next = 0;
   }
-  if (h2) {
-    t2->m_next = 0;
+  if (gt3Head) {
+    gt3Tail->m_next = 0;
   }
-  if (h3) {
-    t3->m_next = 0;
+  if (gt4Head) {
+    gt4Tail->m_next = 0;
   }
 }
 
 /* The entries of this frame not done yet for its parity, done. */
 void WorldView::BuildPending() {
-  int par = m_frame & 1;
-  WorldViewSector *p = m_sectors.m_used;
+  int parity = m_frame & 1;
+  WorldViewSector *entry = m_sectors.m_used;
 
-  while (p) {
-    if (p->m_frame == m_frame && !p->m_done[par]) {
-      MakePackets(p, (WorldFace *)p->m_faces, p->m_faceCount);
-      p->m_done[par] = 1;
+  while (entry) {
+    if (entry->m_frame == m_frame && !entry->m_done[parity]) {
+      MakePackets(entry, (WorldFace *)entry->m_faces, entry->m_faceCount);
+      entry->m_done[parity] = 1;
     }
-    p = p->m_next;
+    entry = entry->m_next;
   }
 }
 
-// The vector rotated by the GTE's rotation into d, in two halves of 15 bits
+// The vector rotated by the GTE's rotation into out, in two halves of 15 bits
 // (the high one unscaled and shifted back by 3) for the precision
-inline void Vector3::RotateGteSplit(Vector3 *d) {
+inline void Vector3::RotateGteSplit(Vector3 *out) {
   int x = vx;
   int y = vy;
   int z = vz;
@@ -810,22 +832,22 @@ inline void Vector3::RotateGteSplit(Vector3 *d) {
   x += xh;
   y += yh;
   z += zh;
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
+  out->vx = x;
+  out->vy = y;
+  out->vz = z;
 }
 
 /* Each point of the group placed in the camera's view: its offset from the
  * camera, in 1/32, rotated by the GTE's rotation. */
 void WorldView::PlacePoints() {
-  WorldViewBlock *s;
-  Vector3 u;
+  WorldViewBlock *block;
+  Vector3 offset;
 
-  for (s = m_blocks.m_last; s != 0; s = s->m_prev) {
-    Vector3 t = s->m_pos - gCamera->m_pos;
-    u.Set(t);
-    u >>= 5;
-    u.RotateGteSplit(&s->m_view);
+  for (block = m_blocks.m_last; block != 0; block = block->m_prev) {
+    Vector3 fromCamera = block->m_pos - gCamera->m_pos;
+    offset.Set(fromCamera);
+    offset >>= 5;
+    offset.RotateGteSplit(&block->m_view);
   }
 }
 
@@ -833,39 +855,39 @@ void WorldView::PlacePoints() {
  * screen position and depth, 8 bytes apart from 0x1F800000. The loop is entered
  * at its projection (the goto): each pass stores the last point's results and
  * loads the next one while the GTE works, as the original does. */
-void WorldView::Project(SVector *pts, short *idx, int n) {
-  int *q;
-  SVector *p;
-  int i, x, y;
+void WorldView::Project(SVector *points, short *indices, int count) {
+  int *out;
+  SVector *point;
+  int i, vxy, vz;
 
-  n -= 2;
-  i = *idx++;
-  p = &pts[i];
-  GTE_LWC2(0, 0, p);
-  GTE_LWC2(1, 4, p);
-  i = *idx++;
-  q = (int *)0x1F7FFFF8;
+  count -= 2;
+  i = *indices++;
+  point = &points[i];
+  GTE_LWC2(0, 0, point);
+  GTE_LWC2(1, 4, point);
+  i = *indices++;
+  out = (int *)SCRATCHPAD - 2; // the loop steps on before each store
   goto start;
   do {
-    GTE_SWC2(14, 0, q);
-    GTE_SWC2(19, 0, q + 1);
-    GTE_MTC2(x, 0);
-    GTE_MTC2(y, 1);
+    GTE_SWC2(14, 0, out);
+    GTE_SWC2(19, 0, out + 1);
+    GTE_MTC2(vxy, 0);
+    GTE_MTC2(vz, 1);
   start:
-    p = &pts[i];
+    point = &points[i];
     GTE_RTPS_B();
-    i = *idx++;
-    n--;
-    x = *(int *)&p->vx; // vx and vy as one word, the GTE's VXY0
-    y = (u16)p->vz;
-    q += 2;
-  } while (n != -1);
-  GTE_MTC2(x, 0);
-  GTE_MTC2(y, 1);
-  GTE_SWC2(14, 0, q);
-  GTE_SWC2(19, 0, q + 1);
-  q += 2;
+    i = *indices++;
+    count--;
+    vxy = *(int *)&point->vx; // vx and vy as one word, the GTE's VXY0
+    vz = (u16)point->vz;
+    out += 2;
+  } while (count != -1);
+  GTE_MTC2(vxy, 0);
+  GTE_MTC2(vz, 1);
+  GTE_SWC2(14, 0, out);
+  GTE_SWC2(19, 0, out + 1);
+  out += 2;
   GTE_RTPS_B();
-  GTE_SWC2(14, 0, q);
-  GTE_SWC2(19, 0, q + 1);
+  GTE_SWC2(14, 0, out);
+  GTE_SWC2(19, 0, out + 1);
 }
