@@ -153,21 +153,25 @@ void Frustum::SetView(int farDist, int halfFov, int otLength, int modelKind) {
   }
   curFar = m_far;
   m_nearMinusEye = curFar * m_baseNear / m_farMax - m_eyeHalfWidth;
-  m_apexDist = (m_eyeHalfWidth << 13) / rcossin_tbl[m_halfFov & 0xFFF][0];
+  m_apexDist =
+      (m_eyeHalfWidth << 13) / rcossin_tbl[m_halfFov & (DEGREES(360) - 1)][0];
   apex.Set(0, 0, -m_apexDist << 12);
-  m_farHalfWidth = MULSHIFT(m_far, (int)gTanTable[halfFov & 0xFFF], 12);
-  m_midHalfWidth = MULSHIFT(curFar / 2, (int)gTanTable[halfFov & 0xFFF], 12);
-  m_closeHalfWidth =
-      MULSHIFT(m_closeDist << 12, (int)gTanTable[halfFov & 0xFFF], 12);
-  m_distScale = (gTanTable[halfFov & 0xFFF] << 8) /
-                gTanTable[m_baseHalfFov & 0xFFF] * m_farMax / viewFar;
+  m_farHalfWidth =
+      MULSHIFT(m_far, (int)gTanTable[halfFov & (DEGREES(360) - 1)], 12);
+  m_midHalfWidth =
+      MULSHIFT(curFar / 2, (int)gTanTable[halfFov & (DEGREES(360) - 1)], 12);
+  m_closeHalfWidth = MULSHIFT(m_closeDist << 12,
+                              (int)gTanTable[halfFov & (DEGREES(360) - 1)], 12);
+  m_distScale = (gTanTable[halfFov & (DEGREES(360) - 1)] << 8) /
+                gTanTable[m_baseHalfFov & (DEGREES(360) - 1)] * m_farMax /
+                viewFar;
   m_frameNormals[Frustum::PLANE_LEFT].Set(
-      -rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
-      -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
-  m_frameNormals[Frustum::PLANE_FRONT].Set(0, 0, -0x4000000);
+      -rcossin_tbl[m_halfFov & (DEGREES(360) - 1)][1] << 14, 0,
+      -rcossin_tbl[m_halfFov & (DEGREES(360) - 1)][0] << 14);
+  m_frameNormals[Frustum::PLANE_FRONT].Set(0, 0, -(ONE << 14));
   m_frameNormals[Frustum::PLANE_RIGHT].Set(
-      rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
-      -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
+      rcossin_tbl[m_halfFov & (DEGREES(360) - 1)][1] << 14, 0,
+      -rcossin_tbl[m_halfFov & (DEGREES(360) - 1)][0] << 14);
   if (m_lens) {
     if (!gRace || !gWidescreen) {
       m_lens->m_aspectScale = ONE;
@@ -244,12 +248,12 @@ void Frustum::Setup(int pointCount, int cellCount, int farMax, int nearDist,
     m_planes[j].m_n = &m_normals[j];
   }
   m_frameNormals[Frustum::PLANE_LEFT].Set(
-      -rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
-      -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
-  m_frameNormals[Frustum::PLANE_FRONT].Set(0, 0, -0x4000000);
+      -rcossin_tbl[m_halfFov & (DEGREES(360) - 1)][1] << 14, 0,
+      -rcossin_tbl[m_halfFov & (DEGREES(360) - 1)][0] << 14);
+  m_frameNormals[Frustum::PLANE_FRONT].Set(0, 0, -(ONE << 14));
   m_frameNormals[Frustum::PLANE_RIGHT].Set(
-      rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
-      -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
+      rcossin_tbl[m_halfFov & (DEGREES(360) - 1)][1] << 14, 0,
+      -rcossin_tbl[m_halfFov & (DEGREES(360) - 1)][0] << 14);
   m_framePoints[Frustum::PLANE_LEFT].Set(0, 0, 0);
   m_framePoints[Frustum::PLANE_FRONT].Set(0, 0, 0);
   m_framePoints[Frustum::PLANE_RIGHT].Set(0, 0, 0);
@@ -291,7 +295,7 @@ void Frustum::Transform(Matrix *view) {
   int backDist, halfWidth;
 
   if (m_lens) {
-    int halfVFov = (m_lens->m_vFov / 2) & 0xFFF;
+    int halfVFov = (m_lens->m_vFov / 2) & (DEGREES(360) - 1);
 
     m_frameNormals[Frustum::PLANE_TOP].Set(0, -rcossin_tbl[halfVFov][1] << 14,
                                            -rcossin_tbl[halfVFov][0] << 14);
@@ -310,7 +314,8 @@ void Frustum::Transform(Matrix *view) {
                    MULSHIFT(plane->m_n->vy, planePoint.vy, 26) +
                    MULSHIFT(plane->m_n->vz, planePoint.vz, 26));
   }
-  m_apexDist = (m_eyeHalfWidth << 13) / rcossin_tbl[m_halfFov & 0xFFF][0];
+  m_apexDist =
+      (m_eyeHalfWidth << 13) / rcossin_tbl[m_halfFov & (DEGREES(360) - 1)][0];
   apex.Set(0, 0, -m_apexDist << 12);
   backDist = halfWidth = m_eyeHalfWidth * ONE;
   if (gRace && !(gRace->m_race->m_mode & Race::MODES_TWO_PLAYERS) &&
@@ -558,7 +563,7 @@ int Frustum::ScanTriangles(WorldCell **listA, WorldCell **listB,
         xa = x0;
         height = z1 - z0;
         if (height < 0 && zmax >= z1) {
-          if (height >= -0xFFF) {
+          if (height > -ONE) {
             slopeB = 0;
           } else {
             slopeB = ((x1 - x0) << 6) / height << 6;
@@ -567,7 +572,7 @@ int Frustum::ScanTriangles(WorldCell **listA, WorldCell **listB,
           xb = x0;
           if (zmax < z) {
             z = zmax - z;
-            if (height < -0x1000) {
+            if (height < -ONE) {
               xa += MULSHIFT(slopeA, z, 12);
               xb += MULSHIFT(slopeB, z, 12);
             }
@@ -584,7 +589,7 @@ int Frustum::ScanTriangles(WorldCell **listA, WorldCell **listB,
         }
         height = z2 - z1;
         if (height < 0) {
-          if (height >= -0xFFF) {
+          if (height > -ONE) {
             slopeB = 0;
           } else {
             slopeB = ((x2 - x1) << 6) / height << 6;
@@ -595,7 +600,7 @@ int Frustum::ScanTriangles(WorldCell **listA, WorldCell **listB,
             z = zmax - z;
             int cutA = zmax - z0;
 
-            if (height < -0x1000) {
+            if (height < -ONE) {
               xa = x0 + MULSHIFT(slopeA, cutA, 12);
             }
             xb = x1 + MULSHIFT(slopeB, z, 12);
@@ -616,7 +621,7 @@ int Frustum::ScanTriangles(WorldCell **listA, WorldCell **listB,
       height = z2 - z0;
       xb = x0;
       if (height < 0 && zmax >= z2) {
-        if (height >= -0x7FF) {
+        if (height > -ONE / 2) {
           slopeA = 0;
         } else {
           slopeA = ((x2 - x0) << 6) / height << 6;
@@ -626,7 +631,7 @@ int Frustum::ScanTriangles(WorldCell **listA, WorldCell **listB,
         if (zmax < z) {
           int cut = zmax - z;
 
-          if (height < -0x800) {
+          if (height < -ONE / 2) {
             xa += MULSHIFT(slopeA, cut, 12);
             xb += MULSHIFT(slopeB, cut, 12);
           }
@@ -643,7 +648,7 @@ int Frustum::ScanTriangles(WorldCell **listA, WorldCell **listB,
       }
       height = z1 - z2;
       if (height < 0) {
-        if (height >= -0x7FF) {
+        if (height > -ONE / 2) {
           slopeA = 0;
         } else {
           slopeA = ((x1 - x2) << 6) / height << 6;
@@ -654,7 +659,7 @@ int Frustum::ScanTriangles(WorldCell **listA, WorldCell **listB,
           int cutA = z0 - zmax;
 
           z -= zmax;
-          if (height < -0x800) {
+          if (height < -ONE / 2) {
             xa = x2 - MULSHIFT(slopeA, z, 12);
             xb = x0 - MULSHIFT(slopeB, cutA, 12);
           }

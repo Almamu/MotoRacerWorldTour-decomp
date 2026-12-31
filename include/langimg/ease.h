@@ -15,15 +15,15 @@
 #define EASE_DEFAULT_RATE FIXED(0.23) // Reset's rate
 #define EASE_DEFAULT_LEAD FIXED(0.2)  // Reset's lead, a part of the way
 
-// An eased value (0x1C bytes); the values are in 4096ths (libgte's ONE is 1.0,
-// the value's limit either way)
+// An eased value (0x1C bytes); the values are 4.12 (ONE is 1.0, the
+// value's limit either way)
 struct Ease {
 
-  int m_value;  // within -0x1000..0x1000
+  int m_value;  // within -ONE..ONE
   int m_target; // what it's moved towards
   int m_rate;   // how fast
   int m_lead;   // how far behind the value a new ease starts, of the way to go
-                // (/4096)
+                // (4.12)
   int m_lastTarget; // the target the ease was started for
   int m_from;       // the ease's start
   int m_to;         // its end

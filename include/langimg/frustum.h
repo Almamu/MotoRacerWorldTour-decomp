@@ -97,7 +97,7 @@ struct Frustum {
   // back), from m_baseNear scaled with m_far
   int m_nearMinusEye;
   // 0x158: Frustum::Setup's distance c (race.h's RaceSettings::m_viewClose,
-  // units of 0x1000): the outline's last two points are at 3/4 of it,
+  // 4.12): the outline's last two points are at 3/4 of it,
   // m_closeHalfWidth wide, and m_far is at least past it
   int m_closeDist;
   int m_far;
@@ -147,7 +147,7 @@ struct Frustum {
   // slopes slopeA and slopeB
   void ScanSpan(int *xa, int slopeA, int *xb, int slopeB, struct TriSpan *span);
 
-  Frustum();  // no arrays, its far distance 0x64000 (100 units of 0x1000)
+  Frustum();  // no arrays, its far distance 100 (4.12)
   ~Frustum(); // its arrays freed
   // The cells' walk started (draw.cpp's inline)
   u16 *CullBegin(int dist, u16 *codes);
