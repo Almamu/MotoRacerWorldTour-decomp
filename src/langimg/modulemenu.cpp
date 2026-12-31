@@ -406,8 +406,8 @@ int CModuleMenu::Start(int *a) {
   gCobjetAnims = m_anims;
   gFarScaledObjects = m_objects;
   gModels = m_models;
-  D_800CBE90 = m_7C;
-  D_800CBE94 = m_80;
+  gLevelRoot3 = m_7C;
+  gLevelRoot4 = m_80;
   Load(2);
   gTexts = *(Texts **)m_texts;
   ShowRaceResult();
@@ -576,8 +576,8 @@ void CModuleMenu::Destroy() {
   gCobjetAnims = m_anims;
   gFarScaledObjects = m_objects;
   gModels = m_models;
-  D_800CBE90 = m_7C;
-  D_800CBE94 = m_80;
+  gLevelRoot3 = m_7C;
+  gLevelRoot4 = m_80;
   if (m_endCine) {
     printf("Go End Cine\n");
     DxrRun("data\\cineendr.dxr");

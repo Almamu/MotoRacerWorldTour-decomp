@@ -642,7 +642,7 @@ char D_800C8880[] = "";
  * before them, after the animations' clocks, is that alignment); which file's
  * they are is a guess: this one's, as the gap is the start's alignment, as
  * elsewhere. */
-int D_800CB890[0x100];
+int gUnreadDisplayBuffer[0x100];
 
 // With -fconserve-space (this file's flags) a common symbol, which the file's
 // static initializer and finalizer (GCC's _GLOBAL_.I.Draw__10VrmTextureiii and

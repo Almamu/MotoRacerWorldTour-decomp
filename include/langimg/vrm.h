@@ -51,12 +51,15 @@ struct VrmTexture {
 
 extern void *gVrm; // the bank loaded, cut to its descriptors
 // Five words before them in chunk_65's .sbss that nothing reads
-// (docs/data_map.md, ".bss")
-extern int D_800CBE6C, D_800CBE70, D_800CBE74, D_800CBE78, D_800CBE7C;
+// (docs/data_map.md, ".bss"). Declared here, before the bank's: GCC writes an
+// uninitialized global where its name is first declared, so in render.cpp
+// alone they would follow gVrmChunkCount (and an array of five goes on 8)
+extern int gUnreadVrmWord0, gUnreadVrmWord1, gUnreadVrmWord2, gUnreadVrmWord3,
+    gUnreadVrmWord4;
 extern VrmChunk *gVrmChunks; // its chunks' entries
 extern char *gVrmData;       // its descriptors
 extern int gVrmChunkCount;   // the entries
-extern int D_800CBE8C;       // after them in chunk_65's .sbss; nothing reads it
+extern int gUnreadVrmWord5;  // after them in chunk_65's .sbss; nothing reads it
 
 VrmChunk *VrmFindChunk(int hash); // the chunk with this hash, or 0
 int VrmLoad(

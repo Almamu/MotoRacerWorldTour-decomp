@@ -1010,22 +1010,22 @@ void Screen::Delete() { FreeOt(); }
 
 // The projection's derived values: its focal length, the half-height and the
 // field of view's angle (as chunk_65's CameraLens::Update)
-void LensSetup(CameraLens *p) {
-  int a = p->m_aspectNum * p->m_aspectScale / p->m_aspectDen;
+void CameraLens::Setup() {
+  int a = m_aspectNum * m_aspectScale / m_aspectDen;
   int t;
 
-  p->m_curFar = p->m_far;
-  p->m_curNear = p->m_near;
-  p->m_curWidth = p->m_width;
-  p->m_curFov = p->m_fov;
-  p->m_curHeight = p->m_height;
-  p->m_yScale = a;
-  t = (p->m_width << 12) / (gTanTable[(p->m_fov / 2) & 0xFFF] * 2);
-  p->m_focal = t;
-  p->m_vFov = ratan2(p->m_height << 12, t * (a << 1)) * 2;
-  p->m_yScaleSq = (p->m_yScale * p->m_yScale) >> 16;
-  p->m_lodScale = (gTanTable[(p->m_curFov / 2) & 0xFFF] << 8) /
-                  gTanTable[(p->m_baseFov / 2) & 0xFFF];
+  m_curFar = m_far;
+  m_curNear = m_near;
+  m_curWidth = m_width;
+  m_curFov = m_fov;
+  m_curHeight = m_height;
+  m_yScale = a;
+  t = (m_width << 12) / (gTanTable[(m_fov / 2) & 0xFFF] * 2);
+  m_focal = t;
+  m_vFov = ratan2(m_height << 12, t * (a << 1)) * 2;
+  m_yScaleSq = (m_yScale * m_yScale) >> 16;
+  m_lodScale = (gTanTable[(m_curFov / 2) & 0xFFF] << 8) /
+               gTanTable[(m_baseFov / 2) & 0xFFF];
 }
 
 /* The file's data: the packets' buffer, then OtBufferBase's vtable (GCC's,

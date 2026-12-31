@@ -288,8 +288,8 @@ int CModuleGameMenu::InitScene(int *args) {
   gCobjetAnims = m_anims;
   gFarScaledObjects = m_objects;
   gModels = m_models;
-  D_800CBE90 = m_7C;
-  D_800CBE94 = m_80;
+  gLevelRoot3 = m_7C;
+  gLevelRoot4 = m_80;
   return 1;
 }
 

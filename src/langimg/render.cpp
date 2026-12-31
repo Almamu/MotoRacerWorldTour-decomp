@@ -325,11 +325,12 @@ void Backdrop::DrawFace(BackdropFace *f) {
 }
 
 // vrm.h's (uninitialized: this file's .sbss, docs/data_map.md ".bss")
-int D_800CBE6C, D_800CBE70, D_800CBE74, D_800CBE78, D_800CBE7C;
+int gUnreadVrmWord0, gUnreadVrmWord1, gUnreadVrmWord2, gUnreadVrmWord3,
+    gUnreadVrmWord4;
 VrmChunk *gVrmChunks;
 char *gVrmData;
 int gVrmChunkCount;
-int D_800CBE8C;
+int gUnreadVrmWord5;
 
 /* The file's data starts with the four colours a header's unused table gives
  * each file that includes it, then gRndSplitLength, which only render_world.cpp

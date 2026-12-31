@@ -143,7 +143,7 @@ int GameInit(void) {
   return 1;
 }
 
-void func_800A1B4C(void) {}
+void GameStartHook(void) {}
 
 void VrmTableFill(void) {
   int i = 0;
@@ -168,7 +168,7 @@ int gSpinnerSize = 0;
 int gSpinnerStep = 1;
 char gDefaultPicture[] = "data\\Final\\fl256.bs";
 int *gVrmTableHashes = 0;
-int D_800C9F34 = 1;
+int gStartPhase = 1;
 
 /* This file's .sbss (0x800CC030; docs/data_map.md, ".bss"): the VRAM bank's
  * chunks by id (VrmTableFill fills the first 163), 0x490 bytes, all that's
@@ -176,5 +176,5 @@ int D_800C9F34 = 1;
 /* Before it on 8 (the word at 0x800CBF24 is the alignment of this file's .sbss,
  * as at chunk_07c's start): 0x108 bytes nothing reads (docs/data_map.md,
  * ".bss") */
-int D_800CBF28[66];
+int gUnreadLoadingWords[66];
 void *gVrmTable[292];

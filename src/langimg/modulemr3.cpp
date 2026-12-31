@@ -394,8 +394,8 @@ void CModuleMr3::Stop() {
   gCobjetAnims = m_anims;
   gFarScaledObjects = m_objects;
   gModels = m_models;
-  D_800CBE90 = m_7C;
-  D_800CBE94 = m_80;
+  gLevelRoot3 = m_7C;
+  gLevelRoot4 = m_80;
 }
 
 void CModuleMr3::Destroy() {
@@ -416,8 +416,8 @@ void CModuleMr3::Destroy() {
   gCobjetAnims = m_anims;
   gFarScaledObjects = m_objects;
   gModels = m_models;
-  D_800CBE90 = m_7C;
-  D_800CBE94 = m_80;
+  gLevelRoot3 = m_7C;
+  gLevelRoot4 = m_80;
   CModuleKeep::Destroy();
 }
 

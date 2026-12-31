@@ -1126,7 +1126,7 @@ int Screen::Place() {
 }
 
 // The projection's derived values (chunk_65's CameraLens::Update, chunk_60's
-// LensSetup)
+// CameraLens::Setup)
 static inline void Proj66Set(CameraLens *p) {
   int a = p->m_aspectNum * p->m_aspectScale / p->m_aspectDen;
   int t;

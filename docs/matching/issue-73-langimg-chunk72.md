@@ -44,7 +44,7 @@ macro.
 | `GameState::SetFlagPtrs` to `RaceFlagsClear` | match | pointers, positions, the cards' first user |
 | `LoadingSpinnerDraw`, `ShowPicture` | match | the loading spinner; a picture shown |
 | `GameInit` | matches | the game started (group 5, wave 2) |
-| `func_800A1B4C` | matches | |
+| `GameStartHook` | matches | |
 | `VrmTableFill` | matches | the sounds' data by id (the data pointer declared small) |
 | `CdReadingBegin` to `CdFindFile` | match | the CD's start, a file searched for twice |
 | `CdReadSectors` | matches | the CD reader |
