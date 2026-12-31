@@ -4,6 +4,7 @@
 #include "langimg/envmap.h"
 #include "langimg/frame.h"
 #include "langimg/ui.h"
+#include "langimg/units.h"
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
@@ -369,15 +370,15 @@ void AnimChannel::IkTurnTwoBones(int fracBits) {
       yz = (cy * cz) >> 12;
       wx = (cosine * cx) >> 12;
     }
-    m00 = 0x1000 - (yy + zz) * 2;
+    m00 = ONE - (yy + zz) * 2;
     m01 = (xy - wz) * 2;
     m02 = (xz + wy) * 2;
     m10 = (xy + wz) * 2;
-    m11 = 0x1000 - (xx + zz) * 2;
+    m11 = ONE - (xx + zz) * 2;
     m12 = (yz - wx) * 2;
     m20 = (xz - wy) * 2;
     m21 = (yz + wx) * 2;
-    m22 = 0x1000 - (xx + yy) * 2;
+    m22 = ONE - (xx + yy) * 2;
     if (bone == 0) {
       mat = m_mat;
     } else {
@@ -979,7 +980,7 @@ void Anim::DrawKind0(Matrix *view) {
   {
     int shift = model->m_shift;
 
-    unitScale = 0x1000;
+    unitScale = ONE;
     unitScale <<= shift;
   }
   chans = m_chans;
@@ -996,7 +997,7 @@ void Anim::DrawKind0(Matrix *view) {
   negBias = -m_depthBias;
   points = (u8 *)model->m_points;
   projected = (u8 *)model->m_projected;
-  size = MULSHIFT(model->m_size, 0x1199, 12);
+  size = MULSHIFT(model->m_size, FIXED(1.1), 12);
   lens = gCamera->m_lens;
   scale = unitScale;
   farScale = (scale >> 8) * lens->m_curFar;
@@ -1144,6 +1145,7 @@ void Anim::DrawKind0(Matrix *view) {
           int winding, depth, rawDepth;
           u_long *prim;
 
+          // FLAG bits 15-17 and 25-30: MAC0 or MAC1-3 overflowed, or the divide
           if (gteFlag & 0x7E038000) {
             continue;
           }
@@ -1159,7 +1161,7 @@ void Anim::DrawKind0(Matrix *view) {
           GTE_SWC2(12, 8, prim);
           GTE_SWC2(13, 16, prim);
           GTE_SWC2(14, 24, prim);
-          packet[0] = 0x07000000;
+          packet[0] = 7 << GPU_TAG_LEN_SHIFT;
           GTE_AVSZ3();
           // D91: the three words loaded before the stores, and the depth's
           // bias after its mfc2, as the model's faces below
@@ -1180,6 +1182,7 @@ void Anim::DrawKind0(Matrix *view) {
           // D71d: the second flag read in a variable of its own (the
           // original's $v1, flag stays $a1), here and in the quad arm
           GTE_CFC2(depthFlag, 31);
+          // FLAG bits 1 and 4 (meaning not pinned down)
           if (!(depthFlag & 0x12)) {
             depth -= ownOt.m_nearest;
             if (!(depth & AnimOt::LENGTH)) {
@@ -1213,7 +1216,7 @@ void Anim::DrawKind0(Matrix *view) {
           GTE_LWC2(0, 0, points + point3);
           GTE_LWC2(1, 4, points + point3);
           GTE_RTPS();
-          packet[0] = 0x09000000;
+          packet[0] = 9 << GPU_TAG_LEN_SHIFT;
           // D93: the two words loaded before their stores and the last
           // swc2 after them, as the original's: prim then lives over the
           // second word's $v1 and takes $a0, and flag the original's $a1
@@ -1386,7 +1389,7 @@ void Anim::DrawKind0(Matrix *view) {
         // rank the hoisted 0xC0000000, colorWord | 0x2C000000, colorWord |
         // 0x24000000, 0x09000000 and 0x07000000 in the original's $t5-$t7, $s0,
         // $s1
-        packet[0] = 0x07000000;
+        packet[0] = 7 << GPU_TAG_LEN_SHIFT;
         GTE_AVSZ3();
         {
           int uvClut = face->m_uv0Clut;
@@ -1441,7 +1444,7 @@ void Anim::DrawKind0(Matrix *view) {
           }
         }
         GTE_LWC2(16, 4, proj3);
-        packet[0] = 0x09000000;
+        packet[0] = 9 << GPU_TAG_LEN_SHIFT;
         {
           int uvClut = face->m_uv0Clut;
           int uvPage = face->m_uv1Page;
@@ -1576,13 +1579,13 @@ void Anim::DrawKind1(Matrix *view) {
   // The scale computed here and copied into its own variable where it's
   // first used (the original's addu $t2/$t1 there): CSE keeps the copy as
   // scale lives past the depth clamp's branches.
-  unitScale = 0x1000 << shift;
+  unitScale = ONE << shift;
   spad->m_quadCode = m_color | GPU_POLY_FT4 << GPU_CODE_SHIFT;
   negBias = -m_depthBias;
   // size is the face loop's packet size too (one variable, the original's
   // $t0 in both): the loop's references give it the priority to take $t0
   // before view does
-  size = MULSHIFT(model->m_size, 0x1199, 12);
+  size = MULSHIFT(model->m_size, FIXED(1.1), 12);
   lens = gCamera->m_lens;
   scale = unitScale;
   farScale = (scale >> 8) * lens->m_curFar;
@@ -1784,7 +1787,7 @@ void Anim::DrawKind1(Matrix *view) {
             int uvPage = face->m_uv1Page;
             u16 uv2 = face->m_uv23;
 
-            packet[0] = 0x07000000;
+            packet[0] = 7 << GPU_TAG_LEN_SHIFT;
             uvClut += clutAdd;
             GTE_SWC2(12, 8, prim);
             GTE_SWC2(13, 16, prim);
@@ -1823,7 +1826,7 @@ void Anim::DrawKind1(Matrix *view) {
             int uvClut = face->m_uv0Clut;
             int uvPage = face->m_uv1Page;
 
-            packet[0] = 0x09000000;
+            packet[0] = 9 << GPU_TAG_LEN_SHIFT;
             uvClut += clutAdd;
             packet[3] = uvClut;
             packet[5] = uvPage;
@@ -1958,7 +1961,7 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
   // The scale computed here and copied into its own variable where it's
   // first used (the original's addu $t2/$t1 there): CSE keeps the copy as
   // scale lives past the depth clamp's branches.
-  unitScale = 0x1000 << shift;
+  unitScale = ONE << shift;
   // The negated bias in a variable of its own, set once and after unitScale's
   // statement: sched1 then keeps it below the other loads, the m_02 read's $a3
   // is free of it in local alloc, and both take $a3 as the original's (group
@@ -1967,7 +1970,7 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
   normals = m_model->m_normals;
   points = m_model->m_points;
   // size is the face loop's packet size too, as Anim::DrawKind1's
-  size = MULSHIFT(m_model->m_size, 0x1199, 12);
+  size = MULSHIFT(m_model->m_size, FIXED(1.1), 12);
   lens = gCamera->m_lens;
   scale = unitScale;
   farScale = (scale >> 8) * lens->m_curFar;
@@ -2175,7 +2178,7 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
       for (; faceCount != 0; face++, faceCount--) {
         // The triangle's tag first: loop.c hoists it before the tables, between
         // their halves as the original (group D60)
-        u_long triTag = 0x07000000;
+        u_long triTag = 7 << GPU_TAG_LEN_SHIFT;
         s8 *depthsX = (s8 *)0x1F8003D0;
         s8 *depthsZ = (s8 *)0x1F8003D5;
         u32 points01 = face->m_p01;
@@ -2293,8 +2296,8 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
           GTE_LWC2(16, 4, proj3);
           // Both tags after the fourth point's load: one lui for the two (group
           // D47)
-          packet[0] = 0x09000000;
-          texPrim[0] = 0x09000000;
+          packet[0] = 9 << GPU_TAG_LEN_SHIFT;
+          texPrim[0] = 9 << GPU_TAG_LEN_SHIFT;
           GTE_AVSZ4();
           {
             int color0 = proj0->pad;
@@ -2728,9 +2731,9 @@ void Pose::Blend4(int blendArg, int weightArg, Pose *poseA, Pose *poseB,
   // is the original's spill slots' (weightRest, flags, remaining,
   // directA-directD)
   int blend = blendArg;
-  int blendRest = 0x1000 - blend;
+  int blendRest = ONE - blend;
   int weight = weightArg;
-  int weightRest = 0x1000 - weight;
+  int weightRest = ONE - weight;
   s8 *flags;
   int minCount, count, i, ownCount, remaining;
   int directA, directB, directC, directD;
@@ -3044,23 +3047,23 @@ void Pose::Blend(unsigned int blend, Pose *from, Pose *to) {
       x -= fromX;
       y -= fromY;
       z -= fromZ;
-      while (x > 0x800) {
-        x -= 0x1000;
+      while (x > DEGREES(180)) {
+        x -= DEGREES(360);
       }
-      while (y > 0x800) {
-        y -= 0x1000;
+      while (y > DEGREES(180)) {
+        y -= DEGREES(360);
       }
-      while (z > 0x800) {
-        z -= 0x1000;
+      while (z > DEGREES(180)) {
+        z -= DEGREES(360);
       }
-      while (x < -0x800) {
-        x += 0x1000;
+      while (x < -DEGREES(180)) {
+        x += DEGREES(360);
       }
-      while (y < -0x800) {
-        y += 0x1000;
+      while (y < -DEGREES(180)) {
+        y += DEGREES(360);
       }
-      while (z < -0x800) {
-        z += 0x1000;
+      while (z < -DEGREES(180)) {
+        z += DEGREES(360);
       }
       GTE_MTC2(x, 9);
       GTE_MTC2(y, 10);
