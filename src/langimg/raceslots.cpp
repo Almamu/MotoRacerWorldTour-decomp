@@ -135,8 +135,8 @@ int RaceSlots::Load() {
   CModuleMr3 *a = (CModuleMr3 *)m_modules[0];
   CModuleGameMenu *b = (CModuleGameMenu *)m_modules[1];
 
-  VrmLoad(CModuleMr3::VrmFileName(gGameState.m_track, gGameState.m_mode,
-                                  gGameState.m_twoPlayers));
+  Vrm::Load(CModuleMr3::VrmFileName(gGameState.m_track, gGameState.m_mode,
+                                    gGameState.m_twoPlayers));
   Particles::OnTexturesLoaded();
   Race::LoadSounds();
   CModuleMr3::LevelFileName(gGameState.m_track, gGameState.m_mode,
@@ -277,7 +277,7 @@ int RaceSlots::End() {
   gWorldViews[0].Free();
   gWorldViews[1].Free();
   Track::DrawRecords(0);
-  VrmFree();
+  Vrm::Free();
   d = gDisplay;
   d->FreePackets();
   return 1;

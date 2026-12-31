@@ -6,8 +6,8 @@
 #include <libgte.h>
 #include <sys/types.h>
 
-// The world's renderer (chunks 65-66): WorldDraw sets its state up in the
-// scratchpad, WorldDrawObjects projects, culls and bounds each object's faces
+// The world's renderer (chunks 65-66): World::Draw sets its state up in the
+// scratchpad, World::DrawObjects projects, culls and bounds each object's faces
 // and the Rnd functions subdivide them by their size on the screen and draw
 // them. No class is known for it, so the names are plain.
 
@@ -67,19 +67,15 @@ struct RenderState {
   short m_centreX; // the screen's centre (its m_centreX)
   short m_centreY;
   short m_splitLength; // edges longer than this are split (gRndSplitLength)
-  short m_frontScale;  // RndFaceIsFront's scale
+  short m_frontScale;  // FaceIsFront's scale
+
+  // Whether the face a, b, c (the vertices' positions) faces the camera, by
+  // the scratchpad's state (render_world.cpp)
+  static int FaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c);
 };
 
 // Edges longer than this are split (RenderState::m_splitLength; the race's
 // setup sets it: 80, 190 with two views)
 extern int gRndSplitLength;
-
-void WorldDrawObjects(void);
-void WorldDraw(void);
-// Whether the face a, b, c (the vertices' positions) faces the camera
-int RndFaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c);
-// Block i's origin moved into the camera's frame (the GTE's translation), and
-// its first point in the mesh's points
-SVECTOR *WorldSetAnchor(int i, SVECTOR *points);
 
 #endif

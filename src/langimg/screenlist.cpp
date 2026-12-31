@@ -1042,22 +1042,22 @@ OtBufferBase::OtBufferBase() {
   m_len = 0;
   m_margin = 0;
   m_stride = 0;
-  PacketsReset();
+  OtBufferBase::ResetPackets();
 }
 
 /* The destructor: the vtable, the tables freed. */
 OtBufferBase::~OtBufferBase() { OtBufferBase::Free(); }
 
-int PacketsSet(u8 *start, int size) {
+int OtBufferBase::SetPackets(u8 *start, int size) {
   if (!start) {
     return 0;
   }
   gPacketStart = start;
   gPacketSize = size;
-  return PacketsReset();
+  return OtBufferBase::ResetPackets();
 }
 
-int PacketsReset(void) {
+int OtBufferBase::ResetPackets() {
   gUnreadPacketWord = 0;
   gPacketNext = gPacketStart;
   return gPacketStart != 0;

@@ -833,7 +833,7 @@ void WorldView::PlacePoints() {
  * screen position and depth, 8 bytes apart from 0x1F800000. The loop is entered
  * at its projection (the goto): each pass stores the last point's results and
  * loads the next one while the GTE works, as the original does. */
-void WorldViewProject(SVECTOR *pts, short *idx, int n) {
+void WorldView::Project(SVECTOR *pts, short *idx, int n) {
   int *q;
   SVECTOR *p;
   int i, x, y;

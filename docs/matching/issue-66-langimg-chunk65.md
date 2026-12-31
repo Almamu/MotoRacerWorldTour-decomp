@@ -29,8 +29,8 @@ backdrop (`Backdrop*`): `Backdrop::Draw` links its packets into the ordering
 table's entries 0x8BB-0x8BF, past the depths' 0-0x7FA, which
 `ClearOTagR`'s reversed table draws first, and fills the player's screen
 with the run's colour before them. The `$t9` renderer's functions are
-`Rnd*`, the world's objects it draws `WorldDrawObjects` (set up by
-chunk_66's `WorldDraw`).
+`Rnd*`, the world's objects it draws `World::DrawObjects` (set up by
+chunk_66's `World::Draw`).
 
 One file, `src/langimg/chunk_65.cpp`, 0x80093150-0x800950B0.
 
@@ -39,7 +39,7 @@ One file, `src/langimg/chunk_65.cpp`, 0x80093150-0x800950B0.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, no small
-globals; `-fmove-all-movables` since group 5r (`WorldDrawObjects`'s -1; the
+globals; `-fmove-all-movables` since group 5r (`World::DrawObjects`'s -1; the
 other functions are the same with it or without).
 
 ## Notes
@@ -100,7 +100,7 @@ other functions are the same with it or without).
   (it does: group H1),
   `RenderVertex::ProjectVertex` ends with a `nop` in the `jr $ra`'s delay slot where
   GCC would put its last store. `Backdrop::Draw` (440
-  instructions) and `WorldDrawObjects` (358) mix GTE instructions into
+  instructions) and `World::DrawObjects` (358) mix GTE instructions into
   larger functions.
 
 ## The functions
@@ -119,7 +119,7 @@ other functions are the same with it or without).
 | `RenderVertex::MidVertex` | matches | an edge's middle vertex projected (group 5v) |
 | `RenderVertex::ProjectVertex` | matches | a vertex projected (wave 2) |
 | `RenderVertex::DrawQuad` | matches (group D33) | a quadrangle's packet: the entry's offset pinned to `$a0`, the FT4's 9 held in `$v1` |
-| `WorldDrawObjects` | matched | the course drawn through the renderer (group 5u) |
+| `World::DrawObjects` | matched | the course drawn through the renderer (group 5u) |
 | `RenderVertex::DrawEdge` | matches | an edge drawn as a quadrangle (wave 3) |
 | `RenderVertex::DrawEdges` | matches | a polygon's edges drawn |
 | `Vector3::ShiftTo22Bits` | matches | a vector normalised to 22 bits (wave 3) |
@@ -293,7 +293,7 @@ may stand for however the original got at it.
   and `$t4`. Other declaration orders, the plane loop written in other
   ways, other places for the `do { } while (0)` (all 359 that balance) and
   a permuter run (4,000 iterations) didn't fix it.
-- `WorldDrawObjects` stays asm: it's GCC output under heavy register pressure
+- `World::DrawObjects` stays asm: it's GCC output under heavy register pressure
   (values spilled to the stack and reloaded through `$t1`/`$t2`), like
   chunk_62's `Anim::DrawKind0` and chunk_63's `Anim::DrawKind1` (through
   `$s7`/`$t9` and `$t5`/`$t8`).
@@ -329,9 +329,9 @@ may stand for however the original got at it.
   `tools/sweep.py` pass: `w->m_28[i][1].x = 0;` in `do { } while (0)` and
   two stores to different fields swapped.
 
-## Group 5q: `WorldDrawObjects` is compiled
+## Group 5q: `World::DrawObjects` is compiled
 
-- `WorldDrawObjects` (358 instructions) is GCC output: GCC's prologue and
+- `World::DrawObjects` (358 instructions) is GCC output: GCC's prologue and
   epilogue, `$t9` the renderer's state as in the chunk's other drawing
   functions, and sixteen values that live across its calls spilled to the
   stack (0x78-0xB4) and reloaded through `$t1` and `$t2`, reload's
@@ -339,10 +339,10 @@ may stand for however the original got at it.
 - Written and parked at 46 of 357 off aligned (55 by position): each
   object's part (16 bytes in the course's table at 0x50: its first face,
   the track point its points follow, how many faces, its first point
-  index), its points from `WorldSetAnchor` (called again only when the
+  index), its points from `World::SetAnchor` (called again only when the
   track point changes), and per face (8 or 12 bytes) its three or four
   points copied and projected through `RenderVertex::ProjectVertex`, dropped when all
-  are clipped, culled by `nclip` or `RndFaceIsFront` unless two-sided
+  are clipped, culled by `nclip` or `RenderState::FaceIsFront` unless two-sided
   (flag 0x100), bounded by `RenderVertex::FaceOnScreen`, then its texture words and
   colours set and drawn subdivided (`RenderVertex::SubdivTri`/`RenderVertex::SubdivQuad`,
   `RenderVertex::DrawEdges`).
@@ -362,7 +362,7 @@ may stand for however the original got at it.
   original; the face loop's preheader fills a delay slot with `&v[0]`
   where the original has `j = 0`.
 
-## Group 5r: `WorldDrawObjects`'s -1 is a loop constant
+## Group 5r: `World::DrawObjects`'s -1 is a loop constant
 
 The original compares the object's part with -1 through `addiu $t2,
 $zero, -0x1`, `$t2` a reload register: a constant hoisted out of the
@@ -376,7 +376,7 @@ move it.
 
 ## Group 5u
 
-- `WorldDrawObjects` matches, from 42 off aligned. In order of what each
+- `World::DrawObjects` matches, from 42 off aligned. In order of what each
   took off: the first point's word and depth read into two locals (the
   depth `u16`, the original's `lhu`) before their stores (35, then 34);
   the texture's halves stored lows first (`v[0..2].m_uvBytes[0]`, then the

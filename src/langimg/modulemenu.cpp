@@ -89,9 +89,9 @@ CModuleMenu::~CModuleMenu() {}
 void CModuleMenu::Load(int f) {
   if (f & 1) {
     if (m_fresh) {
-      VrmLoad("data\\menu\\banks\\MMenuVrm.vrm");
+      Vrm::Load("data\\menu\\banks\\MMenuVrm.vrm");
     } else {
-      VrmLoad("data\\menu\\sc_banks\\MENDVRM.vrm");
+      Vrm::Load("data\\menu\\sc_banks\\MENDVRM.vrm");
     }
   }
   if (f & 2) {
@@ -572,7 +572,7 @@ void CModuleMenu::Destroy() {
   }
   BindingsFree();
   gDisplay->FreePackets();
-  VrmFree();
+  Vrm::Free();
   gCobjetAnims = m_anims;
   gFarScaledObjects = m_objects;
   gModels = m_models;

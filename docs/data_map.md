@@ -162,8 +162,8 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
     (0x80093150-0x80097128; chunk_66 is gone, and matches with chunk_65's
     `-fmove-all-movables`), its data 0x800C8D44-0x800C8D98. The two declared
     `rcossin_tbl` differently (shorts in pairs; chunk_66 reads a pair as one
-    word: `gSinCosTableW`, an asm alias) and passed `WorldSetAnchor` and
-    `RndFaceIsFront` their own structs (casts at chunk_65's calls now);
+    word: `gSinCosTableW`, an asm alias) and passed `World::SetAnchor` and
+    `RenderState::FaceIsFront` their own structs (casts at chunk_65's calls now);
   - shared small globals (gModels, gScreen, gKernTables, ...) sit in the file
     that defines them, not in their users';
   - `gSignImages` and `gWrongWaySigns` (0x800C8A70-0x800C8A7C), which only

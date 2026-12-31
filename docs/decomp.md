@@ -920,7 +920,7 @@ start-up and loading screens, and `gVrmTable`, the VRAM bank's chunks the game u
 the race's places on it, `RacePos`; its entries, `RaceEntry`, whose drawn model and the
 player of its tracks are anim.h's, its two shadows shadow.h's) and `gamestate.h` (chunks 71-72's game state,
 `gGameState`: the settings and progress the menus edit, the player's bike setups, the
-tracks' records, the race's seats, mode, points and ranks) and `vrm.h` (chunk_65's texture bank, the .Vrm loaded: `VrmLoad`, its chunks, `VrmFindChunk`) and `plane.h` (chunk_65's planes, `Plane`, and a point's distance from them) and `world.h` (the level's ground, SDF root 6: `World`, the race module's `m_world`, its grid's cells, sectors, blocks and mesh; chunks 60b-61's `WorldView`, each player's view of its sectors, `gWorldViews`, and the pools it keeps them in, `NodePool`, `PiecePool`, `IdTable`) and `frustum.h` (chunks 05-06's view frustum: its
+tracks' records, the race's seats, mode, points and ranks) and `vrm.h` (chunk_65's texture bank, the .Vrm loaded: `Vrm::Load`, its chunks, `Vrm::FindChunk`) and `plane.h` (chunk_65's planes, `Plane`, and a point's distance from them) and `world.h` (the level's ground, SDF root 6: `World`, the race module's `m_world`, its grid's cells, sectors, blocks and mesh; chunks 60b-61's `WorldView`, each player's view of its sectors, `gWorldViews`, and the pools it keeps them in, `NodePool`, `PiecePool`, `IdTable`) and `frustum.h` (chunks 05-06's view frustum: its
 planes on a camera's lens, culling and ground cells, and `gFrustum`) and `hud.h` (chunks
 44-45's HUD: its items, texts and sprites, placed on a screen and moved, the
 list of those shown, `gHudVisibleList`, and the players' feeds of texts) and `sfx.h` (chunks
@@ -1215,7 +1215,7 @@ from growing; config/asm_count.txt holds main's.
   - Every helper swept all of them.
   - The permuter ran 30-45 min on the C functions with the fewest
     differences (StandPage::CurveDraw, CModuleMr3::ProgressGaugeDraw, MapMarker::Sort,
-    RndFaceIsFront, WorldDraw, Card::DirRead, CModuleMr3::CameraChase, the frustum's
+    RenderState::FaceIsFront, World::Draw, Card::DirRead, CModuleMr3::CameraChase, the frustum's
     six, motoai's PickLane/Lean/Ground/Wheels, MathDiv64). That freed 9 sites
     (AvoidBikes, Steer, Wheels, CanimMove::Update, DrawArea, three in
     frustum.cpp, one in anim.cpp); the rest got no closer than 25-1140.
@@ -1375,7 +1375,7 @@ off, only the right's and the height's registers (#1617; every order of
 the arguments and temporaries, Screen's getters for the reads: 5 or
 48-52; the permuter on it, 45 min, nothing below the base).
 
-Other steering in the two files, kept: VrmLoad's two volatile stores (the
+Other steering in the two files, kept: Vrm::Load's two volatile stores (the
 count's and the entries' after `h[1]`'s load; plain stores: 21 off, also
 with the bank stored to `gVrm` first and `h` read back from it), and the
 unused frame locals of Frustum::SetView (`int u[2]`: without it the frame is
@@ -1386,7 +1386,7 @@ Tried in #1617, without each construct, and none of it matched:
 - **Hand variants (aligned counts):**
   - FaceOnScreen's tail as `>=` with `return 1`, one `&&`, nested ifs, a `goto one`, a `?:` and two plain `return 0`s: 3-13 off. The original's fall-through is the `return 1` with its own `return 0` after it, and GCC lays them out the other way.
   - SubdivQuad's end with the two stores swapped or `++rs->m_subdivLeft`: 13 off, as before.
-  - VrmLoad's plain stores in every order: the count from `h[0]`, the entries as `h + 2` at the store, `gVrm` last, `*(h + 1)`. All 21-22 off.
+  - Vrm::Load's plain stores in every order: the count from `h[0]`, the entries as `h + 2` at the store, `gVrm` last, `*(h + 1)`. All 21-22 off.
   - SetView's frame with `t` as `int[4]` or `int[5]`, a second Vector3, or `Vector3::Make` at its use: 36-71.
 - **Transform:** without its local, only the spill slot moves (0xC4 to 0xC0, 2 off). No local of the code's would take its place.
 - **The permuter:** about 3 hours each, the fake-structure passes off (`perm_ins_block`, `perm_empty_stmt`, `perm_pad_var_decl`, `perm_var_cond_block`, masks, zero tricks, dummy commas, self-assignments, `perm_sameline`, `perm_remove_ast`), the reorders raised. Methods ran as extern "C" copies under their mangled names. Base score to best:
@@ -1397,7 +1397,7 @@ Tried in #1617, without each construct, and none of it matched:
   - Cobjet::ScreenPosition 95 to 40 (`&m` for `q`);
   - CollPos::Move 3005 to 770;
   - InsideLocal 710 to 315;
-  - VrmLoad 735 to 75 (a pointer to `h[1]` for its load);
+  - Vrm::Load 735 to 75 (a pointer to `h[1]` for its load);
   - MidVertex built as C by PsyQ's 2.7.2: 760 to 195, noise.
 
   None of the bests is plain code that gives the bytes.

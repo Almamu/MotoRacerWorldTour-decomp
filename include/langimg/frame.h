@@ -43,6 +43,11 @@ public:
   virtual u_long *Last();
   virtual u_long *Entry(int i);
   int SizeOk(int len, int margin); // a table of len and margin has entries
+
+  // The frame's packets' buffer (gPacketStart) set to size bytes at start
+  // (none if 0), and emptied (screenlist.cpp)
+  static int SetPackets(u8 *start, int size);
+  static int ResetPackets();
 };
 
 class OtBuffer : public OtBufferBase {
@@ -173,9 +178,5 @@ extern u_long *gOt;      // this frame's ordering table
 extern OtBuffer *gOtBuffer;
 extern s8 gDrawBuffer; // the buffer drawn into, 0 or 1
 extern Screen *gScreen;
-
-// The packets' buffer set to size bytes at start (none if 0), and emptied
-int PacketsSet(u8 *start, int size);
-int PacketsReset(void);
 
 #endif

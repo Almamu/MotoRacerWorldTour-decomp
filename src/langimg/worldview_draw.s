@@ -4,7 +4,7 @@
  * WorldView::DrawGT3, DrawGT4, DrawFT3 and DrawFT4 (WorldPiece *p; GCC 2's
  * names, DrawGT3__9WorldViewP10WorldPiece, ...: this in $a0, p in $a1) draw
  * a strip's list of faces, p the first,
- * through the GTE, from the vertices WorldViewProject left in the scratchpad
+ * through the GTE, from the vertices WorldView::Project left in the scratchpad
  * (8 bytes each: the screen position, then the depth). A face's node:
  *
  *   0x0   its texture's UVs, a halfword each 4 bytes (a quad's last two in

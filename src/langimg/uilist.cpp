@@ -164,7 +164,7 @@ void UiList::Resolve() {
     UiItem *r = items[i];
 
     if (r->kind == two && !r->done) {
-      VrmChunk *b = VrmFindChunk(r->id);
+      VrmChunk *b = Vrm::FindChunk(r->id);
 
       if (b && b->m_tag == magic) {
         r->id = (int)(gVrmData + b->m_offset);

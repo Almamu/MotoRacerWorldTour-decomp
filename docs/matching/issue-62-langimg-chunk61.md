@@ -128,7 +128,7 @@ original's `$s4` and `$s5`.
 
 - `WorldView::DrawSectors` matches: for each strip of the view (`View61`'s list at
   0x2C) shown in this view and on this frame's parity, the GTE's
-  translation set from its part, chunk_60's `WorldViewProject`, then its four
+  translation set from its part, chunk_60's `WorldView::Project`, then its four
   lists drawn by the four functions below; around it the Z averages'
   scale factors are set from the far plane (`gFrustumFar >> 12`, times 3
   for ZSF3) and put back. The two quotients go through locals and two

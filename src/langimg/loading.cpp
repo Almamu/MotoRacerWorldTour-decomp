@@ -151,7 +151,7 @@ void VrmTableFill(void) {
   int *ids = gVrmTableHashes;
 
   for (; i < 163; i++) {
-    VrmChunk *e = VrmFindChunk(*ids);
+    VrmChunk *e = Vrm::FindChunk(*ids);
     char *p = 0;
 
     if (e) {
