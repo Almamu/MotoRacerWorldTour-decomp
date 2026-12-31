@@ -37,6 +37,8 @@ struct CameraLens {
   // Update's code, chunk_60's copy: a new screen's lens set up (Screen's
   // constructor)
   void Setup();
+  // Update's code again, inlined in Screen::UpdateLens (render_world.cpp)
+  inline void Refresh();
 };
 
 inline void Matrix::ScaleRowY(CameraLens *l) {

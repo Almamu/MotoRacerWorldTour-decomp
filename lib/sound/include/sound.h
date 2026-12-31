@@ -57,25 +57,25 @@ typedef struct {
 /* A playing sound (gSndSlots, 30 of them, 20 bytes each). A handle is
  * the slot number in its low 5 bits, the sound in the next 10 and a
  * serial number in the high 16. */
-typedef struct {
+struct SoundSlot {
   short unk0; /* the sound; -1: free */
   u16 unk2;   /* the serial number */
   short unk4; /* voices */
   u16 unk6;   /* bit 0: keep the slot when its voices stop */
   SlotVoice voices[6];
-} SoundSlot;
 
-/* Clears bits of a slot's flags; through an inline the original's ~bits
- * stays in a register (decomp-permuter's idea for SndSlotsFree). */
-static inline void ClearFlags(u16 *flags, int bits) { *flags &= ~bits; }
+  /* Clears bits of its flags; through an inline the original's ~bits stays
+   * in a register (decomp-permuter's idea for SndSlotsFree). */
+  void ClearFlags(int bits) { unk6 &= ~bits; }
 
-/* Frees a sound slot: no voices, no sound, not kept (SndFreeAll,
- * SndSlotsFree, SndSlotsCollect). */
-static inline void FreeSlot(SoundSlot *s) {
-  s->unk4 = 0;
-  s->unk0 = -1;
-  ClearFlags(&s->unk6, 1);
-}
+  /* Freed: no voices, no sound, not kept (SndFreeAll, SndSlotsFree,
+   * SndSlotsCollect). */
+  void Free() {
+    unk4 = 0;
+    unk0 = -1;
+    ClearFlags(1);
+  }
+};
 
 /* The sound bank's directory (gSndDir) */
 typedef struct {

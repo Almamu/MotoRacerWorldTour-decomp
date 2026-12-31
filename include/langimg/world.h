@@ -159,6 +159,9 @@ struct NodePool {
   ~NodePool(); // Free
   void Free();
   void Reset();
+  // An item taken from the pool and put at the head of its list, or 0
+  // (worldview.cpp's inline)
+  inline WorldViewSector *Take();
 };
 
 // A pool of items of any size (0x10 bytes): the faces' nodes, given back by
@@ -177,6 +180,8 @@ struct PiecePool {
   void Reset();
   // A chain of pieces added (worldview.cpp's own)
   void NodeListAddChain(struct WorldPiece *n);
+  // A free piece taken, or 0 (worldview.cpp's inline)
+  inline struct WorldPiece *Take();
 };
 
 // A block placed (36 bytes): its points, its origin, and where it is from the

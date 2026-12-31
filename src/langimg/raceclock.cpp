@@ -45,26 +45,26 @@ char CModuleMr3::s_replayReplayName[] = "Replay_Replay";
 // the m_lapTimes loop's -1 also goes into its entry test's delay slot, as the
 // original's ($a2 is no longer live at the branch's target).
 // A record's fields, copied one by one
-static inline void RecordCopy(Record *d, Record *w) {
+inline void Record::CopyFrom(Record *w) {
   register Record *s asm("$6") = w;
 
   OPAQUE(s);
   if (s) {
-    d->m_value = w->m_value;
-    int *dn = (int *)d->m_name;
+    m_value = w->m_value;
+    int *dn = (int *)m_name;
     int *sn = (int *)w->m_name;
     *dn = *sn;
     {
       register short t asm("$4") = s->m_racer;
 
-      d->m_racer = t;
+      m_racer = t;
     }
-    d->m_grid = s->m_grid;
+    m_grid = s->m_grid;
   }
 }
 
 // A time added to, kept under 0x36EE7F
-static inline void AddTime(u32 *p, u32 dt) {
+inline void CModuleMr3::AddTime(u32 *p, u32 dt) {
   u32 t = *p + dt;
 
   if (t <= 0x36EE7E) {
@@ -140,8 +140,8 @@ void CModuleMr3::EntryFinished(RaceEntry *b, int k) {
 // The race's end: lap times and records saved, the champion's bonus times and
 // flags, then the results menu set up. Matched by groups X1 to D34b
 // (docs/matching/issue-35-langimg-chunk34.md); the workarounds are the asm
-// aliases above and in RecordCopy, its two pins and OPAQUE, and one CLOBBER_REG
-// in the champion block.
+// aliases above and in Record::CopyFrom, its two pins and OPAQUE, and one
+// CLOBBER_REG in the champion block.
 void CModuleMr3::RaceOver() {
   int ok;
 
@@ -297,7 +297,7 @@ void CModuleMr3::RaceOver() {
     }
     rec = m_race->m_record;
     if (rec) {
-      RecordCopy((Record *)m_race->m_bestLap, &rec->m_one);
+      ((Record *)m_race->m_bestLap)->CopyFrom(&rec->m_one);
     } else {
       ((Record *)m_race->m_bestLap)->Clear();
     }

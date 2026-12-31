@@ -724,10 +724,16 @@ void Font::BlinkUpdate(void) {
   }
 }
 
-// The ordering table entry z, or the last one (compared as len > z, z in a
-// register)
-static inline int OtClampZ(int z) {
-  return gOtBuffer->m_len > z ? z : gOtBuffer->m_len - 1;
+// The current ordering table's entry z, or its last one. A copy in each file
+// that uses it (uilist, scenelayer, font): OtBuffer has a vtable, and defined
+// in frame.h GCC writes it out of line in the vtable's files as well
+inline int OtBuffer::ClampEntry(int z) {
+  int length = gOtBuffer->m_len;
+
+  if (z >= length) {
+    z = length - 1;
+  }
+  return z;
 }
 
 // A constant fold can't move to the outside of an expression: an inline call.
@@ -738,42 +744,40 @@ static inline u32 NoFold(u32 k) { return k; }
 // A sprite's colour and code from the mode's flags: Font::s_colour's three
 // bytes, or Font::s_grey's grey (by the flags' low bits, one or two of its
 // channels); GPU_SEMI_TRANS in the semi-transparent code
-static inline void SetSpriteColour(u32 *p) {
-  u8 m = Font::s_mode;
+inline void Font::SetSpriteColour(u32 *p) {
+  u8 m = s_mode;
 
-  if (m & Font::MODE_COLOUR) {
-    if (m & Font::MODE_SEMI_TRANS) {
-      p[1] = (((u8 *)&Font::s_colour)[2] << 16) |
-             ((((u8 *)&Font::s_colour)[1] << 8) |
+  if (m & MODE_COLOUR) {
+    if (m & MODE_SEMI_TRANS) {
+      p[1] = (((u8 *)&s_colour)[2] << 16) |
+             ((((u8 *)&s_colour)[1] << 8) |
               NoFold(((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT))) |
-             *(u8 *)&Font::s_colour;
+             *(u8 *)&s_colour;
     } else {
-      p[1] = (((u8 *)&Font::s_colour)[2] << 16) |
-             ((((u8 *)&Font::s_colour)[1] << 8) |
-              NoFold((GPU_SPRT << GPU_CODE_SHIFT))) |
-             *(u8 *)&Font::s_colour;
+      p[1] =
+          (((u8 *)&s_colour)[2] << 16) |
+          ((((u8 *)&s_colour)[1] << 8) | NoFold((GPU_SPRT << GPU_CODE_SHIFT))) |
+          *(u8 *)&s_colour;
     }
-  } else if (m & Font::MODE_SEMI_TRANS) {
-    p[1] = (Font::s_grey << 16) |
-           ((Font::s_grey << 8) |
+  } else if (m & MODE_SEMI_TRANS) {
+    p[1] = (s_grey << 16) |
+           ((s_grey << 8) |
             NoFold(((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT))) |
-           Font::s_grey;
+           s_grey;
   } else {
-    switch (m & Font::MODE_RATE_MASK) {
+    switch (m & MODE_RATE_MASK) {
     case 0:
-      p[1] = (Font::s_grey << 16) |
-             ((Font::s_grey << 8) | NoFold((GPU_SPRT << GPU_CODE_SHIFT))) |
-             Font::s_grey;
+      p[1] = (s_grey << 16) |
+             ((s_grey << 8) | NoFold((GPU_SPRT << GPU_CODE_SHIFT))) | s_grey;
       break;
     case 1:
-      p[1] = (Font::s_grey << 8) |
-             (Font::s_grey | NoFold((GPU_SPRT << GPU_CODE_SHIFT)));
+      p[1] = (s_grey << 8) | (s_grey | NoFold((GPU_SPRT << GPU_CODE_SHIFT)));
       break;
     case 2:
-      p[1] = (Font::s_grey << 8) | NoFold((GPU_SPRT << GPU_CODE_SHIFT));
+      p[1] = (s_grey << 8) | NoFold((GPU_SPRT << GPU_CODE_SHIFT));
       break;
     case 3:
-      p[1] = (Font::s_grey << 16) | NoFold((GPU_SPRT << GPU_CODE_SHIFT));
+      p[1] = (s_grey << 16) | NoFold((GPU_SPRT << GPU_CODE_SHIFT));
       break;
     }
   }
@@ -858,7 +862,7 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
         p[3] = g->m_uv | pal;
         p[4] = g->m_width | m_height << 16;
         p[2] = ((cx - (g->m_width >> 1)) & 0xFFFF) | cy << 16;
-        ADD_PRIM(gOt + OtClampZ(1), gPacketNext);
+        ADD_PRIM(gOt + OtBuffer::ClampEntry(1), gPacketNext);
         i++;
         gPacketNext += 5 * 4;
         cx += m_spacing + wd;
@@ -898,7 +902,7 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
         p[3] = g->m_uv | pal;
         p[4] = g->m_width | m_height << 16;
         p[2] = ((cx - (g->m_width >> 1)) & 0xFFFF) | cy << 16;
-        ADD_PRIM(gOt + OtClampZ(1), gPacketNext);
+        ADD_PRIM(gOt + OtBuffer::ClampEntry(1), gPacketNext);
         i++;
         gPacketNext += 5 * 4;
         cx += m_spacing + wd;

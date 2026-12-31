@@ -133,6 +133,8 @@ struct PadHandlers {
   // frame's (the axes past 85 as keys, then the buttons), and
   // BikeControls::Buttons take the whole event
   static void Frame(Ev *ev, CModuleMr3 *o, int *i);
+  // The configuration of index i (gPadConfigs's; racebikes.cpp's inline)
+  static inline PadHandlers *Config(int i);
   static void Connection(Ev *ev, CModuleMr3 *o,
                          int *i); // the pad's type: none pauses
   static void Up(Ev *ev, CModuleMr3 *o, int *i);

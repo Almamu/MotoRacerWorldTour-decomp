@@ -104,16 +104,14 @@ CModuleMr3::CModuleMr3() {
 
 void CModuleMr3::SetVar(const char *name, int *var, int value) { *var = value; }
 
-static inline int InChampionship(void) {
-  return gGameState.m_mode == GameState::MODE_CHAMPIONSHIP;
-}
+inline int GameState::InChampionship() { return m_mode == MODE_CHAMPIONSHIP; }
 
 void CModuleMr3::EndRace() {
   if (gGameState.m_demo == 0) {
     if (m_race->m_record) {
       ((RecordTable *)m_race->m_record)->ClearRacers();
     }
-    if (InChampionship() && gGameState.m_bonus == -1) {
+    if (gGameState.InChampionship() && gGameState.m_bonus == -1) {
       m_race->KeepPoints(0);
       gGameState.Rank();
     }

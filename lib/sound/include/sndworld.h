@@ -67,6 +67,8 @@ struct SndEmitter {
   int FacingVolume(Vector3 *pos, Vector3 *dir);
   /* Where it is and which way its sound goes */
   void Place(Vector3 *pos, Vector3 *dir, int dt);
+  /* Bits of its flags cleared (sndworld.cpp's inline) */
+  inline void ClearFlags(int bits);
 };
 
 /* A note name to put in the note map (SndWorld::notes) */
@@ -126,11 +128,15 @@ struct SndWorld {
   ~SndWorld() { Quit(); }
   void Init();    /* its constructor's body */
   void PreInit(); /* empty in the shipped game: Init calls it first */
+  /* Sounds heard from p, facing nowhere (scenesound.cpp's inline) */
+  inline void ListenFrom(Vector3 *p);
   void ClearNotes();
   int AddNotes(int n, NoteDef *defs); /* how many were found */
   int FindNote(const char *name);
   int TakeEmitter();
   void GiveEmitter(int i);
+  /* An emitter marked as changed (sndworld.cpp's inline) */
+  inline void Changed(SndEmitter *e, int bits);
   SndEmitter *Emitter(u32 handle);
   short NoteNumber(const char *name);
   int AddNote(NoteDef *def);

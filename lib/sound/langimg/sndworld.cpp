@@ -294,13 +294,11 @@ int SndWorld::TakeEmitter() {
 
 /* Takes the emitter's address, then its field's through it (0x20C, then
  * 0x10). */
-static inline void ClearEmitterFlags(SndEmitter *e, int bits) {
-  e->flags &= ~bits;
-}
+inline void SndEmitter::ClearFlags(int bits) { flags &= ~bits; }
 
 /* Gives an emitter back. */
 void SndWorld::GiveEmitter(int i) {
-  ClearEmitterFlags(&emitters[i], 1);
+  emitters[i].ClearFlags(1);
   free[nFree] = i;
   nFree++;
   unk1C84--;
@@ -362,10 +360,10 @@ SndEmitter *SndWorld::Emitter(u32 handle) {
 
 /* Marks an emitter as changed (bits; 0x100 and more), and 0x100000 as
  * the world's unk3 says. */
-static inline void Changed(SndWorld *w, SndEmitter *e, int bits) {
+inline void SndWorld::Changed(SndEmitter *e, int bits) {
   int flags = e->flags;
 
-  if (w->unk3) {
+  if (unk3) {
     flags |= 0x100000;
   } else {
     flags &= ~0x100000;
@@ -380,7 +378,7 @@ void SndWorld::SetVolumePitch(u32 handle, int vol, int x) {
   if (e) {
     e->SetVolume(vol);
     e->unk24 = x;
-    Changed(this, e, 0x100);
+    Changed(e, 0x100);
   }
 }
 
@@ -390,7 +388,7 @@ void SndWorld::SetVolume(u32 handle, int vol) {
 
   if (e) {
     e->SetVolume(vol);
-    Changed(this, e, 0x100);
+    Changed(e, 0x100);
   }
 }
 
@@ -399,7 +397,7 @@ void SndWorld::SetPitch(u32 handle, int x) {
 
   if (e) {
     e->unk24 = x;
-    Changed(this, e, 0x100);
+    Changed(e, 0x100);
   }
 }
 
@@ -409,7 +407,7 @@ void SndWorld::SetLoop(u32 handle, int x) {
 
   if (e) {
     e->unk28 = x;
-    Changed(this, e, 0x100);
+    Changed(e, 0x100);
   }
 }
 
@@ -419,7 +417,7 @@ void SndWorld::SetParams(u32 handle, SndParams *p) {
 
   if (e) {
     e->SetParams(p);
-    Changed(this, e, 0x100);
+    Changed(e, 0x100);
   }
 }
 
@@ -618,7 +616,7 @@ void SndWorld::Restart(u32 handle) {
   SndEmitter *e = Emitter(handle);
 
   if (e) {
-    Changed(this, e, 0x140);
+    Changed(e, 0x140);
   }
 }
 

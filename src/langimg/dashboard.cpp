@@ -34,6 +34,8 @@ struct PackedInt {
   int v;
 } __attribute__((packed));
 
+// A short stored through an inline (gDashboard.m_bar's store: assigned in
+// place, the code differs)
 static inline void PutShort(short *d, int v) { *d = v; }
 
 /* Text i placed in box w: after texture k (or none, -1), by the flags'

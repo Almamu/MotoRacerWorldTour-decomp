@@ -187,9 +187,9 @@ int CModuleMr3::RecordControls(int f, BikeControls *c) {
 }
 
 // The record's two halves (its words are copied at their offsets by the caller)
-static inline void CopyRacerGrid(Record *d, Record *s) {
-  d->m_racer = s->m_racer;
-  d->m_grid = s->m_grid;
+inline void Record::CopyRacerGrid(Record *s) {
+  m_racer = s->m_racer;
+  m_grid = s->m_grid;
 }
 
 int CModuleMr3::ReplayRestore(DemoHeader *c) {
@@ -203,7 +203,7 @@ int CModuleMr3::ReplayRestore(DemoHeader *c) {
 
       ((Record *)run->m_bestLap)->m_value = c->m_bestLap.m_value;
       ((Record *)run->m_bestLap)->m_nameWord = c->m_bestLap.m_nameWord;
-      CopyRacerGrid((Record *)run->m_bestLap, &c->m_bestLap);
+      ((Record *)run->m_bestLap)->CopyRacerGrid(&c->m_bestLap);
     }
     m_race->m_endClock = c->m_endClock;
     gRaceSeed = c->m_randSeed;
@@ -578,7 +578,7 @@ out:
 }
 
 // The configuration of index i
-static inline PadHandlers *PadConfigAt(int i) { return gPadConfigs[i]; }
+inline PadHandlers *PadHandlers::Config(int i) { return gPadConfigs[i]; }
 
 void CModuleMr3::ApplyOptions() {
   Rumble::s_enabled[0] =
@@ -586,13 +586,15 @@ void CModuleMr3::ApplyOptions() {
   if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[0] != -1) {
     PadDigitalHandlers *d = &gMr3PadHandlers[0].m_digital;
 
-    *d = PadConfigAt(((GameState *)gGameStatePtr)->m_settings.m_padLayouts[0])
+    *d = PadHandlers::Config(
+             ((GameState *)gGameStatePtr)->m_settings.m_padLayouts[0])
              ->m_digital;
   }
   if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[2] != -1) {
     PadAnalogHandlers *d = &gMr3PadHandlers[0].m_analog;
 
-    *d = PadConfigAt(((GameState *)gGameStatePtr)->m_settings.m_padLayouts[2])
+    *d = PadHandlers::Config(
+             ((GameState *)gGameStatePtr)->m_settings.m_padLayouts[2])
              ->m_analog;
   }
   if (((GameState *)gGameStatePtr)->m_twoPlayers) {
@@ -601,13 +603,15 @@ void CModuleMr3::ApplyOptions() {
     if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[1] != -1) {
       PadDigitalHandlers *d = &gMr3PadHandlers[1].m_digital;
 
-      *d = PadConfigAt(((GameState *)gGameStatePtr)->m_settings.m_padLayouts[1])
+      *d = PadHandlers::Config(
+               ((GameState *)gGameStatePtr)->m_settings.m_padLayouts[1])
                ->m_digital;
     }
     if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[3] != -1) {
       PadAnalogHandlers *d = &gMr3PadHandlers[1].m_analog;
 
-      *d = PadConfigAt(((GameState *)gGameStatePtr)->m_settings.m_padLayouts[3])
+      *d = PadHandlers::Config(
+               ((GameState *)gGameStatePtr)->m_settings.m_padLayouts[3])
                ->m_analog;
     }
     InputSetPortCount(2);
@@ -2200,7 +2204,13 @@ inline Vector3 *Vector3::SetDiffLoadsFirst(Vector3 *a, Vector3 *b) {
   return this;
 }
 
-static inline FaceAnim *LodFaces(FaceAnim (*a)[2], int s) { return a[s]; }
+// Through the array's address (m_faces[s] written in place computes the
+// selection's offset first: 3 of CModuleMr3::BikeDraw's instructions differ)
+inline FaceAnim *Mr3BikeModels::Faces(int s) {
+  FaceAnim(*a)[2] = m_faces;
+
+  return a[s];
+}
 
 /* A bike drawn: its animation through its pointer to member (twice with a
  * shadow), or its model alone. */
@@ -2258,7 +2268,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Camera *eye, Camera *prev,
       int sel = mode == 2;
 
       a->SetModel(m_lods->m_models[lod][sel]);
-      LodFaces(m_lods->m_faces, sel)->SetFrames(n, f);
+      m_lods->Faces(sel)->SetFrames(n, f);
       a->m_clutAdd = f;
       r1.Identity();
       a->PoseMatrices(&r1);

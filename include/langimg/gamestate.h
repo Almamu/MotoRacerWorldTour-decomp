@@ -34,6 +34,10 @@ struct Record {
   Record();
   void Clear();
   void ClearRacer();
+  // s's fields copied one by one (raceclock.cpp's inline); s's racer and grid
+  // (racebikes.cpp's)
+  inline void CopyFrom(Record *s);
+  inline void CopyRacerGrid(Record *s);
   // Initials emptied, or set from s if it's one to three characters (returns 1
   // then; chunk_70b)
   static char *ClearName(char *p);
@@ -338,6 +342,7 @@ struct GameState {
   void ClearPlaces();
   void ClearRanks();
   void Rank();
+  inline int InChampionship(); // m_mode is MODE_CHAMPIONSHIP (modulemr3.cpp)
   int RankOf(int seat);
   // Rank's sort's comparison (qsort's), ignoring the low 4 bits
   static int CompareRanks(const void *a, const void *b);

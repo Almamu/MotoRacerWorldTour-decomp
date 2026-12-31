@@ -939,9 +939,9 @@ void SceneSoundVoice::Stop() {
 }
 
 // Sounds heard from p, facing nowhere
-static inline void ListenFrom(SndWorld *w, Vector3 *p) {
-  w->earPos = p;
-  w->earDir = 0;
+inline void SndWorld::ListenFrom(Vector3 *p) {
+  earPos = p;
+  earDir = 0;
 }
 
 /* A voice's update: stopped when too far, its tremolo and envelope stepped by
@@ -961,7 +961,7 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
 
     v->m_pan = d->m_pan;
     start = v->m_start;
-    ListenFrom(&gSndWorld, pos);
+    gSndWorld.ListenFrom(pos);
     now = gTimer.m_now.m_t;
     el = now - start;
     if (d->m_flags & 6) {
