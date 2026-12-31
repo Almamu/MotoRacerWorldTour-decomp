@@ -82,8 +82,8 @@ void TrackMap::Draw() {
       PacketFT4 *packet = (PacketFT4 *)gPacketNext;
 
       packet->tag = 9 << GPU_TAG_LEN_SHIFT;
-      packet->rgbc =
-          (GPU_POLY_FT4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT | 0xFFFFFF;
+      packet->rgbc = (GPU_POLY_FT4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT |
+                     RGB(0xFF, 0xFF, 0xFF);
       packet->x0 = m_x;
       packet->y0 = m_y;
       packet->x1 = m_x + TRACK_MAP_WIDTH;

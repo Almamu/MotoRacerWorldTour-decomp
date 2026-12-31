@@ -290,7 +290,7 @@ void StartLights::Draw() {
       u_long *barPacket = (u_long *)gPacketNextLink.m_next;
 
       barPacket[0] = 5 << GPU_TAG_LEN_SHIFT;
-      barPacket[1] = (GPU_POLY_F4 << GPU_CODE_SHIFT) | 0x404040;
+      barPacket[1] = (GPU_POLY_F4 << GPU_CODE_SHIFT) | RGB(0x40, 0x40, 0x40);
       barPacket[2] = topLeft;
       barPacket[3] = topRight;
       barPacket[4] = bottomLeft;
@@ -310,7 +310,7 @@ void StartLights::Draw() {
       gPacketNextLink.m_next = (u8 *)nextPacket;
       packet[6] = 6 << GPU_TAG_LEN_SHIFT;
       nextPacket[6] = GPU_POLYLINE_END;
-      nextPacket[1] = (GPU_LINE_F4 << GPU_CODE_SHIFT | 0xFFFFFF);
+      nextPacket[1] = (GPU_LINE_F4 << GPU_CODE_SHIFT | RGB(0xFF, 0xFF, 0xFF));
       nextPacket[2] = (u16)m_left | (m_top << 16);
       nextPacket[3] = ((m_left + m_w) & 0xFFFF) | (m_top << 16);
       nextPacket[4] = ((m_left + m_w) & 0xFFFF) | ((m_top + m_h) << 16);
@@ -327,7 +327,7 @@ void StartLights::Draw() {
       nextPacket = packet + 7;
       gPacketNextLink.m_next = (u8 *)nextPacket;
       packet[7] = 3 << GPU_TAG_LEN_SHIFT;
-      nextPacket[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFFFFFF);
+      nextPacket[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | RGB(0xFF, 0xFF, 0xFF));
       nextPacket[2] = (u16)m_left | ((m_top + m_h) << 16);
       nextPacket[3] = (u16)m_left | (m_top << 16);
     }
@@ -379,9 +379,16 @@ void StartLights::Draw() {
 
 /* The start lights' tables, after the map's. */
 short gStartLightSteps[START_LIGHTS_STEP_COUNT] = {
-    250, 1000, 150, 1000, 150, 1000, 150, 1000, 150, 1000, 250, 250};
+    SECONDS(0.25), SECONDS(1), SECONDS(0.15), SECONDS(1),
+    SECONDS(0.15), SECONDS(1), SECONDS(0.15), SECONDS(1),
+    SECONDS(0.15), SECONDS(1), SECONDS(0.25), SECONDS(0.25)};
 // The HUD box's colour by track (a POLY_F4's code word)
-u32 gTrackBoxColours[18] = {0x0,      0xD19D69, 0x0,      0x0,      0xFF8000,
-                            0xFCAF7A, 0xB0A8A0, 0xC4AD8B, 0xCA8233, 0xBE844D,
-                            0xBE844D, 0x0,      0x0,      0xC8975D, 0xF3C5A2,
-                            0xB1A1A1, 0xB88048, 0xBE844D};
+// clang-format off
+u32 gTrackBoxColours[18] = {
+    0, RGB(0x69, 0x9D, 0xD1), 0, 0,
+    RGB(0, 0x80, 0xFF), RGB(0x7A, 0xAF, 0xFC), RGB(0xA0, 0xA8, 0xB0), RGB(0x8B, 0xAD, 0xC4),
+    RGB(0x33, 0x82, 0xCA), RGB(0x4D, 0x84, 0xBE), RGB(0x4D, 0x84, 0xBE), 0,
+    0, RGB(0x5D, 0x97, 0xC8), RGB(0xA2, 0xC5, 0xF3), RGB(0xA1, 0xA1, 0xB1),
+    RGB(0x48, 0x80, 0xB8), RGB(0x4D, 0x84, 0xBE),
+};
+// clang-format on

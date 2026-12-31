@@ -748,8 +748,8 @@ void StartPage::CheatKey(Ev *ev, CModule *module, ScenePlayer *player) {
     }
   }
   if (page->m_layerSet && cheat != -1) {
-    int dim = 0xDFDFDF;
-    int bright = 0xFFFFFF;
+    int dim = RGB(0xDF, 0xDF, 0xDF);
+    int bright = RGB(0xFF, 0xFF, 0xFF);
     SceneLayer *layer = &scene->m_layer;
 
     scene->m_layer.m_from[1].w = bright;
@@ -819,7 +819,7 @@ void StartPage::Handle(Scene *scene) {
     ((WidgetWord *)twoPlayers)->m_state = WIDGET_STATE_PRESSABLE;
     ((WidgetWord *)twoPlayers)->m_greyed = 0;
     if (list->m_focus != 2) {
-      ((CobjetVFonts *)twoPlayers->m_object)->m_colour = 0x7F7F7F;
+      ((CobjetVFonts *)twoPlayers->m_object)->m_colour = RGB(0x7F, 0x7F, 0x7F);
     }
   }
 }

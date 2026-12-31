@@ -212,14 +212,16 @@ void ScenePage::RunRules(int a) {
               if ((int)(w << 10) >> 30) {
                 ((Cobjet2dVFonts *)widget->m_object)->m_colour = widget->m_grey;
               } else {
-                ((Cobjet2dVFonts *)widget->m_object)->m_colour = 0xFFFFFF;
+                ((Cobjet2dVFonts *)widget->m_object)->m_colour =
+                    RGB(0xFF, 0xFF, 0xFF);
               }
             }
           } else if (widget->m_object->m_flags & 0x40) {
             if ((int)(w << 10) >> 30) {
               ((CobjetVFonts *)widget->m_object)->m_colour = widget->m_grey;
             } else {
-              ((CobjetVFonts *)widget->m_object)->m_colour = 0xFFFFFF;
+              ((CobjetVFonts *)widget->m_object)->m_colour =
+                  RGB(0xFF, 0xFF, 0xFF);
             }
           }
           break;

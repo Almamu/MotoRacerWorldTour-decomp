@@ -63,7 +63,7 @@ void MapMarker::Draw(Race *race, Camera *camera, RaceEntry *me, int range) {
           marker->m_colour =
               gRacerColours[(int)(((u32)entry->m_flags) << 26) >> 27];
         } else {
-          marker->m_colour = 0xFF0000;
+          marker->m_colour = RGB(0, 0, 0xFF);
         }
         marker++;
         filled++;
