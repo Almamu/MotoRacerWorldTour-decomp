@@ -92,7 +92,7 @@ globals `CModuleMr3::s_slipstreamImage0`, `CModuleMr3::s_slipstreamImage1`, `CMo
 | `CModuleMr3::InitShadows` | matches | the boxes reset and updated |
 | `CModuleMr3::QuitHook`, `Mr3Entry15` | match | empty |
 | `CModuleMr3::DrawShadows` | matches | the blocks updated and passed on |
-| `RaceModeName` | matches | a string by index |
+| `RaceEntry::ModeName` | matches | a string by index |
 | `CModuleMr3::Message` | matches | a call on one of two objects |
 | `CModuleMr3::DrawCrouch` | matches (group 3v) | an image drawn scaled |
 | `CModuleMr3::Frame` | matches | the race's frame |

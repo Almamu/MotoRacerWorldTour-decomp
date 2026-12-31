@@ -100,7 +100,7 @@ typedef struct SoundSettings {
 // NbPlayers, GameMode and GameMode2, ...
 typedef struct GameSettings {
   int m_language;    // Language
-  int m_difficulty;  // Difficulty (RaceSettingsFromMenu: gGameDifficulty)
+  int m_difficulty;  // Difficulty (Race::SettingsFromMenu: gGameDifficulty)
   int m_twoPlayers;  // NbPlayers: 0 one player, 1 two (gGameTwoPlayers); the
                      // MOTOS pages pick m_curTrack and m_category by it
   int m_gameMode[2]; // GameMode, GameMode2: the mode by m_twoPlayers
@@ -159,7 +159,7 @@ typedef struct Seat {
   u8 m_colour;
   s8 m_bike;  // the bike
   s8 m_rank;  // ranked by GameState::Rank
-  int m_kind; // its entry's kind (RaceEntry::KIND_*; RacePostModules): the
+  int m_kind; // its entry's kind (RaceEntry::KIND_*; Race::PostModules): the
               // AI's gGameAiCount of them, a ghost in training and time attack
 
   Seat();       // cleared
@@ -195,7 +195,7 @@ struct GameState {
     CHEAT_WORLD_TOUR,  // the third championship opened
     CHEAT_ALL_STAGES,  // every championship's stages opened (and the third)
     CHEAT_END_CINE,    // the menu left for the end cinematic
-    CHEAT_DEBUG_BITS   // m_debugBits shown (Mr3DrawCheatBits)
+    CHEAT_DEBUG_BITS   // m_debugBits shown (CModuleMr3::DrawCheatBits)
   };
 
   int m_unused00; // 0x18 once reset, never read
@@ -270,7 +270,7 @@ struct GameState {
   int m_demoIndex; // the next demo (0-2)
   int m_demoTime;  // the demo's length (ms of the race's clock; the
                    // entries stop past it)
-  int m_demo;      // 2 while a demo runs (DemoStart), else 0
+  int m_demo;      // 2 while a demo runs (Race::StartDemo), else 0
   int m_entryOrder[5]; // 0x16D8: the AI's entries then the players', -1 after
   int m_places[5];     // 0x16EC: gGamePlaces
   int m_ranks[5];      // 0x1700: the seats ranked, the first first
@@ -279,12 +279,13 @@ struct GameState {
   int m_bonus;         // the bonus race played (m_flagIndex), -1 none
   int m_showRecords;   // 0x1734: the track's records shown while the next
                        // race loads (CModuleMr3::RaceNext sets it, a race
-                       // from the menu clears it: TrackRecordsDraw)
+                       // from the menu clears it: Track::DrawRecords)
   int m_menuFresh;     // the menu module started fresh (CModuleMenu::Start),
                        // read and cleared as it comes back from a race
   int m_cheats; // 0x173C: a bit per cheat or debug switch (1 << CHEAT_*),
                 // toggled by the START page's keys
-  // 0x1740: debug bits (Mr3DrawCheatBits shows bits 0-3 with CHEAT_DEBUG_BITS)
+  // 0x1740: debug bits (CModuleMr3::DrawCheatBits shows bits 0-3 with
+  // CHEAT_DEBUG_BITS)
   union {
     int m_debugBits;
     struct {

@@ -93,7 +93,7 @@ global (`gMenuStopBuffer`).
 
 ## Return types and a large function
 
-- `CModuleMenu::Frame` from 20 to 14 off: chunk_28's `DemoStart` returns an
+- `CModuleMenu::Frame` from 20 to 14 off: chunk_28's `Race::StartDemo` returns an
   `int` (its definition does); declared `void` here, the global load after
   the call used another register. Left: the two tables' addresses built in
   the other order (pointer locals or the reads swapped made it worse) and
@@ -133,7 +133,7 @@ fields it stores (the two words at 0x310 became an array).
 
 `CModuleMenu::Frame` from 14 to 9 off: the clamped index's store to
 `gGameDemoIndex` in a `do { } while (0)` (`tools/sweep.py dowhile`) and
-`RaceStart` declared `int` as chunk_29 declares it (its definition in
+`Race::Start` declared `int` as chunk_29 declares it (its definition in
 chunk_28 is `void`; `tools/sweep.py ret`) put the global's load after the
 call in `$v1`, as the original. Left: the two tables' addresses built in
 the other order. With both in pointer locals (`int *pc = &gDemoTracks[r];

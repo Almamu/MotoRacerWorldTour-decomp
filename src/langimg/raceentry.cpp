@@ -56,14 +56,14 @@ void Race::ResetTimes() {
 }
 
 /* qsort's comparisons: the words without their low bits */
-int RaceCompareDown(const void *a, const void *b) {
+int Race::CompareDown(const void *a, const void *b) {
   int x = *(const int *)a & ~7;
   int y = *(const int *)b & ~7;
 
   return y - x;
 }
 
-int RaceCompareUp(const void *a, const void *b) {
+int Race::CompareUp(const void *a, const void *b) {
   return (*(const int *)a & ~7) - (*(const int *)b & ~7);
 }
 
@@ -152,16 +152,16 @@ void Race::SortPlaces(int unused) {
     }
   }
   if (f30) {
-    cmp = RaceCompareDown;
+    cmp = Race::CompareDown;
   } else {
-    cmp = RaceCompareUp;
+    cmp = Race::CompareUp;
   }
   m_racing = 0;
   if (na >= 2) {
-    qsort(a, na, 4, RaceCompareDown);
+    qsort(a, na, 4, Race::CompareDown);
   }
   if (nb >= 2) {
-    qsort(b, nb, 4, RaceCompareDown);
+    qsort(b, nb, 4, Race::CompareDown);
   }
   if (nc >= 2) {
     qsort(c, nc, 4, cmp);
@@ -457,9 +457,9 @@ int Race::EntryRecord(int k) {
   return res;
 }
 
-int RaceTrackKind(int i) { return RaceKindOfType(gTrackTypes[i]); }
+int Race::TrackKind(int i) { return Race::KindOfType(gTrackTypes[i]); }
 
-int RaceKindOfType(int k) {
+int Race::KindOfType(int k) {
   int r = Race::TRACK_NONE;
 
   switch (k) {
@@ -487,7 +487,7 @@ int RaceKindOfType(int k) {
   return r;
 }
 
-int RaceComparePoints(const void *a, const void *b) {
+int Race::ComparePoints(const void *a, const void *b) {
   int x = *(const int *)a & ~15;
   int y = *(const int *)b & ~15;
 
@@ -514,7 +514,7 @@ void Race::RankByPoints() {
     }
   }
   if (n >= 2) {
-    qsort(m_rankByPoints, n, 4, RaceComparePoints);
+    qsort(m_rankByPoints, n, 4, Race::ComparePoints);
   }
   for (i = n - 1; i >= 0; i--) {
     m_rankByPoints[i] &= 0xF;

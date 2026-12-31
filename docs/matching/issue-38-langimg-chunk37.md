@@ -101,7 +101,7 @@ global (`gMr3StaticUsers`).
 | `CModuleMr3::TrackName` | matches | a value by index, through a `switch` |
 | `Mr3StaticInit` | matches | two delay loops on a counter's first use |
 | `MatRotationSV_37` | matches | a vector's shorts passed on |
-| `RaceLoadSounds` | matches | two calls |
+| `Race::LoadSounds` | matches | two calls |
 | `CModuleMr3::RaceInit` | asm | 238 instructions |
 | `CModuleMr3::PlacesLayout` | matched | the display's layout (group D10) |
 | `CModuleMr3::SetupRaceEnd` | matches | empty |

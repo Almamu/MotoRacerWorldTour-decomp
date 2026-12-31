@@ -521,9 +521,9 @@ void MenuSrChampPreOpen(Scene *o, int) {
   o->SaveState();
   h = 0;
   if (p->m_restartMenu != 5) {
-    RaceSettingsFromMenu();
+    Race::SettingsFromMenu();
   }
-  RaceChooseTrack();
+  Race::ChooseTrack();
   if (sc) {
     TrackClassTable t = gChampSetupBankByClass[0];
     Championship *l;
@@ -554,9 +554,9 @@ void MenuSrSinglePreOpen(Scene *o, int) {
   o->SaveState();
   h = 0;
   if (p->m_restartMenu != 5) {
-    RaceSettingsFromMenu();
+    Race::SettingsFromMenu();
   }
-  RaceChooseTrack();
+  Race::ChooseTrack();
   if (sc) {
     TrackClassTable t = gChampSetupBankByClass[0];
 

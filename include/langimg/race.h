@@ -127,7 +127,7 @@ struct RaceEntry {
     KIND_GHOST   // a CobjetMotoHumain replaying a run (training with a
                  // shadow, time attack)
   };
-  // Its mode (m_flagBytes[1]; RaceModeName's names)
+  // Its mode (m_flagBytes[1]; RaceEntry::ModeName's names)
   enum {
     MODE_UNUSED,
     MODE_NOT_STARTED,
@@ -325,6 +325,9 @@ struct RaceEntry {
   Cobjet *BikeObject() { return (Cobjet *)m_bike; }
   // m_crashStart and m_crashing read as one halfword: either set
   int Crashed() { return *(u16 *)&m_crashStart; }
+  // A mode's name (raceframe.cpp): "UNUSED", "NOTSTARTED", "RUNNING",
+  // "ARRIVED", "ELIMINATED" (0-4)
+  static char *ModeName(int mode);
 };
 // A point of a section (0x14 bytes): where the track runs, its direction there
 // and its width
@@ -481,7 +484,7 @@ struct RaceSettings {
   char *m_lengthMiles; // and in miles
 };
 struct Race {
-  // The discipline in the game's numbering (m_trackKind; RaceKindOfType maps
+  // The discipline in the game's numbering (m_trackKind; Race::KindOfType maps
   // RaceSettings' to it); speed and dragster pick the cameras' tables
   enum {
     TRACK_NONE, // traffic
@@ -506,7 +509,7 @@ struct Race {
     STATE_ENTRY_ARRIVED // the HUD's for its entry arrived
   };
 
-  // The race's mode (m_mode, one bit; RacePostModules picks it from the game
+  // The race's mode (m_mode, one bit; Race::PostModules picks it from the game
   // mode and the players), and the sets of them the race tests
   enum {
     MODE_TRAINING = 0x01,        // training, one player alone
@@ -535,7 +538,7 @@ struct Race {
     s8 m_lapsB; // its low byte (chunk_34 compares an s8 lap with it)
   };
   int m_trackKind;  // the discipline in the game's numbering (TRACK_*;
-                    // RaceTrackKind's, Mr3RaceArgs::m_kind)
+                    // Race::TrackKind's, Mr3RaceArgs::m_kind)
   RaceInfo *m_info; // the bikes' data (the level's; each entry's m_info)
   RaceSettings *m_settings; // the track's settings (the level's)
   // the race's length in points: the lap's sections' points times the laps
@@ -589,9 +592,9 @@ struct Race {
   MotoBase *m_ghostBike;    // chunk_31's object, the ghost's bike (chunk_38)
 
   // The race's entries and their bikes (chunk_31). An entry's mode (its flags'
-  // second byte, RaceEntry::SetMode; mr3.h's RaceModeName): 0 unused, 1 not
-  // started, 2 running, 3 arrived, 4 out. Race::SortPlaces puts the entries in
-  // order, m_byPlace and m_placeOf: those racing by lap and how far along it
+  // second byte, RaceEntry::SetMode; mr3.h's RaceEntry::ModeName): 0 unused, 1
+  // not started, 2 running, 3 arrived, 4 out. Race::SortPlaces puts the entries
+  // in order, m_byPlace and m_placeOf: those racing by lap and how far along it
   // they are (Race::EntryLapProgress), then the ones done, then the others (the
   // callers pass a second argument it doesn't read). Race::RankByPoints sorts
   // the entries in by their points into m_18, Race::RankOf finds an entry there
@@ -652,6 +655,38 @@ struct Race {
   void ClearRanking();
   void RankByPoints();
   int RankOf(int k);
+
+  // qsort's (raceentry.cpp), the words without their low 3 bits; without
+  // their low 4 bits, the highest first
+  static int CompareDown(const void *a, const void *b);
+  static int CompareUp(const void *a, const void *b);
+  static int ComparePoints(const void *a, const void *b);
+  // The race's kind (m_kind) for a track (gTrackTypes), and for a type
+  static int TrackKind(int track);
+  static int KindOfType(int type);
+  // The clamped squared distance of two positions, in 64ths, each axis
+  // clamped (racestep.cpp)
+  static int DistanceSq(Vector3 *a, Vector3 *b);
+  // The race's sounds loaded for the game state's track and bike
+  // (racesetup.cpp)
+  static void LoadSounds();
+  // The race launched (raceslots.cpp, chunk_29): its settings from a save
+  // (chunk_37b's), from the menu or for a demo; its game mode by the track
+  // (keep: the track kept as the mode's own); its track, bike and laps chosen
+  // by the mode; its modules posted (the race's and the game menu's,
+  // gMr3ModuleSlots their owner). Start chooses the track and posts them,
+  // returning what the last of those returned (read by chunks 27 and 29).
+  // Back from a race, the two modules are deleted, then the menu made or the
+  // next race started
+  static int Start();
+  static int SettingsFromMenu();
+  // The race's settings put back from a demo's header: 0 without one
+  static int SettingsRestore(struct DemoHeader *s);
+  static void StartFromMenu(); // the settings from the menu, then Start
+  static int StartDemo(int k);
+  static void GameModeForTrack(int k, int keep);
+  static int ChooseTrack();
+  static int PostModules();
 };
 // The race's module (mr3.h)
 struct CModuleMr3;
@@ -739,6 +774,10 @@ struct Track {
   // The track's walk (frustum.cpp's inlines)
   void NextPoint(int *s, int *p);
   int InGateSpan(TrackGateList *tab, int s, int p, int to);
+  // Track k's picture's file name (raceslots.cpp; Data\Final\<name>.bs, in
+  // gTextWork) and its records drawn (or, with a set, its picture shown)
+  static char *PictureFileName(int k);
+  static void DrawRecords(int a);
 };
 
 // A gate (0x14 bytes): a point of a gate list
@@ -775,15 +814,5 @@ struct TrackGateList {
   void NextGateFrom(int *s, int *pt, int q);
   void PointAndDir(int j, Vector3 *v, Vector3 *d, int k);
 };
-
-// qsort's, the words without their low 3 bits
-int RaceCompareDown(const void *a, const void *b);
-int RaceCompareUp(const void *a, const void *b);
-// without their low 4 bits, the highest first
-int RaceComparePoints(const void *a, const void *b);
-struct Mr3RaceArgs;
-int RaceTrackKind(
-    int track); // the race's kind (m_kind) for a track (gTrackTypes)
-int RaceKindOfType(int type);
 
 #endif
