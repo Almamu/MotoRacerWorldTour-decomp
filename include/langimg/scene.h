@@ -246,6 +246,14 @@ union SceneLayerColour {
 // the tiles drawn semi-transparent
 #define SCENE_LAYER_BLEND_TILES 3
 #define SCENE_LAYER_BLEND_SEMI_TRANSPARENT 4
+// A scene layer's sizes
+#define SCENE_LAYER_TILE_COUNT 4     // the tiles, 2 by 2 (m_tiles)
+#define SCENE_LAYER_COLOUR_COUNT 4   // the colours, 2 by 2 cells (m_colours)
+#define SCENE_LAYER_TILE_SIZE 64     // a tile's width and height, in pixels
+#define SCENE_LAYER_TILES_ACROSS 10  // the tiles drawn across the screen
+#define SCENE_LAYER_TILES_DOWN 6     // and down
+#define SCENE_LAYER_GRID_WIDTH 0x200 // the area the grid of colours covers
+#define SCENE_LAYER_GRID_HEIGHT 0x100
 
 // The scene's layer behind it (0x70 bytes; chunk_61c's functions): four tiled
 // images scrolled (mode 1), or a grid of quads in four colours faded from one
@@ -258,15 +266,6 @@ struct SceneLayer {
     MODE_COLOURS,        // the grid of colours
     MODE_COLOURS_UNDRAWN // the colours faded and scrolled, not drawn
   };
-  enum {
-    TILE_COUNT = 4,     // the tiles, 2 by 2 (m_tiles)
-    COLOUR_COUNT = 4,   // the colours, a block of 2 by 2 cells (m_colours)
-    TILE_SIZE = 64,     // a tile's width and height, in pixels
-    TILES_ACROSS = 10,  // the tiles drawn across the screen
-    TILES_DOWN = 6,     // and down
-    GRID_WIDTH = 0x200, // the area the grid of colours covers
-    GRID_HEIGHT = 0x100
-  };
 
   int m_mode;   // what it shows (MODE_*)
   int m_screen; // the screen it is drawn on (selected through the display's
@@ -275,18 +274,19 @@ struct SceneLayer {
   int m_scrollX, m_scrollY; // 0x10
   int m_cellW, m_cellH;     // 0x18: the colours' grid
   u8 m_tint[4];             // 0x20: the tiles' colour
-  SceneLayerColour m_colours[COLOUR_COUNT];
-  SceneLayerColour m_from[COLOUR_COUNT]; // 0x34: the colours faded from
-                                         // (chunk_69's flash sets them)
-  SceneLayerColour m_to[COLOUR_COUNT];   // 0x44: and to
-  int m_fadeTime;                        // 0x54: how long
+  SceneLayerColour m_colours[SCENE_LAYER_COLOUR_COUNT];
+  SceneLayerColour
+      m_from[SCENE_LAYER_COLOUR_COUNT]; // 0x34: the colours faded from
+                                        // (chunk_69's flash sets them)
+  SceneLayerColour m_to[SCENE_LAYER_COLOUR_COUNT]; // 0x44: and to
+  int m_fadeTime;                                  // 0x54: how long
   union {
     int m_fade;       // 0x58: how far, 16.16
     short m_fadeH[2]; // [1]: its whole part
   };
-  int m_blend;             // 0x5C: BLEND_* bits
-  int m_tiles[TILE_COUNT]; // 0x60: the tiles' images (where in VRAM, a
-                           // VrmTexture, chunk_61c)
+  int m_blend;                         // 0x5C: BLEND_* bits
+  int m_tiles[SCENE_LAYER_TILE_COUNT]; // 0x60: the tiles' images (where in
+                                       // VRAM, a VrmTexture, chunk_61c)
 
   // chunk_21: the scene's frame, its pages and its history
   // chunk_61c: the layer. Its four tiles' images (MODE_TILES)
@@ -340,6 +340,19 @@ struct SceneStart {
 #define SCENE_EVENT_SOUND_COUNT 9
 
 // The scene (at least 0xAC0 bytes)
+// Scene::PlaySound's sounds: a widget's sound is an index into m_sounds, or
+// SCENE_SOUND_OF_EVENT for the event's (m_eventSounds); a table's entry is the
+// sound's id, or SCENE_SOUND_NONE
+#define SCENE_SOUND_OF_EVENT (-1)
+#define SCENE_SOUND_NONE (-1)
+// Scene::m_timeLimit: none
+#define SCENE_NO_TIME_LIMIT (-1)
+
+// Typing (Scene::KeyUp, KeyDown): a held key repeats after
+// SCENE_REPEAT_DELAY ms, then every SCENE_REPEAT_RATE ms
+#define SCENE_REPEAT_DELAY 800
+#define SCENE_REPEAT_RATE 100
+
 struct Scene {
   // Where it is in showing its pages (m_state, and ScenePage::m_state)
   enum {
@@ -353,10 +366,6 @@ struct Scene {
     STATE_LEFT,      // the scene left (FLAG_LEAVE)
     STATE_TIMED_OUT  // its time limit ran out (FLAG_TIMED_OUT)
   };
-  // The sounds (PlaySound): a widget's sound, an index into m_sounds, or the
-  // event's (m_eventSounds); a table's entry, the sound's id or none
-  enum { SOUND_OF_EVENT = -1, SOUND_NONE = -1 };
-  enum { NO_TIME_LIMIT = -1 }; // m_timeLimit: none
   // The keys SetKey sets a handler for: KEY_MENU every direction, press and
   // back; KEY_ANY any button (the pad layer's analog "any")
   enum {
@@ -372,9 +381,6 @@ struct Scene {
   };
   // The pad layer's events (Ev::val)
   enum { EV_RELEASED = 0, EV_HELD = 0xFE, EV_PRESSED = 0xFF };
-  // Typing (KeyUp, KeyDown): a held key repeats after REPEAT_DELAY ms, every
-  // REPEAT_RATE ms
-  enum { REPEAT_DELAY = 800, REPEAT_RATE = 100 };
   // m_flags' bits
   enum {
     FLAG_BACK_ONE = 1,        // back one page (BackOne): the variables restored
@@ -431,7 +437,7 @@ struct Scene {
   int m_pageSound;    // 0x164: the page opened's (from the widget pressed)
   int m_backSound;    // 0x168: going back's
   SceneList *m_lists; // 0x16C
-  int m_timeLimit;    // 0x170: or NO_TIME_LIMIT
+  int m_timeLimit;    // 0x170: or SCENE_NO_TIME_LIMIT
   int m_time;         // 0x174
   int m_image;        // 0x178: which of m_images is the OK button's
   u8 m_pad17C[0x8F4];

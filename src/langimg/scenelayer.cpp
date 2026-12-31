@@ -111,21 +111,21 @@ void SceneLayer::Draw() {
     if (!m_tiles[0] || !m_tiles[1] || !m_tiles[2] || !m_tiles[3]) {
       break;
     }
-    for (i = 0; i < TILE_COUNT; i++) {
+    for (i = 0; i < SCENE_LAYER_TILE_COUNT; i++) {
       VrmTexture *tile = ((VrmTexture **)m_tiles)[i];
       u32 size;
 
       y = 0;
-      tileLeft = (i % 2) * TILE_SIZE;
-      tileTop = (i / 2) * TILE_SIZE;
+      tileLeft = (i % 2) * SCENE_LAYER_TILE_SIZE;
+      tileTop = (i / 2) * SCENE_LAYER_TILE_SIZE;
       width = tile->m_u1 - tile->m_u0 + 1;
       size = (width & 0xFFFF) | (width << 16);
       // x and y step by the two tiles across and down: 5 by 3 copies of the
       // four, starting a copy left of and above the scroll
       do {
-        for (x = 0; x < TILES_ACROSS; x += 2) {
-          left = m_scrollX + (x - 2) * TILE_SIZE + tileLeft;
-          top = m_scrollY + (y - 2) * TILE_SIZE + tileTop;
+        for (x = 0; x < SCENE_LAYER_TILES_ACROSS; x += 2) {
+          left = m_scrollX + (x - 2) * SCENE_LAYER_TILE_SIZE + tileLeft;
+          top = m_scrollY + (y - 2) * SCENE_LAYER_TILE_SIZE + tileTop;
 
           u32 *packet = (u32 *)gPacketNext;
 
@@ -148,7 +148,7 @@ void SceneLayer::Draw() {
           ADD_PRIM(gOt + OtBuffer::ClampEntry(1), gPacketNext);
           gPacketNext += 0x14; // the sprite's 5 words
         }
-      } while ((y += 2) < TILES_DOWN);
+      } while ((y += 2) < SCENE_LAYER_TILES_DOWN);
       tile->m_tpage &= ~GPU_DRAW_RATE;
       tile->m_tpage |= (*(u16 *)&m_blend & SCENE_LAYER_BLEND_TILES)
                        << GPU_DRAW_RATE_SHIFT;
@@ -170,12 +170,12 @@ void SceneLayer::Draw() {
 
     width = m_cellW;
     blockWidth = width * 2;
-    columns = GRID_WIDTH / blockWidth + 1;
+    columns = SCENE_LAYER_GRID_WIDTH / blockWidth + 1;
     // the cells' heights scaled by 10/16 and the blocks' by 20/16 (the
     // screen's aspect)
     cellHeight = m_cellH * 10 >> 4;
     blockHeight = m_cellH * 20 / 16;
-    rows = GRID_HEIGHT / blockHeight + 2;
+    rows = SCENE_LAYER_GRID_HEIGHT / blockHeight + 2;
     for (y = 0; y < rows; y++) {
       for (x = 0; x < columns; x++) {
         left = m_scrollX - blockWidth + x * blockWidth;
@@ -245,8 +245,8 @@ void SceneLayer::Update() {
     if (!m_tiles[0] || !m_tiles[1] || !m_tiles[2] || !m_tiles[3]) {
       return;
     }
-    wrapWidth = 2 * TILE_SIZE;
-    wrapHeight = 2 * TILE_SIZE;
+    wrapWidth = 2 * SCENE_LAYER_TILE_SIZE;
+    wrapHeight = 2 * SCENE_LAYER_TILE_SIZE;
   } else {
     Fade();
     wrapWidth = m_cellW * 2;
@@ -267,7 +267,7 @@ void SceneLayer::Fade() {
 
   if ((m_fade >> 16) < m_fadeTime) {
     progress = m_fade / m_fadeTime; // 0.16
-    for (i = 0; i < COLOUR_COUNT; i++) {
+    for (i = 0; i < SCENE_LAYER_COLOUR_COUNT; i++) {
       m_colours[i].c[0] =
           m_from[i].c[0] + ((m_to[i].c[0] - m_from[i].c[0]) * progress >> 16);
       m_colours[i].c[1] =

@@ -82,7 +82,7 @@ void Scene::BindScript() {
 }
 
 /* A widget's sound from the first table, or the event's from the second when
- * the widget's is SOUND_OF_EVENT, played unless SOUND_NONE. */
+ * the widget's is SCENE_SOUND_OF_EVENT, played unless SCENE_SOUND_NONE. */
 void Scene::PlaySound(int event, int sound) {
   int *sounds = m_sounds;
   int *eventSounds;
@@ -91,14 +91,14 @@ void Scene::PlaySound(int event, int sound) {
   if (!sounds || !(eventSounds = m_eventSounds)) {
     return;
   }
-  if (sound == SOUND_OF_EVENT) {
+  if (sound == SCENE_SOUND_OF_EVENT) {
     id = eventSounds[event];
-    if (id != SOUND_NONE) {
+    if (id != SCENE_SOUND_NONE) {
       Sfx::Play(id, VOLUME(100));
     }
   } else if (sound) {
     id = sounds[sound];
-    if (id != SOUND_NONE) {
+    if (id != SCENE_SOUND_NONE) {
       Sfx::Play(id, VOLUME(100));
     }
   }
@@ -107,8 +107,8 @@ void Scene::PlaySound(int event, int sound) {
 /* The constructor (GCC stores the vtable pointer first). */
 CModule::CModule() {
   m_frames = m_kind = m_flags = 0;
-  m_life = LIFE_FOREVER;
-  m_display = NO_DISPLAY;
+  m_life = MODULE_LIFE_FOREVER;
+  m_display = MODULE_NO_DISPLAY;
   m_padHandlers = 0;
   m_padEvents = 0;
   m_f.m_firstFrame = 1;
@@ -133,7 +133,7 @@ void CModule::Destroy() {}
 int CModule::SetDisplay(int display) {
   int shown = 0;
 
-  if (m_display == NO_DISPLAY && display >= 0 && display < 1 &&
+  if (m_display == MODULE_NO_DISPLAY && display >= 0 && display < 1 &&
       gDisplayTable.m_items[display]) {
     m_display = display;
     shown = DisplayOn();
@@ -144,18 +144,18 @@ int CModule::SetDisplay(int display) {
 /* Taken off its display: DisplayOff. */
 int CModule::ClearDisplay() {
   DisplayOff();
-  m_display = NO_DISPLAY;
+  m_display = MODULE_NO_DISPLAY;
   return 1;
 }
 
 int CModule::DisplayOff() {
-  m_display = NO_DISPLAY;
+  m_display = MODULE_NO_DISPLAY;
   return 1;
 }
 
 void CModule::SetName(const char *name) {
-  strncpy(m_name, name, NAME_LENGTH - 1);
-  m_name[NAME_LENGTH - 1] = 0;
+  strncpy(m_name, name, MODULE_NAME_LENGTH - 1);
+  m_name[MODULE_NAME_LENGTH - 1] = 0;
 }
 
 void CModule::SetActive(int on) { m_f.m_active = on; }

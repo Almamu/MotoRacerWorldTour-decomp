@@ -5,6 +5,9 @@
 
 struct Motor;
 
+// The gearbox's gears (MotorParts::m_gearbox, the setups')
+#define MOTOR_PARTS_MAX_GEARS 6
+
 // Two scales of the motor's values, in 4096ths
 struct MotorScale {
   u16 a, b;
@@ -12,25 +15,25 @@ struct MotorScale {
 // The power curve's points (MotorParts::m_curve: CURVE_*)
 #define MOTOR_CURVE_POINTS 3
 
+#define MOTOR_PARTS_PART_COUNT 8 // the parts (MotorParts::m_choices)
+
 // The parts' table: how many choices each part has, and per choice the factors
 // of the gears' ratios (a fraction: [0] / [1]) and the scales of the engine's
 // power curve
 struct MotorParts {
   enum {
-    MAX_GEARS = 6,        // the gearbox's gears (m_gearbox, the setups')
     PART_FINAL_DRIVE = 6, // m_choices' entries after the gears'
-    PART_WHEEL,
-    PART_COUNT
+    PART_WHEEL
   };
   // m_curve's points
   enum { CURVE_IDLE, CURVE_PEAK, CURVE_REDLINE };
 
-  int m_choices[PART_COUNT]; // per part: the gearbox's per gear, the final
-                             // drive, the wheel
-  u8 m_gearbox[6][6][2];     // 0x20: per gear, per gearbox choice
-  u8 m_finalDrive[4][2];     // 0x68: per final drive choice
-  u8 m_wheel[40][2];         // 0x70: per wheel choice
-  int m_engines;             // 0xC0: how many engine choices (the CURVE page's)
+  int m_choices[MOTOR_PARTS_PART_COUNT]; // per part: the gearbox's per gear,
+                                         // the final drive, the wheel
+  u8 m_gearbox[6][6][2];                 // 0x20: per gear, per gearbox choice
+  u8 m_finalDrive[4][2];                 // 0x68: per final drive choice
+  u8 m_wheel[40][2];                     // 0x70: per wheel choice
+  int m_engines; // 0xC0: how many engine choices (the CURVE page's)
   // 0xC4: the engine's power curve's scales, per point and engine choice:
   // [0] at idle (m_power0's, m_idle's), [1] at the peak (m_peakPower's,
   // m_peakRpm's), [2] at the redline (m_powerRedline's)
@@ -150,8 +153,8 @@ struct Motor {
   int m_frontRadius;   // the wheels' radii (their turns from the speed)
   int m_rearRadius;
   // 0x6C: the gears' ratios; 0x84: the road speed to shift up at, per gear
-  int m_ratio[MotorParts::MAX_GEARS];
-  int m_upshift[MotorParts::MAX_GEARS];
+  int m_ratio[MOTOR_PARTS_MAX_GEARS];
+  int m_upshift[MOTOR_PARTS_MAX_GEARS];
   int m_gravityG;                          // the gravity in g
   int m_gravity;                           // and in m/s/s (x 9.8)
   int m_frontRestTravel, m_rearRestTravel; // the suspension's travel at rest
@@ -244,7 +247,7 @@ struct Motor {
   // The engine speed of a road speed in a gear (0 when stopped), and back
   int SpeedToRpm(int speed, int gear);
   int RpmToSpeed(int revs, int gear);
-  // Each of the MotorParts::MAX_GEARS gears' road speed at the redline, 0 for
+  // Each of the MOTOR_PARTS_MAX_GEARS gears' road speed at the redline, 0 for
   // those it doesn't have
   void GearTopSpeeds(int *out);
   // The road speeds to shift up at: the gear's redline, or where the next

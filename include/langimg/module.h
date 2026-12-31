@@ -61,7 +61,10 @@ struct CModuleFlags {
 // The sub-kinds order the runner's list (m_sub, 0 to 4): the last
 // (ModuleRunner::Add puts MODULE_SUB_ANY here)
 #define MODULE_SUB_LAST 4
-#define MODULE_SUB_ANY 5 // ModuleRunner::Find: every sub-kind
+#define MODULE_SUB_ANY 5         // ModuleRunner::Find: every sub-kind
+#define MODULE_LIFE_FOREVER (-1) // CModule::m_life: it lasts until removed
+#define MODULE_NO_DISPLAY (-1)   // CModule::m_display: on none
+#define MODULE_NAME_LENGTH 0x40  // CModule::m_name's size
 
 // The base (0x6C bytes: its data, then the vtable pointer GCC puts after it)
 struct CModule {
@@ -79,11 +82,6 @@ struct CModule {
     FLAG_INPUT = 4,
     FLAG_FIRST_FRAME = 0x80 // m_firstFrame
   };
-  enum {
-    LIFE_FOREVER = -1, // m_life: it lasts until it's removed
-    NO_DISPLAY = -1,   // m_display: on none
-    NAME_LENGTH = 0x40 // m_name's size
-  };
 
   CModule();
   virtual ~CModule();
@@ -95,11 +93,11 @@ struct CModule {
   int m_frames; // 0x04: frames run (CModule::Frame); the HUD items shown by its
                 // bits (hud.h, m_mask)
   int m_start;  // 0x08: when it started
-  int m_life;   // 0x0C: how long it lasts, or LIFE_FOREVER
+  int m_life;   // 0x0C: how long it lasts, or MODULE_LIFE_FOREVER
   int m_kind;   // 0x10: KIND_*
   int m_sub;    // 0x14: its sub-kind
-  int m_display;            // 0x18: the display it's on, or NO_DISPLAY
-  char m_name[NAME_LENGTH]; // 0x1C
+  int m_display; // 0x18: the display it's on, or MODULE_NO_DISPLAY
+  char m_name[MODULE_NAME_LENGTH]; // 0x1C
   int m_id; // 0x5C: numbered by CModule::TakeInput (the runner's m_nextId)
   void *m_padHandlers; // 0x60: its pad handlers (InputPoll)
   int m_padEvents;     // the events InputPoll returned this frame

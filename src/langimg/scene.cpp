@@ -1339,10 +1339,10 @@ void Scene::KeyUp(Ev *ev, CModule *module, ScenePlayer *player) {
         scene->m_holdTime = gTimer.m_elapsed;
         break;
       case EV_HELD:
-        if (!scene->m_holdTime || scene->m_holdTime > REPEAT_DELAY) {
+        if (!scene->m_holdTime || scene->m_holdTime > SCENE_REPEAT_DELAY) {
           int repeat = scene->m_repeatTime;
 
-          if (repeat > REPEAT_RATE) {
+          if (repeat > SCENE_REPEAT_RATE) {
             scene->m_repeatTime = 0;
             step = 1;
             repeat = 0;
@@ -1430,10 +1430,10 @@ void Scene::KeyDown(Ev *ev, CModule *module, ScenePlayer *player) {
         scene->m_holdTime = gTimer.m_elapsed;
         break;
       case EV_HELD:
-        if (!scene->m_holdTime || scene->m_holdTime > REPEAT_DELAY) {
+        if (!scene->m_holdTime || scene->m_holdTime > SCENE_REPEAT_DELAY) {
           int repeat = scene->m_repeatTime;
 
-          if (repeat > REPEAT_RATE) {
+          if (repeat > SCENE_REPEAT_RATE) {
             scene->m_repeatTime = 0;
             step = 1;
             repeat = 0;

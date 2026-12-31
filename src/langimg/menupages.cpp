@@ -49,7 +49,7 @@ void StandPage::UpdateGearing(Scene *scene) {
 
   if (m_recompute && !stricmp(page->m_name, gMenuBdVitesseName)) {
     int i, k, bestSpeed, peakPassed, choice;
-    int topSpeeds[MotorParts::MAX_GEARS];
+    int topSpeeds[MOTOR_PARTS_MAX_GEARS];
 
     k = 0;
     for (i = 0; i < m_motor->m_config.m_gearCount; i++) {
@@ -87,14 +87,15 @@ void StandPage::UpdateGearing(Scene *scene) {
     sprintf(m_ratioDen[k]->m_letters, gMenuIntFormat,
             m_motor->m_config.m_parts->m_wheel[choice][1]);
     k++;
-    m_motor->SimAccel(m_speeds, SPEED_STEP, SPEED_SAMPLES);
+    m_motor->SimAccel(m_speeds, STAND_PAGE_SPEED_STEP,
+                      STAND_PAGE_SPEED_SAMPLES);
     bestSpeed = 0;
     peakPassed = 0;
     m_graphTop = 0;
     m_graphBottom = 0x7FFFFFFF; // INT_MAX
     // the best speed before the run's speeds (in whole km/h, SpeedInUnits'
     // scale) start falling, read from the end
-    for (k = SPEED_SAMPLES - 1; k >= 0; k--) {
+    for (k = STAND_PAGE_SPEED_SAMPLES - 1; k >= 0; k--) {
       int speed = m_speeds[k];
 
       if (bestSpeed < speed) {
@@ -138,7 +139,7 @@ void StandPage::BdVitesseOpen(Scene *scene, int) {
     ((WidgetWord *)stand->m_gear6Stepper)->m_state = WIDGET_STATE_PRESSABLE;
     stand->m_gear6Object->m_flags |= Cobjet::FLAG_SHOWN;
   }
-  for (i = 0; i < MotorParts::MAX_GEARS; i++) {
+  for (i = 0; i < MOTOR_PARTS_MAX_GEARS; i++) {
     stand->m_steppers[k]->m_max = motor->m_config.m_parts->m_choices[i] - 1;
     *stand->m_steppers[k]->m_var =
         (u8)motor->m_config.m_setups[MotorConfig::SETUP_PLAYER].m_gearbox[i];
@@ -281,7 +282,8 @@ void StandPage::BdVitesseDraw(Scene *scene) {
     gPacketNext += 0x10;
   }
   {
-    int sampleStep = SPEED_SAMPLES * ONE / width; // 4.12 samples per pixel
+    int sampleStep =
+        STAND_PAGE_SPEED_SAMPLES * ONE / width; // 4.12 samples per pixel
     int speedPerPixel = (stand->m_graphTop - stand->m_graphBottom) / height;
 
     for (x = x0; x < x1; x += 16) {
@@ -345,16 +347,19 @@ void StandPage::ShowStats(Scene *scene) {
   char *label;
 
   motor->m_config.ApplySetup(motor->m_setup, motor);
-  motor->SimAccel(stand->m_speeds, SPEED_STEP, SPEED_SAMPLES);
-  stats = &stand->m_stats[stand->m_bankWord +
-                          gGameState.m_settings.m_speedUnits * BANK_COUNT];
+  motor->SimAccel(stand->m_speeds, STAND_PAGE_SPEED_STEP,
+                  STAND_PAGE_SPEED_SAMPLES);
+  stats =
+      &stand->m_stats[stand->m_bankWord + gGameState.m_settings.m_speedUnits *
+                                              STAND_PAGE_BANK_COUNT];
   stats->m_speed1Time = 0;
   stats->m_speed2Time = 0;
   stats->m_dist1Time = 0;
   stats->m_dist2Time = 0;
   stats->m_topSpeedTime = 0;
   stats->m_rangeTime = 0;
-  motor->RunStats(stand->m_speeds, SPEED_STEP, SPEED_SAMPLES, stats);
+  motor->RunStats(stand->m_speeds, STAND_PAGE_SPEED_STEP,
+                  STAND_PAGE_SPEED_SAMPLES, stats);
   // the times in milliseconds, shown in hundredths
   stats->m_speed1Time /= 10;
   stats->m_speed2Time /= 10;
@@ -635,7 +640,7 @@ void FirstPage::Disp(Scene *scene) {
 
 void FirstPage::Close(Scene *scene, int) {
   scene->SaveState();
-  scene->m_timeLimit = Scene::NO_TIME_LIMIT;
+  scene->m_timeLimit = SCENE_NO_TIME_LIMIT;
   scene->m_time = 0;
   Music::Stop(1);
 }

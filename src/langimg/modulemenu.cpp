@@ -68,8 +68,8 @@ extern u8 gMenuPadHandlers[];
 extern s8 gMenuSkipRaceResult;
 
 CModuleMenu::CModuleMenu() {
-  m_life = LIFE_FOREVER;
-  m_display = NO_DISPLAY;
+  m_life = MODULE_LIFE_FOREVER;
+  m_display = MODULE_NO_DISPLAY;
   m_kind = KIND_MENU;
   m_padHandlers = gMenuPadHandlers;
   m_scene = 0;
@@ -455,25 +455,25 @@ int CModuleMenu::Start(int *args) {
   m_scene->m_sounds[9] = Sfx::SOUND_TITLE;
   m_scene->m_sounds[10] = Sfx::SOUND_VENT1;
   m_scene->m_sounds[11] = Sfx::SOUND_SELECT2;
-  m_scene->m_sounds[12] = Scene::SOUND_NONE;
-  m_scene->m_sounds[13] = Scene::SOUND_NONE;
-  m_scene->m_sounds[14] = Scene::SOUND_NONE;
-  m_scene->m_sounds[15] = Scene::SOUND_NONE;
-  m_scene->m_sounds[16] = Scene::SOUND_NONE;
-  m_scene->m_sounds[17] = Scene::SOUND_NONE;
-  m_scene->m_sounds[18] = Scene::SOUND_NONE;
-  m_scene->m_sounds[19] = Scene::SOUND_NONE;
-  m_scene->m_sounds[20] = Scene::SOUND_NONE;
+  m_scene->m_sounds[12] = SCENE_SOUND_NONE;
+  m_scene->m_sounds[13] = SCENE_SOUND_NONE;
+  m_scene->m_sounds[14] = SCENE_SOUND_NONE;
+  m_scene->m_sounds[15] = SCENE_SOUND_NONE;
+  m_scene->m_sounds[16] = SCENE_SOUND_NONE;
+  m_scene->m_sounds[17] = SCENE_SOUND_NONE;
+  m_scene->m_sounds[18] = SCENE_SOUND_NONE;
+  m_scene->m_sounds[19] = SCENE_SOUND_NONE;
+  m_scene->m_sounds[20] = SCENE_SOUND_NONE;
   m_scene->m_eventSounds = new int[SCENE_EVENT_SOUND_COUNT];
   m_scene->m_eventSounds[0] = Sfx::SOUND_SELECT;
   m_scene->m_eventSounds[1] = Sfx::SOUND_DEPLETT;
   m_scene->m_eventSounds[2] = Sfx::SOUND_CONTINUE;
   m_scene->m_eventSounds[3] = Sfx::SOUND_CANCEL;
-  m_scene->m_eventSounds[4] = Scene::SOUND_NONE;
-  m_scene->m_eventSounds[5] = Scene::SOUND_NONE;
-  m_scene->m_eventSounds[6] = Scene::SOUND_NONE;
-  m_scene->m_eventSounds[7] = Scene::SOUND_NONE;
-  m_scene->m_eventSounds[8] = Scene::SOUND_NONE;
+  m_scene->m_eventSounds[4] = SCENE_SOUND_NONE;
+  m_scene->m_eventSounds[5] = SCENE_SOUND_NONE;
+  m_scene->m_eventSounds[6] = SCENE_SOUND_NONE;
+  m_scene->m_eventSounds[7] = SCENE_SOUND_NONE;
+  m_scene->m_eventSounds[8] = SCENE_SOUND_NONE;
   gGameState.m_settings.m_sound.Apply();
   Card::s_slots = new CardSlot;
   InputSetPortCount(2); // the two pads
@@ -738,7 +738,7 @@ int CModuleMenu::Frame() {
     }
     break;
   }
-  if (m_display != NO_DISPLAY) {
+  if (m_display != MODULE_NO_DISPLAY) {
     gDisplayTable.Get(m_display)->m_used |= DISPLAY_USED_BY_MODULE;
   }
   return 1;

@@ -45,16 +45,15 @@ struct MenuVarBuf {
 };
 
 #define STAND_PAGE_MEASURE_COUNT 11 // the measures (StandPage::MEASURE_*)
+// The stand page's speed samples and banks
+#define STAND_PAGE_SPEED_STEP 16      // the speeds sampled every 16 ms
+#define STAND_PAGE_SPEED_SAMPLES 2000 // m_speeds' samples (32 seconds)
+#define STAND_PAGE_BANK_COUNT 3       // the setup banks (m_bankWord, m_stats)
 
 // The STAND (the pits), BDVITESSE (the gearing's speed graph) and CURVE (the
 // engine's power curve, chunk_68b) pages' data (their ScenePage::m_data,
 // StandPage::Get())
 struct StandPage {
-  enum {
-    SPEED_STEP = 16,      // the speeds sampled every 16 ms (Motor::SimAccel)
-    SPEED_SAMPLES = 2000, // m_speeds' samples (32 seconds)
-    BANK_COUNT = 3        // the setup banks (m_bankWord; m_stats by units)
-  };
   // m_measureTexts' lines (ShowStats)
   enum {
     MEASURE_SPEED1_TIME,    // the time to the first speed
@@ -99,7 +98,7 @@ struct StandPage {
   // 0x13C: nothing of this page's (the SR pages' code reading these offsets
   // has a WorldPage)
   u8 m_pad13C[0x1EBC];
-  MotorStats m_stats[2 * BANK_COUNT]; // by setup bank and units
+  MotorStats m_stats[2 * STAND_PAGE_BANK_COUNT]; // by setup bank and units
   WidgetStepper *m_engine;   // 0x2160: the CURVE page's engine choice (from 1)
   Cobjet *m_curveCorners[2]; // the graph's corners
   CobjetText *m_curvePower;  // 0x216C: the peak's power, in hp
