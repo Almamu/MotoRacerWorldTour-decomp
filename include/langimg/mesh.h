@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "langimg/matrix.h"
+#include "langimg/svector.h"
 #include "langimg/vector.h"
 #include "langimg/vrm.h"
 #include <libgte.h>
@@ -208,7 +209,7 @@ struct ModelMesh {
   // its place before m_radius)
   Vector3 m_unusedCentre;
   int m_radius;      // 0x14: its bounding sphere's (chunk_18's fog culls by it)
-  SVECTOR *m_points; // 0x18: its points
+  SVector *m_points; // 0x18: its points
   void *m_faces;     // 0x1C: its faces (mesh.h's, by kind)
   int m_unused20;    // only cleared (ModelMesh::Reset)
   void *m_unused24;  // freed with the mesh, never set or read here
@@ -239,7 +240,7 @@ struct Model {
 
   // Its mesh's faces and points
   MeshFace *Faces() { return (MeshFace *)m_mesh->m_faces; }
-  SVECTOR *Points() { return m_mesh->m_points; }
+  SVector *Points() { return m_mesh->m_points; }
   // Drawn by the matrix: by cells or by faces (by its mesh's flags), as a
   // sprite, or as copies (draw.cpp)
   void Draw(Matrix *e);

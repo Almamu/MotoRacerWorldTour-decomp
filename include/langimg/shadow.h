@@ -12,6 +12,7 @@
 #include "langimg/collision.h"
 #include "langimg/matrix.h"
 #include "langimg/mesh.h"
+#include "langimg/svector.h"
 #include "langimg/vector.h"
 #include <libgte.h>
 
@@ -33,7 +34,7 @@ struct Shadow {
   void Draw(int i);
   // Its quads and points, as its mesh keeps them
   MeshFace *Quads() { return (MeshFace *)m_mesh.m_faces; }
-  SVECTOR *Points() { return (SVECTOR *)m_mesh.m_points; }
+  SVector *Points() { return m_mesh.m_points; }
 
 private:
   // Place's body: its matrix unturned, at p (racepanel.cpp)
@@ -45,7 +46,7 @@ private:
 struct ShadowQuad : MeshFace {
   ShadowQuad() {}
 };
-struct ShadowPoint : SVECTOR {
+struct ShadowPoint : SVector {
   ShadowPoint() {}
 };
 

@@ -15,7 +15,7 @@
 /* The script's evaluator, the math, matrices and vectors: the old chunk_67
  * (transposes, inverses, angles, minima;
  * docs/matching/issue-68-langimg-chunk67.md) and chunk_68's head, the vectors'
- * operators to SVecSubTo (docs/matching/issue-69-langimg-chunk68.md). */
+ * operators (docs/matching/issue-69-langimg-chunk68.md). */
 
 extern int gRandSeeds[]; // the random numbers' seeds, by slot
 extern u16 gAcosTable[]; // an arc cosine table
@@ -1530,24 +1530,24 @@ int Vector3::operator!=(const Vector3 &b) const {
   return vx != b.vx || vy != b.vy || vz != b.vz;
 }
 
-SVECTOR *SVecAdd(SVECTOR *v, SVECTOR *a) {
-  int x = v->vx;
-  int y = v->vy;
-  int z = v->vz;
+SVector &SVector::operator+=(const SVector &a) {
+  int x = vx;
+  int y = vy;
+  int z = vz;
 
-  x += a->vx;
-  y += a->vy;
-  z += a->vz;
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-  return v;
+  x += a.vx;
+  y += a.vy;
+  z += a.vz;
+  vx = x;
+  vy = y;
+  vz = z;
+  return *this;
 }
 
-SVECTOR operator+(const SVECTOR &a, const SVECTOR &b) return d {
-  int x = a.vx;
-  int y = a.vy;
-  int z = a.vz;
+SVector SVector::operator+(const SVector &b) const return d {
+  int x = vx;
+  int y = vy;
+  int z = vz;
 
   x += b.vx;
   y += b.vy;
@@ -1557,10 +1557,10 @@ SVECTOR operator+(const SVECTOR &a, const SVECTOR &b) return d {
   d.vz = z;
 }
 
-SVECTOR operator-(const SVECTOR &a, const SVECTOR &b) return d {
-  int x = a.vx;
-  int y = a.vy;
-  int z = a.vz;
+SVector SVector::operator-(const SVector &b) const return d {
+  int x = vx;
+  int y = vy;
+  int z = vz;
 
   x -= b.vx;
   y -= b.vy;

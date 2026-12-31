@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "langimg/matrix.h"
+#include "langimg/svector.h"
 #include "langimg/vector.h"
 #include <libgte.h>
 
@@ -52,53 +53,6 @@ struct Random {
   static void Seed(int i, int v);
   static int Next(int i); // slot i's next number, 0 to 0x7FFF
 };
-
-// chunk_68
-SVECTOR *SVecAdd(SVECTOR *v, SVECTOR *a);
-
-// Sony's SVECTOR's sum and difference (chunk_68), returned by value
-SVECTOR operator+(const SVECTOR &a, const SVECTOR &b);
-SVECTOR operator-(const SVECTOR &a, const SVECTOR &b);
-
-// The small vector and matrix helpers the original's files inline (one copy
-// per file in the binary, written by GCC)
-
-// s's words as shorts in d, all three read first (Vector3::ToSVector's code,
-// inlined)
-inline void SVecFromVec(SVECTOR *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
-// s's shorts as words in d, all three read first
-inline void VecFromSVec(Vector3 *d, SVECTOR *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
-// v set to (x, y, z)
-inline void SVecSet(SVECTOR *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
-// v zeroed, x first
-inline void SVecZero(SVECTOR *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
-}
 
 // Matrix's members that call the math library
 inline void Matrix::YawFrom(const Matrix &r) {

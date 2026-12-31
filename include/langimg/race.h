@@ -7,6 +7,7 @@
 #include "langimg/matrix.h"
 #include "langimg/rider.h"
 #include "langimg/shadow.h"
+#include "langimg/svector.h"
 #include "langimg/timer.h"
 #include "langimg/vector.h"
 #include <libgte.h>
@@ -59,7 +60,7 @@ struct RacePos {
 // times
 struct RacePathPoint {
   Vector3 m_pos;
-  SVECTOR m_angles;    // the bike's there (chunk_32 puts it back with them)
+  SVector m_angles;    // the bike's there (chunk_32 puts it back with them)
   u16 m_timeLimits[4]; // chunk_32 reads the time limit from it, by
                        // gGameDifficulty
   int *m_marker; // what shows it (chunk_33 sets and clears bit 1 of its second
@@ -209,8 +210,8 @@ struct RaceEntry {
   u8 m_unused18B;  // only cleared (RaceEntry::ClearState), never read
   u8 m_pad18C[4];
   CrashBody m_crash; // 0x190: its rider thrown off (crashbody.h)
-  SVECTOR
-  m_crashAngles;      // CobjetMotoHumain::Crash's angles, for CrashBody::Start
+  SVector
+      m_crashAngles;  // CobjetMotoHumain::Crash's angles, for CrashBody::Start
   Vector3 m_crashPos; // its place when it crashed (chunk_30's camera looks
                       // there)
   int m_crashPosKept; // m_crashPos is kept
@@ -258,7 +259,7 @@ struct RaceEntry {
   int m_checkpoint; // its path's point it's at (RaceEntry::Checkpoints)
   int m_bestCheckpoint;  // the furthest it reached
   Vector3 m_startPos;    // its start (chunk_38 puts it back there)
-  SVECTOR m_startAngles; // and its angles
+  SVector m_startAngles; // and its angles
   RacePath *m_path;      // its path (chunk_31)
   int m_penalties;       // its penalties (each 5 s on its time; chunk_32)
   int m_penaltyOn;       // in a penalty's zone (a penalty on entering it)

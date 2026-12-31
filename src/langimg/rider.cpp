@@ -28,26 +28,6 @@ static inline void SetRotY(Matrix *m, int a) {
   m->m[2][0] = -sn;
 }
 
-static inline void PositionToVec(Vector3 *d, PosePosition *s) {
-  int x = s->m_x;
-  int y = s->m_y;
-  int z = s->m_z;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
-static inline void PositionSet(PosePosition *d, SVECTOR *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->m_x = x;
-  d->m_y = y;
-  d->m_z = z;
-}
-
 inline void CobjetMotoHumain::FloorNormalTurned(Vector3 *v, Matrix *m,
                                                 Vector3 *rr) {
   v->Set(m_floorNormal);
@@ -62,15 +42,15 @@ inline void CobjetMotoHumain::FloorNormalTurned(Vector3 *v, Matrix *m,
 // The joint's position turned by the bike's angles (without the lean),
 // then back by all three
 static inline void PlaceJoint(RaceEntry *o, CobjetMotoHumain *in, Vector3 *a,
-                              SVECTOR *s1, SVECTOR *s2, Vector3 *bb,
-                              SVECTOR *sv, Matrix *m1, Matrix *m2,
+                              SVector *s1, SVector *s2, Vector3 *bb,
+                              SVector *sv, Matrix *m1, Matrix *m2,
                               Vector3 *cc) {
   Vector3 *t;
   Matrix *pm;
 
-  PositionToVec(a, &o->m_pose.m_positions[3]);
-  SVecSet(s1, 0, in->m_angles.vy, in->m_angles.vz);
-  SVecSet(s2, in->m_angles.vx, in->m_angles.vy, in->m_angles.vz);
+  o->m_pose.m_positions[3].ToVector(*a);
+  s1->Set(0, in->m_angles.vy, in->m_angles.vz);
+  s2->Set(in->m_angles.vx, in->m_angles.vy, in->m_angles.vz);
   m1->Rotation(s1);
   t = &in->m_pos;
   ((Vector3 *)m1->t)->SetAll(0);
@@ -84,8 +64,8 @@ static inline void PlaceJoint(RaceEntry *o, CobjetMotoHumain *in, Vector3 *a,
   *bb += *((Vector3 *)m1->t);
   pm->Rotate(bb, cc);
   *cc += *((Vector3 *)m2->t);
-  Vector3::ToSVector(sv, cc);
-  PositionSet(&o->m_pose.m_positions[3], sv);
+  sv->FromVector(*cc);
+  o->m_pose.m_positions[3].Set(*sv);
 }
 
 /* The rider's animation while riding: the lean's channel (0xA0) follows
@@ -418,9 +398,9 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
   m_lastSteer = steer;
   {
     PosePosition *q = o->m_pose.m_positions;
-    int px = q[3].m_x;
-    int py = dy2 + q[3].m_y;
-    int pz = q[3].m_z;
+    int px = q[3].vx;
+    int py = dy2 + q[3].vy;
+    int pz = q[3].vz;
 
     if (m_jointMaxX < px) {
       px = m_jointMaxX;
@@ -444,9 +424,9 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
     if (pz < m_jointMinZ) {
       pz = m_jointMinZ;
     }
-    o->m_pose.m_positions[3].m_x = px;
-    o->m_pose.m_positions[3].m_y = py;
-    o->m_pose.m_positions[3].m_z = pz;
+    o->m_pose.m_positions[3].vx = px;
+    o->m_pose.m_positions[3].vy = py;
+    o->m_pose.m_positions[3].vz = pz;
   }
   as = abs(speed);
   hold = 0;
@@ -542,10 +522,10 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
     o->m_curPose = chan;
     if (!m_gestureHeld) {
       Vector3 a;
-      SVECTOR s1;
-      SVECTOR s2;
+      SVector s1;
+      SVector s2;
       Vector3 bb;
-      SVECTOR sv;
+      SVector sv;
       Matrix m1;
       Matrix m2;
       Vector3 cc;
@@ -589,7 +569,7 @@ static inline void RotationOf(Matrix *m, SVECTOR *s) { m->Rotation(s); }
  * in. */
 void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
   CobjetMotoHumain *in = o->RiderBike();
-  SVECTOR ang;
+  SVector ang;
   Matrix m;
   Matrix m2;
   Vector3 a;
@@ -637,7 +617,7 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
   }
   st = in->m_angles.vz;
   zz = (short)st;
-  SVecSet(&ang, in->m_angles.vx, in->m_angles.vy, zz);
+  ang.Set(in->m_angles.vx, in->m_angles.vy, zz);
   RotationOf(&m, &ang);
   ((Vector3 *)m.t)->SetAll(0);
   ((Vector3 *)m.t)->Set(in->m_pos);
@@ -681,9 +661,9 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
   o->m_pose.m_angles[10].m_z = st / 12;
   o->m_pose.m_angles[10].m_y = st / 10;
   q = o->m_pose.m_positions;
-  x = q[3].m_x;
-  y = q[3].m_y;
-  zz = q[3].m_z;
+  x = q[3].vx;
+  y = q[3].vy;
+  zz = q[3].vz;
   x += d.vx;
   y += d.vy;
   zz += d.vz;
@@ -712,9 +692,9 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
   if (zz < m_jointMinZ) {
     zz = m_jointMinZ;
   }
-  o->m_pose.m_positions[3].m_x = x;
-  o->m_pose.m_positions[3].m_y = y;
-  o->m_pose.m_positions[3].m_z = zz;
+  o->m_pose.m_positions[3].vx = x;
+  o->m_pose.m_positions[3].vy = y;
+  o->m_pose.m_positions[3].vz = zz;
   if (speed < 0x1000 && !in->m_throttleHeld) {
     m_movingChan.m_target = 0;
     m_movingChan.m_rate = 0x4CC;

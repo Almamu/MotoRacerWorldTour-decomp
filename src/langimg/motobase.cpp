@@ -21,12 +21,6 @@ extern short gRevsSpeedTables[6]; // three tables of speeds, by kind
 extern short gRevsSpeedTable1[6];
 extern short gRevsSpeedTable2[8];
 
-static inline void SVecZeroBack(SVECTOR *v) {
-  v->vz = 0;
-  v->vy = 0;
-  v->vx = 0;
-}
-
 /* The constructor: Cobjet's, the vtable, its fields. */
 MotoBase::MotoBase() {
   m_unused5A = 1;
@@ -44,7 +38,7 @@ MotoBase::MotoBase() {
   m_cockpitPitch = 0;
   m_flags |= 0x1000000;
   m_pos.SetAll(0);
-  SVecZeroBack(&m_angles);
+  m_angles.SetAll(0);
   Reset();
 }
 

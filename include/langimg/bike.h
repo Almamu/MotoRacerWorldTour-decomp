@@ -10,6 +10,7 @@
 #include "langimg/motobase.h"
 #include "langimg/motor.h"
 #include "langimg/mr3.h"
+#include "langimg/svector.h"
 #include <libgte.h>
 
 // CobjetMotoHumain's vtable is GCC's, in bike.cpp's data (docs/decomp.md,
@@ -339,7 +340,7 @@ public:
               Vector3 p1, int k);
   void ImpactSpin(Vector3 *dir, int turn);
   void SpinStep();
-  void Crash(SVECTOR *v);
+  void Crash(SVector *v);
   void CrashedStep();
   void PutBack();
   int DriveForce();
@@ -413,7 +414,7 @@ public:
   void Turn();
   int Drift();
   void TyreWear();
-  void PlaceAt(Vector3 *p, SVECTOR *r);
+  void PlaceAt(Vector3 *p, SVector *r);
   int ShouldShiftUp();
   void PlaceFrom(CobjetMotoHumain *s);
   // The ground's normal (m_floorNormal) turned back by its heading, into v

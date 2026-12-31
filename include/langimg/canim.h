@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "langimg/matrix.h"
+#include "langimg/svector.h"
 #include "langimg/vector.h"
 #include <libgte.h>
 
@@ -43,7 +44,7 @@ struct CanimMoveKey : CanimKey {
   };
 
   Vector3 *m_pos; // 0x14
-  SVECTOR *m_ang; // 0x18
+  SVector *m_ang; // 0x18
   union {
     int m_flags; // 0x1C
     CanimMoveKeyBits m_bits;
@@ -74,7 +75,7 @@ struct CanimSideKey : CanimKey {
 
 // CanimVertex's key (0x18 bytes): its points
 struct CanimVertexKey : CanimKey {
-  SVECTOR *m_points; // 0x14
+  SVector *m_points; // 0x14
 
   CanimVertexKey();
 };
@@ -207,10 +208,10 @@ public:
   Vector3 m_lastPos;    // 0x50: at the step's start
   Vector3 m_tan0;       // 0x5C: the curve's tangents at the step's two ends
   Vector3 m_tan1;       // 0x68
-  SVECTOR m_ang;        // 0x74: its angles
-  SVECTOR m_lastAng;    // 0x7C: at the step's start
-  SVECTOR m_angTan0;    // 0x84: their tangents at the step's two ends
-  SVECTOR m_angTan1;    // 0x8C
+  SVector m_ang;        // 0x74: its angles
+  SVector m_lastAng;    // 0x7C: at the step's start
+  SVector m_angTan0;    // 0x84: their tangents at the step's two ends
+  SVector m_angTan1;    // 0x8C
   CanimMovePath m_path; // 0x94
   union {
     int m_turnFlags; // 0x98
@@ -227,8 +228,8 @@ public:
   void FacePath(Matrix *out, Vector3 *a, Vector3 *b);
   // Its position and angles m_progress of the way to p and a: in a line, or
   // along the curve from p0 and a0 (the key k's)
-  void Line(Vector3 *p, SVECTOR *a);
-  void Curve(Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR *a1,
+  void Line(Vector3 *p, SVector *a);
+  void Curve(Vector3 *p0, Vector3 *p1, SVector *a0, SVector *a1,
              CanimMoveKey *k);
   // The curve's tangents at the step's ends, of its positions and of its
   // angles
@@ -278,8 +279,8 @@ public:
   int m_model;       // 0x38: its index in gModels (-1: none)
   int m_count;       // 0x3C: its points
   int *m_points;     // 0x40: their indices in the model
-  SVECTOR *m_start;  // 0x44: their state at the step's start
-  SVECTOR *m_offset; // 0x48: what each model point is moved by, by its index
+  SVector *m_start;  // 0x44: their state at the step's start
+  SVector *m_offset; // 0x48: what each model point is moved by, by its index
 
   CanimVertex();
   void Clear(); // its own fields cleared

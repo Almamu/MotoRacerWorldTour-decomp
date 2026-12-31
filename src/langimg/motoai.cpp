@@ -86,8 +86,8 @@ MotoAi::MotoAi() {
 MotoAi::~MotoAi() {}
 
 // A rotation matrix from three angles, its translation cleared
-static inline void RotationNoTrans(Matrix *m, SVECTOR *a, int x, int y, int z) {
-  SVecSet(a, x, y, z);
+static inline void RotationNoTrans(Matrix *m, SVector *a, int x, int y, int z) {
+  a->Set(x, y, z);
   m->Rotation(a);
   m->t[2] = 0;
   m->t[1] = 0;
@@ -101,11 +101,11 @@ static inline void RotFromAngles(MotoAi *o) {
   Matrix m1;
   Matrix m2;
   Matrix m3;
-  SVECTOR a;
+  SVector a;
   Matrix m4;
-  SVECTOR b;
+  SVector b;
   Matrix m5;
-  SVECTOR c;
+  SVector c;
   SVECTOR *p = &o->m_angles;
 
   o->m_pitch = p->vx;

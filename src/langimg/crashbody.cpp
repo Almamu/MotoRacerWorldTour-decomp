@@ -198,7 +198,7 @@ void CrashBody::Start(Vector3 *velocity, CollPos *ground, int touch,
     int x, y;
     {
       Vector3 r, d, v;
-      VecFromSVec(&v, (SVECTOR *)&bike->m_player.m_pose.m_positions[2]);
+      bike->m_player.m_pose.m_positions[2].ToVector(v);
       d.SetShl(v, 12 - m_owner->m_anim.m_model->m_shift);
       sign = 0x1000;
       r.Set(d);
@@ -1065,10 +1065,10 @@ void CrashBody::Move() {
     if (1) {
       Vector3 t, v, w;
 
-      VecFromSVec(&v, (SVECTOR *)&r->m_positions[3]);
+      r->m_positions[3].ToVector(v);
       t.SetShl(v, k);
       a.Set(t);
-      VecFromSVec(&w, (SVECTOR *)&r->m_positions[2]);
+      r->m_positions[2].ToVector(w);
       t.SetShl(w, k);
       b.Set(t);
       t.SetShl(m_owner->m_anim.m_chans[3].m_part->m_pos, k);

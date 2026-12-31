@@ -882,11 +882,11 @@ void CobjetMotoHumain::UpdateAngles() {
   } else {
     Matrix m;
     struct {
-      SVECTOR r;
+      SVector r;
       Vector3 t;
     } p;
 
-    SVecSet(&p.r, m_angles.vx, m_angles.vy, -m_angles.vz);
+    p.r.Set(m_angles.vx, m_angles.vy, -m_angles.vz);
     m.RotationYXZ(&p.r);
     p.t.Zero();
     m.SetTrans(p.t);
@@ -1442,11 +1442,11 @@ void CobjetMotoHumain::SpinStep() {
 
 /* The bike crashes (chunk_38, when its entry's m_crashAsk is set): its entry's
  * m_crashStart starts the fall (chunk_38), with v's angles if given. */
-void CobjetMotoHumain::Crash(SVECTOR *v) {
+void CobjetMotoHumain::Crash(SVector *v) {
   m_entry->m_crashStart = 1;
   m_crashed = 1;
   m_wheelie = 0;
-  SVecZero(&m_entry->m_crashAngles);
+  m_entry->m_crashAngles.Zero();
   if (v) {
     m_entry->m_crashAngles = *v;
   }
@@ -4619,7 +4619,7 @@ void CobjetMotoHumain::Landing(int a1, int a2) {
       if (on) {
         m_inAir = 0;
         m_groundTime = 0;
-        SVecZero((SVECTOR *)&n);
+        ((SVector *)&n)->Zero();
         m_entry->m_crashAsk = k;
       }
     }
@@ -5588,9 +5588,9 @@ void CobjetMotoHumain::PoseParts(RaceEntry *r, int draw) {
 
     p = (p << 12) / 0x6488;
     if (draw) {
-      SVECTOR s;
+      SVector s;
 
-      SVecSet(&s, p, 0, 0);
+      s.Set(p, 0, 0);
       r->m_anim.m_chans[21].m_angles = s;
     }
   }
@@ -5609,9 +5609,9 @@ void CobjetMotoHumain::PoseParts(RaceEntry *r, int draw) {
     }
     ro = (ro << 12) / 0x6488;
     if (draw) {
-      SVECTOR s;
+      SVector s;
 
-      SVecSet(&s, 0, 0, ro);
+      s.Set(0, 0, ro);
       r->m_anim.m_chans[1].m_angles = s;
     }
   }
@@ -5622,9 +5622,9 @@ void CobjetMotoHumain::PoseParts(RaceEntry *r, int draw) {
   }
   m_rearWheelAngle += m_rearWheelRate * m_dt / 4096;
   if (draw) {
-    SVECTOR s;
+    SVector s;
 
-    SVecSet(&s, (m_rearWheelAngle << 12) / 0x6488, 0, 0);
+    s.Set((m_rearWheelAngle << 12) / 0x6488, 0, 0);
     r->m_anim.m_chans[23].m_angles = s;
   }
   if (m_nextState->m_frontDown) {
@@ -5642,9 +5642,9 @@ void CobjetMotoHumain::PoseParts(RaceEntry *r, int draw) {
   }
   m_frontWheelAngle += m_frontWheelRate * m_dt / 4096;
   if (draw) {
-    SVECTOR s;
+    SVector s;
 
-    SVecSet(&s, (m_frontWheelAngle << 12) / 0x6488, 0, 0);
+    s.Set((m_frontWheelAngle << 12) / 0x6488, 0, 0);
     r->m_anim.m_chans[24].m_angles = s;
   }
 }
@@ -6597,7 +6597,7 @@ void CobjetMotoHumain::TyreWear() {
   }
 }
 
-void CobjetMotoHumain::PlaceAt(Vector3 *p, SVECTOR *r) {
+void CobjetMotoHumain::PlaceAt(Vector3 *p, SVector *r) {
   u16 e;
 
   m_pos.Set(*p);
@@ -6629,7 +6629,7 @@ int CobjetMotoHumain::ShouldShiftUp() {
 // The bike put where s is (its position, angles and place on the track), for
 // a bike replacing another (chunk_32)
 void CobjetMotoHumain::PlaceFrom(CobjetMotoHumain *s) {
-  SVECTOR r, a;
+  SVector r, a;
 
   m_pos.Set(s->m_pos);
   s->m_matp->AnglesYXZ(&a);
@@ -6664,8 +6664,8 @@ void CobjetMotoHumain::UpdateObject() {
   int s;
   int pi;
   int sp;
-  SVECTOR r;
-  SVECTOR *rp;
+  SVector r;
+  SVector *rp;
 
   ShouldShiftUp();
   pos = &m_pos;
@@ -6775,7 +6775,7 @@ void CobjetMotoHumain::UpdateObject() {
     }
   }
   rp = &r;
-  SVecSet(rp, m_angles.vx, m_angles.vy, -m_angles.vz);
+  rp->Set(m_angles.vx, m_angles.vy, -m_angles.vz);
   m_mat.RotationYXZ(rp);
   *m_matp = m_mat;
   m_matp->SetTrans(m_pos);

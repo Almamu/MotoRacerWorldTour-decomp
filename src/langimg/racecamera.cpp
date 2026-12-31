@@ -382,14 +382,14 @@ void CModuleMr3::CameraObject(int i) {
 // The player's view turned about y, then about x: a gets the first turn, out
 // the product
 inline void Camera::YawPitchView(Matrix *a, Matrix *out) {
-  SVECTOR ra;
+  SVector ra;
   Matrix b;
-  SVECTOR rb;
+  SVector rb;
 
-  SVecSet(&ra, 0, m_yaw, 0);
+  ra.Set(0, m_yaw, 0);
   a->Rotation(&ra);
   a->t[0] = a->t[1] = a->t[2] = 0;
-  SVecSet(&rb, m_pitch, 0, 0);
+  rb.Set(m_pitch, 0, 0);
   b.Rotation(&rb);
   b.t[0] = b.t[1] = b.t[2] = 0;
   a->Mul(&b, out);
@@ -440,17 +440,17 @@ extern char gNothingToTrackText[];
 // the second into out, the translations carried along
 inline void Camera::TurnByPlayerAngles(Matrix *in, Matrix *o1, Matrix *out) {
   Matrix r1;
-  SVECTOR s1;
+  SVector s1;
   Matrix r2;
-  SVECTOR s2;
+  SVector s2;
 
-  SVecSet(&s1, 0, m_yaw, 0);
+  s1.Set(0, m_yaw, 0);
   r1.Rotation(&s1);
   r1.t[0] = r1.t[1] = r1.t[2] = 0;
   in->Mul(&r1, o1);
   ((Vector3 *)r1.t)->RotateGte((Vector3 *)o1->t);
   *(o1->Trans()) += *(in->Trans());
-  SVecSet(&s2, m_pitch, 0, 0);
+  s2.Set(m_pitch, 0, 0);
   r2.Rotation(&s2);
   r2.t[0] = r2.t[1] = r2.t[2] = 0;
   o1->Mul(&r2, out);
@@ -1095,7 +1095,7 @@ void CModuleMr3::CameraFollow(int i) {
           // Unused: it takes the 8 bytes left after rm (0xC0), so ang is a new
           // slot at 0xE0 and eye at 0xE8, as the original's (D80b)
           SVECTOR unused UNUSED;
-          SVECTOR ang;
+          SVector ang;
           Vector3 eye;
           Vector3 o1;
           Vector3 o3;
@@ -1105,7 +1105,7 @@ void CModuleMr3::CameraFollow(int i) {
           Vector3 *pe;
           Vector3 *po3;
 
-          SVecSet(&ang, 0, c->m_yaw + c->m_swing.m_value, 0);
+          ang.Set(0, c->m_yaw + c->m_swing.m_value, 0);
           RotationNoTrans(&rm, &ang);
           pe = &eye;
           ApplyTrans(&rm, &dv, &o1);
@@ -1160,17 +1160,17 @@ void CModuleMr3::CameraFollow(int i) {
 // second into out, the translations carried along
 inline void Camera::TurnByAngles(Matrix *in, Matrix *o1, Matrix *out) {
   Matrix r1;
-  SVECTOR s1;
+  SVector s1;
   Matrix r2;
-  SVECTOR s2;
+  SVector s2;
 
-  SVecSet(&s1, 0, m_yaw, 0);
+  s1.Set(0, m_yaw, 0);
   r1.Rotation(&s1);
   r1.t[0] = r1.t[1] = r1.t[2] = 0;
   in->Mul(&r1, o1);
   ((Vector3 *)r1.t)->RotateGte((Vector3 *)o1->t);
   *(o1->Trans()) += *(in->Trans());
-  SVecSet(&s2, m_pitch, 0, 0);
+  s2.Set(m_pitch, 0, 0);
   r2.Rotation(&s2);
   r2.t[0] = r2.t[1] = r2.t[2] = 0;
   o1->Mul(&r2, out);
@@ -1308,12 +1308,6 @@ static inline void SetRotY(Matrix *m, int a) {
   m->m[2][0] = -s;
 }
 
-static inline void SetYawAngle(SVECTOR *a, int y) {
-  a->vx = 0;
-  a->vz = 0;
-  a->vy = y;
-}
-
 inline void Camera::MoveBy(Matrix *out, Matrix *r) {
   ((Vector3 *)m_matrix.t)->RotateGte((Vector3 *)out->t);
   *((Vector3 *)out->t) += *((Vector3 *)r->t);
@@ -1333,7 +1327,7 @@ void CModuleMr3::CameraPath(int i) {
     if (p) {
       union {
         Vector3 v;
-        SVECTOR a;
+        SVector a;
       } u;
       Matrix r, out;
       Camera *c = m_cameras[i];
@@ -1343,7 +1337,7 @@ void CModuleMr3::CameraPath(int i) {
 
       u.v = p->m_pos;
       c->m_pos.Set(u.v);
-      SetYawAngle(&u.a, p->m_yaw);
+      u.a.SetYaw(p->m_yaw);
       SetRotY(&c->m_matrix, u.a.vy);
       if (!span) {
         y = p->m_rollMax;

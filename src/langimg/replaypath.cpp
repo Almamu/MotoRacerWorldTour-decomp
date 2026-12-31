@@ -158,9 +158,9 @@ void ReplayPath::ReadFrame(ReplayPathFrame *f) {
       f->m_pos.Set(v);
     }
     {
-      SVECTOR sv;
+      SVector sv;
 
-      SVecZero(&sv);
+      sv.Zero();
       f->m_angles = sv;
     }
   }
@@ -218,9 +218,9 @@ void ReplayPath::Record(int dt, Vector3 pos, SVECTOR ang) {
     }
     f.m_pos.Set(m_posHist.m_diff2);
     {
-      SVECTOR sv;
+      SVector sv;
 
-      SVecFromVec(&sv, &m_angHist.m_diff2);
+      sv.Set(m_angHist.m_diff2);
       f.m_angles = sv;
     }
     e = m_time - m_lastTime;
@@ -274,17 +274,6 @@ static inline void AngleOfHist(SVECTOR *a, ReplayHist *h) {
   *a = sv;
 }
 
-// The angle back to its scale
-static inline void AngleToScale(SVECTOR *a) {
-  int x = a->vx;
-  int y = a->vy;
-  int z = a->vz;
-
-  a->vx = x << 4;
-  a->vy = y << 4;
-  a->vz = z << 4;
-}
-
 // The frames' position and angle go to the inlines as their own addresses
 // (&o->m_C4.m_04, not a pointer set before the loop): the loop hoists the
 // addresses into saved registers, and CSE reads each first word through the
@@ -310,7 +299,7 @@ int ReplayPath::Play(int dt, Vector3 *pos, SVECTOR *ang) {
       m_frame.m_pos.Set(m_posHist.m_value);
       AngleOfHist(&m_frame.m_angles, &m_angHist);
       m_frame.m_pos.MulFix(0x51EB8);
-      AngleToScale(&m_frame.m_angles);
+      m_frame.m_angles <<= 4; // back to its scale
       if (m_read == 1) {
         KeepLastFrame(this, &m_last.m_pos, &m_frame.m_pos);
       }
