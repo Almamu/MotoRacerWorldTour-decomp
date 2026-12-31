@@ -608,7 +608,7 @@ the game's own classes (MotoBase, MotoAi):
   `BikeDraw` stores `gEnvMap.m_index`, `m_texture` and `m_model` as fields
   too (#1617): its colour's switch written in place, with the surface's
   variable `k` then holding the texture's index (`k = 0x9E;
-  gEnvMap.m_index = k; gEnvMap.m_texture = gVrmTable[k];`), gives the
+  gEnvMap.m_index = k; gEnvMap.m_texture = Vrm::s_table[k];`), gives the
   original's $a0/$v1 (one pseudo for both: local alloc then takes the
   texture first). The permuter found it on a reduced copy (2 h 48 min, -j2);
   the two nested do-whiles around the colour (the clut's loop weight) are
@@ -630,7 +630,7 @@ the game's own classes (MotoBase, MotoAi):
   read `gTimer`'s and `gFrustum`'s fields. The same object is also what the
   original's aliasing shows: raceslots' seats loop reloads `m_bike` after
   each byte store into `m_seats` (a volatile stood in), traffic's time read
-  stays above the car's stores. Two declarations mattered: `gVrmTable` is
+  stays above the car's stores. Two declarations mattered: `Vrm::s_table` is
   declared `[]` (as 292 words it is small at -G5956 and racedraw's la
   differs), and `gRaceFont0` is a `Font *[4]` defined in dashboard.cpp
   (declared in racepanel.h, #1617: racepanel and racesetup at -G5956 read it
@@ -927,7 +927,7 @@ in the units chosen) and `keyseq.h` (the cheats' button sequences) and
 `Archive::LoadFile`; chunk_65's direct reads of sectors, `Cd::ReadRaw`, and the volume descriptor) and `memcard.h` (chunks 72b-73's memory card: its events, files,
 saves, directory and slot) and `timer.h` (chunk_74's frame timer, `gTimer`,
 and the clock) and `sdf.h` (chunk_74's SDF and DXR loaders) and `loading.h` (chunk_72's
-start-up and loading screens, and `gVrmTable`, the VRAM bank's chunks the game uses by index: textures, fonts, palettes) and `dashboard.h` (chunk_04's dashboard: the rev counter's needle, the gear and the lights, which chunks 57-58 fill in) and `skidmark.h` (chunk_07's skid marks: a pool of nodes linked into marks, the level's one behind `SkidMarks::Get()`) and `particle.h` (chunks 06-07's particles: their kinds, `gParticles`, emitted, moved and drawn, and the random fractions they're spread by) and `collision.h` (chunk_04's collision surface: its faces, their lookup, heights and walls, and `CollPos`, where a position is) and `race.h` (chunks 04-05's track: its gates, gate lists and racing lines, and
+start-up and loading screens, and `Vrm::s_table`, the VRAM bank's chunks the game uses by index: textures, fonts, palettes) and `dashboard.h` (chunk_04's dashboard: the rev counter's needle, the gear and the lights, which chunks 57-58 fill in) and `skidmark.h` (chunk_07's skid marks: a pool of nodes linked into marks, the level's one behind `SkidMarks::Get()`) and `particle.h` (chunks 06-07's particles: their kinds, `gParticles`, emitted, moved and drawn, and the random fractions they're spread by) and `collision.h` (chunk_04's collision surface: its faces, their lookup, heights and walls, and `CollPos`, where a position is) and `race.h` (chunks 04-05's track: its gates, gate lists and racing lines, and
 the race's places on it, `RacePos`; its entries, `RaceEntry`, whose drawn model and the
 player of its tracks are anim.h's, its two shadows shadow.h's) and `gamestate.h` (chunks 71-72's game state,
 `gGameState`: the settings and progress the menus edit, the player's bike setups, the

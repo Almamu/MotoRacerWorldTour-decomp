@@ -70,6 +70,8 @@ struct ReplayInput {
   int Play(BikeControls *d, short *out);
   void SetParity(CobjetMotoHumain *s);  // the bike's, into the frame
   int CheckParity(CobjetMotoHumain *s); // 1 if it differs
+  // The parity of a vector's bits (static: the vector is passed by value)
+  static int BitParity(Vector3 v);
 
   ReplayInput();  // its stream and state cleared
   ~ReplayInput(); // its stream freed
@@ -143,8 +145,6 @@ struct ReplayPath {
 
 extern int
     gReplayDesyncs; // the frames played where the bike wasn't where it was
-
-int VecBitParity(Vector3 v);
 
 // Two blocks of a demo's header (mr3.h's DemoHeader), each copied as one
 struct ReplayDemoSeats {

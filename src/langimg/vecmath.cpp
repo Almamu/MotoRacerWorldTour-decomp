@@ -19,7 +19,6 @@
 
 extern int gRandSeeds[]; // the random numbers' seeds, by slot
 extern u16 gAcosTable[]; // an arc cosine table
-void GameInitHook(void);
 
 int Script::Eval() {
   int vals[256];
@@ -187,7 +186,7 @@ unset:
   return 0;
 }
 
-void GameInitHook(void) {}
+void Game::InitHook(void) {}
 
 /* A 64-bit value (lo, hi) divided by a 32-bit one, 16 bits at a time: the
  * divisor rounded up to its top half for the estimates, the estimate's

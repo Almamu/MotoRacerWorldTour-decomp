@@ -28,7 +28,7 @@ public:
 
 // The map's state (0x38 bytes)
 struct EnvMap {
-  int m_index; // 0x00: its texture's gVrmTable index, -1 when not from it
+  int m_index; // 0x00: its texture's Vrm::s_table index, -1 when not from it
                // (nothing reads it)
   VrmTexture *m_texture; // 0x04: the texture
   Vector3 m_light;       // 0x08: the light's position

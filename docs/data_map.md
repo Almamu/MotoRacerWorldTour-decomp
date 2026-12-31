@@ -412,9 +412,9 @@ drawing code's file, which GCC's `_GLOBAL_.I.ModelApplyColour__FPUcUi` ends (dra
 (0x800CBDC8-0x800CBE58, chunk_61's and chunk_61b's interleaved words: from
 0x800CBDF8 six vectors of four words on 8, whose fourth words nothing reads:
 the "unread" labels there were their padding and fourth words) and chunk_72
-(the loading screen's `gVrmTable`, 0x800CC030-0x800CC4C0: 292 pointers,
-`VrmTableFill` fills 163; one array fits the space with no padding, and
-every chunk reads its entries as `gVrmTable[n]`), chunk_02d (the matrix
+(the loading screen's `Vrm::s_table`, 0x800CC030-0x800CC4C0: 292 pointers,
+`Vrm::FillTable` fills 163; one array fits the space with no padding, and
+every chunk reads its entries as `Vrm::s_table[n]`), chunk_02d (the matrix
 stack's file, 0x800CA350-0x800CA7D0: `gCobjetMatrixStack`,
 `gCobjetAngleObjectList`, ten pointers, the tenth what splat called `D_800CA774`,
 `__sngCobjetAngles`, the sentry GCC's static initializer counts the angles'
@@ -485,9 +485,9 @@ The rest (the last disassembled runs, once every file was cut):
   word chunk_27 reads, defines them (a guess).
 - **0x800CBF24-0x800CC030**: 0x10C bytes nothing reads, after chunk_71's
   run. The loading screen's file (chunk_72) defines a 0x108-byte array on 8
-  (`gUnreadLoadingWords`) before `gVrmTable`: its `.sbss` is aligned to 8, so the
+  (`Loading::s_unreadWords`) before `Vrm::s_table`: its `.sbss` is aligned to 8, so the
   word at 0x800CBF24 is that alignment, as at chunk_07c's start, and the
-  array ends exactly at `gVrmTable`. Given to chunk_71 (the data loader)
+  array ends exactly at `Vrm::s_table`. Given to chunk_71 (the data loader)
   instead, the word would have to be a variable of its own; that is the
   only reason for the choice.
 
@@ -513,7 +513,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   | --- | --- |
   | chunk_44's `Rumble::Init` to `Rumble::Update` | `MotorConfig::ApplySetup` before is either; the HUD after (`HudItem::MoveTo` on) |
   | chunk_52's `Display::ApplySettings` to `Display::DrawArea` | `Camera::SetGteMatrix` to `Model::DrawSprite` (it reads chunk_51's `gViewMatrix` in one `la`) |
-  | chunk_71's `MemCopyBack` to the end, chunk_72's start to its static initializer | chunk_71 up to `Database::Load`; chunk_72's `Loading::DrawSpinner`, `GameInit`, `VrmTableFill` |
+  | chunk_71's `MemCopyBack` to the end, chunk_72's start to its static initializer | chunk_71 up to `Database::Load`; chunk_72's `Loading::DrawSpinner`, `Game::Init`, `Vrm::FillTable` |
   | chunk_72's `Cd::ReadingBegin` to `Cd::MusicUpdate`, and `MemFill` | `Loading::SetStartPhase` (`$gp`: `Loading::s_startPhase`) |
   | chunk_72b, 72c, 73, 74: all | chunk_74's SDF functions are either, but their `"SDF0"` is `.sdata` (0x800C9F38) |
 
@@ -551,8 +551,8 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   static initializer, its last function), `gGameStatePtr`
   in the same file's `.data` points at it. So nothing in `.bss` needed
   another rule; `0x800CC030-0x800CC4C0` isn't this file's (it has no `.sbss`
-  at `-G0`): `gVrmTable` is the loading screen's table of 163 pointers
-  into the VRAM bank (`VrmTableFill`), the `-G8` file after it (chunk_72).
+  at `-G0`): `Vrm::s_table` is the loading screen's table of 163 pointers
+  into the VRAM bank (`Vrm::FillTable`), the `-G8` file after it (chunk_72).
 - **File statics over 8 bytes.** GCC writes a static without an
   initializer as `.lcomm`, which maspsx puts in `.bss` over -G: chunk_65's
   CD volume (`gCdVolume`, the sectors read, `gCdPath`), chunk_01b's.

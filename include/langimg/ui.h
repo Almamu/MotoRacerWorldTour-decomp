@@ -76,7 +76,7 @@ struct UiList {
 // (SpriteDrawScaled, Dashboard::DrawSprite, TrackMap::Draw)
 #define XY(x, y) (((x) & 0xFFFF) | ((y) << 16))
 
-// The texture slots' textures (gVrmTable's ids; uilist.cpp)
+// The texture slots' textures (Vrm::s_table's ids; uilist.cpp)
 extern int gFaceTextures[14];
 
 #endif

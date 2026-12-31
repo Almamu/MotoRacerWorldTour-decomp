@@ -154,14 +154,14 @@ void Seat::Clear() {
 }
 
 /* The sound's settings applied: a mode, then six volumes in percent. */
-void SoundSettingsApply(SoundSettings *s) {
-  Sfx::SetOutput(s->m_mode);
-  Sfx::SetVolume(5, s->m_volume[0] * 63 / 100);
-  Sfx::SetVolume(0, s->m_volume[1] * 63 / 100);
-  Sfx::SetVolume(2, s->m_volume[3] * 63 / 100);
-  Sfx::SetVolume(3, s->m_volume[4] * 63 / 100);
-  Sfx::SetVolume(1, s->m_volume[2] * 63 / 100);
-  Sfx::SetVolume(6, s->m_volume[5] * 63 / 100);
+void SoundSettings::Apply() {
+  Sfx::SetOutput(m_mode);
+  Sfx::SetVolume(5, m_volume[0] * 63 / 100);
+  Sfx::SetVolume(0, m_volume[1] * 63 / 100);
+  Sfx::SetVolume(2, m_volume[3] * 63 / 100);
+  Sfx::SetVolume(3, m_volume[4] * 63 / 100);
+  Sfx::SetVolume(1, m_volume[2] * 63 / 100);
+  Sfx::SetVolume(6, m_volume[5] * 63 / 100);
 }
 
 /* The player's setup saved for the current cell, or 0 (when racing, or past the
@@ -288,7 +288,7 @@ void GameState::Reset() {
 int GameState::RaceDone() {
   int r = 0;
 
-  RaceFlagsClear(&m_raceFlags);
+  ClearRaceFlags(&m_raceFlags);
   if (m_mode == MODE_CHAMPIONSHIP || m_bonus != -1) {
     r = ChampRaceDone();
   } else if (m_mode == MODE_QUICK_ARCADE) {

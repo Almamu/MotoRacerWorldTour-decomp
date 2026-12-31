@@ -574,7 +574,7 @@ void FirstPage::Open(Scene *o, int) {
 
 void FirstPage::Disp(Scene *o) {
   if (!o->m_state) {
-    BsPicture *a = (BsPicture *)gVrmTable[112];
+    BsPicture *a = (BsPicture *)Vrm::s_table[112];
     char *p = new char[0x7000];
     WorkBuf b;
 
@@ -618,7 +618,7 @@ void CardTask::LectureClose(Scene *o, int) {
     g->m_x = sc->Data()->m_settings.m_screenX;
     g->m_y = sc->Data()->m_settings.m_screenY;
     g->ApplySettings();
-    SoundSettingsApply(&p->m_sound);
+    p->m_sound.Apply();
   }
   sc->StartupEnd();
   p->m_pageButton[2] = 0;

@@ -16,7 +16,7 @@ struct VrmChunk {
   int m_hash;   // its name's hash
 };
 
-// A texture, a BLKS chunk's descriptor (docs/formats/vrm.md; gVrmTable's
+// A texture, a BLKS chunk's descriptor (docs/formats/vrm.md; Vrm::s_table's
 // entries): laid out as a POLY_FT4's texture fields, the corners' u and v, the
 // CLUT and the page (more follows: its palettes). A model's faces keep the same
 // 12 bytes (mesh.h's, at their 0xC)
@@ -67,6 +67,18 @@ struct Vrm {
   // A bank loaded (Archive::LoadFile), its image sent to VRAM
   static int Load(const char *name);
   static int Free(); // the bank freed
+
+  // loading.cpp's: the chunks the game uses, by index (docs/formats/vrm.md):
+  // each one's descriptor in the bank (gVrmData: a texture's BLKS words, a
+  // font's FNTS header, a palette's DPAL), found by the hashes of the level's
+  // list, s_tableHashes (SDF root 14), or 0 where the bank has none. FillTable
+  // fills the first 163 of 292; the fonts are 16-20. Its users read an entry
+  // as the type it is, so it's declared untyped.
+  static void *s_table[];
+  static int *s_tableHashes; // the hashes of s_table's chunks (163)
+  // The chunks found by their hashes (s_tableHashes) into s_table, 0 for those
+  // not in the bank
+  static void FillTable(void);
 };
 
 #endif

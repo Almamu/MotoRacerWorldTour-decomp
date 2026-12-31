@@ -202,7 +202,7 @@ int RaceSlots::Load() {
         &gLevelRoot11,
         &SkidMarks::s_instance,
         &SceneSounds::s_sounds,
-        &gVrmTableHashes,
+        &Vrm::s_tableHashes,
         &a->m_race,
         &a->m_trackCams,
         &a->m_trackCam,
@@ -257,7 +257,7 @@ int RaceSlots::Load() {
       ok = 1;
     }
   }
-  VrmTableFill();
+  Vrm::FillTable();
   return ok;
 }
 
@@ -791,14 +791,14 @@ static inline void SetTextColour(int c) {
 void Track::DrawRecords(int a) {
   if (gGameState.m_showRecords && !a) {
     char *name = Track::PictureFileName(gGameState.m_track);
-    Font *font = (Font *)gVrmTable[49];
+    Font *font = (Font *)Vrm::s_table[49];
     Display *d = gDisplay;
     TrackRecords *b;
     int i;
     char buf[0x38];
 
     if (!font) {
-      font = (Font *)gVrmTable[19];
+      font = (Font *)Vrm::s_table[19];
     }
     d->Flip();
     Loading::ShowPicture(0, name);

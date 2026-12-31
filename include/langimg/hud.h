@@ -74,7 +74,7 @@ public:
 class HudText : public HudItem {
 public:
   short m_slot; // 0x48: its string's index in gHudTextObjects, or -1
-  short m_font; // 0x4A: its font (gVrmTable's index)
+  short m_font; // 0x4A: its font (Vrm::s_table's index)
   char *m_text; // 0x4C: its string, in gHudTextObjects' buffer
 
   HudText(); // HudItem's, Reset
@@ -91,7 +91,7 @@ public:
 // A sprite (0x4C bytes)
 class HudSprite : public HudItem {
 public:
-  int m_image; // 0x48: gVrmTable's index, or -1
+  int m_image; // 0x48: Vrm::s_table's index, or -1
 
   HudSprite(); // HudItem's, Reset
   virtual void Reset();

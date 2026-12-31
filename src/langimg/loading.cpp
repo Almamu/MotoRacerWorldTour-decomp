@@ -17,7 +17,7 @@
 #include <stdlib.h>
 
 /* The loading screen's file (loading.h): the spinner, a picture shown full
- * screen, GameInit and the VRAM bank's table (docs/source_files.md;
+ * screen, Game::Init and the VRAM bank's table (docs/source_files.md;
  * docs/matching/issue-73-langimg-chunk72.md) */
 
 // A three-point Gouraud line (LINE_G3) as words
@@ -30,9 +30,7 @@ struct LineG3Words {
   u32 m_colour2;
   u32 m_xy2;
 };
-void GameInitHook(void);
-extern s8 gGameInitDone;
-void RaceFlagsClear(u32 *p) { *p = 0; }
+void GameState::ClearRaceFlags(u32 *p) { *p = 0; }
 
 /* The loading spinner: 32 lines out from (460, 425), their length
  * swinging between 11 and 16. */
@@ -115,11 +113,11 @@ void Loading::ShowPicture(int x, const char *name) {
  * display and its primitives' layout. */
 // The state's address is one `la` (small data to cc1 at -G5956), which can't
 // go into GameState::Reset's delay slot: the 1 kept in $s0 goes there.
-int GameInit(void) {
+int Game::Init(void) {
   DisplayHolder *g;
   int on = 1;
 
-  GameInitHook();
+  InitHook();
   gGameState.Reset();
   ResetCallback();
   InitGeom();
@@ -128,7 +126,7 @@ int GameInit(void) {
   InputSetRumbleModes(1);
   Cd::Start(0);
   CdDaSetWaitCallback((void (*)(int))Loading::DrawSpinner);
-  gGameInitDone = on;
+  s_initDone = on;
   gMr3ModuleRunner.Tick(1);
   g = new DisplayHolder(-1, -1, 0x200, 0x100, DisplayBase::KIND_PLAYSTATION);
   gDisplayTable.Add(g);
@@ -143,12 +141,12 @@ int GameInit(void) {
   return 1;
 }
 
-void GameStartHook(void) {}
+void Game::StartHook(void) {}
 
-void VrmTableFill(void) {
+void Vrm::FillTable(void) {
   int i = 0;
-  void **out = gVrmTable;
-  int *ids = gVrmTableHashes;
+  void **out = s_table;
+  int *ids = s_tableHashes;
 
   for (; i < 163; i++) {
     VrmChunk *e = Vrm::FindChunk(*ids);
@@ -167,14 +165,14 @@ void VrmTableFill(void) {
 int Loading::s_spinnerSize = 0;
 int Loading::s_spinnerStep = 1;
 char Loading::s_defaultPicture[] = "data\\Final\\fl256.bs";
-int *gVrmTableHashes = 0;
+int *Vrm::s_tableHashes = 0;
 int Loading::s_startPhase = 1;
 
 /* This file's .sbss (0x800CC030; docs/data_map.md, ".bss"): the VRAM bank's
- * chunks by id (VrmTableFill fills the first 163), 0x490 bytes, all that's
+ * chunks by id (Vrm::FillTable fills the first 163), 0x490 bytes, all that's
  * left before the libraries'. */
 /* Before it on 8 (the word at 0x800CBF24 is the alignment of this file's .sbss,
  * as at chunk_07c's start): 0x108 bytes nothing reads (docs/data_map.md,
  * ".bss") */
-int gUnreadLoadingWords[66];
-void *gVrmTable[292];
+int Loading::s_unreadWords[66];
+void *Vrm::s_table[292];

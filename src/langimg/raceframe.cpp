@@ -140,10 +140,10 @@ void CModuleMr3::DrawSlipstream(int i) {
     return;
   }
   if (!s_slipstreamImage0) {
-    int a = (int)gVrmTable[27];
-    int b = (int)gVrmTable[26];
-    int c = (int)gVrmTable[25];
-    int d = (int)gVrmTable[24];
+    int a = (int)Vrm::s_table[27];
+    int b = (int)Vrm::s_table[26];
+    int c = (int)Vrm::s_table[25];
+    int d = (int)Vrm::s_table[24];
     s_slipstreamImage0 = a;
     s_slipstreamImage1 = b;
     s_slipstreamImage2 = c;
@@ -539,7 +539,7 @@ void CModuleMr3::DrawCrouch(Display *g, int i, int a) {
     w = (u * sc >> 12) + 0x666;
   }
   gSpriteLevel = 0x80;
-  img = (VrmTexture *)gVrmTable[151];
+  img = (VrmTexture *)Vrm::s_table[151];
   gSpriteMode = 0;
   {
     int y = s->m_right - 1;

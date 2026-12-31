@@ -3,6 +3,7 @@
 #include "langimg/archive.h"
 #include "langimg/display.h"
 #include "langimg/keyseq.h"
+#include "langimg/loading.h"
 #include "langimg/module.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
@@ -13,7 +14,7 @@
 /* Small helpers: strings, relocations, a global object
  * (docs/matching/issue-75-langimg-chunk74.md) */
 
-void FrameEndHook(int a) {}
+void Game::FrameEndHook(int a) {}
 
 /* Relocates: each offset's word gets the base added. */
 int Sdf::Relocate(u8 *base, int *offs, int n) {

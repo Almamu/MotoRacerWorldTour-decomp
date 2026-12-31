@@ -206,18 +206,18 @@ CModuleGameMenu::~CModuleGameMenu() {}
 
 void CModuleGameMenu::SetupScene() {
   m_scene->m_images[0] = 0;
-  m_scene->m_images[1] = gVrmTable[58];
-  m_scene->m_images[2] = gVrmTable[59];
-  m_scene->m_images[3] = gVrmTable[60];
-  m_scene->m_images[4] = gVrmTable[61];
-  m_scene->m_images[5] = gVrmTable[62];
-  m_scene->m_images[6] = gVrmTable[63];
-  m_scene->m_images[7] = gVrmTable[64];
-  m_scene->m_images[8] = gVrmTable[65];
-  m_scene->m_images[9] = gVrmTable[66];
+  m_scene->m_images[1] = Vrm::s_table[58];
+  m_scene->m_images[2] = Vrm::s_table[59];
+  m_scene->m_images[3] = Vrm::s_table[60];
+  m_scene->m_images[4] = Vrm::s_table[61];
+  m_scene->m_images[5] = Vrm::s_table[62];
+  m_scene->m_images[6] = Vrm::s_table[63];
+  m_scene->m_images[7] = Vrm::s_table[64];
+  m_scene->m_images[8] = Vrm::s_table[65];
+  m_scene->m_images[9] = Vrm::s_table[66];
   m_scene->m_language = &gGameState.m_settings.m_language;
-  m_scene->m_secondFont = (int)gVrmTable[16];
-  m_scene->m_font = gVrmTable[19];
+  m_scene->m_secondFont = (int)Vrm::s_table[16];
+  m_scene->m_font = Vrm::s_table[19];
   m_scene->m_okX = 0x5A;
   m_scene->m_backX = 0x109;
   m_scene->m_nextX = 0x19A;
@@ -298,18 +298,18 @@ int CModuleGameMenu::InitScene(int *args) {
 void CModuleGameMenu::LoadFonts() {
   int v;
 
-  ((Font *)gVrmTable[17])
+  ((Font *)Vrm::s_table[17])
       ->SetKerning((u16)gKernTables->Find("CENTURGI"), 0x15E);
   v = (u16)gKernTables->Find("CENTURYG");
-  ((Font *)gVrmTable[18])->SetKerning(v, 1000);
-  ((Font *)gVrmTable[19])->SetKerning(v, 1000);
+  ((Font *)Vrm::s_table[18])->SetKerning(v, 1000);
+  ((Font *)Vrm::s_table[19])->SetKerning(v, 1000);
   gFontTable = new KeyTable;
   gFontTable->Alloc(5);
-  gFontTable->Add((Font *)gVrmTable[17], 0);
-  gFontTable->Add((Font *)gVrmTable[18], 0);
-  gFontTable->Add((Font *)gVrmTable[19], 0);
-  gFontTable->Add((Font *)gVrmTable[16], 0);
-  gFontTable->Add((Font *)gVrmTable[20], 0);
+  gFontTable->Add((Font *)Vrm::s_table[17], 0);
+  gFontTable->Add((Font *)Vrm::s_table[18], 0);
+  gFontTable->Add((Font *)Vrm::s_table[19], 0);
+  gFontTable->Add((Font *)Vrm::s_table[16], 0);
+  gFontTable->Add((Font *)Vrm::s_table[20], 0);
   m_scene->SetupEnd();
   CModuleGameMenu::SetupScene();
 }

@@ -214,7 +214,7 @@ struct StartLights {
   short m_x, m_y;                // the centre
   short m_left, m_top;           // 0x04
   short m_w, m_h;                // 0x08
-  VrmTexture *m_img[LAMP_KINDS]; // 0x0C: by kind (gVrmTable's 159-161)
+  VrmTexture *m_img[LAMP_KINDS]; // 0x0C: by kind (Vrm::s_table's 159-161)
   s8 m_kind[LAMP_COUNT];  // 0x18: the lamps' (LAMP_*): 0-2 the red ones, 3-5
                           // the green
   u8 m_level[LAMP_COUNT]; // 0x1E: and their shades

@@ -7,6 +7,7 @@
 #include "langimg/font.h"
 #include "langimg/gamestate.h"
 #include "langimg/hud.h"
+#include "langimg/loading.h"
 #include "langimg/memcard.h"
 #include "langimg/menu.h"
 #include "langimg/menupages.h"
@@ -260,7 +261,7 @@ void CardTask::LoadClose(Scene *m, int) {
     g->m_x = o->Data()->m_settings.m_screenX;
     g->m_y = o->Data()->m_settings.m_screenY;
     g->ApplySettings();
-    SoundSettingsApply(&d->m_sound);
+    d->m_sound.Apply();
   }
   d->m_pageButton[2] = 3;
   o->Free();
@@ -904,7 +905,6 @@ extern int gTeams, gTeamNames, gSeriesTable, gPlacePoints, gDemoReplays,
     gDbTexts;
 extern int *gTrackTypes; // each track's type (the data file's root 4)
 extern int gUnreadGameSetupWord, gCardPagesDisplay;
-int GameSetup(void);
 extern char gWorldSelWorldName[], gWorldSelWorld2Name[];
 extern char gWorldPagePrefix[], gWorldBlk2Item[], gWorldT0Item[],
     gWorldTabInt03Name[], gWorldMotoItem[];
@@ -1086,7 +1086,7 @@ void SndPreview::Stop(void) {
 }
 
 void SoundPage::Handle(Scene *m) {
-  SoundSettingsApply(&((GameSettings *)m->m_shared)->m_sound);
+  ((GameSettings *)m->m_shared)->m_sound.Apply();
   SndPreview::Update();
 }
 
@@ -1098,12 +1098,12 @@ void SoundPage::Close(Scene *m, int b) {
   } else {
     p = (GameSettings *)m->m_shared;
   }
-  SoundSettingsApply(&p->m_sound);
+  p->m_sound.Apply();
   SndPreview::Stop();
 }
 
 void OptionPage::Handle(Scene *m) {
-  SoundSettingsApply((SoundSettings *)(m->m_varBuf + 0x40));
+  ((SoundSettings *)(m->m_varBuf + 0x40))->Apply();
   SndPreview::Update();
 }
 
@@ -1124,7 +1124,7 @@ void OptionPage::Close(Scene *m, int b) {
     gGameState.m_settings.m_sound = *(SoundSettings *)(p + 0x40);
     q = (u8 *)&gGameState.m_settings;
   }
-  SoundSettingsApply((SoundSettings *)(q + 0xE0));
+  ((SoundSettings *)(q + 0xE0))->Apply();
   SndPreview::Stop();
 }
 
@@ -1281,7 +1281,7 @@ void WorldPage::TrafficOpen(Scene *m, int) {
 // result is held in a local and stored after the two flags (0 first): stored
 // straight from the call, the last call's stack arguments came out in other
 // registers and order.
-int GameSetup(void) {
+int Game::Setup(void) {
   int r;
 
   Sfx::Init();
@@ -1539,7 +1539,7 @@ char gWorldSelWorldName[] = "SelWorld";
 char gWorldSelWorld2Name[] = "SelWorld2";
 int gUnreadSndPreviewWords[2] = {-1, 0}; // nothing reads it
 
-s8 gGameInitDone = 0; // set to 1 by GameInit; nothing reads it
+s8 Game::s_initDone = 0; // set to 1 by Game::Init; nothing reads it
 // While set, CModuleMenu starts as back from a race (m_fresh 0) but opens no
 // race's page; nothing sets it
 s8 gMenuSkipRaceResult = 0;

@@ -246,7 +246,7 @@ int ReplayInput::Play(BikeControls *d, short *out) {
 }
 
 /* The parity of a vector's bits. */
-int VecBitParity(Vector3 v) {
+int ReplayInput::BitParity(Vector3 v) {
   int n = 0;
   int i;
 
@@ -265,7 +265,7 @@ int VecBitParity(Vector3 v) {
 }
 
 void ReplayInput::SetParity(CobjetMotoHumain *s) {
-  m_cur.m_parity = VecBitParity(s->m_pos);
+  m_cur.m_parity = BitParity(s->m_pos);
 }
 
 int ReplayInput::CheckParity(CobjetMotoHumain *s) {
@@ -275,7 +275,7 @@ int ReplayInput::CheckParity(CobjetMotoHumain *s) {
   if (m_played >= m_recorded) {
     return 0;
   }
-  p = VecBitParity(s->m_pos);
+  p = BitParity(s->m_pos);
   if ((m_cur.m_parity && !p) || (!m_cur.m_parity && p)) {
     r = 1;
   }

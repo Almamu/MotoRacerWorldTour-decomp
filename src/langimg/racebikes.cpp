@@ -2294,7 +2294,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Camera *eye, Camera *prev,
         a->m_color = c;
         k = 0x9E;
         gEnvMap.m_index = k;
-        gEnvMap.m_texture = (VrmTexture *)gVrmTable[k];
+        gEnvMap.m_texture = (VrmTexture *)Vrm::s_table[k];
         spr = &gEnvMap;
         if (m_replaying) {
           gEnvMap.m_model = b->BikeObject()->m_matp;

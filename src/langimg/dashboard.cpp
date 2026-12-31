@@ -52,7 +52,7 @@ void RaceGap::Place(int i, int k, Screen *w, int flags) {
     int sw; // the text's width, the call's result in its own variable
 
     if (k != -1) {
-      tex = (VrmTexture *)gVrmTable[k];
+      tex = (VrmTexture *)Vrm::s_table[k];
     }
     sw = gRaceFont0[0]->TextWidth("1  00 : 00");
     tw = 0;
@@ -273,14 +273,14 @@ void RaceGap::Clear(int i) {
  * ints load with lw (a field read stored straight into a short narrows to
  * lhu). */
 void TrickMsg::Place(int i, int k, Screen *w, int flags, int c) {
-  VrmTexture *f = (VrmTexture *)gVrmTable[29];
+  VrmTexture *f = (VrmTexture *)Vrm::s_table[29];
   Font *d = gRaceFont0[1];
   VrmTexture *t;
   int fh, tw, th, y;
 
   tw = 0;
   th = 0;
-  m_image[i] = (VrmTexture *)gVrmTable[k];
+  m_image[i] = (VrmTexture *)Vrm::s_table[k];
   m_placed[i] = 1;
   m_below[i] = c;
   fh = f->m_u1 - f->m_u0 + 2;
@@ -507,7 +507,7 @@ int TrickMsg::Draw(int i, RaceEntry *unused) {
     }
     x = m_starX[i];
     y = m_starY[i];
-    img = (VrmTexture *)gVrmTable[29];
+    img = (VrmTexture *)Vrm::s_table[29];
     n = m_progress[i] * 5 >> 12;
     step = img->m_u1 - img->m_u0 + 3;
     for (k = 0; k < 5; k++) {
@@ -962,7 +962,7 @@ void CModuleMr3::DrawPauseText() {
     RECT r;
 
     Font::s_flags = 0x110;
-    font = (Font *)gVrmTable[18];
+    font = (Font *)Vrm::s_table[18];
     if (Font::s_colour != 0xFFFF) {
       Font::s_colour = 0xFFFF;
       Font::SetColour();
@@ -1333,9 +1333,9 @@ MapMarker *MapMarker::Sort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
 /* The lamps cleared: their three images, the size, the first step. */
 void StartLights::Init(int b) {
   memset(this, 0, sizeof(StartLights));
-  m_img[LAMP_OFF] = (VrmTexture *)gVrmTable[159];
-  m_img[LAMP_RED] = (VrmTexture *)gVrmTable[160];
-  m_img[LAMP_GREEN] = (VrmTexture *)gVrmTable[161];
+  m_img[LAMP_OFF] = (VrmTexture *)Vrm::s_table[159];
+  m_img[LAMP_RED] = (VrmTexture *)Vrm::s_table[160];
+  m_img[LAMP_GREEN] = (VrmTexture *)Vrm::s_table[161];
   m_w = 150;
   m_h = 50;
   m_len = gStartLightSteps[STEP_GROW];

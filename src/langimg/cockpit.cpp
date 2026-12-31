@@ -296,7 +296,7 @@ void Cockpit::Draw(RaceEntry *r, Camera *e) {
     // than the sprite's alias keeps its own lui $at (through the alias it is a
     // %lo off the sprite's address)
     gEnvMap.m_index = 0x9E;
-    gEnvMap.m_texture = (VrmTexture *)gVrmTable[158];
+    gEnvMap.m_texture = (VrmTexture *)Vrm::s_table[158];
     sp->m_model = &r1;
     sp->SetMatrix();
     m_model.m_model->m_viewScale >>= 2;

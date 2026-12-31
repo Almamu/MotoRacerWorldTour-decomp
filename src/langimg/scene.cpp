@@ -2127,7 +2127,7 @@ void Scene::Frame() {
       int i = m_light;
 
       gEnvMap.m_index = i;
-      gEnvMap.m_texture = (VrmTexture *)gVrmTable[i];
+      gEnvMap.m_texture = (VrmTexture *)Vrm::s_table[i];
     }
     p = e->m_pos;
     gEnvMap.m_light.Set(p);

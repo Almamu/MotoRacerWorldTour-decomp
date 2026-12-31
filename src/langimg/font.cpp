@@ -534,7 +534,7 @@ void Font::Draw(const char *text, int x, int y, RECT *r) {
         } while (0);
         s += 3;
       } else if (c == CHAR_ICON) {
-        VrmTexture *m = (VrmTexture *)gVrmTable[*s++]; // an icon
+        VrmTexture *m = (VrmTexture *)Vrm::s_table[*s++]; // an icon
 
         p[0] = 0x04000000;
         if (m) {
@@ -633,7 +633,7 @@ int Font::TextWidth(const char *str) {
     } else if (c == CHAR_COLOUR) {
       s += 3;
     } else if (c == CHAR_ICON) {
-      VrmTexture *i = (VrmTexture *)gVrmTable[*s++]; // an icon
+      VrmTexture *i = (VrmTexture *)Vrm::s_table[*s++]; // an icon
 
       w++;
       w += i->m_u1 - i->m_u0;

@@ -316,7 +316,7 @@ langimg.gamestate_CFLAGS := $(langimg_G0_CFLAGS) -fconserve-space
 #   access, as the original's (where -G8 split it, a "declared small" alias or
 #   a second name stood in). At -G5956 (sizeof(GameState)): gGameState, gTimer,
 #   gFrustum and the HUD's objects are small data and their fields are written
-#   as fields; gSndWorld (0x1D00 bytes) isn't, nor gVrmTable (declared with no
+#   as fields; gSndWorld (0x1D00 bytes) isn't, nor Vrm::s_table (declared with no
 #   size). At -G1024 the files that read gTimer, gFrustum and their own
 #   tables so but would split gGameState's or a larger table. render stays
 #   at -G8 (docs/decomp.md, "Small data"); racesetup, racepanel, raceplaces,
@@ -357,7 +357,7 @@ langimg.bike_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.raceentry_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.motoai_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.main_CFLAGS := $(langimg_CFLAGS) -G5956
-# (loading at -G5956 too: GameInit builds gGameState's address as one la)
+# (loading at -G5956 too: Game::Init builds gGameState's address as one la)
 langimg.loading_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.cockpit_CFLAGS := $(langimg_CFLAGS) -G5956
 # - the HUD (hud: gHudTextObjects, gHudSprites) and the dashboard (dashboard:
@@ -497,9 +497,9 @@ langimg.menupages_SMALL := gCheatSeqCount,gMenuBindings,gOptionBindings,gCardSta
 # (__sngMenuData); -G5956 to cc1: gGameState's fields one access each
 langimg.menupages_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 langimg.cardpages_SMALL := gMenuBindings,gOptionBindings,gCardStartupDone,gMenuDataRefs,_10SndPreview.s_handle,_10SndPreview.s_stopTime,_10SndPreview.s_on,_10SndPreview.s_master,_8Database.s_fileName,_10SndPreview.s_volume,gCardPagesDisplay
-langimg.loading_SMALL := _7Loading.s_spinnerSize,_7Loading.s_spinnerStep,gVrmTableHashes,_7Loading.s_startPhase
-langimg.memcard_sjis_SMALL := _7Loading.s_spinnerSize,_7Loading.s_spinnerStep,gVrmTableHashes,_7Loading.s_startPhase
-langimg.memcard_SMALL := _7Loading.s_spinnerSize,_7Loading.s_spinnerStep,gVrmTableHashes,_7Loading.s_startPhase
+langimg.loading_SMALL := _7Loading.s_spinnerSize,_7Loading.s_spinnerStep,_3Vrm.s_tableHashes,_7Loading.s_startPhase
+langimg.memcard_sjis_SMALL := _7Loading.s_spinnerSize,_7Loading.s_spinnerStep,_3Vrm.s_tableHashes,_7Loading.s_startPhase
+langimg.memcard_SMALL := _7Loading.s_spinnerSize,_7Loading.s_spinnerStep,_3Vrm.s_tableHashes,_7Loading.s_startPhase
 langimg.memfill_SMALL := _7Loading.s_startPhase
 # The module runner's file with -fconserve-space: gMr3ModuleRunner a common
 # symbol, built by GCC's static initializer under its sentry (__sngMr3ModuleRunner),
