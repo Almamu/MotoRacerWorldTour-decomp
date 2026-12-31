@@ -155,4 +155,4 @@ int Rumble::s_pattern[2];
 int Rumble::s_step;
 // Nothing reads it: it pads this file's .bss to 8, where chunk_46's gSndWorld
 // starts (ASPSX aligned it; ld can't: docs/data_map.md, ".bss")
-int D_800D11CC;
+int gRumbleBssPad;

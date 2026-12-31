@@ -245,7 +245,7 @@ Each file's data has to be exactly the original's bytes there, in order.
   fails, the chunk's data comes out longer than its range).
 - **Initialized globals** are emitted where they're defined, between the
   literals of the functions around them, so a table goes before the first
-  function after it in the data (chunk_56's `D_800C8AC4`).
+  function after it in the data (chunk_56's `gTrackSpeedLimits`).
   A chunk with no literals of its own in the run defines its tables at the
   end of the file, after the functions, which keep reading them through
   their declarations. An unsized `extern int x[];` can simply be completed
@@ -277,7 +277,7 @@ Each file's data has to be exactly the original's bytes there, in order.
   sColours[4]` first. The others say the same for files not yet split
   so: chunk_46's run starts at 0x800C7F90 with `gSceneSoundPlayer`, which
   by the colours at 0x800C7F94 is the last global of the file before
-  (chunk_45c's, whose run ends there); chunk_60b's `D_800C8D0C` (chunk_60's then) is the
+  (chunk_45c's, whose run ends there); chunk_60b's `gUnreadColours` (chunk_60's then) is the
   colours, so the next file starts there; `gRace` (0x800C5E14) is the last global of
   its file; one starts at 0x800C675C (chunk_32's word after it); and
   0x800C8D44 starts a file that holds `gRndSplitLength`,

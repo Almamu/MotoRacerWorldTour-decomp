@@ -22,7 +22,7 @@
 
 /* The file's data (0x800C8450): a word nothing reads. It comes after the bike
  * sounds' vtables, which end their file. */
-int D_800C8450 = 0;
+int gReplayPathSpare = 0;
 
 static inline short TableCos(int a) { return rcossin_tbl[a & 0xFFF][1]; }
 

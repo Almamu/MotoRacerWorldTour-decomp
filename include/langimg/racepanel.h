@@ -59,6 +59,8 @@ struct RacePanel {
   void UpdateRow(int row, CModuleMr3 *m); // for the rider shown
 };
 
+// The HUD texts' colours, by a timing's colour index (racepanel.cpp's data)
+extern int gHudColours[23];
 extern RacePanel *gRacePanel; // the level's (an SDF variable)
 
 void RacePanelSetUnits(int i); // gSpeedUnits, and each row's units' text

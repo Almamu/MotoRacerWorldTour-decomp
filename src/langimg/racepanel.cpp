@@ -41,7 +41,7 @@ HudUnits *gHudUnits = 0;
 RaceGap *gRaceGap = 0;
 TrickMsg *gTrickMsg = 0;
 // clang-format off
-int D_800C8A04[23] = {
+int gHudColours[23] = {
     0x0000FF, 0x00FF00, 0xFF0000, 0xFFFF00, 0xFF00FF, 0x00FFFF, 0x000080, 0x008000,
     0x800000, 0x808000, 0x800080, 0x008080, 0x0000C0, 0x00C000, 0xC00000, 0xC0C000,
     0xC000C0, 0x00C0C0, 0xFFFFFF, 0xC0C0C0, 0x808080, 0x505050, 0x000000,
@@ -887,7 +887,7 @@ void RacePanel::SetBest(CModuleMr3 *r) {
 }
 
 // Each track's speed limit, for RacePanel::SetTopSpeed
-int D_800C8AC4[18] = {
+int gTrackSpeedLimits[18] = {
     0x19000, 0x53555, 0x19000, 0x1638E, 0x21555, 0x21555,
     0x53555, 0x53555, 0x53555, 0x53555, 0x53555, 0x8555,
     0x8555,  0x1BC71, 0x378E3, 0x378E3, 0x8AE38, 0x8AE38,
@@ -899,7 +899,7 @@ int RacePanel::SetTopSpeed(RaceEntry *w) {
   int sp = w->m_topSpeed;
   int k = w->m_index;
 
-  if (D_800C8AC4[gGameState.m_track] < sp) {
+  if (gTrackSpeedLimits[gGameState.m_track] < sp) {
     r = 1;
     *IntToStr(m_topSpeed[k].m_s, SpeedInUnits(sp)) = 0;
   }
