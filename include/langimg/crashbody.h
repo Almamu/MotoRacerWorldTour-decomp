@@ -52,6 +52,10 @@ struct CrashPoint {
   CrashGround m_ground; // 0x34
 };
 
+#define CRASH_BODY_MAX_POINTS 20 // the points CrashBody::Contact gathers
+#define CRASH_BODY_PUSH_STEPS 50 // Collide's moves of a point onto its ground
+#define CRASH_BODY_PUSH_PASSES 3 // and its passes over the points
+
 // The body (0x174 bytes)
 struct CrashBody {
   // m_fall, chosen by RaceEntry from m_crashAsk
@@ -68,11 +72,6 @@ struct CrashBody {
     HIT_NONE,
     HIT_EDGE,  // an edge of its ground's face (CollPos::Move's)
     HIT_GROUND // the ground under it: a landing
-  };
-  enum {
-    MAX_POINTS = 20, // the points Contact gathers
-    PUSH_STEPS = 50, // Collide's moves of a point onto its ground
-    PUSH_PASSES = 3  // and its passes over the points
   };
 
   CrashPoint *m_points;  // its points
