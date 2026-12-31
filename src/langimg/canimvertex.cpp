@@ -39,27 +39,27 @@ CanimVertex::~CanimVertex() {
 
 /* The step started: with a key, snapped to it, or its points kept (as
  * CanimVertex::KeepState); then the base's start. */
-void CanimVertex::Start(int a, int b, int c, int d) {
+void CanimVertex::Start(int duration, int dir, int snap, int late) {
   if (m_key) {
-    if (c) {
+    if (snap) {
       ApplyKey();
     } else {
-      SVector r;
-      SVector *pr = &r;
+      SVector kept;
+      SVector *keptRef = &kept;
       int i = m_count - 1;
-      int *idx = &m_points[i];
+      int *indexes = &m_points[i];
       SVector *out = &m_start[i];
-      SVector *pts = gModels->m_items[m_model]->Points();
+      SVector *modelPoints = gModels->m_items[m_model]->Points();
 
       do {
-        int k = *idx--;
+        int index = *indexes--;
 
         out--;
-        new (&r) SVector(pts[k] - m_offset[k]);
+        new (&kept) SVector(modelPoints[index] - m_offset[index]);
         {
-          short x = r.vx;
-          short y = pr->vy;
-          short z = pr->vz;
+          short x = kept.vx;
+          short y = keptRef->vy;
+          short z = keptRef->vz;
 
           out[1].vx = x;
           out[1].vy = y;
@@ -68,7 +68,7 @@ void CanimVertex::Start(int a, int b, int c, int d) {
       } while (--i >= 0);
     }
   }
-  CanimBase::Start(a, b, c, d);
+  CanimBase::Start(duration, dir, snap, late);
 }
 
 /* At its key at once: each point, from the last, the key's point moved by its
@@ -76,27 +76,27 @@ void CanimVertex::Start(int a, int b, int c, int d) {
  * step's start. */
 void CanimVertex::ApplyKey() {
   if (m_key) {
-    SVector a;
-    SVector *pa = &a;
+    SVector moved;
+    SVector *movedRef = &moved;
     int i = m_count - 1;
     SVector *from = &((CanimVertexKey *)m_key)->m_points[i];
     SVector *out = &m_start[i];
-    int *idx = &m_points[i];
-    SVector *pts = gModels->m_items[m_model]->Points();
+    int *indexes = &m_points[i];
+    SVector *modelPoints = gModels->m_items[m_model]->Points();
 
     do {
-      int k = *idx--;
+      int index = *indexes--;
 
-      new (&a) SVector(m_offset[k] + *from--);
+      new (&moved) SVector(m_offset[index] + *from--);
       out--;
       {
-        short x = a.vx;
-        short y = pa->vy;
-        short z = pa->vz;
+        short x = moved.vx;
+        short y = movedRef->vy;
+        short z = movedRef->vz;
 
-        pts[k].vx = x;
-        pts[k].vy = y;
-        pts[k].vz = z;
+        modelPoints[index].vx = x;
+        modelPoints[index].vy = y;
+        modelPoints[index].vz = z;
       }
       {
         short x = from[1].vx;
@@ -114,22 +114,22 @@ void CanimVertex::ApplyKey() {
 /* Its points kept as the step's start: each, from the last, its model point (by
  * its index) less its offset. */
 void CanimVertex::KeepState() {
-  SVector r;
-  SVector *pr = &r;
+  SVector kept;
+  SVector *keptRef = &kept;
   int i = m_count - 1;
-  int *idx = &m_points[i];
+  int *indexes = &m_points[i];
   SVector *out = &m_start[i];
-  SVector *pts = gModels->m_items[m_model]->Points();
+  SVector *modelPoints = gModels->m_items[m_model]->Points();
 
   do {
-    int k = *idx--;
+    int index = *indexes--;
 
     out--;
-    new (&r) SVector(pts[k] - m_offset[k]);
+    new (&kept) SVector(modelPoints[index] - m_offset[index]);
     {
-      short x = r.vx;
-      short y = pr->vy;
-      short z = pr->vz;
+      short x = kept.vx;
+      short y = keptRef->vy;
+      short z = keptRef->vz;
 
       out[1].vx = x;
       out[1].vy = y;
@@ -141,99 +141,99 @@ void CanimVertex::KeepState() {
 /* The model's points set from the key's (with a duration, m_progress of the way
  * from the step's start); 1 if they were set. */
 int CanimVertex::Update() {
-  int r = 0;
+  int updated = 0;
 
   if (CanimBase::Update()) {
-    CanimVertexKey *sa = (CanimVertexKey *)m_nextKey;
-    CanimVertexKey *sb = (CanimVertexKey *)m_endKey;
+    CanimVertexKey *next = (CanimVertexKey *)m_nextKey;
+    CanimVertexKey *end = (CanimVertexKey *)m_endKey;
 
-    if (sa || sb) {
-      CanimVertexKey *src = sa ? sa : sb;
+    if (next || end) {
+      CanimVertexKey *src = next ? next : end;
 
       if (m_duration <= 0) {
-        SVector a;
-        SVector *pa = &a;
+        SVector moved;
+        SVector *movedRef = &moved;
         int i = m_count - 1;
         SVector *from = &src->m_points[i];
-        SVector *pts = gModels->m_items[m_model]->Points();
-        int *idx = &m_points[i];
+        SVector *modelPoints = gModels->m_items[m_model]->Points();
+        int *indexes = &m_points[i];
 
         do {
-          int k = *idx--;
+          int index = *indexes--;
 
-          new (&a) SVector(m_offset[k] + *from--);
+          new (&moved) SVector(m_offset[index] + *from--);
           {
-            short x = a.vx;
-            short y = pa->vy;
-            short z = pa->vz;
+            short x = moved.vx;
+            short y = movedRef->vy;
+            short z = movedRef->vz;
 
-            pts[k].vx = x;
-            pts[k].vy = y;
-            pts[k].vz = z;
+            modelPoints[index].vx = x;
+            modelPoints[index].vy = y;
+            modelPoints[index].vz = z;
           }
         } while (--i >= 0);
-        r = 1;
+        updated = 1;
       } else {
-        SVector a;
-        Vector3 w, v;
-        SVector *pa = &a;
-        Vector3 *pw = &w;
+        SVector moved;
+        Vector3 step, scaled;
+        SVector *movedRef = &moved;
+        Vector3 *stepRef = &step;
         int i = m_count - 1;
         SVector *from = &src->m_points[i];
-        SVector *off = &m_start[i];
-        SVector *pts = gModels->m_items[m_model]->Points();
-        int *idx = &m_points[i];
+        SVector *start = &m_start[i];
+        SVector *modelPoints = gModels->m_items[m_model]->Points();
+        int *indexes = &m_points[i];
 
         do {
-          int k = *idx--;
-          SVector *d;
+          int index = *indexes--;
+          SVector *dest;
 
-          new (&a) SVector(*from - *off);
+          new (&moved) SVector(*from - *start);
           {
-            int y = pa->vy;
-            int x = a.vx;
+            int y = movedRef->vy;
+            int x = moved.vx;
             int z;
 
-            v.vx = x;
-            z = pa->vz;
-            v.vy = y;
-            w.vx = x;
-            w.vy = y;
-            v.vz = z;
-            w.vz = z;
+            scaled.vx = x;
+            z = movedRef->vz;
+            scaled.vy = y;
+            step.vx = x;
+            step.vy = y;
+            scaled.vz = z;
+            step.vz = z;
           }
-          v.SetMul(*pw, m_progress);
+          scaled.SetMul(*stepRef, m_progress);
           from--;
           {
-            int x = v.vx;
-            int y = v.vy;
-            int z = v.vz;
+            int x = scaled.vx;
+            int y = scaled.vy;
+            int z = scaled.vz;
 
-            w.vx = x;
-            w.vy = y;
-            w.vz = z;
+            step.vx = x;
+            step.vy = y;
+            step.vz = z;
           }
-          *pw >>= 16;
-          d = &pts[k];
-          new (pa) SVector(m_offset[k] + *off);
-          off--;
+          *stepRef >>= PROGRESS_SHIFT;
+          dest = &modelPoints[index];
+          new (movedRef) SVector(m_offset[index] + *start);
+          start--;
           {
-            short x = a.vx;
-            short y = pa->vy;
-            short z = pa->vz;
+            short x = moved.vx;
+            short y = movedRef->vy;
+            short z = movedRef->vz;
 
-            d->vx = x;
-            d->vy = y;
-            d->vz = z;
+            dest->vx = x;
+            dest->vy = y;
+            dest->vz = z;
           }
-          pa->FromVector(*pw);
-          *d += *pa;
+          movedRef->FromVector(*stepRef);
+          *dest += *movedRef;
         } while (--i >= 0);
-        r = 1;
+        updated = 1;
       }
     }
   }
-  return r;
+  return updated;
 }
 
 CanimKey *CanimVertex::NewKey() { return new CanimVertexKey; }
