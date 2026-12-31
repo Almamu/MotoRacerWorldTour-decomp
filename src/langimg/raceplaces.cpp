@@ -574,7 +574,7 @@ void CModuleMr3::RaceReset() {
       gGameState.m_raceFinished = 1;
     }
     gParticles.Reset();
-    gSkidMarks->SkidMarks::Reset();
+    SkidMarks::Get()->Reset();
     m_startCount++;
     if (m_race->EntryAt(m_race->m_humanEntries[0])) {
       ((Traffic *)m_traffic)->Traffic::Reset(m_race);

@@ -351,7 +351,8 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
   m_world->m_visB = (WorldCell **)new u8[0xAF0];
   m_world->m_visC = (WorldCell **)new u8[0x14];
   if (!(m_race->m_mode & Race::MODES_TWO_PLAYERS)) {
-    gSkidMarks->Alloc((SkidNode *)m_buffer, gMr3BufferSizes->m_skidMarks << 3);
+    SkidMarks::Get()->Alloc((SkidNode *)m_buffer,
+                            gMr3BufferSizes->m_skidMarks << 3);
   }
   if (m_race->m_mode & Race::MODES_ONE_PLAYER) {
     m_replayInput->Alloc(
