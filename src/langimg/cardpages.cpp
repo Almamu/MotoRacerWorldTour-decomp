@@ -30,8 +30,8 @@
  * RecordTable::ClearRacers. One file with chunk_71 (docs/source_files.md): each
  * card page's step is followed by its handlers, and the save page's run across
  * the old 8 KB cut (CardTask::SaveUpdate, then CardTask::SaveOpen). The old
- * chunk_71's functions are the file's end, to DbLoad: one object, built with
- * the game's flags. */
+ * chunk_71's functions are the file's end, to Database::Load: one object, built
+ * with the game's flags. */
 
 extern char gCardLoadFileName[];
 extern int gCardStartupDone;
@@ -896,25 +896,15 @@ char gMceCardWsFormat[] = "MCE_CARDWS(%d)\n";
  * position, the sound options and preview, the world pages and the records; the
  * file goes on in chunk_71 (docs/matching/issue-72-langimg-chunk71.md). */
 
-extern int gSndPreview;
-extern s8 gSndPreviewOn;
-extern s8 gSndPreviewMaster;
-extern short gSndPreviewVolume;
 extern int
     gUnreadCardPagesWord; // after it in this file's .sbss; nothing reads it
-char *RecordNameInit(char *p);
 extern char gCardSaveFileName[];
 
-extern char *gDbFileName;
-extern char gDbFileNameFormat[];
-char *DbFileName(void);
 extern int gTeams, gTeamNames, gSeriesTable, gPlacePoints, gDemoReplays,
     gDbTexts;
 extern int *gTrackTypes; // each track's type (the data file's root 4)
 extern int gUnreadGameSetupWord, gCardPagesDisplay;
 int GameSetup(void);
-int DbLoad(void);
-extern int gSndPreviewStopTime;
 extern char gWorldSelWorldName[], gWorldSelWorld2Name[];
 extern char gWorldPagePrefix[], gWorldBlk2Item[], gWorldT0Item[],
     gWorldTabInt03Name[], gWorldMotoItem[];
@@ -1049,14 +1039,14 @@ void ScreenPosPage::Close(Scene *m, int b) {
 }
 
 void SoundPage::ActionMasterVolume(Scene *s, int why, Widget *w) {
-  gSndPreviewMaster = 1;
+  SndPreview::s_master = 1;
   ActionVolume(s, why, w);
 }
 
 void SoundPage::ActionVolume(Scene *s, int why, Widget *w) {
-  gSndPreviewVolume = *(u16 *)((WidgetStepper *)w)->m_var;
+  SndPreview::s_volume = *(u16 *)((WidgetStepper *)w)->m_var;
   if (why == 3) {
-    gSndPreviewOn = 1;
+    SndPreview::s_on = 1;
   }
 }
 
@@ -1064,35 +1054,35 @@ void SoundPage::ActionVolume(Scene *s, int why, Widget *w) {
 void SndPreview::Update(void) {
   int t = gTimer.m_now.m_t;
 
-  if (gSndPreviewOn) {
-    if ((u32)(t - gSndPreviewStopTime) > 100) {
+  if (s_on) {
+    if ((u32)(t - s_stopTime) > 100) {
       int vol = 0x3F;
       int h;
 
-      if (!gSndPreviewMaster) {
-        vol = gSndPreviewVolume * 63 / 100;
+      if (!s_master) {
+        vol = s_volume * 63 / 100;
       }
       SfxSetVolume(4, vol);
-      h = gSndPreview;
+      h = s_handle;
       if (h == -1) {
-        h = gSndPreview = SfxPlay(10, 0x7F);
+        h = s_handle = SfxPlay(10, 0x7F);
       }
       gSndWorld.SetVolume(h, 0x7F);
     }
   } else {
-    SfxStop(gSndPreview);
-    gSndPreview = -1;
-    gSndPreviewStopTime = t;
+    SfxStop(s_handle);
+    s_handle = -1;
+    s_stopTime = t;
   }
-  gSndPreviewOn = 0;
-  gSndPreviewMaster = 0;
+  s_on = 0;
+  s_master = 0;
 }
 
 void SndPreview::Stop(void) {
-  gSndPreviewMaster = 0;
-  gSndPreviewOn = 0;
-  SfxStop(gSndPreview);
-  gSndPreview = -1;
+  s_master = 0;
+  s_on = 0;
+  SfxStop(s_handle);
+  s_handle = -1;
 }
 
 void SoundPage::Handle(Scene *m) {
@@ -1300,7 +1290,7 @@ int GameSetup(void) {
   gHudVisibleList = new HudList;
   gHudVisibleList->Alloc(0x40);
   gHudTextObjects.Alloc(0x10, 0x400);
-  r = DbLoad();
+  r = Database::Load();
   gGameState.SetFlagPtrs();
   if (r) {
     if (gTrackList->m_count == 0x12) {
@@ -1323,31 +1313,31 @@ int GameSetup(void) {
 }
 
 /* A data file's name (Data\DB_D_n.sdf), made by its first user. */
-char *DbFileName(void) {
-  if (!gDbFileName) {
+char *Database::FileName(void) {
+  if (!s_fileName) {
     int v;
 
-    gDbFileName = new char[16];
-    strncpy(gDbFileName, gDbFileNameFormat, 16);
-    gDbFileName[15] = 0;
-    gDbFileName[8] = 'D';
+    s_fileName = new char[16];
+    strncpy(s_fileName, s_fileNameFormat, 16);
+    s_fileName[15] = 0;
+    s_fileName[8] = 'D';
     if (gBootInfo && gBootInfo->m_magic == 0x12345670) {
       v = gBootInfo->m_languageB;
     } else {
       v = (u8)gDefaultLanguage[0];
     }
-    gDbFileName[10] = v + '0';
+    s_fileName[10] = v + '0';
   }
-  return gDbFileName;
+  return s_fileName;
 }
 
-char *RecordNameInit(char *p) {
+char *Record::ClearName(char *p) {
   *p = 0;
   return p;
 }
 
 /* A name of up to three characters copied. */
-int RecordNameSet(char *d, char *s) {
+int Record::SetName(char *d, char *s) {
   int r = 0;
 
   if (s && *(s8 *)s) {
@@ -1361,7 +1351,7 @@ int RecordNameSet(char *d, char *s) {
 }
 
 Record::Record() {
-  RecordNameInit(m_name);
+  ClearName(m_name);
   Clear();
 }
 
@@ -1406,22 +1396,18 @@ void RecordTable::ClearRacers() {
 }
 
 /* The file's end (the old chunk_71): the records' insertions
- * (RecordTable::Insert, RecordTable::SetOne) and the data file (DbLoad), then
- * the file's data and .sbss (docs/matching/issue-72-langimg-chunk71.md) */
+ * (RecordTable::Insert, RecordTable::SetOne) and the data file
+ * (Database::Load), then the file's data and .sbss
+ * (docs/matching/issue-72-langimg-chunk71.md) */
 
-extern short gSndPreviewVolume;
 extern int
     gUnreadCardPagesWord; // after it in this file's .sbss; nothing reads it
 extern int gCardPagesDisplay;
-extern char *gDbFileName;
-char *DbFileName(void);
 // (uninitialized: this file's .sbss, in this order, docs/data_map.md ".bss")
-short gSndPreviewVolume;
+short SndPreview::s_volume;
 int gUnreadCardPagesWord;
 int gCardPagesDisplay;
 
-int DbLoad(void);
-extern int gSndPreviewStopTime;
 extern char gWorldSelWorldName[], gWorldSelWorld2Name[];
 extern char gWorldPagePrefix[], gWorldBlk2Item[], gWorldT0Item[],
     gWorldTabInt03Name[], gWorldMotoItem[];
@@ -1508,9 +1494,9 @@ int RecordTable::SetOne(u32 a, char *name, int d, int e) {
   return r;
 }
 
-/* The data file (Data\DB_D_n.sdf, DbFileName) loaded, its 11 roots to these
- * globals. */
-int DbLoad(void) {
+/* The data file (Data\DB_D_n.sdf, Database::FileName) loaded, its 11 roots to
+ * these globals. */
+int Database::Load(void) {
   void *t[11];
   void **p = t;
 
@@ -1525,8 +1511,8 @@ int DbLoad(void) {
   t[8] = &gKernTables;
   t[9] = &gTrackList;
   t[10] = &gDefaultRecords;
-  DbFileName();
-  return Sdf::Load(gDbFileName, p, 11, 0, 0, 0, 0) != 0;
+  FileName();
+  return Sdf::Load(s_fileName, p, 11, 0, 0, 0, 0) != 0;
 }
 
 /* This chunk's .data (0x800C9CD8), its two files': the sound preview's
@@ -1539,10 +1525,10 @@ int DbLoad(void) {
  * state's words (gamestate.h) and the data file's name. All declared above
  * or second names. */
 char gCardSaveFileName[] = "MRWT";
-int gSndPreview = -1;
-int gSndPreviewStopTime = 0;
-s8 gSndPreviewOn = 0;
-s8 gSndPreviewMaster = 0;
+int SndPreview::s_handle = -1;
+int SndPreview::s_stopTime = 0;
+s8 SndPreview::s_on = 0;
+s8 SndPreview::s_master = 0;
 WorldPage *gWorldPage = 0;
 char gWorldPagePrefix[] = "WORLD";
 char gWorldBlk2Item[] = "f_blk2";
@@ -1618,5 +1604,5 @@ int *gTrackTypes = 0;
 int gPlacePoints = 0;
 int gDemoReplays = 0;
 int gDbTexts = 0;
-char *gDbFileName = 0;
-char gDbFileNameFormat[] = "Data\\DB_X_X.sdf";
+char *Database::s_fileName = 0;
+char Database::s_fileNameFormat[] = "Data\\DB_X_X.sdf";

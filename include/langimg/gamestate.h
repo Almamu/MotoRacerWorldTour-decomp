@@ -34,6 +34,10 @@ struct Record {
   Record();
   void Clear();
   void ClearRacer();
+  // Initials emptied, or set from s if it's one to three characters (returns 1
+  // then; chunk_70b)
+  static char *ClearName(char *p);
+  static int SetName(char *d, char *s);
 };
 
 // A table of the five best records, in its order, and one more set on its
@@ -350,8 +354,19 @@ typedef struct TrackInfo {
                // up by
 } TrackInfo;
 
-// The data file's track list (DbLoad's tenth table; chunk_30 defines the
-// pointer)
+// The game's data file (Data\DB_D_n.sdf, the language's): its name made once,
+// and its 11 roots loaded into their globals (the teams, the championships,
+// the track list, the default records ...; cardpages.cpp)
+struct Database {
+  static char *FileName(void);
+  static int Load(void);
+
+  static char *s_fileName;        // made by its first FileName
+  static char s_fileNameFormat[]; // "Data\\DB_X_X.sdf"
+};
+
+// The data file's track list (Database::Load's tenth table; chunk_30 defines
+// the pointer)
 typedef struct TrackList {
   int m_count; // 0x12 when the file is the expected one
   TrackInfo *m_tracks;
@@ -379,7 +394,7 @@ extern int gDefaultLanguage[8];
 struct GameRecords {
   TrackRecords m_byTrack[18];
 };
-// The default records (the data file's, DbLoad: chunk_70b)
+// The default records (the data file's, Database::Load: chunk_70b)
 extern GameRecords *gDefaultRecords;
 
 // A value by a track's class (TrackInfo::m_class - 1), copied whole where it's
@@ -390,9 +405,6 @@ struct TrackClassTable {
 // &gGameState, declared void *: chunks 69-70 memcpy a save over the state
 // through it, which GCC expands inline when the pointer is typed (aligned)
 extern void *gGameStatePtr;
-
-// A record's initials set from s, if it's one to three characters (chunk_70b)
-int RecordNameSet(char *d, char *s);
 
 // The settings and the seats (chunk_71)
 void SoundSettingsApply(SoundSettings *s);

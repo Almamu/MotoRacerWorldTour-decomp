@@ -399,12 +399,19 @@ struct ScreenPosPage {
   static void KeyDown(Ev *ev, CModule *module, ScenePlayer *c);
 };
 
-// The menu's music played as a volume's preview (gSndPreview*): started at the
-// options' volume while a volume's stepper is pressed, or stopped
+// The menu's music played as a volume's preview (SndPreview::s_handle*):
+// started at the options' volume while a volume's stepper is pressed, or
+// stopped
 struct SndPreview {
   // Each frame: started, at the volume set, or stopped
   static void Update(void);
   static void Stop(void);
+
+  static int s_handle;   // the music's sound, or -1 (stopped)
+  static int s_stopTime; // when it stopped (gTimer's): started 100 after
+  static s8 s_on;        // a volume's stepper pressed this frame
+  static s8 s_master;    // the master volume's (played at full volume)
+  static short s_volume; // the volume stepped, 0 to 100
 };
 
 // SOUND: the volumes' steppers (SNDCB, SNDMASTERCB: the preview's volume)
