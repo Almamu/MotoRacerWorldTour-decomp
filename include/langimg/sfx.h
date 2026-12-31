@@ -6,7 +6,7 @@
 // race's (data\sounds\<name>.snd, picked by the race's kind, bike and track,
 // with its reverb), sounds played and stopped by their ids, the volumes of
 // the engine's groups (MOTO, AMBIANCE, EFFECT, VOICE, SPECIAL), the master's
-// and the CD's, and the listener. Plain names: no class is known.
+// and the CD's, and the listener: class Sfx (static methods and members).
 
 #include "common.h"
 #include "langimg/vector.h"

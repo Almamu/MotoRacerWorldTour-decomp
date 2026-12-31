@@ -106,8 +106,9 @@ struct BikeSounds {
   static void UpdateBike(int i, RaceEntry *b, int d);
 };
 
-// chunk_46's .sbss, in this order (docs/data_map.md, ".bss")
-// The race's bikes' (five)
+// The race's bikes' (five). A global, not BikeSounds' static member: as
+// one (its own type incomplete in the class) GCC builds s_bikes[i]'s address
+// another way, 27 of UpdateBike's 54 instructions differ
 extern BikeSounds gSfxMotoSounds[5];
 
 #endif
