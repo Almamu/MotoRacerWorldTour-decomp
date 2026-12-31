@@ -6,6 +6,7 @@
 #include "langimg/plane.h"
 #include "langimg/race.h"
 #include "langimg/timer.h"
+#include "langimg/units.h"
 #include "langimg/vecmath.h"
 #include "match.h"
 #include <memory.h>
@@ -24,13 +25,13 @@ struct Vec4Padded : Vector3 {
 };
 
 TrackSection *TrackSections::SectionAt(int i) {
-  TrackSection *p = m_sections;
-  TrackSection *r = 0;
+  TrackSection *sections = m_sections;
+  TrackSection *section = 0;
 
-  if (p && i != -1) {
-    r = &p[i];
+  if (sections && i != -1) {
+    section = &sections[i];
   }
-  return r;
+  return section;
 }
 
 /* A walk of step points from point *pt of section *sec, through
@@ -38,67 +39,72 @@ TrackSection *TrackSections::SectionAt(int i) {
  * end (TrackSections::WalkToNext); *sec and *pt updated. 0 (and *dist the
  * largest) when it ends nowhere. */
 int TrackSections::WalkTo(short *sec, short *pt, Vector3 *pos, int *dist,
-                          s8 step, int x, int f, TrackPathPoint *end) {
-  int r = 0;
-  int lo = -1;
-  int hi = -1;
+                          s8 step, int bounds, int f, TrackPathPoint *end) {
+  int found = 0;
+  int lowBound = -1;
+  int highBound = -1;
 
-  if (x != -1) {
-    lo = x & 0xFFFF;
-    hi = (u32)x >> 16;
+  if (bounds != -1) {
+    lowBound = bounds & 0xFFFF;
+    highBound = (u32)bounds >> 16;
   }
   if (*pt != -1) {
-    TrackSection *e = SectionAt(*sec);
-    int k = *pt;
+    TrackSection *section = SectionAt(*sec);
+    int point = *pt;
 
-    if (e) {
-      k = e->Walk(k, pos, dist, step, f, end, hi, lo);
+    if (section) {
+      point =
+          section->Walk(point, pos, dist, step, f, end, highBound, lowBound);
 
-      if (k != -1) {
-        if (k == 0) {
+      if (point != -1) {
+        if (point == 0) {
           if (step <= 0) {
             *pt = 0;
-            if (WalkToNext(sec, pt, pos, dist, 0, x)) {
-              r = 1;
+            if (WalkToNext(sec, pt, pos, dist, 0, bounds)) {
+              found = 1;
             } else {
-              r = *dist > 0;
+              found = *dist > 0;
             }
           } else {
             *pt = 0;
-            r = 1;
+            found = 1;
           }
-        } else if (k == e->m_pointCount - 1 && step >= 0) {
-          *pt = k;
-          if (WalkToNext(sec, pt, pos, dist, 1, x)) {
-            r = 1;
+        } else if (point == section->m_pointCount - 1 && step >= 0) {
+          *pt = point;
+          if (WalkToNext(sec, pt, pos, dist, 1, bounds)) {
+            found = 1;
           } else {
-            short *n = &e->m_ahead.m_section->m_id;
-            short cs, cp;
+            short *nextId = &section->m_ahead.m_section->m_id;
+            short nextSec, nextPt;
 
-            cp = 0;
-            cs = *n;
-            if (n) {
-              if (WalkToNext(&cs, &cp, pos, dist, 0, x) && *dist >= 0) {
-                *pt = cp;
-                *sec = cs;
-                r = 1;
+            nextPt = 0;
+            nextSec = *nextId;
+            if (nextId) {
+              if (WalkToNext(&nextSec, &nextPt, pos, dist, 0, bounds) &&
+                  *dist >= 0) {
+                *pt = nextPt;
+                *sec = nextSec;
+                found = 1;
               }
             } else {
-              r = *dist >= 0;
+              found = *dist >= 0;
             }
           }
         } else {
-          *pt = k;
-          r = 1;
+          *pt = point;
+          found = 1;
         }
       }
     }
   }
-  if (!r) {
+  if (!found) {
     *dist = 0x7FFFFFFF;
   }
-  return r;
+  return found;
 }
+
+// WalkToNext's candidates, the links it follows
+#define LANE_CANDIDATES_MAX 16
 
 // A candidate point: its section, its distance and the point
 struct LaneCandidate {
@@ -107,165 +113,169 @@ struct LaneCandidate {
   int pt;
 
   // The 16 candidates emptied
-  static inline void ClearAll(LaneCandidate *c);
+  static inline void ClearAll(LaneCandidate *candidates);
 };
 
-inline void LaneCandidate::ClearAll(LaneCandidate *c) {
+inline void LaneCandidate::ClearAll(LaneCandidate *candidates) {
   int j;
 
-  for (j = 0; j < 16; j++) {
-    c[j].sec = -1;
-    c[j].dist = 0x7FFFFFFF;
-    c[j].pt = -1;
+  for (j = 0; j < LANE_CANDIDATES_MAX; j++) {
+    candidates[j].sec = -1;
+    candidates[j].dist = 0x7FFFFFFF;
+    candidates[j].pt = -1;
   }
 }
 
-// r and ends are declared after the first call: both cross the later calls, so
-// sched1 may move their sets above this one, and as the last insns expanded
-// they come out after l's copy into $fp, which sched2's tie keeps (r's 1 after
-// the addu, as the original's). Declared first, they stay at the block's top
-// (group D28c). The original's two loads before the init loop that nothing
-// reads (x into $t2, -1 into $v1) are kept by the KEEP_LIVEs below, the -1
+// found and onSegment are declared after the first call: both cross the later
+// calls, so sched1 may move their sets above this one, and as the last insns
+// expanded they come out after the copy into $fp, which sched2's tie keeps
+// (found's 1 after the addu, as the original's). Declared first, they stay at
+// the block's top (group D28c). The original's two loads before the init loop
+// that nothing reads (bounds into $t2, -1 into $v1) are kept by the KEEP_LIVEs
+// below, the -1
 // pinned to $v1 (unpinned it takes $t1); no plainer source found gives them
 // (group D28b).
 int TrackSections::WalkToNext(short *sec, short *pt, Vector3 *pos, int *dist,
-                              int dir, int x) {
-  LaneCandidate c[16];
-  short cs, cp;
-  TrackSection *e = SectionAt(*sec);
-  int r = 1;
-  int ends = 0;
-  TrackSection::TrackSectionLink *k;
-  int i, best, min;
-  int w;
+                              int dir, int bounds) {
+  LaneCandidate candidates[LANE_CANDIDATES_MAX];
+  short nextSec, nextPt;
+  TrackSection *section = SectionAt(*sec);
+  int found = 1;
+  int onSegment = 0;
+  TrackSection::TrackSectionLink *link;
+  int i, best, nearest;
+  int count;
   TrackPathPoint *end;
   int step; // an int, narrowed at the call (the original's sll/sra of the -1 or
             // 1)
 
-  // Workaround: the original's dead loads of x and -1 before the init loop
-  KEEP_LIVE(x);
+  // Workaround: the original's dead loads of bounds and -1 before the init loop
+  KEEP_LIVE(bounds);
   {
-    register int m asm("$3") = -1;
-    KEEP_LIVE(m);
+    register int minusOne asm("$3") = -1;
+    KEEP_LIVE(minusOne);
   }
-  LaneCandidate::ClearAll(c);
+  LaneCandidate::ClearAll(candidates);
   switch (dir) {
-  case 0:
-    k = &e->m_behind;
+  case 0: // behind
+    link = &section->m_behind;
     break;
-  case 1:
-    k = &e->m_ahead;
+  case 1: // ahead
+    link = &section->m_ahead;
     break;
   }
-  w = 0;
-  for (; k; k = k->m_next) {
-    if (k->m_section) {
-      TrackSection *n;
+  count = 0;
+  for (; link; link = link->m_next) {
+    if (link->m_section) {
+      TrackSection *next;
 
-      cs = k->m_section->m_id;
-      n = SectionAt(cs);
+      nextSec = link->m_section->m_id;
+      next = SectionAt(nextSec);
       switch (dir) {
       case 0:
-        end = e->First();
+        end = section->First();
         step = -1;
-        cp = n->m_pointCount - 1;
+        nextPt = next->m_pointCount - 1;
         break;
       case 1:
-        end = e->Last();
-        cp = 0;
+        end = section->Last();
+        nextPt = 0;
         step = 1;
         break;
       }
-      if (WalkTo(&cs, &cp, pos, &c[w].dist, step, x, 1, end)) {
-        c[w].sec = cs;
-        c[w].pt = cp;
-        ends = SectionAt(cs)->m_segment != -1;
+      if (WalkTo(&nextSec, &nextPt, pos, &candidates[count].dist, step, bounds,
+                 1, end)) {
+        candidates[count].sec = nextSec;
+        candidates[count].pt = nextPt;
+        onSegment = SectionAt(nextSec)->m_segment != -1;
       }
-      w++;
+      count++;
     }
   }
   best = -1;
-  min = 0x7FFFFFFF;
-  for (i = 0; i < 16; i++) {
-    if (c[i].dist >= 0 && c[i].sec != -1 && c[i].dist < min) {
-      if (!ends || SectionAt(c[i].sec)->m_segment != -1) {
-        min = c[i].dist;
+  nearest = 0x7FFFFFFF;
+  for (i = 0; i < LANE_CANDIDATES_MAX; i++) {
+    if (candidates[i].dist >= 0 && candidates[i].sec != -1 &&
+        candidates[i].dist < nearest) {
+      if (!onSegment || SectionAt(candidates[i].sec)->m_segment != -1) {
+        nearest = candidates[i].dist;
         best = i;
       }
     }
   }
   if (best != -1) {
-    *sec = c[best].sec;
-    *pt = c[best].pt;
-    *dist = c[best].dist;
+    *sec = candidates[best].sec;
+    *pt = candidates[best].pt;
+    *dist = candidates[best].dist;
   } else {
-    r = 0;
+    found = 0;
   }
-  return r;
+  return found;
 }
 
-int TrackSections::FindPointBehind(int deep, TrackSection **pe, int *pi,
-                                   Vector3 *x, int *pr, int *pflag) {
+int TrackSections::FindPointBehind(int deep, TrackSection **pSection,
+                                   int *pPoint, Vector3 *pos, int *pAhead,
+                                   int *pPastEnd) {
   int found = 0;
-  int last = 0;
-  TrackSection *e = *pe;
-  int t;
+  int lastAhead = 0;
+  TrackSection *section = *pSection;
+  int ahead;
 
   do {
-    int r = (e->Point(*pi))->Ahead(x);
+    int pointAhead = (section->Point(*pPoint))->Ahead(pos);
 
-    *pr = r;
-    if (r < 0) {
+    *pAhead = pointAhead;
+    if (pointAhead < 0) {
       goto back;
     }
-    (*pi)++;
-    last = r;
-    t = *pr;
-  } while (t >= 0 && *pi < e->m_pointCount);
-  if (t < 0) {
+    (*pPoint)++;
+    lastAhead = pointAhead;
+    ahead = *pAhead;
+  } while (ahead >= 0 && *pPoint < section->m_pointCount);
+  if (ahead < 0) {
   back:
-    if (--(*pi) < 0) {
-      if (e->m_segment == -1) {
+    if (--(*pPoint) < 0) {
+      if (section->m_segment == -1) {
         found = 1;
-        *pi = 0;
-        *pr = 0;
+        *pPoint = 0;
+        *pAhead = 0;
       } else if (deep) {
-        TrackSection *p = e->m_prev;
-        int n = p->m_pointCount - 1;
+        TrackSection *neighbour = section->m_prev;
+        int point = neighbour->m_pointCount - 1;
 
-        if (FindPointBehind(0, &p, &n, x, pr, pflag)) {
-          e = p;
+        if (FindPointBehind(0, &neighbour, &point, pos, pAhead, pPastEnd)) {
+          section = neighbour;
           found = 1;
-          *pi = n;
+          *pPoint = point;
         }
       }
     } else {
-      *pr = last;
+      *pAhead = lastAhead;
       found = 1;
     }
   } else {
-    (*pi)--;
+    (*pPoint)--;
     found = 1;
-    if (e->m_segment == -1) {
-      *pflag = 1;
-      e = e->m_next;
-      e = e->m_prev;
-      *pi = e->m_pointCount - 1;
-      *pr = (e->Point(*pi))->Ahead(x);
+    if (section->m_segment == -1) {
+      *pPastEnd = 1;
+      section = section->m_next;
+      section = section->m_prev;
+      *pPoint = section->m_pointCount - 1;
+      *pAhead = (section->Point(*pPoint))->Ahead(pos);
     } else if (deep) {
-      TrackSection *p = e->m_next;
-      int n = 0;
-      int save = *pr;
+      TrackSection *neighbour = section->m_next;
+      int point = 0;
+      int savedAhead = *pAhead;
 
-      if (FindPointBehind(0, &p, &n, x, pr, pflag)) {
-        e = p;
-        *pi = n;
+      if (FindPointBehind(0, &neighbour, &point, pos, pAhead, pPastEnd)) {
+        section = neighbour;
+        *pPoint = point;
       } else {
-        *pr = save;
+        *pAhead = savedAhead;
       }
     }
   }
-  *pe = e;
+  *pSection = section;
   return found;
 }
 
@@ -276,61 +286,63 @@ int TrackSections::FindPointBehind(int deep, TrackSection **pe, int *pi,
 extern int gTrackAroundGuard1, gTrackAroundGuard2;
 extern Vec4Padded gTrackAroundNormal1, gTrackAroundNormal2;
 
-/* Whether p lies between two sections a and b: in front of a's start and behind
- * b's, and inside the planes through their front and back points, upright along
- * the sections. */
-int TrackPathPoint::Between(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
-  Vector3 f1, b1, f2, b2;
-  Vector3 d1, d2, n1, n2;
-  int r = 0;
+/* Whether pos lies between two sections from and to: in front of from's start
+ * and behind to's, and inside the planes through their front and back points,
+ * upright along the sections. */
+int TrackPathPoint::Between(Vector3 pos, TrackPathPoint *from,
+                            TrackPathPoint *to) {
+  Vector3 fromFront, fromBack, toFront, toBack;
+  Vector3 frontDir, backDir, frontNormal, backNormal;
+  int between = 0;
 
-  if (a->Ahead(&p) >= 0 && b->Ahead(&p) < 0) {
-    a->Edges(&f1, &b1);
-    b->Edges(&f2, &b2);
+  if (from->Ahead(&pos) >= 0 && to->Ahead(&pos) < 0) {
+    from->Edges(&fromFront, &fromBack);
+    to->Edges(&toFront, &toBack);
     {
-      Vector3 t = f2 - f1;
-      Vector3 c;
-      Vector3 u;
-      Vector3 u2;
+      Vector3 edge = toFront - fromFront;
+      Vector3 cross;
+      Vector3 up;
+      Vector3 up2;
 
-      d1.Set(t);
-      t.SetDiff(b2, b1);
-      d2.Set(t);
-      d1.Normalize();
-      d2.Normalize();
-      c.SetCross(d1, *u.SetTo(0, 0x1000, 0));
-      t.SetShl(c, 2);
-      n1.Set(t);
-      c.SetCross(d2, *u2.SetTo(0, 0x1000, 0));
-      t.SetShl(c, 2);
-      n2.Set(t);
+      frontDir.Set(edge);
+      edge.SetDiff(toBack, fromBack);
+      backDir.Set(edge);
+      frontDir.Normalize();
+      backDir.Normalize();
+      cross.SetCross(frontDir, *up.SetTo(0, ONE, 0));
+      edge.SetShl(cross, 2);
+      frontNormal.Set(edge);
+      cross.SetCross(backDir, *up2.SetTo(0, ONE, 0));
+      edge.SetShl(cross, 2);
+      backNormal.Set(edge);
     }
     {
-      Plane p1;
-      Plane p2;
+      Plane frontPlane;
+      Plane backPlane;
 
-      p1.Init();
-      p2.Init();
+      frontPlane.Init();
+      backPlane.Init();
       if (!gTrackAroundGuard1) {
         gTrackAroundGuard1 = 1;
       }
       if (!gTrackAroundGuard2) {
         gTrackAroundGuard2 = 1;
       }
-      p1.m_n = &gTrackAroundNormal1;
-      p1.Set(&n1, &f1);
-      if (p1.DistXZ(&p) <= 0) {
-        p2.m_n = &gTrackAroundNormal2;
-        p2.Set(&n2, &b1);
-        r = p2.DistXZ(&p) >= 0;
+      frontPlane.m_n = &gTrackAroundNormal1;
+      frontPlane.Set(&frontNormal, &fromFront);
+      if (frontPlane.DistXZ(&pos) <= 0) {
+        backPlane.m_n = &gTrackAroundNormal2;
+        backPlane.Set(&backNormal, &fromBack);
+        between = backPlane.DistXZ(&pos) >= 0;
       }
     }
   }
-  return r;
+  return between;
 }
 
-// Each row of the identity set in turn: with the three 0x1000s first, local
-// alloc gave the 0x1000 the register the original keeps 0xCDCDCDCD in.
+// Each row of the identity set in turn: with the three ONEs first, local
+// alloc gave the ONE the register the original keeps 0xCDCDCDCD in. The
+// 0xCD bytes: a fill (no step yet).
 void TrafficCar::Reset() {
   m_pos.SetAll(0);
   m_point = RacePos::UNSET;
@@ -341,7 +353,7 @@ void TrafficCar::Reset() {
   m_shift = RacePos::UNSET;
   m_stepEnd = RacePos::UNSET;
   m_stepStart = RacePos::UNSET;
-  memset(m_stepTimes, 0xCD, 0x2C);
+  memset(m_stepTimes, 0xCD, sizeof(m_stepTimes));
   m_step = 0xCDCD;
   m_script = SCRIPT_NONE;
   m_flags = 0;
@@ -357,44 +369,44 @@ inline int TrafficCar::EnterLane() {
   return 1;
 }
 
-inline void Matrix::SetRotationY(int cs, int sn) {
-  m[1][1] = 0x1000;
+inline void Matrix::SetRotationY(int cosine, int sine) {
+  m[1][1] = ONE;
   m[0][1] = m[1][0] = 0;
   m[1][2] = m[2][1] = 0;
   t[0] = t[1] = t[2] = 0;
-  // sn stored, then negated in place for m[2][0] after the cosine's stores: the
-  // original's one register for sn and -sn (group D49)
-  m[0][2] = sn;
-  sn = -sn;
-  m[2][2] = cs;
-  m[0][0] = cs;
-  m[2][0] = sn;
+  // sine stored, then negated in place for m[2][0] after the cosine's stores:
+  // the original's one register for sine and -sine (group D49)
+  m[0][2] = sine;
+  sine = -sine;
+  m[2][2] = cosine;
+  m[0][0] = cosine;
+  m[2][0] = sine;
 }
 
-// This times r through m, put back in this, m's translation given a register of
-// its own after the rotation and returned, for TrafficCar::Update's second
-// product (group D46). A workaround: t pinned to the original's $s2 (group
-// D49). Unpinned, it was the block's busiest call-crossing local and took $s0,
-// which pushed the sine table and its + 2 to $s1 and $s2 (the original's $s0
-// and $s1); the pin also keeps the copy that CSE otherwise folds back into the
-// frame address (an OPAQUE did that before).
-inline long *Matrix::PostMultiply(Matrix *r, Matrix *m) {
-  register long *t asm("$18");
+// This times rot through mat, put back in this, mat's translation given a
+// register of its own after the rotation and returned, for TrafficCar::Update's
+// second product (group D46). A workaround: trans pinned to the original's $s2
+// (group D49). Unpinned, it was the block's busiest call-crossing local and
+// took $s0, which pushed the sine table and its + 2 to $s1 and $s2 (the
+// original's $s0 and $s1); the pin also keeps the copy that CSE otherwise folds
+// back into the frame address (an OPAQUE did that before).
+inline long *Matrix::PostMultiply(Matrix *rot, Matrix *mat) {
+  register long *trans asm("$18");
 
-  Mul(r, m);
-  ((Vector3 *)r->t)->RotateGte((Vector3 *)m->t);
-  t = m->t;
-  *((Vector3 *)t) += *((Vector3 *)this->t);
-  *this = *m;
-  return t;
+  Mul(rot, mat);
+  ((Vector3 *)rot->t)->RotateGte((Vector3 *)mat->t);
+  trans = mat->t;
+  *((Vector3 *)trans) += *((Vector3 *)this->t);
+  *this = *mat;
+  return trans;
 }
 
-// The same through m's translation given as mt
-inline void Matrix::PostMultiply(Matrix *r, Matrix *m, long *mt) {
-  Mul(r, m);
-  ((Vector3 *)r->t)->RotateGte((Vector3 *)mt);
-  *((Vector3 *)mt) += *((Vector3 *)t);
-  *this = *m;
+// The same through mat's translation given as matTrans
+inline void Matrix::PostMultiply(Matrix *rot, Matrix *mat, long *matTrans) {
+  Mul(rot, mat);
+  ((Vector3 *)rot->t)->RotateGte((Vector3 *)matTrans);
+  *((Vector3 *)matTrans) += *((Vector3 *)t);
+  *this = *mat;
 }
 
 /* A car each frame: moved aside when asked (its script restarted, 1 or 2 by its
@@ -404,37 +416,38 @@ inline void Matrix::PostMultiply(Matrix *r, Matrix *m, long *mt) {
  * point on the next lane too, the position eased between them), shaded by the
  * ground under it, and its matrix built from the direction, tilted by the turn.
  */
-// Matched in group D49 (24 aligned to 0): m.t pinned in MulIntoTrans,
+// Matched in group D49 (24 aligned to 0): mat.t pinned in PostMultiply,
 // SetRotationY's sine negated in place, and the second rotation's sine and
-// cosine block locals of their own. Before, group D46: m.t in a saved register
-// and r.t computed at each use, as the original; &r through a local passed to
-// both products (&m computed at each call, as the original) took it from 77;
+// cosine block locals of their own. Before, group D46: mat.t in a saved
+// register and rot.t computed at each use, as the original; &rot through a
+// local passed to both products (&mat computed at each call, as the original)
+// took it from 77;
 // the next point read in a variable of its own, from 90.
-void TrafficCar::Update(Traffic *g, Track *tr) {
+void TrafficCar::Update(Traffic *pool, Track *track) {
 
   if (!(m_flags & FLAG_IN_USE)) {
     return;
   }
   {
     int now = gTimer.m_gameTime;
-    int i, pos, a, b, col;
-    Vec4Padded p, d, e UNUSED, q, s, x;
-    Matrix r, m;
-    int z;
-    int *tab;
+    int i, newDist, roll, turn, shade;
+    Vec4Padded at, dir, unused UNUSED, across, nextDir, up;
+    Matrix rot, mat;
+    int section;
+    int *laneSpeed;
 
     if (m_flags & FLAG_MOVE_ASIDE) {
       m_flags &= ~FLAG_MOVE_ASIDE;
-      if (m_lane - g->m_firstLane > 0) {
-        Start(SCRIPT_TO_LANE_BEFORE, 0x78000, 0, 0, g, tr);
+      if (m_lane - pool->m_firstLane > 0) {
+        Start(SCRIPT_TO_LANE_BEFORE, KMH(432), 0, 0, pool, track);
       } else {
-        Start(SCRIPT_TO_NEXT_LANE, 0x78000, 0, 0, g, tr);
+        Start(SCRIPT_TO_NEXT_LANE, KMH(432), 0, 0, pool, track);
       }
       {
-        int nx = s_scriptNext[m_script][m_step];
+        int nextStep = s_scriptNext[m_script][m_step];
 
         m_stepEnd = gTimer.m_gameTime;
-        m_step = nx;
+        m_step = nextStep;
       }
     }
     if (m_brakeLight) {
@@ -447,23 +460,23 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
       m_signal1->m_flags &= ~Cobjet::FLAG_SHOWN;
     }
     m_body->m_flags |= Cobjet::FLAG_SHOWN;
-    for (i = 0; i < g->m_racerCount; i++) {
-      int half = tr->m_lapLength >> 1;
-      int dd = m_dist - g->m_racers[i]->m_bike->m_racePos.m_dist;
+    for (i = 0; i < pool->m_racerCount; i++) {
+      int half = track->m_lapLength >> 1;
+      int gap = m_dist - pool->m_racers[i]->m_bike->m_racePos.m_dist;
 
-      while (half < dd) {
-        dd -= tr->m_lapLength;
+      while (half < gap) {
+        gap -= track->m_lapLength;
       }
-      while (dd < -half) {
-        dd += tr->m_lapLength;
+      while (gap < -half) {
+        gap += track->m_lapLength;
       }
 
-      if (dd < g->m_reachAhead && g->m_reachBehind < dd) {
+      if (gap < pool->m_reachAhead && pool->m_reachBehind < gap) {
         m_flags &= ~FLAG_OUT_OF_REACH;
       }
     }
     while (m_stepEnd < now) {
-      int t;
+      int stepTime;
 
       if (m_stepEnd == -1) {
         break;
@@ -472,8 +485,8 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
         break;
       }
       m_stepStart = now;
-      t = m_stepTimes[m_step];
-      m_stepEnd = t != -1 ? now + t : t;
+      stepTime = m_stepTimes[m_step];
+      m_stepEnd = stepTime != -1 ? now + stepTime : stepTime;
       m_step = s_scriptNext[m_script][m_step];
       if (m_step == STEP_TO_LANE_BEFORE || m_step == STEP_PULL_IN) {
         m_lane--;
@@ -519,43 +532,44 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
         m_signal1->m_flags &= ~Cobjet::FLAG_SHOWN;
       }
     }
-    tab = Traffic::s_laneSpeed;
+    laneSpeed = Traffic::s_laneSpeed;
     if (m_step == STEP_CRUISE) {
-      int t = tab[m_lane - g->m_firstLane];
-      int v = m_speed;
-      int step = (g->m_dt * 0x7000) >> 12;
+      int target = laneSpeed[m_lane - pool->m_firstLane];
+      int speed = m_speed;
+      int speedStep =
+          (pool->m_dt * METRES_PER_SECOND(7)) >> 12; // 7 m/s a second
 
-      if (t < v) {
-        if (step < v - t) {
-          m_speed = v - step;
+      if (target < speed) {
+        if (speedStep < speed - target) {
+          m_speed = speed - speedStep;
           if (m_brakeLight) {
             m_brakeLight->m_flags |= Cobjet::FLAG_SHOWN;
           }
         } else {
-          m_speed = t;
+          m_speed = target;
         }
-      } else if (step < t - v) {
-        m_speed = v + step;
+      } else if (speedStep < target - speed) {
+        m_speed = speed + speedStep;
       } else {
-        m_speed = t;
+        m_speed = target;
       }
     } else if (m_step == STEP_STOP) {
-      m_speed -= (g->m_dt * 0x1E000) >> 12;
+      m_speed -= (pool->m_dt * METRES_PER_SECOND(30)) >> 12; // 30 m/s a second
       if (m_speed < 0) {
         m_speed = 0;
       }
     }
-    pos = m_dist;
-    pos += (m_speed * g->m_dt) >> 12;
-    if (pos < 0) {
-      pos += tr->m_lapLength;
+    newDist = m_dist;
+    newDist += (m_speed * pool->m_dt) >> 12;
+    if (newDist < 0) {
+      newDist += track->m_lapLength;
     }
-    if (tr->m_lapLength < pos) {
-      pos -= tr->m_lapLength;
+    if (track->m_lapLength < newDist) {
+      newDist -= track->m_lapLength;
     }
-    z = 0;
-    tr->Seek(m_dist, pos, &p, &d, &z, &m_point, m_lane);
-    m_dist = pos;
+    section = 0;
+    track->Seek(m_dist, newDist, &at, &dir, &section, &m_point, m_lane);
+    m_dist = newDist;
     switch (m_step) {
     case STEP_TO_NEXT_LANE:
       m_shift = ((now - m_stepStart) << 12) / (m_stepEnd - m_stepStart);
@@ -568,196 +582,206 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
       m_shift = 0;
       break;
     }
-    m_coll.Move(&p);
+    m_coll.Move(&at);
+    // shaded by the ground's kind (the face's low 3 bits; 6 and 7 darker, their
+    // kinds unnamed)
     switch ((u32)m_coll.m_face->m_surface & 7) {
     case 7:
-      col = 0x6A797E;
+      shade = 0x6A797E;
       break;
     case 6:
-      col = 0x346A7C;
+      shade = 0x346A7C;
       break;
     default:
-      col = 0x808080;
+      shade = 0x808080;
       break;
     }
-    m_body->m_color = col;
+    m_body->m_color = shade;
     if (m_signal1) {
-      m_signal1->m_color = col;
+      m_signal1->m_color = shade;
     }
     if (m_signal2) {
-      m_signal2->m_color = col;
+      m_signal2->m_color = shade;
     }
     if (m_brakeLight) {
-      m_brakeLight->m_color = col;
+      m_brakeLight->m_color = shade;
     }
-    a = 0;
-    b = 0;
+    roll = 0;
+    turn = 0;
     if (m_shift) {
-      int sn = rcossin_tbl[(m_shift >> 1) & 0xFFF][0];
+      int sine = rcossin_tbl[(m_shift >> 1) & 0xFFF][0];
 
-      a = (sn * 17) >> 11;
-      b = (sn * 81) >> 12;
+      // its roll and turn while changing lanes (tuning)
+      roll = (sine * 17) >> 11;
+      turn = (sine * 81) >> 12;
       if (m_step == STEP_TO_NEXT_LANE) {
-        a = -a;
-        b = -b;
+        roll = -roll;
+        turn = -turn;
       }
-      m_shift = (0x1000 - rcossin_tbl[(m_shift >> 1) & 0xFFF][1]) >> 1;
-      if (m_shift > 0x1000) {
-        m_shift = 0x1000;
+      m_shift = (ONE - rcossin_tbl[(m_shift >> 1) & 0xFFF][1]) >> 1;
+      if (m_shift > ONE) {
+        m_shift = ONE;
       } else if (m_shift < 0) {
         m_shift = 0;
       }
-      tr->Seek(m_dist, pos, &q, &s, &z, &m_point, m_lane + 1);
-      q -= p;
-      q *= m_shift;
-      q >>= 12;
-      p += q;
+      track->Seek(m_dist, newDist, &across, &nextDir, &section, &m_point,
+                  m_lane + 1);
+      across -= at;
+      across *= m_shift;
+      across >>= 12;
+      at += across;
     }
-    m_mat.m[0][2] = d.vx;
-    m_mat.m[1][2] = d.vy;
-    m_mat.m[2][2] = d.vz;
-    q.vx = d.vz;
-    q.vy = 0;
-    q.vz = -d.vx;
-    q.Normalize();
-    m_mat.m[0][0] = q.vx;
-    m_mat.m[1][0] = q.vy;
-    m_mat.m[2][0] = q.vz;
-    x.SetCrossFix(d, q);
-    x.Normalize();
-    m_mat.m[0][1] = x.vx;
-    m_mat.m[1][1] = x.vy;
-    m_mat.m[2][1] = x.vz;
-    m_mat.SetTrans(p);
-    m_pos.Set(p);
+    m_mat.m[0][2] = dir.vx;
+    m_mat.m[1][2] = dir.vy;
+    m_mat.m[2][2] = dir.vz;
+    across.vx = dir.vz;
+    across.vy = 0;
+    across.vz = -dir.vx;
+    across.Normalize();
+    m_mat.m[0][0] = across.vx;
+    m_mat.m[1][0] = across.vy;
+    m_mat.m[2][0] = across.vz;
+    up.SetCrossFix(dir, across);
+    up.Normalize();
+    m_mat.m[0][1] = up.vx;
+    m_mat.m[1][1] = up.vy;
+    m_mat.m[2][1] = up.vz;
+    m_mat.SetTrans(at);
+    m_pos.Set(at);
     {
-      Cobjet *f = m_body;
-      Vector3 *v = &m_pos;
+      Cobjet *body = m_body;
+      Vector3 *speed = &m_pos;
 
-      f->m_matp->t[0] = v->vx;
-      f->m_matp->t[1] = v->vy;
-      f->m_matp->t[2] = v->vz;
+      body->m_matp->t[0] = speed->vx;
+      body->m_matp->t[1] = speed->vy;
+      body->m_matp->t[2] = speed->vz;
     }
-    if (b) {
-      int cs = rcossin_tbl[b & 0xFFF][1];
-      int sn = rcossin_tbl[b & 0xFFF][0];
-      long *mt;
+    if (turn) {
+      int cosine = rcossin_tbl[turn & 0xFFF][1];
+      int sine = rcossin_tbl[turn & 0xFFF][0];
+      long *matTrans;
 
-      // &r passed to each product, so each inline's r->t is its own expression
-      // and computed at each rotation, as the original (one pr for both: GCSE
-      // kept r.t in a saved register, one too many for m.t's); m.t in a
-      // register from the first VecAdd on, as the original's $s2 (group D46, 26
-      // to 24 aligned with cs read first below)
-      r.SetRotationY(cs, sn);
-      mt = m_mat.PostMultiply(&r, &m);
+      // &rot passed to each product, so each inline's rot->t is its own
+      // expression and computed at each rotation, as the original (one pointer
+      // for both: GCSE kept rot.t in a saved register, one too many for
+      // mat.t's); mat.t in a register from the first VecAdd on, as the
+      // original's $s2 (group D46, 26 to 24 aligned with cosine read first
+      // below)
+      rot.SetRotationY(cosine, sine);
+      matTrans = m_mat.PostMultiply(&rot, &mat);
       {
-        // Locals of their own, not the first rotation's cs and sn again (group
-        // D49, 13 to 0 aligned): with one pseudo for both rotations' cosines
-        // the two swapped registers with the sines
-        int c2 = rcossin_tbl[a & 0xFFF][1];
-        int s2 = rcossin_tbl[a & 0xFFF][0];
+        // Locals of their own, not the first rotation's cosine and sine again
+        // (group D49, 13 to 0 aligned): with one pseudo for both rotations'
+        // cosines the two swapped registers with the sines
+        int rollCos = rcossin_tbl[roll & 0xFFF][1];
+        int rollSin = rcossin_tbl[roll & 0xFFF][0];
 
-        r.SetRotationZ(c2, s2);
+        rot.SetRotationZ(rollCos, rollSin);
       }
-      m_mat.PostMultiply(&r, &m, mt);
+      m_mat.PostMultiply(&rot, &mat, matTrans);
     }
   }
 }
 
-void TrafficCar::Spawn(Traffic *q, int unused, int k, MotoBase *t, int a, int n,
-                       TrafficCar **prev, int id, int b, Track *c) {
-  int tab;
-  int base;
+void TrafficCar::Spawn(Traffic *pool, int pattern, int script, MotoBase *racer,
+                       int speed, int index, TrafficCar **prev, int lane,
+                       int wave, Track *track) {
+  int firstStep;
+  int point;
 
   m_flags &= ~FLAG_MOVED_ASIDE;
-  m_wave = b;
-  base = t->m_racePos.m_pt1;
-  m_lane = id;
+  m_wave = wave;
+  point = racer->m_racePos.m_pt1;
+  m_lane = lane;
   m_shift = 0;
-  m_point = base;
-  if (k >= 0 && (k < 3 || k == 5)) {
-    m_speed = Traffic::s_laneSpeed[id - q->m_firstLane];
+  m_point = point;
+  if (script >= SCRIPT_CRUISE &&
+      (script < SCRIPT_OVERTAKE || script == SCRIPT_PULL_IN)) {
+    m_speed = Traffic::s_laneSpeed[lane - pool->m_firstLane];
   } else {
-    m_speed = a;
+    m_speed = speed;
   }
-  tab = s_scriptFirst[k];
-  if (!n) {
-    m_dist = t->m_racePos.m_dist + s_scriptDist[k][tab] + q->m_spawnAt;
+  firstStep = s_scriptFirst[script];
+  if (!index) {
+    m_dist = racer->m_racePos.m_dist + s_scriptDist[script][firstStep] +
+             pool->m_spawnAt;
   } else {
-    m_dist = prev[n - 1]->m_dist + s_scriptDist[k][tab];
+    m_dist = prev[index - 1]->m_dist + s_scriptDist[script][firstStep];
   }
-  Start(k, t->m_moveSpeed, n, prev, q, c);
+  Start(script, racer->m_moveSpeed, index, prev, pool, track);
 }
 
 /* A car's script started: the time to each step by the distances and its speed
- * (over the car before it, prev[n - 1]), its first one from now; with prev,
+ * (over the car before it, prev[index - 1]), its first one from now; with prev,
  * placed on the track and given a random colour. */
-void TrafficCar::Start(int k, int a, int n, TrafficCar **prev, Traffic *q,
-                       Track *c) {
+void TrafficCar::Start(int script, int unused, int index, TrafficCar **prev,
+                       Traffic *pool, Track *track) {
   int now = gTimer.m_gameTime;
-  int span;
-  int i, j;
+  int closingSpeed;
+  int step, nextStep;
 
-  m_step = s_scriptFirst[k];
-  m_script = k;
+  m_step = s_scriptFirst[script];
+  m_script = script;
   m_flags |= FLAG_IN_USE;
-  if (!n) {
-    span = m_speed;
+  if (!index) {
+    closingSpeed = m_speed;
   } else {
-    span = m_speed - prev[n - 1]->m_speed;
+    closingSpeed = m_speed - prev[index - 1]->m_speed;
   }
-  if (span <= 0) {
-    span = 1;
+  if (closingSpeed <= 0) {
+    closingSpeed = 1;
   }
-  i = m_step;
-  j = s_scriptNext[k][i];
-  if (j != i) {
-    int jj;
+  step = m_step;
+  nextStep = s_scriptNext[script][step];
+  if (nextStep != step) {
+    int following;
     do {
-      jj = j;
-      int d = s_scriptDist[k][jj] - s_scriptDist[k][i];
+      following = nextStep;
+      int dist = s_scriptDist[script][following] - s_scriptDist[script][step];
       int *times = m_stepTimes;
-      j = s_scriptNext[k][jj];
+      nextStep = s_scriptNext[script][following];
       // the entry by reference (times[i] = ... adds the base and the index
       // the other way round)
-      int &t = times[i];
-      t = d * 1000 / span;
-      i = jj;
-    } while (j != jj);
+      int &stepTime = times[step];
+      stepTime = dist * SECONDS(1) / closingSpeed;
+      step = following;
+    } while (nextStep != following);
   }
-  m_stepTimes[j] = -1;
+  m_stepTimes[nextStep] = -1;
   m_stepStart = now;
   m_stepEnd = now + m_stepTimes[m_step];
   if (prev) {
-    Track *tr = c;
-    Traffic *g = (Traffic *)q;
-    int pos = m_dist;
-    int z = 0;
-    Vector3 v;
-    Matrix m;
-    int col;
+    Track *lapTrack = track;
+    Traffic *rng = (Traffic *)pool;
+    int atDist = m_dist;
+    int section = 0;
+    Vector3 at;
+    Matrix dirSpace;
+    int palette;
 
-    if (pos < 0) {
-      pos += tr->m_lapLength;
+    if (atDist < 0) {
+      atDist += lapTrack->m_lapLength;
     }
-    if (tr->m_lapLength < pos) {
-      pos -= tr->m_lapLength;
+    if (lapTrack->m_lapLength < atDist) {
+      atDist -= lapTrack->m_lapLength;
     }
-    tr->Seek(pos, pos, &v, (Vector3 *)&m, &z, &m_point, m_lane);
+    lapTrack->Seek(atDist, atDist, &at, (Vector3 *)&dirSpace, &section,
+                   &m_point, m_lane);
     m_coll.m_lastFace = m_coll.m_face;
     m_coll.m_face = 0;
-    m_coll.m_pos.Set(v);
-    g->m_seed = g->m_seed * 214013 + 2531011;
-    col = ((g->m_seed >> 16) & 0x7FFF) % 3;
-    m_body->m_palette = col;
+    m_coll.m_pos.Set(at);
+    // the C library's rand, one of its three colours
+    rng->m_seed = rng->m_seed * 214013 + 2531011;
+    palette = ((rng->m_seed >> 16) & 0x7FFF) % 3;
+    m_body->m_palette = palette;
     if (m_signal1) {
-      m_signal1->m_palette = col;
+      m_signal1->m_palette = palette;
     }
     if (m_signal2) {
-      m_signal2->m_palette = col;
+      m_signal2->m_palette = palette;
     }
     if (m_brakeLight) {
-      m_brakeLight->m_palette = col;
+      m_brakeLight->m_palette = palette;
     }
   }
   m_body->m_flags |= Cobjet::FLAG_SHOWN;
@@ -766,54 +790,54 @@ void TrafficCar::Start(int k, int a, int n, TrafficCar **prev, Traffic *q,
 // Bit 4 is cleared along with FLAG_SHOWN; what it means for a Cobjet isn't
 // known
 void TrafficCar::Hide() {
-  m_body->m_flags &= ~6;
+  m_body->m_flags &= ~(Cobjet::FLAG_SHOWN | 4);
   if (m_signal1) {
-    m_signal1->m_flags &= ~6;
+    m_signal1->m_flags &= ~(Cobjet::FLAG_SHOWN | 4);
   }
   if (m_signal2) {
-    m_signal2->m_flags &= ~6;
+    m_signal2->m_flags &= ~(Cobjet::FLAG_SHOWN | 4);
   }
   if (m_brakeLight) {
-    m_brakeLight->m_flags &= ~6;
+    m_brakeLight->m_flags &= ~(Cobjet::FLAG_SHOWN | 4);
   }
 }
 
 void TrafficCar::Brake(int unused) {
   m_step = STEP_STOP;
-  m_stepTimes[STEP_STOP] = 1000;
+  m_stepTimes[STEP_STOP] = SECONDS(1);
   m_stepEnd = gTimer.m_gameTime;
 }
 
-void Traffic::Reset(Race *r) {
+void Traffic::Reset(Race *race) {
   if (m_enabled) {
-    int n, i, k;
-    RaceEntry *b, *first;
+    int racing, i, entryIndex;
+    RaceEntry *entry, *firstEntry;
 
-    m_seed = 0x12345678;
-    n = 0;
+    m_seed = 0x12345678; // the seed at each race
+    racing = 0;
     m_dt = 0;
     m_unused08 = 1;
-    first = r->m_entries;
+    firstEntry = race->m_entries;
     m_pattern = PATTERN_NONE;
-    b = &r->m_entries[4];
+    entry = &race->m_entries[Race::MAX_ENTRIES - 1];
     do {
       // The flags' bit 6 read unsigned (srl): this chunk's original has them as
       // a u32
-      if (((u32)b->m_flags >> 6) & 1) {
-        n++;
+      if (((u32)entry->m_flags >> 6) & 1) {
+        racing++;
       }
-    } while (b-- != first);
+    } while (entry-- != firstEntry);
     i = 0;
-    k = 0;
-    m_racerCount = n;
+    entryIndex = 0;
+    m_racerCount = racing;
     m_wave = 1;
-    if (n) {
-      RaceEntry **p = m_racers;
+    if (racing) {
+      RaceEntry **slot = m_racers;
 
       do {
-        b = r->EntryAt(k++);
-        if (((u32)b->m_flags >> 6) & 1) {
-          *p++ = b;
+        entry = race->EntryAt(entryIndex++);
+        if (((u32)entry->m_flags >> 6) & 1) {
+          *slot++ = entry;
           i++;
         }
       } while (i != m_racerCount);
@@ -827,39 +851,40 @@ void Traffic::Reset(Race *r) {
 /* The pool each frame: its cars marked, one of its racers picked at random and
  * a pattern spawned near it (behind it unless it's fast, or cars behind it are
  * braking), the cars moved, those out of every racer's reach freed. */
-void Traffic::Update(Track *c) {
-  if (m_enabled && gRace->m_race->m_kind != 2) {
-    int i, k, keep;
-    MotoBase *d;
+void Traffic::Update(Track *track) {
+  if (m_enabled && gRace->m_race->m_kind != Race::STATE_COUNTDOWN) {
+    int i, racerIndex, behind;
+    MotoBase *racer;
 
-    m_dt = (gTimer.m_frameMs << 12) / 1000;
+    m_dt = (gTimer.m_frameMs << 12) / SECONDS(1);
     for (i = 0; i < m_carCount; i++) {
       m_cars[i].m_flags |= TrafficCar::FLAG_OUT_OF_REACH;
     }
     m_seed = m_seed * 214013 + 2531011;
-    k = ((m_seed >> 16) & 0x7FFF) % m_racerCount;
-    d = (MotoBase *)m_racers[k]->m_bike;
-    keep = 0;
-    if (d->m_moveSpeed <= s_laneSpeed[0] ||
-        (m_racers[k]->m_flagBytes[0] >> 7)) {
-      keep = 1;
+    racerIndex = ((m_seed >> 16) & 0x7FFF) % m_racerCount;
+    racer = (MotoBase *)m_racers[racerIndex]->m_bike;
+    behind = 0;
+    // behind it when it's slow or going the wrong way (m_bits.m_back)
+    if (racer->m_moveSpeed <= s_laneSpeed[0] ||
+        (m_racers[racerIndex]->m_flagBytes[0] >> 7)) {
+      behind = 1;
     }
     for (i = 0; i < m_racerCount; i++) {
-      if (BrakeBehind(m_racers[i], c) && k == i) {
-        keep = 0;
+      if (BrakeBehind(m_racers[i], track) && racerIndex == i) {
+        behind = 0;
       }
     }
-    if (!d->m_racePos.m_sec1) {
+    if (!racer->m_racePos.m_sec1) {
       if (m_pattern == PATTERN_NONE) {
         m_seed = m_seed * 214013 + 2531011;
         m_pattern = ((m_seed >> 16) & 0x7FFF) % PATTERN_COUNT;
       }
-      if (Spawn(m_pattern, d, c, keep)) {
+      if (Spawn(m_pattern, racer, track, behind)) {
         m_pattern = PATTERN_NONE;
       }
     }
     for (i = 0; i < m_carCount; i++) {
-      m_cars[i].Update(this, c);
+      m_cars[i].Update(this, track);
     }
     for (i = 0; i < m_carCount; i++) {
       if ((m_cars[i].m_flags &
@@ -873,85 +898,84 @@ void Traffic::Update(Track *c) {
   }
 }
 
-int Traffic::Spawn(int k, MotoBase *t, Track *c, int side) {
-  int r = 0;
+int Traffic::Spawn(int pattern, MotoBase *racer, Track *track, int behind) {
+  int spawned = 0;
 
   if (m_enabled) {
-    int ok = FreeCount(k);
-    int n = s_patternCars[k];
+    int freeCars = FreeCount(pattern);
+    int carCount = s_patternCars[pattern];
 
-    if (ok >= 2) {
-      int seed = t->m_moveSpeed;
-      int x, y, base;
+    if (freeCars >= 2) { // room for a pattern's two cars
+      int speedSeed = racer->m_moveSpeed;
+      int spanFrom, spanTo, at;
 
-      if (side) {
+      if (behind) {
         m_spawnAt = m_reachBehind + 0x3C000;
       } else {
         m_spawnAt = m_reachAhead - 0x3C000;
       }
-      PatternSpan(k, &x, &y);
-      base = t->m_racePos.m_dist + m_spawnAt;
-      y += base;
-      x += base;
-      if (IsClear(x, y, c, m_gap, 1, 0, -1, -1)) {
-        int v, i, span;
-        TrafficCar *buf[4];
-        int *delay;
+      PatternSpan(pattern, &spanFrom, &spanTo);
+      at = racer->m_racePos.m_dist + m_spawnAt;
+      spanTo += at;
+      spanFrom += at;
+      // clear of the racers too, no car skipped, any wave and lane
+      if (IsClear(spanFrom, spanTo, track, m_gap, 1, 0, -1, -1)) {
+        int lane, i, laneChoices;
+        TrafficCar *cars[4];
+        int *scriptSpeed;
 
         {
-          int d = s_patternLanes[k] - 1;
+          int extraLanes = s_patternLanes[pattern] - 1;
 
-          span = m_laneCount - d;
+          laneChoices = m_laneCount - extraLanes;
         }
-        delay = TrafficCar::s_scriptSpeed;
-        m_seed = (m_seed * 214013 + 2531011) ^ seed;
-        v = abs(m_seed) % span + m_firstLane;
-        for (i = 0; i < n; i++) {
-          TrafficCar *o = FreeCar(this);
-          int *lane;
+        scriptSpeed = TrafficCar::s_scriptSpeed;
+        m_seed = (m_seed * 214013 + 2531011) ^ speedSeed;
+        lane = abs(m_seed) % laneChoices + m_firstLane;
+        for (i = 0; i < carCount; i++) {
+          TrafficCar *car = FreeCar(this);
+          int *scriptLane;
 
-          buf[i] = o;
-          lane = TrafficCar::s_scriptLane;
-          o->Spawn(this, k, s_patternScripts[k][i], t,
-                   delay[s_patternScripts[k][i]], i, buf,
-                   v + lane[s_patternScripts[k][i]], m_wave, c);
+          cars[i] = car;
+          scriptLane = TrafficCar::s_scriptLane;
+          car->Spawn(this, pattern, s_patternScripts[pattern][i], racer,
+                     scriptSpeed[s_patternScripts[pattern][i]], i, cars,
+                     lane + scriptLane[s_patternScripts[pattern][i]], m_wave,
+                     track);
         }
         m_wave++;
-        r = 1;
+        spawned = 1;
       }
     }
   }
-  return r;
+  return spawned;
 }
 
 /* Was chunk_49: the cars and the racers, which reads the tables below
  * (docs/matching/issue-50-langimg-chunk49.md) */
 
-// a - b into out; declared returning nothing (as returning out,
-// Traffic::Collide's registers differ)
-
 /* A free car picked at random (the C library's rand), the next free one from
  * there. */
-TrafficCar *Traffic::FreeCar(Traffic *r) {
-  int n;
+TrafficCar *Traffic::FreeCar(Traffic *rng) {
+  int count;
   int start;
   int i;
-  TrafficCar *b;
+  TrafficCar *cars;
 
-  r->m_seed = r->m_seed * 214013 + 2531011;
-  start = (r->m_seed >> 16) & 0x7FFF;
+  rng->m_seed = rng->m_seed * 214013 + 2531011;
+  start = (rng->m_seed >> 16) & 0x7FFF;
   start = start % m_carCount;
-  n = m_carCount;
-  b = m_cars;
+  count = m_carCount;
+  cars = m_cars;
   i = start;
   do {
-    if ((&b[i])->m_flags & TrafficCar::FLAG_IN_USE) {
+    if ((&cars[i])->m_flags & TrafficCar::FLAG_IN_USE) {
       i++;
-      if (i == n) {
+      if (i == count) {
         i = 0;
       }
     } else {
-      return &b[i];
+      return &cars[i];
     }
   } while (start != i);
   return 0;
@@ -960,120 +984,124 @@ TrafficCar *Traffic::FreeCar(Traffic *r) {
 /* How many cars are free. */
 int Traffic::FreeCount(int unused) {
   int i;
-  int n = 0;
+  int count = 0;
 
   for (i = 0; i < m_carCount; i++) {
     if (m_cars[i].m_flags & TrafficCar::FLAG_IN_USE) {
       continue;
     }
-    n++;
+    count++;
   }
-  return n;
+  return count;
 }
 
-/* Each car in use ahead of w along the track: its velocity passed to
+/* Each car in use ahead of bike along the track: its velocity passed to
  * MotoBase::Avoid (the AI's steering around what's ahead). */
-void Traffic::Avoid(MotoBase *w, Track *t) {
+void Traffic::Avoid(MotoBase *bike, Track *track) {
   int i;
 
   for (i = 0; i < m_carCount; i++) {
-    TrafficCar *e = &m_cars[i];
+    TrafficCar *car = &m_cars[i];
 
-    if (e->m_flags & TrafficCar::FLAG_IN_USE) {
-      int d = e->m_dist + e->m_maxZ * 2 - w->m_racePos.m_dist;
+    if (car->m_flags & TrafficCar::FLAG_IN_USE) {
+      int gap = car->m_dist + car->m_maxZ * 2 - bike->m_racePos.m_dist;
 
-      if (d < 0) {
-        d += t->m_lapLength;
+      if (gap < 0) {
+        gap += track->m_lapLength;
       }
-      if (d >= t->m_lapLength) {
-        d -= t->m_lapLength;
+      if (gap >= track->m_lapLength) {
+        gap -= track->m_lapLength;
       }
-      if (d > 0) {
-        int speed = 0x14000;
-        Vector3 v;
-        Matrix *m = &e->m_mat;
-        int k = e->m_speed;
+      if (gap > 0) {
+        int pushMax = 0x14000;
+        Vector3 vel;
+        Matrix *mat = &car->m_mat;
+        int carSpeed = car->m_speed;
 
-        v.vx = m->m[0][2];
-        v.vy = m->m[1][2];
-        v.vz = m->m[2][2];
-        v *= k;
-        v >>= 12;
-        w->Avoid(&e->m_pos, &v, k, speed, 0, d);
+        vel.vx = mat->m[0][2];
+        vel.vy = mat->m[1][2];
+        vel.vz = mat->m[2][2];
+        vel *= carSpeed;
+        vel >>= 12;
+        bike->Avoid(&car->m_pos, &vel, carSpeed, pushMax, 0, gap);
       }
     }
   }
 }
 
-// Each car in use near w: within its box, w is pushed away; ahead within reach,
-// w's 0x490 set to 8.
-void Traffic::Collide(RaceEntry *w) {
-  int lim = 0x19000;
+// Each car in use near entry: within its box, it is pushed away; ahead within
+// reach, an AI bike stops (MotoAi::BEHAVIOUR_TRAFFIC_STOP). The distances are
+// tuning.
+void Traffic::Collide(RaceEntry *entry) {
+  int reach = 0x19000;
   int i;
 
   for (i = 0; i < m_carCount; i++) {
-    TrafficCar *e = &m_cars[i];
+    TrafficCar *car = &m_cars[i];
 
-    if (e->m_flags & TrafficCar::FLAG_IN_USE) {
-      ModelMesh *ref = e->m_body->GetModel()->m_mesh;
+    if (car->m_flags & TrafficCar::FLAG_IN_USE) {
+      ModelMesh *mesh = car->m_body->GetModel()->m_mesh;
       Vector3 pos;
 
-      pos.vx = e->m_mat.t[0];
-      pos.vy = e->m_mat.t[1];
-      pos.vz = e->m_mat.t[2];
-      MotoBase *m = w->m_bike;
-      Vector3 d1 = m->m_pos - pos;
-      Vector3 d2 = m->m_pos - pos;
-      Matrix mat;
-      Vector3 v, dir;
-      Matrix *em;
+      pos.vx = car->m_mat.t[0];
+      pos.vy = car->m_mat.t[1];
+      pos.vz = car->m_mat.t[2];
+      MotoBase *bike = entry->m_bike;
+      Vector3 away = bike->m_pos - pos;
+      Vector3 local = bike->m_pos - pos;
+      Matrix inverse;
+      Vector3 refPos, push;
+      Matrix *carMat;
       int dist;
 
-      dist = d2.Length();
-      if (dist < lim) {
-        mat = e->m_mat;
-        mat.Invert();
-        mat.Rotate(&m->m_pos, &d2);
-        d2 += *((Vector3 *)mat.t);
-        em = &e->m_mat;
-        em->Apply(&ref->m_unusedCentre, &v);
-        if (!m->m_human) {
-          int hi = 0x400;
-          int lo = 0x400;
-          int ahead, c, lim2;
+      dist = local.Length();
+      if (dist < reach) {
+        inverse = car->m_mat;
+        inverse.Invert();
+        inverse.Rotate(&bike->m_pos, &local);
+        local += *((Vector3 *)inverse.t);
+        carMat = &car->m_mat;
+        carMat->Apply(&mesh->m_unusedCentre, &refPos);
+        if (!bike->m_human) {
+          int minMargin = 0x400;
+          int maxMargin = 0x400;
+          int closingSpeed, stopDist, stopReach;
 
-          switch (e->m_step) {
+          switch (car->m_step) {
           case TrafficCar::STEP_TO_NEXT_LANE:
-            hi = 0x3000;
-            lo = -0x1000;
+            minMargin = 0x3000;
+            maxMargin = -0x1000;
             break;
           case TrafficCar::STEP_TO_LANE_BEFORE:
-            hi = -0x1000;
-            lo = 0x3000;
+            minMargin = -0x1000;
+            maxMargin = 0x3000;
             break;
           }
-          ahead = m->m_moveSpeed - e->m_speed;
-          c = ahead * 25 / 30 - e->m_minZ;
-          lim2 = c < -e->m_minZ ? -e->m_minZ : c > 0x19000 ? 0x19000 : c;
-          if (ahead > 0 && d2.vz >= -lim2 && d2.vz <= e->m_maxZ &&
-              d2.vx <= e->m_maxX + lo && d2.vx >= e->m_minX - hi) {
-            ((MotoAi *)m)->m_behaviour =
+          closingSpeed = bike->m_moveSpeed - car->m_speed;
+          stopDist = closingSpeed * 25 / 30 - car->m_minZ;
+          stopReach = stopDist < -car->m_minZ ? -car->m_minZ
+                      : stopDist > 0x19000    ? 0x19000
+                                              : stopDist;
+          if (closingSpeed > 0 && local.vz >= -stopReach &&
+              local.vz <= car->m_maxZ && local.vx <= car->m_maxX + maxMargin &&
+              local.vx >= car->m_minX - minMargin) {
+            ((MotoAi *)bike)->m_behaviour =
                 MotoAi::BEHAVIOUR_TRAFFIC_STOP; // an AI bike (m_human clear)
           }
         }
-        if (d2.vx <= e->m_maxX && d2.vx >= e->m_minX && d2.vz <= e->m_maxZ &&
-            d2.vz >= e->m_minZ) {
-          dir.vx = em->m[0][2];
-          dir.vy = em->m[1][2];
-          dir.vz = em->m[2][2];
-          dir *= e->m_speed;
-          dir >>= 12;
-          MulDiv64(d1.vx, 0x1000, dist);
-          MulDiv64(d1.vy, 0x1000, dist);
-          MulDiv64(d1.vz, 0x1000, dist);
-          dir += d1;
-          if (!w->m_crashing) {
-            w->Bump(&pos, &dir, 0);
+        if (local.vx <= car->m_maxX && local.vx >= car->m_minX &&
+            local.vz <= car->m_maxZ && local.vz >= car->m_minZ) {
+          push.vx = carMat->m[0][2];
+          push.vy = carMat->m[1][2];
+          push.vz = carMat->m[2][2];
+          push *= car->m_speed;
+          push >>= 12;
+          MulDiv64(away.vx, ONE, dist);
+          MulDiv64(away.vy, ONE, dist);
+          MulDiv64(away.vz, ONE, dist);
+          push += away;
+          if (!entry->m_crashing) {
+            entry->Bump(&pos, &push, 0);
           }
         }
       }
@@ -1082,54 +1110,56 @@ void Traffic::Collide(RaceEntry *w) {
 }
 
 /* A kind's lowest and highest distance along the track, over its sections'
- * points (the sections' count read once: see its declaration; *lo's constant
- * set before the first section's read, which comes before the store) */
-void Traffic::PatternSpan(int k, int *lo, int *hi) {
-  int *ids;
-  int s;
+ * points (the sections' count read once: see its declaration; *minDist's
+ * constant set before the first section's read, which comes before the store)
+ */
+void Traffic::PatternSpan(int pattern, int *minDist, int *maxDist) {
+  int *scripts;
+  int script;
   int base;
   int i;
-  int j;
+  int step;
 
-  int m = 0x7FFFFFFF;
-  ids = s_patternScripts[k];
-  s = ids[0];
-  *lo = m;
-  j = TrafficCar::s_scriptFirst[s];
-  base = TrafficCar::s_scriptDist[s][j];
-  *hi = 0x80000000;
-  if (*hi < base) {
-    *hi = base;
+  int largest = 0x7FFFFFFF; // the largest
+  scripts = s_patternScripts[pattern];
+  script = scripts[0];
+  *minDist = largest;
+  step = TrafficCar::s_scriptFirst[script];
+  base = TrafficCar::s_scriptDist[script][step];
+  *maxDist = 0x80000000; // the smallest
+  if (*maxDist < base) {
+    *maxDist = base;
   }
-  if (base < *lo) {
-    *lo = base;
+  if (base < *minDist) {
+    *minDist = base;
   }
-  for (i = 1; i < s_patternCars[k]; i++) {
-    int nx, w;
+  for (i = 1; i < s_patternCars[pattern]; i++) {
+    int nextStep, dist;
 
-    s = *++ids;
-    j = TrafficCar::s_scriptFirst[s];
-    nx = TrafficCar::s_scriptNext[s][j];
+    script = *++scripts;
+    step = TrafficCar::s_scriptFirst[script];
+    nextStep = TrafficCar::s_scriptNext[script][step];
     do {
-      w = base + TrafficCar::s_scriptDist[s][j];
-      if (*hi < w) {
-        *hi = w;
+      dist = base + TrafficCar::s_scriptDist[script][step];
+      if (*maxDist < dist) {
+        *maxDist = dist;
       }
-      if (w < *lo) {
-        *lo = w;
+      if (dist < *minDist) {
+        *minDist = dist;
       }
-      j = nx;
-      nx = TrafficCar::s_scriptNext[s][j];
-    } while (j != nx);
-    w += 0x19000;
-    if (*hi < w) {
-      *hi = w;
+      step = nextStep;
+      nextStep = TrafficCar::s_scriptNext[script][step];
+    } while (step != nextStep);
+    dist += 0x19000; // room for its car (tuning)
+    if (*maxDist < dist) {
+      *maxDist = dist;
     }
   }
 }
 
-// Whether the stretch from lo - m to hi + m is free of the pool's cars
-// (but skip, those of wave skipv and, unless lane is -1, of other lanes)
+// Whether the stretch from from - margin to to + margin is free of the pool's
+// cars (but skip, those of wave skipWave and, unless lane is -1, of other
+// lanes)
 // and, with racers, of the racers within 0x32000
 // Each wrap written out on a variable set twice (a = lo - m; a -= e->m_dist;),
 // so loop.c leaves the sums in the loop; the length read again at each use, so
@@ -1138,61 +1168,62 @@ void Traffic::PatternSpan(int k, int *lo, int *hi) {
 /* Whether the track from lo - m to hi + m is clear (distances wrapped around
  * the lap's length) of the pool's cars but skip, and with racers of every racer
  * within 0x32000; 1 if so. */
-int Traffic::IsClear(int lo, int hi, Track *t, int m, int racers,
-                     TrafficCar *skip, int skipv, int kind) {
-  int half = t->m_lapLength >> 1;
+int Traffic::IsClear(int from, int to, Track *track, int margin, int racers,
+                     TrafficCar *skip, int skipWave, int lane) {
+  int half = track->m_lapLength >> 1;
   int i;
 
   for (i = 0; i < m_carCount; i++) {
-    TrafficCar *e = &m_cars[i];
+    TrafficCar *car = &m_cars[i];
 
-    if (e != skip && e->m_wave != skipv && (kind == -1 || e->m_lane == kind) &&
-        (e->m_flags & TrafficCar::FLAG_IN_USE)) {
-      int a = lo - m;
-      int b;
+    if (car != skip && car->m_wave != skipWave &&
+        (lane == -1 || car->m_lane == lane) &&
+        (car->m_flags & TrafficCar::FLAG_IN_USE)) {
+      int startGap = from - margin;
+      int endGap;
 
-      a -= e->m_dist;
-      if (half < a) {
-        a -= t->m_lapLength;
+      startGap -= car->m_dist;
+      if (half < startGap) {
+        startGap -= track->m_lapLength;
       }
-      if (a < -half) {
-        a += t->m_lapLength;
+      if (startGap < -half) {
+        startGap += track->m_lapLength;
       }
-      b = hi + m;
-      b -= e->m_dist;
-      if (half < b) {
-        b -= t->m_lapLength;
+      endGap = to + margin;
+      endGap -= car->m_dist;
+      if (half < endGap) {
+        endGap -= track->m_lapLength;
       }
-      if (b < -half) {
-        b += t->m_lapLength;
+      if (endGap < -half) {
+        endGap += track->m_lapLength;
       }
 
-      if (a < 0 && b > 0) {
+      if (startGap < 0 && endGap > 0) {
         return 0;
       }
     }
   }
   if (racers) {
     for (i = 0; i < m_racerCount; i++) {
-      int pos = m_racers[i]->m_bike->m_racePos.m_dist;
-      int a = lo - pos - 0x32000;
-      int b;
+      int racerDist = m_racers[i]->m_bike->m_racePos.m_dist;
+      int startGap = from - racerDist - 0x32000;
+      int endGap;
 
-      if (half < a) {
-        a -= t->m_lapLength;
+      if (half < startGap) {
+        startGap -= track->m_lapLength;
       }
-      if (a < -half) {
-        a += t->m_lapLength;
+      if (startGap < -half) {
+        startGap += track->m_lapLength;
       }
-      b = hi - pos + 0x32000;
-      if (half < b) {
-        b -= t->m_lapLength;
+      endGap = to - racerDist + 0x32000;
+      if (half < endGap) {
+        endGap -= track->m_lapLength;
       }
-      if (b < -half) {
-        b += t->m_lapLength;
+      if (endGap < -half) {
+        endGap += track->m_lapLength;
       }
 
-      if (b > 0 && a < 0) {
+      if (endGap > 0 && startGap < 0) {
         return 0;
       }
     }
@@ -1202,168 +1233,176 @@ int Traffic::IsClear(int lo, int hi, Track *t, int m, int racers,
 
 // Point j of section sec into v, and its direction (scaled by line k's offset)
 // into d, added to v (TrackGateList::LanePoint)
-inline void TrackGateList::PointAndDir(int j, Vector3 *v, Vector3 *d, int k) {
+inline void TrackGateList::PointAndDir(int gate, Vector3 *pos, Vector3 *dir,
+                                       int line) {
   {
-    int x = m_gates[j].m_pos.vx;
-    int y = m_gates[j].m_pos.vy;
-    int z = m_gates[j].m_pos.vz;
+    int x = m_gates[gate].m_pos.vx;
+    int y = m_gates[gate].m_pos.vy;
+    int z = m_gates[gate].m_pos.vz;
 
-    v->vx = x;
-    v->vy = y;
-    v->vz = z;
+    pos->vx = x;
+    pos->vy = y;
+    pos->vz = z;
   }
-  d->vx = rcossin_tbl[(m_gates[j].m_heading - 0x400) & 0xFFF][1];
-  d->vy = 0;
-  d->vz = rcossin_tbl[(m_gates[j].m_heading - 0x400) & 0xFFF][0];
-  *d *= m_lines[k][j].m_offset << 9;
-  *d >>= 12;
-  *v += *d;
+  dir->vx = rcossin_tbl[(m_gates[gate].m_heading - DEGREES(90)) & 0xFFF][1];
+  dir->vy = 0;
+  dir->vz = rcossin_tbl[(m_gates[gate].m_heading - DEGREES(90)) & 0xFFF][0];
+  *dir *= m_lines[line][gate].m_offset << 9;
+  *dir >>= 12;
+  *pos += *dir;
 }
 
-/* The car nearest ahead of w moved aside (flags 8, once: 4) when it's cruising,
- * has room around it, w is nearer its lane than any other and it's within
- * m_nearest (w's button 0x100, chunk_38). */
-void Traffic::MakeWay(RaceEntry *w, Track *t) {
-  int best;
-  TrafficCar *e;
+/* The car nearest ahead of entry moved aside (FLAG_MOVE_ASIDE, once:
+ * FLAG_MOVED_ASIDE) when it's cruising, has room around it (0x1E000, of the
+ * cars only), w is nearer its lane than any other and it's within m_nearest
+ * (w's button 0x100, chunk_38). */
+void Traffic::MakeWay(RaceEntry *entry, Track *track) {
+  int bestGap;
+  TrafficCar *car;
 
-  if (m_enabled && (e = NearestAhead(&best, w, t)) &&
-      e->m_step == TrafficCar::STEP_CRUISE &&
-      !(e->m_flags & TrafficCar::FLAG_MOVED_ASIDE) &&
-      IsClear(e->m_dist, e->m_dist, t, 0x1E000, 0, e, -1, -1)) {
-    MotoBase *m = w->m_bike;
-    RacePos *l = &m->m_racePos;
-    Vector3 *pos = &m->m_pos;
-    Vector3 v, d;
-    Vector3 *pd;
-    int len;
+  if (m_enabled && (car = NearestAhead(&bestGap, entry, track)) &&
+      car->m_step == TrafficCar::STEP_CRUISE &&
+      !(car->m_flags & TrafficCar::FLAG_MOVED_ASIDE) &&
+      IsClear(car->m_dist, car->m_dist, track, 0x1E000, 0, car, -1, -1)) {
+    MotoBase *bike = entry->m_bike;
+    RacePos *racePos = &bike->m_racePos;
+    Vector3 *pos = &bike->m_pos;
+    Vector3 linePos, lineDir;
+    Vector3 *pDir;
+    int ownDist;
     int i;
 
-    t->m_lists[l->m_sec1].PointAndDir(l->m_pt1, &v, &d, e->m_lane);
-    pd = &d;
-    pd->SetDiff(v, *((Vector3 *)pos));
-    len = pd->Length();
+    track->m_lists[racePos->m_sec1].PointAndDir(racePos->m_pt1, &linePos,
+                                                &lineDir, car->m_lane);
+    pDir = &lineDir;
+    pDir->SetDiff(linePos, *((Vector3 *)pos));
+    ownDist = pDir->Length();
     for (i = 0; i < m_laneCount; i++) {
-      if (i == e->m_lane) {
+      if (i == car->m_lane) {
         continue;
       }
-      t->m_lists[l->m_sec1].PointAndDir(l->m_pt1, &v, &d, m_firstLane + i);
+      track->m_lists[racePos->m_sec1].PointAndDir(racePos->m_pt1, &linePos,
+                                                  &lineDir, m_firstLane + i);
       {
         // Its own pointer, set once in the loop: hoisted into pd's $s0 while
         // the direction's &d stay sp + 0x38 (pd itself set here, set twice,
         // stayed in the loop)
-        Vector3 *q = &d;
+        Vector3 *pOther = &lineDir;
 
-        q->SetDiff(v, *((Vector3 *)pos));
-        if (q->Length() < len) {
+        pOther->SetDiff(linePos, *((Vector3 *)pos));
+        if (pOther->Length() < ownDist) {
           break;
         }
       }
     }
-    if (i == m_laneCount && best < m_nearest) {
-      e->m_flags |= TrafficCar::FLAG_MOVED_ASIDE | TrafficCar::FLAG_MOVE_ASIDE;
+    if (i == m_laneCount && bestGap < m_nearest) {
+      car->m_flags |=
+          TrafficCar::FLAG_MOVED_ASIDE | TrafficCar::FLAG_MOVE_ASIDE;
     }
   }
 }
 
-/* The car in use nearest ahead of w along the track, its distance in *best. */
-TrafficCar *Traffic::NearestAhead(int *best, RaceEntry *w, Track *t) {
+/* The car in use nearest ahead of entry along the track, its distance in
+ * *best. */
+TrafficCar *Traffic::NearestAhead(int *best, RaceEntry *entry, Track *track) {
   int i;
-  TrafficCar *r = 0;
-  int len;
+  TrafficCar *nearest = 0;
+  int lapLength;
 
   *best = 0x7FFFFFFF;
-  len = t->m_lapLength;
+  lapLength = track->m_lapLength;
   for (i = 0; i < m_carCount; i++) {
-    TrafficCar *e = &m_cars[i];
+    TrafficCar *car = &m_cars[i];
 
-    if (e->m_flags & TrafficCar::FLAG_IN_USE) {
-      int d = e->m_dist;
+    if (car->m_flags & TrafficCar::FLAG_IN_USE) {
+      int gap = car->m_dist;
 
-      d -= w->m_bike->m_racePos.m_dist;
+      gap -= entry->m_bike->m_racePos.m_dist;
 
-      if (d < 0) {
-        d += len;
+      if (gap < 0) {
+        gap += lapLength;
       }
-      if (d < *best) {
-        r = e;
-        *best = d;
+      if (gap < *best) {
+        nearest = car;
+        *best = gap;
       }
     }
   }
-  return r;
+  return nearest;
 }
 
-int Traffic::BrakeBehind(RaceEntry *b, Track *c) {
-  MotoBase *m = b->m_bike;
-  int ok = 0;
-  int i, n, len, pos;
-  s8 ids[24];
-  int w[20];
-  int d[20];
+int Traffic::BrakeBehind(RaceEntry *entry, Track *track) {
+  MotoBase *bike = entry->m_bike;
+  int slow = 0;
+  int i, count, lapLength, racerDist;
+  s8 carIds[24];
+  int stopDists[20];
+  int gaps[20];
 
-  if (b->m_crashing || m->m_moveSpeed <= 0x1DFFF) {
-    ok = 1;
+  if (entry->m_crashing || bike->m_moveSpeed <= KMH(108) - 1) {
+    slow = 1;
   }
-  if (!ok) {
+  if (!slow) {
     return 0;
   }
-  len = c->m_lapLength;
-  pos = m->m_racePos.m_dist;
-  n = 0;
+  lapLength = track->m_lapLength;
+  racerDist = bike->m_racePos.m_dist;
+  count = 0;
   {
-    TrafficCar *e = m_cars;
+    TrafficCar *car = m_cars;
 
-    for (i = 0; i < m_carCount; i++, e++) {
-      if (!(e->m_flags & TrafficCar::FLAG_IN_USE)) {
+    for (i = 0; i < m_carCount; i++, car++) {
+      if (!(car->m_flags & TrafficCar::FLAG_IN_USE)) {
         continue;
       }
       {
-        int k = MulDiv64(e->m_speed, e->m_speed, 0x1E000) << 1;
-        int t = pos - e->m_dist;
+        // its stopping distance (STEP_STOP's 30 m/s a second), doubled
+        int stopDist =
+            MulDiv64(car->m_speed, car->m_speed, METRES_PER_SECOND(30)) << 1;
+        int gap = racerDist - car->m_dist;
 
-        if (t < 0) {
-          t += len;
+        if (gap < 0) {
+          gap += lapLength;
         }
-        if (t < k + 0xFA000) {
-          ids[n] = i;
-          w[n] = k;
-          d[n] = t;
-          n++;
-        }
-      }
-    }
-  }
-  {
-    int a;
-
-    for (a = 0; a < n - 1; a++) {
-      for (i = a + 1; i < n; i++) {
-        if (d[a] > d[i]) {
-          int t = d[i];
-          s8 y = ids[i];
-          int z = w[i];
-
-          ids[i] = ids[a];
-          w[i] = w[a];
-          d[i] = d[a];
-          ids[a] = y;
-          w[a] = z;
-          d[a] = t;
+        if (gap < stopDist + 0xFA000) {
+          carIds[count] = i;
+          stopDists[count] = stopDist;
+          gaps[count] = gap;
+          count++;
         }
       }
     }
   }
   {
-    int k = 0x7000;
+    int first;
 
-    for (i = 0; i < n; k += 0xA000, i++) {
-      if (w[i] >= d[i] - k) {
-        (&m_cars[ids[i]])->Brake(0);
+    for (first = 0; first < count - 1; first++) {
+      for (i = first + 1; i < count; i++) {
+        if (gaps[first] > gaps[i]) {
+          int gapSwap = gaps[i];
+          s8 idSwap = carIds[i];
+          int stopSwap = stopDists[i];
+
+          carIds[i] = carIds[first];
+          stopDists[i] = stopDists[first];
+          gaps[i] = gaps[first];
+          carIds[first] = idSwap;
+          stopDists[first] = stopSwap;
+          gaps[first] = gapSwap;
+        }
       }
     }
   }
-  return n >= 4;
+  {
+    int margin = 0x7000;
+
+    for (i = 0; i < count; margin += 0xA000, i++) {
+      if (stopDists[i] >= gaps[i] - margin) {
+        (&m_cars[carIds[i]])->Brake(0);
+      }
+    }
+  }
+  return count >= 4;
 }
 
 /* The AI's tables, this file's .data (0x800C8454). The file is built with
@@ -1377,16 +1416,31 @@ const int Traffic::s_patternCars[PATTERN_COUNT] = {1, 1, 1, 2, 2};
 int Traffic::s_patternLanes[PATTERN_COUNT] = {1, 2, 2, 2, 2};
 int TrafficCar::s_scriptLane[SCRIPT_COUNT] = {0, 1, 0, 0, 0, 1};
 int Traffic::s_patternScripts[PATTERN_COUNT][4] = {
-    {0x0, 0xFFFF, 0xFFFF, 0xFFFF},
-    {0x1, 0xFFFF, 0xFFFF, 0xFFFF},
-    {0x2, 0xFFFF, 0xFFFF, 0xFFFF},
-    {0x0, 0x3, 0xFFFF, 0xFFFF},
-    {0x0, 0x4, 0xFFFF, 0xFFFF}};
-int TrafficCar::s_scriptFirst[SCRIPT_COUNT] = {0, 1, 1, 1, 8, 1};
+    {TrafficCar::SCRIPT_CRUISE, TRAFFIC_NO_SCRIPT, TRAFFIC_NO_SCRIPT,
+     TRAFFIC_NO_SCRIPT},
+    {TrafficCar::SCRIPT_TO_LANE_BEFORE, TRAFFIC_NO_SCRIPT, TRAFFIC_NO_SCRIPT,
+     TRAFFIC_NO_SCRIPT},
+    {TrafficCar::SCRIPT_TO_NEXT_LANE, TRAFFIC_NO_SCRIPT, TRAFFIC_NO_SCRIPT,
+     TRAFFIC_NO_SCRIPT},
+    {TrafficCar::SCRIPT_CRUISE, TrafficCar::SCRIPT_OVERTAKE, TRAFFIC_NO_SCRIPT,
+     TRAFFIC_NO_SCRIPT},
+    {TrafficCar::SCRIPT_CRUISE, TrafficCar::SCRIPT_BRAKE_OVERTAKE,
+     TRAFFIC_NO_SCRIPT, TRAFFIC_NO_SCRIPT}};
+int TrafficCar::s_scriptFirst[SCRIPT_COUNT] = {STEP_CRUISE,  STEP_LEAD_IN,
+                                               STEP_LEAD_IN, STEP_LEAD_IN,
+                                               STEP_BRAKE,   STEP_LEAD_IN};
+// Each step's next, by step (0: STEP_CRUISE, where each script ends, its own
+// next; or a step the script doesn't take)
 int TrafficCar::s_scriptNext[SCRIPT_COUNT][11] = {
-    {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 5, 0, 0, 0, 6, 0, 0, 0, 0, 0},
-    {0, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 2, 3, 4, 5, 6, 0, 0, 0, 0, 0},
-    {0, 8, 3, 4, 5, 6, 0, 0, 2, 0, 0}, {0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
+    {STEP_CRUISE},
+    {0, STEP_SIGNAL_BEFORE, 0, 0, 0, STEP_TO_LANE_BEFORE, 0, 0, 0, 0, 0},
+    {0, STEP_SIGNAL_NEXT, STEP_TO_NEXT_LANE, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, STEP_SIGNAL_NEXT, STEP_TO_NEXT_LANE, STEP_IN_NEXT_LANE,
+     STEP_SIGNAL_BEFORE, STEP_TO_LANE_BEFORE, 0, 0, 0, 0, 0},
+    {0, STEP_BRAKE, STEP_TO_NEXT_LANE, STEP_IN_NEXT_LANE, STEP_SIGNAL_BEFORE,
+     STEP_TO_LANE_BEFORE, 0, 0, STEP_SIGNAL_NEXT, 0, 0},
+    {0, STEP_PULL_IN, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
+// Each step's distance from the script's start (tuning)
 int TrafficCar::s_scriptDist[SCRIPT_COUNT][11] = {
     {0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0},
     {0x96000, 0x0, 0x0, 0x0, 0x0, 0x32000, 0x64000, 0x0, 0x0, 0x0, 0x0},
@@ -1396,9 +1450,9 @@ int TrafficCar::s_scriptDist[SCRIPT_COUNT][11] = {
     {0x2D000, -0x4B000, -0x28000, -0xF000, -0x5000, 0x5000, 0x23000, 0x0,
      -0x2D000, 0x0, 0x0},
     {0x64000, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x32000, 0x0}};
-int TrafficCar::s_scriptSpeed[SCRIPT_COUNT] = {0x0,     0x28000, 0x1E000,
-                                               0x28000, 0x28000, 0x28000};
-int Traffic::s_laneSpeed[4] = {0x1E000, 0x28000, 0x0, 0x0};
+int TrafficCar::s_scriptSpeed[SCRIPT_COUNT] = {0,        KMH(144), KMH(108),
+                                               KMH(144), KMH(144), KMH(144)};
+int Traffic::s_laneSpeed[4] = {KMH(108), KMH(144), 0, 0};
 
 /* This file's .sbss (0x800CB850; docs/data_map.md, ".bss"): two normals of
  * 16 bytes (a Vector3 and a word), each on 8. */
