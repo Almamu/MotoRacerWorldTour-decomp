@@ -44,6 +44,124 @@ void SndSetOutput(int mode);
 // The game's sounds: class Sfx (static methods)
 class Sfx {
 public:
+  // The sounds' ids (Play's), named as the banks' name tables name them
+  // (s_menuNames, s_raceNames and the bikes' sets, scenesound.cpp); 71, 82 and
+  // 91 have no name. SOUND_NONE: a table's entry without one.
+  enum {
+    SOUND_NONE = -1,
+    // the menus' (and the race's first ones)
+    SOUND_BACK,
+    SOUND_CANCEL,
+    SOUND_CLACK,
+    SOUND_CONTINUE,
+    SOUND_DEPLETT,
+    SOUND_FOCUS,
+    SOUND_GLASSBRK,
+    SOUND_SELECT,
+    SOUND_TITLE,
+    SOUND_VENT1,
+    SOUND_TICTIC,
+    SOUND_SELECT2,
+    SOUND_MRWT,
+    // the speaker's voice: b18 to b41, then the announcements
+    SOUND_B18,
+    SOUND_B41 = SOUND_B18 + 23,
+    SOUND_THREE,
+    SOUND_TWO,
+    SOUND_ONE,
+    SOUND_GO,
+    SOUND_TIMEOUT,
+    SOUND_TRYAGAIN,
+    SOUND_WRONGWAY,
+    SOUND_TOPSPEED,
+    SOUND_WINNER,
+    SOUND_A17,
+    SOUND_RACECOMPLETED,
+    SOUND_RACEOVER,
+    SOUND_A45,
+    SOUND_A46,
+    SOUND_A47,
+    SOUND_BESTLAP,
+    SOUND_YOUWIN,
+    SOUND_YOULOSE,
+    SOUND_A6,
+    SOUND_FINALLAP,
+    SOUND_GAMEOVER,
+    SOUND_NEWRECORD,
+    SOUND_A60,
+    SOUND_A58,
+    SOUND_A57,
+    SOUND_A56,
+    SOUND_A54,
+    SOUND_A55,
+    SOUND_A59,
+    // the race's
+    SOUND_START,
+    SOUND_START2,
+    SOUND_ALARM,
+    SOUND_CHECKPOINT,
+    SOUND_FINISH,
+    SOUND_IDLE = 72,
+    SOUND_IDLE2,
+    // the bikes' sets (s_dirtBikeNames, s_roadBikeNames)
+    SOUND_ACCEL,
+    SOUND_ACCEL2,
+    SOUND_ACC3,
+    SOUND_ACC4,
+    SOUND_DECEL,
+    SOUND_DECEL2,
+    SOUND_DEC3,
+    SOUND_DEC4,
+    SOUND_FREEWHEEL = 83,
+    // the race's again: skids, brakes, crashes, impacts, landings, surfaces
+    SOUND_DERAP, // a skid (French "dérapage")
+    SOUND_BRAKE1,
+    SOUND_BRAKE2,
+    SOUND_CRASH,
+    SOUND_WHEEL,
+    SOUND_WHEEL2,
+    SOUND_WHEEL3,
+    SOUND_CHOC1 = 92, // an impact
+    SOUND_CHOC2,
+    SOUND_CHOC_GRAVE, // a heavy impact
+    SOUND_ROULEMAN,
+    SOUND_LAND1,
+    SOUND_LAND2,
+    SOUND_HERBE,     // grass
+    SOUND_CRISS,     // a screech
+    SOUND_VIBRE,     // a kerb's rumble
+    SOUND_TERRE,     // dirt
+    SOUND_PONT_BOIS, // a wooden bridge
+    SOUND_HORN,
+    SOUND_LFO,  // the road engine's rumble, paired with its engine sound
+    SOUND_CRI1, // the rider's cries
+    SOUND_CRI2,
+    SOUND_CRI3,
+    SOUND_CRI4,
+    SOUND_CHUTE_PILOTE, // the rider's fall
+    SOUND_GLISSE        // the rider sliding
+  };
+  // A sound's volume (Play's, SetVolume's): 0 to VOLUME_MAX
+  enum { VOLUME_MAX = 0x7F };
+  // The volumes' channels (SetVolume, s_volumes): the engine's groups
+  // (s_volumeGroups), then the master's and the CD's, each 0 to
+  // CHANNEL_VOLUME_MAX
+  enum {
+    CHANNEL_MOTO,
+    CHANNEL_AMBIANCE,
+    CHANNEL_EFFECT,
+    CHANNEL_VOICE,
+    CHANNEL_SPECIAL,
+    CHANNEL_MASTER,
+    CHANNEL_CD,
+    CHANNEL_VOLUME_MAX = 0x3F
+  };
+  // The engine's pan (gSndWorld.emitterPan, s_twoPlayerPans): 0 left to 127
+  // right
+  enum { PAN_CENTRE = 0x40 };
+  // SetOutput's modes (SoundSettings::m_mode); a third, 2, is stereo too
+  enum { OUTPUT_MONO, OUTPUT_STEREO };
+
   static void Init(void);
   static void Quit(void);
   static void Update(void); // each frame
@@ -113,7 +231,7 @@ public:
   // master's and the CD's.
   static short s_volumes[8];
   // Set by LoadRace: the horn, tracks 14 and 15 (BikeSounds::UpdateBike plays
-  // it, sound 0x67, there when an entry asks: PadHandlers::Horn, chunk_38)
+  // it, Sfx::SOUND_HORN, there when an entry asks: PadHandlers::Horn, chunk_38)
   static s8 s_horn;
   // A two-player race (SetTwoPlayers; CModuleMr3::Start): each player's bike
   // sounds panned to their side (s_twoPlayerPans, 14 and 114; 0x40, the
