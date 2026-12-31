@@ -560,11 +560,12 @@ struct Race {
     STATE_COUNTDOWN, // CModuleMr3::StartCountdown
     STATE_RACING,
     STATE_REPLAYING,
-    STATE_OVER,         // over, no player's entry arrived: CModuleMr3::EndMenu
-    STATE_ENTRY_OUT,    // a HUD's state for its entry out
-                        // (CModuleMr3::PlayerHudLayout)
-    STATE_FINISHED,     // over, a player's entry arrived: EndMenuRanked
-    STATE_ENTRY_ARRIVED // the HUD's for its entry arrived
+    STATE_OVER,          // over, no player's entry arrived: CModuleMr3::EndMenu
+    STATE_ENTRY_OUT,     // a HUD's state for its entry out
+                         // (CModuleMr3::PlayerHudLayout)
+    STATE_FINISHED,      // over, a player's entry arrived: EndMenuRanked
+    STATE_ENTRY_ARRIVED, // the HUD's for its entry arrived
+    STATE_COUNT          // the HUD's layouts are by state (HudLayoutList)
   };
 
   // The race's mode (m_mode, one bit; Race::PostModules picks it from the game
