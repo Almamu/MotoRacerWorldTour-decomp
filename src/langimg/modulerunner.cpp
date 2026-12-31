@@ -27,10 +27,10 @@ struct ZeroInt {
 /* The constructor: the eight messages' and the slots' (GCC's), then its
  * fields. */
 ModuleRunner::ModuleRunner() {
-  m_frameTime = -1;
-  m_lastTime = -1;
-  m_time = -1;
-  m_startTime = -1;
+  m_frameTime = TIME_UNSET;
+  m_lastTime = TIME_UNSET;
+  m_time = TIME_UNSET;
+  m_startTime = TIME_UNSET;
   m_nextId = 0;
   m_list = 0;
   m_frames = 0;
@@ -40,22 +40,22 @@ ModuleRunner::ModuleRunner() {
 ModuleRunner::~ModuleRunner() { RemoveKind(CModule::KIND_ANY); }
 
 /* The timer ticked, and the frame's time and the first kept. */
-void ModuleRunner::Tick(int a) {
-  int t;
+void ModuleRunner::Tick(int start) {
+  int lastTime;
 
-  if (a) {
+  if (start) {
     gTimer.Start();
   } else {
     gTimer.Update();
   }
-  t = m_time;
-  m_lastTime = t;
+  lastTime = m_time;
+  m_lastTime = lastTime;
   m_time = gTimer.m_now.m_t;
-  if (t == -1) {
+  if (lastTime == TIME_UNSET) {
     m_lastTime = m_time;
   }
   m_frameTime = m_time - m_lastTime;
-  if (m_startTime == -1) {
+  if (m_startTime == TIME_UNSET) {
     m_startTime = m_time;
   }
 }
@@ -66,67 +66,67 @@ ModuleMsg::ModuleMsg() {
 }
 
 /* The first free item of eight, set up: its values by what it does follow. */
-ModuleMsg *ModuleRunner::Post(int a, int b, int what, ...) {
-  ModuleMsg *p = m_msgs;
-  ModuleMsg *t = 0;
+ModuleMsg *ModuleRunner::Post(int pass, int delay, int what, ...) {
+  ModuleMsg *msg = m_msgs;
+  ModuleMsg *found = 0;
   va_list ap;
   int i = 0;
-  int x;
+  int kind;
 
-  while (!t) {
+  while (!found) {
     if (i >= ModuleRunner::MSG_COUNT) {
       break;
     }
-    if (p->m_free == 1) {
-      t = p;
+    if (msg->m_free == 1) {
+      found = msg;
     }
-    p++;
+    msg++;
     i++;
   }
   va_start(ap, what);
-  if (t) {
-    t->m_free = 0;
-    t->m_what = what;
-    t->m_delay = b;
-    t->m_pass = a;
-    t->m_postTime = gTimer.m_now.m_t;
+  if (found) {
+    found->m_free = 0;
+    found->m_what = what;
+    found->m_delay = delay;
+    found->m_pass = pass;
+    found->m_postTime = gTimer.m_now.m_t;
     switch (what) {
     case ModuleMsg::WHAT_NONE:
       break;
     case ModuleMsg::WHAT_DELETE:
-      t->m_module = va_arg(ap, CModule *);
+      found->m_module = va_arg(ap, CModule *);
       break;
     case ModuleMsg::WHAT_CREATE:
-      t->m_kind = va_arg(ap, int);
-      t->m_subKind = va_arg(ap, int);
-      t->m_arg = va_arg(ap, int *);
-      t->m_moduleFlags = va_arg(ap, int);
+      found->m_kind = va_arg(ap, int);
+      found->m_subKind = va_arg(ap, int);
+      found->m_arg = va_arg(ap, int *);
+      found->m_moduleFlags = va_arg(ap, int);
       break;
     case ModuleMsg::WHAT_SET_DISPLAY:
     case ModuleMsg::WHAT_SET_SUB:
     case ModuleMsg::WHAT_SET_LIFE:
-      t->m_module = va_arg(ap, CModule *);
-      t->m_value = va_arg(ap, int);
+      found->m_module = va_arg(ap, CModule *);
+      found->m_value = va_arg(ap, int);
       break;
     case ModuleMsg::WHAT_SET_SLOTS:
-      t->m_slotsOwner = va_arg(ap, ModuleSlotsOwner *);
-      t->m_slotCount = 0;
-      if (t->m_slotsOwner) {
-        int *q = t->m_slotKinds;
+      found->m_slotsOwner = va_arg(ap, ModuleSlotsOwner *);
+      found->m_slotCount = 0;
+      if (found->m_slotsOwner) {
+        int *kinds = found->m_slotKinds;
 
       more:
-        x = va_arg(ap, int);
-        if (x) {
-          // the byte offset added to the array's address (matching: q[n]
+        kind = va_arg(ap, int);
+        if (kind) {
+          // the byte offset added to the array's address (matching: kinds[n]
           // gives the addu its operands the other way round)
-          *(int *)((char *)q + (t->m_slotCount++ << 2)) = x;
+          *(int *)((char *)kinds + (found->m_slotCount++ << 2)) = kind;
           goto more;
         }
       }
       break;
     }
   }
-  return t;
+  return found;
 }
 
 // The word after its jump table, the end of this file's .rodata
@@ -144,170 +144,176 @@ int ModuleRunner::RunMessages() {
 
     do {
       for (i = 0; i < MSG_COUNT; i++) {
-        ModuleMsg *m = &((ModuleMsg *)this)[i];
+        ModuleMsg *msg = &((ModuleMsg *)this)[i];
 
-        if (m->m_free || m->m_pass != pass) {
+        if (msg->m_free || msg->m_pass != pass) {
           continue;
         }
-        if (m->m_delay != -1 && m->m_postTime + m->m_delay < gTimer.m_now.m_t) {
+        if (msg->m_delay != ModuleMsg::NO_DELAY &&
+            msg->m_postTime + msg->m_delay < gTimer.m_now.m_t) {
           continue;
         }
-        switch (m->m_what) {
+        switch (msg->m_what) {
         case ModuleMsg::WHAT_NONE:
           break;
         case ModuleMsg::WHAT_SET_SLOTS:
-          SetSlotsV(m->m_slotsOwner, m->m_slotCount, m->m_slotKinds);
+          SetSlotsV(msg->m_slotsOwner, msg->m_slotCount, msg->m_slotKinds);
           break;
         case ModuleMsg::WHAT_DELETE: {
-          int k = -1;
+          int slotIndex = -1;
 
           if (m_slots.m_owner) {
-            ModuleSlots *a = &m_slots;
-            CModule *x = m->m_module;
+            ModuleSlots *slots = &m_slots;
+            CModule *module = msg->m_module;
             int j;
 
-            for (j = 0; j < a->m_count; j++) {
-              if (x == ((CModule **)a->m_modules)[j]) {
-                k = j;
+            for (j = 0; j < slots->m_count; j++) {
+              if (module == ((CModule **)slots->m_modules)[j]) {
+                slotIndex = j;
                 break;
               }
             }
-            if (k != -1) {
-              x->Stop();
-              m->m_what = ModuleMsg::WHAT_SLOT_GONE;
-              m->m_module = 0;
+            if (slotIndex != -1) {
+              module->Stop();
+              msg->m_what = ModuleMsg::WHAT_SLOT_GONE;
+              msg->m_module = 0;
             }
           }
-          if (m->m_module) {
-            m->m_module->ClearDisplay();
-            m->m_module->Stop();
-            Remove(m->m_module);
+          if (msg->m_module) {
+            msg->m_module->ClearDisplay();
+            msg->m_module->Stop();
+            Remove(msg->m_module);
           }
           break;
         }
         case ModuleMsg::WHAT_CREATE: {
-          CModule *x;
-          int k;
+          CModule *module;
+          int slotIndex;
 
-          switch (m->m_kind) {
+          switch (msg->m_kind) {
           case CModule::KIND_MR3:
-            x = new CModuleMr3;
+            module = new CModuleMr3;
             break;
           case CModule::KIND_MENU:
-            x = new CModuleMenu;
+            module = new CModuleMenu;
             break;
           case CModule::KIND_GAME_MENU:
-            x = new CModuleGameMenu;
+            module = new CModuleGameMenu;
             break;
           }
-          k = -1;
+          slotIndex = -1;
           if (m_slots.m_owner) {
-            ModuleSlots *a = &m_slots;
-            int c = m->m_kind;
+            ModuleSlots *slots = &m_slots;
+            int kind = msg->m_kind;
             int j;
 
-            for (j = 0; j < a->m_count; j++) {
-              if (c == a->m_kinds[j]) {
-                k = j;
+            for (j = 0; j < slots->m_count; j++) {
+              if (kind == slots->m_kinds[j]) {
+                slotIndex = j;
                 break;
               }
             }
-            if (k >= 0) {
-              if (x->Create(m->m_arg)) {
-                m_slots.m_modules[k] = x;
-                x = 0;
-                m_slots.m_args[k] = m->m_arg;
-                m_slots.m_passes[k] = m->m_pass;
-                m_slots.m_flags[k] = m->m_moduleFlags;
-                m->m_what = ModuleMsg::WHAT_SLOT_MADE;
+            if (slotIndex >= 0) {
+              if (module->Create(msg->m_arg)) {
+                m_slots.m_modules[slotIndex] = module;
+                module = 0;
+                m_slots.m_args[slotIndex] = msg->m_arg;
+                m_slots.m_passes[slotIndex] = msg->m_pass;
+                m_slots.m_flags[slotIndex] = msg->m_moduleFlags;
+                msg->m_what = ModuleMsg::WHAT_SLOT_MADE;
               } else {
                 m_slots.m_count--;
-                if (!x) {
+                if (!module) {
                   break;
                 }
-                delete x;
-                x = 0;
+                delete module;
+                module = 0;
               }
             }
           }
-          if (x) {
-            if (x->Create(m->m_arg)) {
-              if (gMr3ModuleRunner.Add(x, m->m_subKind, -1, m->m_arg)) {
-                if (x->SetDisplay(*m->m_arg)) {
-                  x->m_flags = m->m_moduleFlags | 0x80;
+          if (module) {
+            if (module->Create(msg->m_arg)) {
+              if (gMr3ModuleRunner.Add(module, msg->m_subKind,
+                                       CModule::LIFE_FOREVER, msg->m_arg)) {
+                if (module->SetDisplay(*msg->m_arg)) {
+                  module->m_flags =
+                      msg->m_moduleFlags | CModule::FLAG_FIRST_FRAME;
                 } else {
-                  Remove(x);
-                  x = 0;
+                  Remove(module);
+                  module = 0;
                 }
               } else {
-                delete x;
-                x = 0;
+                delete module;
+                module = 0;
               }
             } else {
-              x->Destroy();
+              module->Destroy();
             }
           }
           break;
         }
         case ModuleMsg::WHAT_SLOT_MADE:
           made++;
-          m->m_what = ModuleMsg::WHAT_NONE;
+          msg->m_what = ModuleMsg::WHAT_NONE;
           break;
         case ModuleMsg::WHAT_SLOT_GONE:
           gone++;
-          m->m_what = ModuleMsg::WHAT_NONE;
+          msg->m_what = ModuleMsg::WHAT_NONE;
           break;
         case ModuleMsg::WHAT_SET_DISPLAY:
-          m->m_module->SetDisplay(m->m_value);
+          msg->m_module->SetDisplay(msg->m_value);
           break;
         case ModuleMsg::WHAT_SET_SUB:
-          m->m_module->m_sub = m->m_value;
+          msg->m_module->m_sub = msg->m_value;
           break;
         case ModuleMsg::WHAT_SET_LIFE:
-          m->m_module->m_life = m->m_value;
+          msg->m_module->m_life = msg->m_value;
           break;
         }
-        if (m->m_what != ModuleMsg::WHAT_SLOT_MADE &&
-            m->m_what != ModuleMsg::WHAT_SLOT_GONE) {
-          m->m_free = 1;
+        if (msg->m_what != ModuleMsg::WHAT_SLOT_MADE &&
+            msg->m_what != ModuleMsg::WHAT_SLOT_GONE) {
+          msg->m_free = 1;
         }
       }
       {
-        ModuleSlotsOwner *l = m_slots.m_owner;
-        int ok = 1;
+        ModuleSlotsOwner *owner = m_slots.m_owner;
+        int adding = 1;
 
-        if (l) {
+        if (owner) {
           if (made == m_slots.m_count) {
-            if (l->Load()) {
-              int n = 0; // the slots' modules added
+            if (owner->Load()) {
+              int added = 0; // the slots' modules added
 
               pass = 0;
               for (; pass < PASS_COUNT; pass++) {
                 for (i = 0; i < m_slots.m_count; i++) {
                   if (m_slots.m_passes[i] == pass) {
-                    CModule *x = m_slots.m_modules[i];
+                    CModule *module = m_slots.m_modules[i];
 
-                    if (ok && gMr3ModuleRunner.Add(x, m_slots.m_passes[i], -1,
-                                                   m_slots.m_args[i])) {
-                      n++;
-                      if (x->SetDisplay(*m_slots.m_args[i])) {
-                        x->m_flags = m_slots.m_flags[i] | 0x80;
+                    if (adding &&
+                        gMr3ModuleRunner.Add(module, m_slots.m_passes[i],
+                                             CModule::LIFE_FOREVER,
+                                             m_slots.m_args[i])) {
+                      added++;
+                      if (module->SetDisplay(*m_slots.m_args[i])) {
+                        module->m_flags =
+                            m_slots.m_flags[i] | CModule::FLAG_FIRST_FRAME;
                       } else {
-                        Remove(x);
+                        Remove(module);
                       }
-                    } else if (x) {
-                      delete x;
+                    } else if (module) {
+                      delete module;
                     }
                   }
                 }
               }
-              if (n == m_slots.m_count) {
+              if (added == m_slots.m_count) {
                 m_slots.m_owner->Start();
               }
               made = 0;
             }
           } else if (gone == m_slots.m_count) {
-            if (l->Stop()) {
+            if (owner->Stop()) {
               for (i = 0; i < m_slots.m_count; i++) {
                 ((CModule *)m_slots.m_modules[i])->ClearDisplay();
                 ((CModule *)m_slots.m_modules[i])->Stop();
@@ -321,13 +327,13 @@ int ModuleRunner::RunMessages() {
         }
       }
       for (all = 1, i = 0; all; i++) {
-        ModuleMsg *m;
+        ModuleMsg *msg;
 
         if (i >= MSG_COUNT) {
           break;
         }
-        m = &((ModuleMsg *)this)[i];
-        all &= m->m_free || m->m_pass != pass;
+        msg = &((ModuleMsg *)this)[i];
+        all &= msg->m_free || msg->m_pass != pass;
       }
       i = 0;
     } while (!all);
@@ -349,15 +355,15 @@ extern u8 gModuleUnread; // cleared every frame, read nowhere
  * 0 (sll, bgez); written as truth values, GCC tests them with andi. */
 int ModuleRunner::Frame() {
   int i;
-  ModuleNode *n;
+  ModuleNode *node;
   ModuleNode *all;
-  CModule *x;
+  CModule *module;
   CModule *best;
   int more;
 
   gModuleAdding = 0;
   gModuleUnread = 0;
-  for (i = 0; i < 1; i++) {
+  for (i = 0; i < 1; i++) { // the first display only
     if (gDisplayTable.m_items[i]) {
       gDisplayTable.m_items[i]->m_used = 0;
     }
@@ -366,127 +372,130 @@ int ModuleRunner::Frame() {
   Tick(0);
   CanimBase::UpdateClocks();
   if (m_list) {
-    // A node variable of its own: through n, used by the later loops too, the
-    // node and the -1 took each other's saved registers.
-    ModuleNode *l = m_list;
+    // A node variable of its own: through node, used by the later loops too,
+    // the node and the -1 took each other's saved registers.
+    ModuleNode *listNode = m_list;
 
     do {
-      x = l->m_obj;
-      if (x->m_life != -1 && m_time - x->m_start >= x->m_life) {
-        x->ClearDisplay();
-        Remove(x);
+      module = listNode->m_obj;
+      if (module->m_life != CModule::LIFE_FOREVER &&
+          m_time - module->m_start >= module->m_life) {
+        module->ClearDisplay();
+        Remove(module);
       }
-    } while ((l = l->m_next));
+    } while ((listNode = listNode->m_next));
   }
   all = gMr3ModuleRunner.m_list;
   if (all) {
-    n = all;
+    node = all;
     do {
-      x = n ? n->m_obj : 0;
-      if (x) {
-        gModuleAdding = x;
-        if (x->m_f.m_input < 0 && x->m_padHandlers) {
-          x->m_padEvents = InputPoll(x->m_padHandlers, x);
+      module = node ? node->m_obj : 0;
+      if (module) {
+        gModuleAdding = module;
+        if (module->m_f.m_input < 0 && module->m_padHandlers) {
+          module->m_padEvents = InputPoll(module->m_padHandlers, module);
         } else {
-          x->m_padEvents = 0;
+          module->m_padEvents = 0;
         }
         gModuleAdding = 0;
       }
-    } while ((n = n->m_next));
+    } while ((node = node->m_next));
     best = 0;
-    n = all;
+    node = all;
     do {
-      x = n ? n->m_obj : 0;
-      if (x) {
-        if (x->m_f.m_inputAsked < 0 && (!best || best->m_id < x->m_id)) {
-          best = x;
+      module = node ? node->m_obj : 0;
+      if (module) {
+        if (module->m_f.m_inputAsked < 0 &&
+            (!best || best->m_id < module->m_id)) {
+          best = module;
         }
-        x->m_f.m_inputLatest = 0;
+        module->m_f.m_inputLatest = 0;
       }
-    } while ((n = n->m_next));
+    } while ((node = node->m_next));
     if (best) {
       best->m_f.m_inputLatest = 1;
     }
     more = 1; // never cleared, but tested at the end of each pass as the
               // original does
-    n = all;
+    node = all;
     do {
-      x = n ? n->m_obj : 0;
-      if (x) {
-        ModuleNode *m;
+      module = node ? node->m_obj : 0;
+      if (module) {
+        ModuleNode *other;
 
-        gModuleAdding = x;
-        m = all;
+        gModuleAdding = module;
+        other = all;
         do {
-          CModule *y = m ? m->m_obj : 0;
+          CModule *otherModule = other ? other->m_obj : 0;
 
-          if (y != x && y->m_f.m_inputLatest < 0) {
+          if (otherModule != module && otherModule->m_f.m_inputLatest < 0) {
             if (InputNoneHeld()) {
-              ModuleNode *k;
+              ModuleNode *drawNode;
 
-              y->m_f.m_input = y->m_f.m_inputOn;
-              k = all;
+              otherModule->m_f.m_input = otherModule->m_f.m_inputOn;
+              drawNode = all;
               do {
-                (k ? k->m_obj : 0)->m_f.m_inputAsked = 0;
-              } while ((k = k->m_next));
+                (drawNode ? drawNode->m_obj : 0)->m_f.m_inputAsked = 0;
+              } while ((drawNode = drawNode->m_next));
               gMr3ModuleRunner.m_nextId = 0;
             }
-            if (x->m_f.m_input < 0) {
-              InputReleaseAll(x->m_padHandlers, x);
-              x->m_f.m_input = 0;
+            if (module->m_f.m_input < 0) {
+              InputReleaseAll(module->m_padHandlers, module);
+              module->m_f.m_input = 0;
             }
           }
-        } while ((m = m->m_next));
+        } while ((other = other->m_next));
         gModuleAdding = 0;
       }
       if (!more) {
         break;
       }
-    } while ((n = n->m_next));
-    n = all;
+    } while ((node = node->m_next));
+    node = all;
     do {
-      x = n ? n->m_obj : 0;
-      if (x) {
-        int b;
+      module = node ? node->m_obj : 0;
+      if (module) {
+        int active;
 
-        gModuleAdding = x;
-        b = x->m_f.m_active; // read into a local: andi, negu, beqz
-        if (b) {
-          x->Frame();
-          x->m_f.m_firstFrame = 0;
+        gModuleAdding = module;
+        active = module->m_f.m_active; // read into a local: andi, negu, beqz
+        if (active) {
+          module->Frame();
+          module->m_f.m_firstFrame = 0;
         }
         gModuleAdding = 0;
       }
-    } while ((n = n->m_next));
+    } while ((node = node->m_next));
   }
   i = 0;
   Sfx::Update();
   {
     ModuleNode *last = Last();
-    DisplayHolder *sc = gDisplayTable.m_items[i];
+    DisplayHolder *holder = gDisplayTable.m_items[i];
 
-    if (sc) {
-      Display *v = sc->m_display;
+    if (holder) {
+      Display *display = holder->m_display;
 
-      gDisplay = v;
-      if (v && v->m_ready) {
-        ModuleNode *k = last;
-        int r = 0;
+      gDisplay = display;
+      if (display && display->m_ready) {
+        ModuleNode *drawNode = last;
+        int drawn = 0;
 
-        v->BeginFrame();
-        for (; k; k = k->m_prev) {
-          x = k->m_obj;
-          gModuleAdding = x;
-          if (x->m_display == i && !v->m_lost && x->m_f.m_visible < 0) {
-            r = x->Draw();
+        display->BeginFrame();
+        for (; drawNode; drawNode = drawNode->m_prev) {
+          module = drawNode->m_obj;
+          gModuleAdding = module;
+          if (module->m_display == i && !display->m_lost &&
+              module->m_f.m_visible < 0) {
+            drawn = module->Draw();
           }
         }
-        v->EndFrame();
-        if (r) {
-          v->Render();
+        display->EndFrame();
+        if (drawn) {
+          display->Render();
         }
-        v->m_unused20 = 0;
-        v->Flip();
+        display->m_unused20 = 0;
+        display->Flip();
       }
       Game::FrameEndHook(0);
     }
@@ -497,120 +506,120 @@ int ModuleRunner::Frame() {
 
 /* An object added to the list, before the first of its sub-kind or
  * higher. */
-int ModuleRunner::Add(CModule *x, int sub, int s, int *args) {
-  int r;
+int ModuleRunner::Add(CModule *module, int sub, int life, int *args) {
+  int added;
 
-  gModuleAdding = x;
-  r = Start(x, s, args);
-  if (r) {
+  gModuleAdding = module;
+  added = Start(module, life, args);
+  if (added) {
     int found = 0;
     int head;
-    ModuleNode *n;
-    ModuleNode *m;
+    ModuleNode *node;
+    ModuleNode *newNode;
     ModuleNode *first;
     ModuleNode *prev;
 
     if (sub == CModule::SUB_ANY) {
       sub = CModule::SUB_LAST;
     }
-    x->m_sub = sub;
-    n = m_list;
+    module->m_sub = sub;
+    node = m_list;
     head = 0;
-    first = n;
-    if (n) {
-      while (!found && n) {
-        if (n->m_obj->m_sub >= sub) {
+    first = node;
+    if (node) {
+      while (!found && node) {
+        if (node->m_obj->m_sub >= sub) {
           found = 1;
-          if (n == first) {
+          if (node == first) {
             head = 1;
           }
         } else {
-          prev = n;
-          n = n->m_next;
+          prev = node;
+          node = node->m_next;
         }
       }
       if (found) {
-        m = new ModuleNode;
-        if (m) {
-          ModuleNode *p;
+        newNode = new ModuleNode;
+        if (newNode) {
+          ModuleNode *before;
 
-          m->m_obj = x;
-          p = n->m_prev;
-          m->m_next = n;
-          m->m_prev = p;
-          if (p) {
-            p->m_next = m;
+          newNode->m_obj = module;
+          before = node->m_prev;
+          newNode->m_next = node;
+          newNode->m_prev = before;
+          if (before) {
+            before->m_next = newNode;
           }
-          n->m_prev = m;
+          node->m_prev = newNode;
           if (head) {
-            m_list = m;
+            m_list = newNode;
           }
         }
       } else {
-        m = new ModuleNode;
-        if (m) {
-          m->m_obj = x;
-          m->m_prev = prev;
-          m->m_next = 0;
-          prev->m_next = m;
+        newNode = new ModuleNode;
+        if (newNode) {
+          newNode->m_obj = module;
+          newNode->m_prev = prev;
+          newNode->m_next = 0;
+          prev->m_next = newNode;
         } else {
-          r = 0;
+          added = 0;
         }
       }
     } else {
-      m = new ModuleNode;
-      if (m) {
-        m_list = m;
-        m->m_obj = x;
-        m->m_prev = 0;
-        m->m_next = 0;
+      newNode = new ModuleNode;
+      if (newNode) {
+        m_list = newNode;
+        newNode->m_obj = module;
+        newNode->m_prev = 0;
+        newNode->m_next = 0;
       } else {
-        r = 0;
+        added = 0;
       }
     }
   }
   gModuleAdding = 0;
-  return r;
+  return added;
 }
 
 /* The first in the list of a kind (KIND_ANY: any) and a sub-kind (SUB_ANY:
  * any). */
 CModule *ModuleRunner::Find(int kind, int sub) {
-  CModule *r = 0;
-  ModuleNode *n = m_list;
+  CModule *found = 0;
+  ModuleNode *node = m_list;
 
-  while (n && !r) {
-    CModule *x = n->m_obj;
+  while (node && !found) {
+    CModule *module = node->m_obj;
 
-    if ((kind == CModule::KIND_ANY || x->m_kind == kind) &&
-        (sub == CModule::SUB_ANY || x->m_sub == sub)) {
-      r = x;
+    if ((kind == CModule::KIND_ANY || module->m_kind == kind) &&
+        (sub == CModule::SUB_ANY || module->m_sub == sub)) {
+      found = module;
     } else {
-      n = n->m_next;
+      node = node->m_next;
     }
   }
-  return r;
+  return found;
 }
 
 /* The last in the list. */
 ModuleNode *ModuleRunner::Last() {
-  ModuleNode *n = m_list;
+  ModuleNode *node = m_list;
 
-  if (n) {
-    while (n->m_next) {
-      n = n->m_next;
+  if (node) {
+    while (node->m_next) {
+      node = node->m_next;
     }
   }
-  return n;
+  return node;
 }
 
 /* An object taken out of the list and deleted. */
-int ModuleRunner::Remove(CModule *x) {
-  ModuleNode *n = m_list;
+int ModuleRunner::Remove(CModule *module) {
+  ModuleNode *node = m_list;
 
-  if (x && n) {
-    if (x == n->m_obj) {
-      ModuleNode *next = n->m_next;
+  if (module && node) {
+    if (module == node->m_obj) {
+      ModuleNode *next = node->m_next;
 
       m_list = next;
       if (next) {
@@ -619,12 +628,12 @@ int ModuleRunner::Remove(CModule *x) {
     } else {
       int found = 0;
 
-      n = n->m_next;
-      while (!found && n) {
-        ModuleNode *next = n->m_next;
+      node = node->m_next;
+      while (!found && node) {
+        ModuleNode *next = node->m_next;
 
-        if (x == n->m_obj) {
-          ModuleNode *prev = n->m_prev;
+        if (module == node->m_obj) {
+          ModuleNode *prev = node->m_prev;
 
           found = 1;
           if (prev) {
@@ -634,17 +643,17 @@ int ModuleRunner::Remove(CModule *x) {
             next->m_prev = prev;
           }
         } else {
-          n = next;
+          node = next;
         }
       }
     }
-    n->m_obj = 0;
-    x->Destroy();
-    if (n) {
-      delete n;
+    node->m_obj = 0;
+    module->Destroy();
+    if (node) {
+      delete node;
     }
-    if (x) {
-      delete x;
+    if (module) {
+      delete module;
     }
   }
   return 1;
@@ -652,36 +661,36 @@ int ModuleRunner::Remove(CModule *x) {
 
 /* The list's objects of a kind (KIND_ANY: all) stopped and deleted. */
 int ModuleRunner::RemoveKind(int kind) {
-  ModuleNode *n = m_list;
+  ModuleNode *node = m_list;
 
-  while (n) {
-    ModuleNode *next = n->m_next;
+  while (node) {
+    ModuleNode *next = node->m_next;
 
-    if (kind == CModule::KIND_ANY || n->m_obj->m_kind == kind) {
-      n->m_obj->ClearDisplay();
-      n->m_obj->Stop();
-      Remove(n->m_obj);
+    if (kind == CModule::KIND_ANY || node->m_obj->m_kind == kind) {
+      node->m_obj->ClearDisplay();
+      node->m_obj->Stop();
+      Remove(node->m_obj);
     }
-    n = next;
+    node = next;
   }
   m_list = 0;
   return 1;
 }
 
-int ModuleRunner::Start(CModule *x, int s, int *args) {
-  int r = 0;
+int ModuleRunner::Start(CModule *module, int life, int *args) {
+  int started = 0;
 
-  if (x) {
-    r = x->Start(args);
-    if (!r) {
-      x->Stop();
-      x = 0;
+  if (module) {
+    started = module->Start(args);
+    if (!started) {
+      module->Stop();
+      module = 0;
     }
-    if (s != -1) {
-      x->m_life = s;
+    if (life != CModule::LIFE_FOREVER) {
+      module->m_life = life;
     }
   }
-  return r;
+  return started;
 }
 
 ModuleSlots::ModuleSlots() {
@@ -719,32 +728,32 @@ ModuleSlots::~ModuleSlots() {
 }
 
 /* The arguments up to a 0 (and it) passed on as an array. */
-void ModuleRunner::SetSlots(ModuleSlotsOwner *first, ...) {
-  int rest[8];
-  int n;
-  int v;
-  int *p;
+void ModuleRunner::SetSlots(ModuleSlotsOwner *owner, ...) {
+  int kinds[8];
+  int count;
+  int kind;
+  int *next;
   va_list ap;
 
-  if (!first) {
+  if (!owner) {
     SetSlotsV(0, 0, 0);
     return;
   }
-  va_start(ap, first);
-  n = 0;
-  p = rest;
+  va_start(ap, owner);
+  count = 0;
+  next = kinds;
   do {
-    v = va_arg(ap, int);
-    n++;
-    *p++ = v;
-  } while (v);
-  SetSlotsV(first, n, rest);
+    kind = va_arg(ap, int);
+    count++;
+    *next++ = kind;
+  } while (kind);
+  SetSlotsV(owner, count, kinds);
 }
 
 /* The values' arrays freed (no lists) or made for n values. */
-void ModuleRunner::SetSlotsV(ModuleSlotsOwner *first, int n, int *rest) {
-  m_slots.m_owner = first;
-  if (!first) {
+void ModuleRunner::SetSlotsV(ModuleSlotsOwner *owner, int count, int *kinds) {
+  m_slots.m_owner = owner;
+  if (!owner) {
     if (m_slots.m_kinds) {
       delete[] m_slots.m_kinds;
       m_slots.m_kinds = 0;
@@ -767,26 +776,26 @@ void ModuleRunner::SetSlotsV(ModuleSlotsOwner *first, int n, int *rest) {
     }
     m_slots.m_count = 0;
   } else {
-    int sz = n * 4;
+    int size = count * sizeof(int);
     int i;
-    int *q;
+    int *flags;
 
-    m_slots.m_kinds = new int[n];
-    m_slots.m_modules = new CModule *[n];
-    memset(m_slots.m_modules, 0, sz);
-    m_slots.m_args = new int *[n];
-    memset(m_slots.m_args, 0, sz);
-    m_slots.m_passes = new int[n];
-    memset(m_slots.m_passes, 0, sz);
-    q = (int *)new ZeroInt[n];
-    m_slots.m_flags = q;
-    memset(q, 0, sz);
-    m_slots.m_owner->m_count = n;
+    m_slots.m_kinds = new int[count];
+    m_slots.m_modules = new CModule *[count];
+    memset(m_slots.m_modules, 0, size);
+    m_slots.m_args = new int *[count];
+    memset(m_slots.m_args, 0, size);
+    m_slots.m_passes = new int[count];
+    memset(m_slots.m_passes, 0, size);
+    flags = (int *)new ZeroInt[count];
+    m_slots.m_flags = flags;
+    memset(flags, 0, size);
+    m_slots.m_owner->m_count = count;
     m_slots.m_owner->m_args = m_slots.m_args;
     m_slots.m_owner->m_modules = m_slots.m_modules;
-    m_slots.m_count = n;
-    for (i = 0; i < n; i++) {
-      m_slots.m_kinds[i] = rest[i];
+    m_slots.m_count = count;
+    for (i = 0; i < count; i++) {
+      m_slots.m_kinds[i] = kinds[i];
     }
   }
 }

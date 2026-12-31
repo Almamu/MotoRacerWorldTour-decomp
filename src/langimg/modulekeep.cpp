@@ -61,7 +61,7 @@ int CModuleKeep::Draw() {
 
 int CModuleKeep::Frame() {
   RestoreKeptGlobals(this);
-  if ((m_flagsByte >> 7) && m_objects) {
+  if ((m_flagsByte >> FIRST_FRAME_SHIFT) && m_objects) {
     m_objects->FindTops();
   }
   m_frames++;

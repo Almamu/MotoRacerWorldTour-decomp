@@ -65,7 +65,13 @@ struct CModule {
     KIND_ANY         // ModuleRunner::Find and RemoveKind: every kind
   };
   // The flags' bits (m_flags, CModuleFlags; ModuleMsg::m_moduleFlags)
-  enum { FLAG_ACTIVE = 1, FLAG_VISIBLE = 2, FLAG_INPUT = 4 };
+  enum {
+    FLAG_ACTIVE = 1,
+    FLAG_VISIBLE = 2,
+    FLAG_INPUT = 4,
+    FLAG_FIRST_FRAME = 0x80, // m_firstFrame
+    FIRST_FRAME_SHIFT = 7
+  };
   // The sub-kinds order the runner's list (m_sub, 0 to 4)
   enum {
     SUB_LAST = 4, // the last (ModuleRunner::Add puts SUB_ANY here)
@@ -443,14 +449,15 @@ struct ModuleMsg {
     WHAT_SET_SLOTS    // the runner's slots set (m_slotsOwner, m_slotKinds)
   };
 
-  int m_free;        // 1: free
-  int m_delay;       // its delay, or -1
-  int m_postTime;    // when it was posted
-  int m_what;        // what it does (WHAT_*)
-  int m_pass;        // the pass it runs in
-  CModule *m_module; // the module
-  int m_kind;        // the kind to make
-  int m_subKind;     // its sub-kind
+  int m_free;             // 1: free
+  enum { NO_DELAY = -1 }; // m_delay: run in the next pass
+  int m_delay;            // its delay, or NO_DELAY
+  int m_postTime;         // when it was posted
+  int m_what;             // what it does (WHAT_*)
+  int m_pass;             // the pass it runs in
+  CModule *m_module;      // the module
+  int m_kind;             // the kind to make
+  int m_subKind;          // its sub-kind
   union {
     int *m_arg;  // its setup's argument (WHAT_CREATE)
     int m_value; // the display, sub-kind or life set (WHAT_SET_*)
@@ -517,8 +524,9 @@ struct ModuleSlots {
 
 struct ModuleRunner {
   enum {
-    MSG_COUNT = 8, // the messages (m_msgs)
-    PASS_COUNT = 5 // the passes the messages run in (ModuleMsg::m_pass)
+    MSG_COUNT = 8,  // the messages (m_msgs)
+    PASS_COUNT = 5, // the passes the messages run in (ModuleMsg::m_pass)
+    TIME_UNSET = -1 // m_time and m_startTime before the first tick
   };
 
   ModuleMsg m_msgs[MSG_COUNT];
@@ -534,14 +542,14 @@ struct ModuleRunner {
   void Tick(int start);
   int RunMessages();
   int Frame();
-  int Add(CModule *x, int sub, int life, int *args);
+  int Add(CModule *module, int sub, int life, int *args);
   CModule *Find(int kind, int sub);
   ModuleNode *Last();
-  int Remove(CModule *x);
+  int Remove(CModule *module);
   int RemoveKind(int kind);
-  int Start(CModule *x, int life, int *args);
+  int Start(CModule *module, int life, int *args);
   void SetSlots(ModuleSlotsOwner *owner, ...);
-  void SetSlotsV(ModuleSlotsOwner *owner, int n, int *kinds);
+  void SetSlotsV(ModuleSlotsOwner *owner, int count, int *kinds);
   // The first free message of the eight, set up to run in the pass after the
   // delay (or -1): what's after what is what it does takes (ModuleMsg::WHAT_*)
   ModuleMsg *Post(int pass, int delay, int what, ...);
