@@ -95,13 +95,15 @@ struct CanimBits {
 
 class CanimBase {
 public:
-  // m_id: its kind (3 to 5 all CanimMove's, Cobjet::ApplyAnim; no CanimMove of
-  // this game sets 3 or 5)
+  // m_id: its kind (KIND_MOVE to KIND_MOVE_UNUSED all CanimMove's,
+  // Cobjet::ApplyAnim; no CanimMove of this game sets 3 or 5)
   enum {
+    KIND_ANY = -1,    // Cobjet::StopAnims, RestartAnims: of every kind
     KIND_SIDE = 1,    // CanimSide
     KIND_VERTEX,      // CanimVertex
     KIND_MOVE,        // CanimMove
     KIND_MOVE_CAMERA, // CanimMoveCamera
+    KIND_MOVE_UNUSED  // a third CanimMove kind, none made in this game
   };
   // m_play: at a key, whether it goes on
   enum {
@@ -125,6 +127,8 @@ public:
   // m_flags' view of m_bits.m_dir: its bits, and its sign's (the key's
   // m_time going backwards)
   enum { DIR_MASK = 0xF, DIR_SIGN_SHIFT = 3 };
+  // m_flags' views of m_bits.m_hold and m_snap
+  enum { HOLD_MASK = 0xF00, SNAP_MASK = 0xF000 };
   // m_progress through the step, 16.16: 1.0 at its end
   enum { PROGRESS_SHIFT = 16, PROGRESS_END = 1 << PROGRESS_SHIFT };
 
