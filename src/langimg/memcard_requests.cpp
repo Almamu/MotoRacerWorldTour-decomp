@@ -22,18 +22,18 @@ extern const char gCardSaveLogFormat[];
  * name; unless the flags say otherwise, the card header filled in (the
  * title in Shift-JIS, the icon's palette and frames, the size in blocks)
  * and the file created first. */
-int Card::FileSave(int n, char *name, char *title, u8 *hdr, int size,
+int Card::FileSave(int slot, char *name, char *title, u8 *hdr, int size,
                    int flags) {
   char path[0x20];
   char text[0x40];
 
-  sprintf(path, gCardSlotFileFormat, s_ports[n], s_prefix[0], name);
-  if (!(flags & 0xF)) {
-    s8 *t;
-    u8 *q;
-    CardIcon *ic;
+  sprintf(path, gCardSlotFileFormat, s_ports[slot], s_prefix[0], name);
+  if (!(flags & FILE_STEP_MASK)) {
+    s8 *textChar;
+    u8 *titleChar;
+    CardIcon *icon;
     u32 i;
-    CardHeader *h = (CardHeader *)hdr;
+    CardHeader *header = (CardHeader *)hdr;
     int blocks;
 
     if (title) {
@@ -41,41 +41,42 @@ int Card::FileSave(int n, char *name, char *title, u8 *hdr, int size,
     } else {
       sprintf(text, gCardStrFormat, s_title[0]);
     }
-    t = (s8 *)text;
-    q = h->m_title;
-    MemFill(q, 0, 0x40);
-    MemFill(h->m_reserved, 0, 0x1C);
-    blocks = (size + 0x1FFF) / 0x2000;
-    h->m_magic[0] = 'S';
-    h->m_magic[1] = 'C';
-    h->m_iconFlag = s_icon[0]->m_frames + 0x10;
-    blocks *= 0x2000;
-    h->m_blocks = blocks / 0x2000;
-    while (*t) {
-      int c = CharToSjis((u8)*t++);
+    textChar = (s8 *)text;
+    titleChar = header->m_title;
+    MemFill(titleChar, 0, sizeof(header->m_title));
+    MemFill(header->m_reserved, 0, sizeof(header->m_reserved));
+    blocks = (size + BLOCK_SIZE - 1) / BLOCK_SIZE;
+    header->m_magic[0] = 'S';
+    header->m_magic[1] = 'C';
+    header->m_iconFlag = s_icon[0]->m_frames + ICON_FLAG;
+    blocks *= BLOCK_SIZE;
+    header->m_blocks = blocks / BLOCK_SIZE;
+    while (*textChar) {
+      int glyph = CharToSjis((u8)*textChar++);
 
-      *q++ = c >> 8;
-      *q++ = c;
+      *titleChar++ = glyph >> 8;
+      *titleChar++ = glyph;
     }
-    ic = s_icon[0];
-    h->m_clut = *ic->m_clut;
+    icon = s_icon[0];
+    header->m_clut = *icon->m_clut;
     for (i = 0; i < (u32)s_icon[0]->m_frames; i++) {
-      h->m_frames[i] = *s_icon[0]->m_frame[i];
+      header->m_frames[i] = *s_icon[0]->m_frame[i];
     }
-    if (!(flags & 0x20)) {
-      int fd;
+    if (!(flags & FILE_NO_CREATE)) {
+      int file;
 
-      printf(gCardSaveLogFormat, path, (s8)h->m_blocks);
-      fd = open(path, ((s8)h->m_blocks << 16) | O_CREAT);
-      if (fd == -1) {
+      printf(gCardSaveLogFormat, path, (s8)header->m_blocks);
+      // the blocks to take in the mode's high half (the BIOS's)
+      file = open(path, ((s8)header->m_blocks << 16) | O_CREAT);
+      if (file == -1) {
         return CardSlot::RESULT_NOT_CREATED;
       }
-      if (close(fd) == -1) {
+      if (close(file) == -1) {
         return CardSlot::RESULT_NOT_CLOSED;
       }
     }
   }
-  return FileWrite(n, path, hdr, size, flags);
+  return FileWrite(slot, path, hdr, size, flags);
 }
 extern const char gCardTitleFormat[8] __attribute__((section(".rodata"))) =
     "%s :%s";
@@ -89,93 +90,95 @@ extern const char gCardSaveLogFormat[24] __attribute__((section(".rodata"))) =
  * thousandths. Returns a CardSlot::RESULT_*: BUSY while reading, DONE,
  * NO_CARD, ERROR or NOT_OPENED. */
 int Card::FileReadAll(char *name, int *buf, int size, int flags) {
-  int r = CardSlot::RESULT_BUSY;
-  int *fd;
+  int result = CardSlot::RESULT_BUSY;
+  int *file;
 
-  switch (flags & 0xF) {
-  case 0:
-    fd = s_allFd;
-    if ((*fd = open(name, O_RDONLY | O_NOBUF | O_NOWAIT)) >= 0) {
-      s_allSize[0] = (size + 0x7F) / 0x80 * 0x80;
+  switch (flags & FILE_STEP_MASK) {
+  case FILE_START:
+    file = s_allFd;
+    if ((*file = open(name, O_RDONLY | O_NOBUF | O_NOWAIT)) >= 0) {
+      s_allSize[0] = (size + FRAME_SIZE - 1) / FRAME_SIZE * FRAME_SIZE;
       s_allBuf[0] = (u8 *)buf;
-      s_allEvents[0] = s_allSize[0] / 0x80;
-      if (!(flags & 0x10)) {
+      s_allEvents[0] = s_allSize[0] / FRAME_SIZE;
+      if (!(flags & FILE_KEEP_EVENTS)) {
         EventsClear();
       }
-      s_allTries[0] = 4;
+      s_allTries[0] = FILE_TRIES;
     again:
       SwReset();
-      lseek(s_allFd[0], 0, 0);
+      lseek(s_allFd[0], 0, SEEK_SET);
       read(s_allFd[0], s_allBuf[0], s_allSize[0]);
-      r = CardSlot::RESULT_BUSY;
+      result = CardSlot::RESULT_BUSY;
     } else {
-      r = CardSlot::RESULT_NOT_OPENED;
+      result = CardSlot::RESULT_NOT_OPENED;
     }
     break;
-  case 1:
+  case FILE_POLL:
     switch (s_swResult[0]) {
-    case -1:
-      r = CardSlot::RESULT_BUSY;
+    case CardSlot::EVENT_NONE:
+      result = CardSlot::RESULT_BUSY;
       break;
-    case 3:
-      r = CardSlot::RESULT_ERROR;
+    case CardSlot::EVENT_NEW_CARD:
+      result = CardSlot::RESULT_ERROR;
       break;
-    case 1:
-      r = CardSlot::RESULT_ERROR;
+    case CardSlot::EVENT_ERROR:
+      result = CardSlot::RESULT_ERROR;
       if (s_allTries[0]) {
         s_allTries[0]--;
-        s_allEvents[0] += s_allSize[0] / 0x80;
+        s_allEvents[0] += s_allSize[0] / FRAME_SIZE;
         goto again;
       }
       break;
-    case 2:
-      r = CardSlot::RESULT_NO_CARD;
+    case CardSlot::EVENT_TIMEOUT:
+      result = CardSlot::RESULT_NO_CARD;
       break;
-    case 0:
-      r = CardSlot::RESULT_DONE;
+    case CardSlot::EVENT_IOE:
+      result = CardSlot::RESULT_DONE;
       break;
     }
     if (buf) {
-      *buf = Card::s_hwCounts[0] * 1000 / Card::s_allEvents[0];
+      *buf = Card::s_hwCounts[CardSlot::EVENT_IOE] * PROGRESS_SCALE /
+             Card::s_allEvents[0];
     }
     break;
   }
-  if (r && r != CardSlot::RESULT_NOT_OPENED) {
+  if (result && result != CardSlot::RESULT_NOT_OPENED) {
     close(s_allFd[0]);
   }
-  return r;
+  return result;
 }
 
-/* A file erased from card n and taken out of its directory (the space it
+/* A file erased from a card slot and taken out of its directory (the space it
  * took given back). */
-int Card::FileErase(int n, char *name) {
+int Card::FileErase(int slot, char *name) {
   char path[0x20];
-  int r;
+  int erased;
   int i;
 
-  sprintf(s_slots[n].m_path, gCardSlotFileFormat, s_ports[n], s_prefix[0],
+  sprintf(s_slots[slot].m_path, gCardSlotFileFormat, s_ports[slot], s_prefix[0],
           name);
-  sprintf(path, gCardPathFormat, s_ports[n], s_prefix[0], name);
-  r = erase(s_slots[n].m_path);
-  if (r) {
-    CardFile *p, *q;
+  sprintf(path, gCardPathFormat, s_ports[slot], s_prefix[0], name);
+  erased = erase(s_slots[slot].m_path);
+  if (erased) {
+    CardFile *entry, *kept;
 
-    r = 0;
-    p = q = s_slots[n].m_dir;
-    for (i = 0; i < s_slots[n].m_count; p++, i++) {
-      if (p != q) {
-        *p = *q;
+    erased = 0;
+    entry = kept = s_slots[slot].m_dir;
+    for (i = 0; i < s_slots[slot].m_count; entry++, i++) {
+      if (entry != kept) {
+        *entry = *kept;
       }
-      if (strcmp(p->m_entry.name, path)) {
-        q++;
+      if (strcmp(entry->m_entry.name, path)) {
+        kept++;
       } else {
-        s_slots[n].m_count--;
-        s_slots[n].m_free += (p->m_entry.size + 0x1FFF) / 0x2000 << 13;
-        r = 1;
+        s_slots[slot].m_count--;
+        s_slots[slot].m_free +=
+            (entry->m_entry.size + BLOCK_SIZE - 1) / BLOCK_SIZE << BLOCK_SHIFT;
+        erased = 1;
       }
     }
   }
-  return r;
+  return erased;
 }
 
 extern const char gCardPathFormat[8] __attribute__((section(".rodata"))) =
@@ -198,10 +201,10 @@ extern const char gCardDirPathFormat[]; // "%s%s"
 // and sched1 moves the copy above the index's load (its boost for a pseudo set
 // once); without either pin or the OPAQUE, 12 to 16 instructions differ.
 inline int Card::DirMore(void) {
-  register int i asm("$3") = s_dirIndex[0];
-  register int v asm("$2") = s_dirCount[0];
-  OPAQUE(v);
-  return i != v;
+  register int index asm("$3") = s_dirIndex[0];
+  register int count asm("$2") = s_dirCount[0];
+  OPAQUE(count);
+  return index != count;
 }
 
 /* Card n's directory read: mode 0 (or 2, without the headers) lists its
@@ -210,124 +213,131 @@ inline int Card::DirMore(void) {
  * title and starts on the next file's, and gives the progress in
  * thousandths. Returns RESULT_DIR_READ when done, RESULT_NO_FILES with no
  * files. */
-int Card::DirRead(int n, int *out, int mode) {
-  char buf[0x20];
-  int r = CardSlot::RESULT_BUSY;
+int Card::DirRead(int slot, int *out, int mode) {
+  char pattern[0x20];
+  int result = CardSlot::RESULT_BUSY;
 
   switch (mode) {
-  case 0:
-  case 2: {
-    CardFile *d;
+  case DIR_LIST_READ:
+  case DIR_LIST: {
+    CardFile *entry;
 
-    s_slots[n].m_free = 0x1E000;
-    s_slots[n].m_count = 0;
-    s_slots[n].m_gameCount = 0;
-    d = s_slots[n].m_dir;
-    sprintf(s_slots[n].m_path, gCardRootFormat, s_ports[n]);
-    strcpy(s_dirPath, s_slots[n].m_path);
-    sprintf(buf, gCardDirPatternFormat, s_slots[n].m_path);
-    if (firstfile(buf, &d->m_entry) == &d->m_entry) {
+    s_slots[slot].m_free = CARD_FREE;
+    s_slots[slot].m_count = 0;
+    s_slots[slot].m_gameCount = 0;
+    entry = s_slots[slot].m_dir;
+    sprintf(s_slots[slot].m_path, gCardRootFormat, s_ports[slot]);
+    strcpy(s_dirPath, s_slots[slot].m_path);
+    sprintf(pattern, gCardDirPatternFormat, s_slots[slot].m_path);
+    if (firstfile(pattern, &entry->m_entry) == &entry->m_entry) {
       do {
-        s_slots[n].m_free -= (d->m_entry.size + 0x1FFF) / 0x2000 << 13;
+        s_slots[slot].m_free -=
+            (entry->m_entry.size + BLOCK_SIZE - 1) / BLOCK_SIZE << BLOCK_SHIFT;
         if (s_gameOnly[0]) {
-          if (!strncmp(d->m_entry.name, s_prefix[0], strlen(s_prefix[0]))) {
-            d->m_title.m_c[0] = 0;
-            d++;
-            s_slots[n].m_gameCount++;
+          if (!strncmp(entry->m_entry.name, s_prefix[0], strlen(s_prefix[0]))) {
+            entry->m_title.m_c[0] = 0;
+            entry++;
+            s_slots[slot].m_gameCount++;
           }
         } else {
-          if (!strncmp(d->m_entry.name, s_prefix[0], strlen(s_prefix[0]))) {
-            s_slots[n].m_gameCount++;
+          if (!strncmp(entry->m_entry.name, s_prefix[0], strlen(s_prefix[0]))) {
+            s_slots[slot].m_gameCount++;
           }
-          d->m_title.m_c[0] = 0;
-          d++;
+          entry->m_title.m_c[0] = 0;
+          entry++;
         }
-        s_slots[n].m_count++;
-      } while (nextfile(&d->m_entry) == &d->m_entry &&
-               s_slots[n].m_count != 16);
+        s_slots[slot].m_count++;
+      } while (nextfile(&entry->m_entry) == &entry->m_entry &&
+               s_slots[slot].m_count != MAX_FILES);
     }
     s_dirIndex[0] = 0;
     if (s_gameOnly[0]) {
-      if (s_slots[n].m_gameCount) {
+      if (s_slots[slot].m_gameCount) {
         if (!mode) {
-          sprintf(buf, gCardDirPathFormat, s_dirPath,
-                  s_slots[n].m_dir[s_dirIndex[0]].m_entry.name);
-          s_dirCount[0] = s_slots[n].m_gameCount;
-          r = FileReadAll(buf, (int *)s_slots[n].m_dir[s_dirIndex[0]].m_header,
-                          0x200, 0);
+          sprintf(pattern, gCardDirPathFormat, s_dirPath,
+                  s_slots[slot].m_dir[s_dirIndex[0]].m_entry.name);
+          s_dirCount[0] = s_slots[slot].m_gameCount;
+          result = FileReadAll(
+              pattern, (int *)s_slots[slot].m_dir[s_dirIndex[0]].m_header,
+              HEADER_READ, FILE_START);
         } else {
-          r = CardSlot::RESULT_DIR_READ;
+          result = CardSlot::RESULT_DIR_READ;
         }
       } else {
-        r = CardSlot::RESULT_NO_FILES;
+        result = CardSlot::RESULT_NO_FILES;
       }
     } else {
-      if (s_slots[n].m_count) {
+      if (s_slots[slot].m_count) {
         if (!mode) {
-          sprintf(buf, gCardDirPathFormat, s_dirPath,
-                  s_slots[n].m_dir[s_dirIndex[0]].m_entry.name);
-          s_dirCount[0] = s_slots[n].m_count;
-          r = FileReadAll(buf, (int *)s_slots[n].m_dir[s_dirIndex[0]].m_header,
-                          0x200, 0);
+          sprintf(pattern, gCardDirPathFormat, s_dirPath,
+                  s_slots[slot].m_dir[s_dirIndex[0]].m_entry.name);
+          s_dirCount[0] = s_slots[slot].m_count;
+          result = FileReadAll(
+              pattern, (int *)s_slots[slot].m_dir[s_dirIndex[0]].m_header,
+              HEADER_READ, FILE_START);
         } else {
-          r = CardSlot::RESULT_DIR_READ;
+          result = CardSlot::RESULT_DIR_READ;
         }
       } else {
-        r = CardSlot::RESULT_NO_FILES;
+        result = CardSlot::RESULT_NO_FILES;
       }
     }
     break;
   }
-  case 1:
-    r = FileReadAll(0, 0, 0, 1);
+  case DIR_POLL:
+    result = FileReadAll(0, 0, 0, FILE_POLL);
     if (s_gameOnly[0]) {
       {
         // In $a0 as the original's (pinned: as a pseudo it takes $v0 and every
         // temporary after it one register lower)
-        register int c asm("$4") = s_slots[n].m_gameCount;
+        register int count asm("$4") = s_slots[slot].m_gameCount;
 
-        s_dirCount[0] = c;
+        s_dirCount[0] = count;
       }
-      if (r == CardSlot::RESULT_DONE && DirMore()) {
-        s_slots[n].m_dir[s_dirIndex[0]].m_title =
-            s_slots[n].m_dir[s_dirIndex[0]].m_headerTitle;
+      if (result == CardSlot::RESULT_DONE && DirMore()) {
+        s_slots[slot].m_dir[s_dirIndex[0]].m_title =
+            s_slots[slot].m_dir[s_dirIndex[0]].m_headerTitle;
         s_dirIndex[0]++;
-        if (s_dirIndex[0] != s_slots[n].m_gameCount) {
-          sprintf(buf, gCardDirPathFormat, s_dirPath,
-                  s_slots[n].m_dir[s_dirIndex[0]].m_entry.name);
-          r = FileReadAll(buf, (int *)s_slots[n].m_dir[s_dirIndex[0]].m_header,
-                          0x200, 0x10);
+        if (s_dirIndex[0] != s_slots[slot].m_gameCount) {
+          sprintf(pattern, gCardDirPathFormat, s_dirPath,
+                  s_slots[slot].m_dir[s_dirIndex[0]].m_entry.name);
+          result = FileReadAll(
+              pattern, (int *)s_slots[slot].m_dir[s_dirIndex[0]].m_header,
+              HEADER_READ, FILE_KEEP_EVENTS);
         } else {
-          r = CardSlot::RESULT_DIR_READ;
+          result = CardSlot::RESULT_DIR_READ;
         }
       }
     } else {
       {
         // In $a0 too (pinned, as the other arm's)
-        register int c asm("$4") = s_slots[n].m_count;
+        register int count asm("$4") = s_slots[slot].m_count;
 
-        s_dirCount[0] = c;
+        s_dirCount[0] = count;
       }
-      if (r == CardSlot::RESULT_DONE && DirMore()) {
-        s_slots[n].m_dir[s_dirIndex[0]].m_title =
-            s_slots[n].m_dir[s_dirIndex[0]].m_headerTitle;
+      if (result == CardSlot::RESULT_DONE && DirMore()) {
+        s_slots[slot].m_dir[s_dirIndex[0]].m_title =
+            s_slots[slot].m_dir[s_dirIndex[0]].m_headerTitle;
         s_dirIndex[0]++;
-        if (s_dirIndex[0] != s_slots[n].m_count) {
-          sprintf(buf, gCardDirPathFormat, s_dirPath,
-                  s_slots[n].m_dir[s_dirIndex[0]].m_entry.name);
-          r = FileReadAll(buf, (int *)s_slots[n].m_dir[s_dirIndex[0]].m_header,
-                          0x200, 0x10);
+        if (s_dirIndex[0] != s_slots[slot].m_count) {
+          sprintf(pattern, gCardDirPathFormat, s_dirPath,
+                  s_slots[slot].m_dir[s_dirIndex[0]].m_entry.name);
+          result = FileReadAll(
+              pattern, (int *)s_slots[slot].m_dir[s_dirIndex[0]].m_header,
+              HEADER_READ, FILE_KEEP_EVENTS);
         } else {
-          r = CardSlot::RESULT_DIR_READ;
+          result = CardSlot::RESULT_DIR_READ;
         }
       }
     }
     if (out) {
-      *out = Card::s_hwCounts[0] / 4 * 1000 / Card::s_dirCount[0];
+      // (four events a header)
+      *out = Card::s_hwCounts[CardSlot::EVENT_IOE] / 4 * PROGRESS_SCALE /
+             Card::s_dirCount[0];
     }
     break;
   }
-  return r;
+  return result;
 }
 extern const char gCardDirPatternFormat[4] __attribute__((section(".rodata"))) =
     "%s*";
@@ -338,7 +348,7 @@ extern const char gCardDirPathFormat[8] __attribute__((section(".rodata"))) =
 int Card::Init(void) {
   int i;
 
-  for (i = 0; i < 1; i++) {
+  for (i = 0; i < SLOTS_USED; i++) {
     s_slots[i].m_state = CardSlot::STATE_IDLE;
     s_slots[i].m_result = CardSlot::RESULT_BUSY;
     s_slots[i].m_status = CardSlot::EVENT_NONE;
@@ -354,67 +364,67 @@ int Card::Quit(void) {
   return 1;
 }
 
-int Card::Setup(CardIcon *a, char *b, char *c) {
-  s_icon[0] = a;
-  s_prefix[0] = b;
-  s_title[0] = c;
+int Card::Setup(CardIcon *icon, char *prefix, char *title) {
+  s_icon[0] = icon;
+  s_prefix[0] = prefix;
+  s_title[0] = title;
   return 1;
 }
 
 /* Slot n's request cleared, if it's idle. */
-int Card::RequestCheck(int n) {
-  if (s_slots[n].m_state == CardSlot::STATE_IDLE) {
-    s_slots[n].m_state = CardSlot::STATE_CHECK;
-    s_slots[n].m_result = CardSlot::RESULT_BUSY;
+int Card::RequestCheck(int slot) {
+  if (s_slots[slot].m_state == CardSlot::STATE_IDLE) {
+    s_slots[slot].m_state = CardSlot::STATE_CHECK;
+    s_slots[slot].m_result = CardSlot::RESULT_BUSY;
     return 1;
   }
   return 0;
 }
 
-/* A load (STATE_LOAD) on slot n, if it's idle. */
-int Card::RequestLoad(int n, char *a, u8 *b, int c) {
-  if (s_slots[n].m_state == CardSlot::STATE_IDLE) {
-    s_slots[n].m_text = a;
-    s_slots[n].m_buf = b;
-    s_slots[n].m_size = c;
-    s_slots[n].m_state = CardSlot::STATE_LOAD;
-    s_slots[n].m_result = CardSlot::RESULT_BUSY;
+/* A load (STATE_LOAD) on the slot, if it's idle. */
+int Card::RequestLoad(int slot, char *name, u8 *buf, int size) {
+  if (s_slots[slot].m_state == CardSlot::STATE_IDLE) {
+    s_slots[slot].m_text = name;
+    s_slots[slot].m_buf = buf;
+    s_slots[slot].m_size = size;
+    s_slots[slot].m_state = CardSlot::STATE_LOAD;
+    s_slots[slot].m_result = CardSlot::RESULT_BUSY;
     return 1;
   }
   return 0;
 }
 
-/* A save (STATE_SAVE) on slot n, if it's idle. */
-int Card::RequestSave(int n, char *a, char *b, u8 *c, int d) {
-  if (s_slots[n].m_state == CardSlot::STATE_IDLE) {
-    s_slots[n].m_saveName = a;
-    s_slots[n].m_text = b;
-    s_slots[n].m_buf = c;
-    s_slots[n].m_size = d;
-    s_slots[n].m_state = CardSlot::STATE_SAVE;
-    s_slots[n].m_result = CardSlot::RESULT_BUSY;
+/* A save (STATE_SAVE) on the slot, if it's idle. */
+int Card::RequestSave(int slot, char *name, char *title, u8 *hdr, int size) {
+  if (s_slots[slot].m_state == CardSlot::STATE_IDLE) {
+    s_slots[slot].m_saveName = name;
+    s_slots[slot].m_text = title;
+    s_slots[slot].m_buf = hdr;
+    s_slots[slot].m_size = size;
+    s_slots[slot].m_state = CardSlot::STATE_SAVE;
+    s_slots[slot].m_result = CardSlot::RESULT_BUSY;
     return 1;
   }
   return 0;
 }
 
-int Card::Erase(int n, char *name) { return Card::FileErase(n, name); }
+int Card::Erase(int slot, char *name) { return Card::FileErase(slot, name); }
 
-/* A format (STATE_FORMAT) on slot n, if it's idle. */
-int Card::RequestFormat(int n) {
-  if (s_slots[n].m_state == CardSlot::STATE_IDLE) {
-    s_slots[n].m_state = CardSlot::STATE_FORMAT;
-    s_slots[n].m_result = CardSlot::RESULT_BUSY;
+/* A format (STATE_FORMAT) on the slot, if it's idle. */
+int Card::RequestFormat(int slot) {
+  if (s_slots[slot].m_state == CardSlot::STATE_IDLE) {
+    s_slots[slot].m_state = CardSlot::STATE_FORMAT;
+    s_slots[slot].m_result = CardSlot::RESULT_BUSY;
     return 1;
   }
   return 0;
 }
 
-int Card::FreeSpace(int n) { return s_slots[n].m_free; }
+int Card::FreeSpace(int slot) { return s_slots[slot].m_free; }
 
 /* Slot n's state, a load's steps as STATE_LOAD, a save's as STATE_SAVE. */
-int Card::State(int n) {
-  switch (s_slots[n].m_state) {
+int Card::State(int slot) {
+  switch (s_slots[slot].m_state) {
   case CardSlot::STATE_LOAD_WAIT:
   case CardSlot::STATE_LOAD:
     return CardSlot::STATE_LOAD;
@@ -422,298 +432,304 @@ int Card::State(int n) {
   case CardSlot::STATE_SAVE_WAIT:
     return CardSlot::STATE_SAVE;
   }
-  return s_slots[n].m_state;
+  return s_slots[slot].m_state;
 }
 
-void Card::Cancel(int n) {
-  s_slots[n].m_result = CardSlot::RESULT_DONE;
-  s_slots[n].m_state = CardSlot::STATE_IDLE;
+void Card::Cancel(int slot) {
+  s_slots[slot].m_result = CardSlot::RESULT_DONE;
+  s_slots[slot].m_state = CardSlot::STATE_IDLE;
 }
 
-void Card::SetGameOnly(int v) { s_gameOnly[0] = v; }
+void Card::SetGameOnly(int gameOnly) { s_gameOnly[0] = gameOnly; }
 
 // STATE_LOAD is written before STATE_LOAD_WAIT and STATE_FORMAT_CHECK's cases
 // in their code's order (TIMEOUT/NEW_CARD, IOE, ERROR/5): the original's blocks
 // are in that order
 /* A memory card slot's state machine stepped: the request it's running
  * moved on a step; returns the slot's result (the card's status when idle). */
-int Card::Update(int n, int *out) {
-  int r;
+int Card::Update(int slot, int *out) {
+  int result;
 
-  switch (s_slots[n].m_state) {
+  switch (s_slots[slot].m_state) {
   case CardSlot::STATE_CHECK:
     SwReset();
-    s_infoTries[0] = 30;
-    if (!_card_info(s_ports[n])) {
-      s_slots[n].m_result = CardSlot::RESULT_ERROR;
-      s_slots[n].m_state = CardSlot::STATE_IDLE;
+    s_infoTries[0] = INFO_TRIES;
+    if (!_card_info(s_ports[slot])) {
+      s_slots[slot].m_result = CardSlot::RESULT_ERROR;
+      s_slots[slot].m_state = CardSlot::STATE_IDLE;
     } else {
-      s_slots[n].m_result = CardSlot::RESULT_BUSY;
-      s_slots[n].m_state = CardSlot::STATE_CHECK_WAIT;
+      s_slots[slot].m_result = CardSlot::RESULT_BUSY;
+      s_slots[slot].m_state = CardSlot::STATE_CHECK_WAIT;
     }
-    r = s_slots[n].m_result;
+    result = s_slots[slot].m_result;
     break;
   case CardSlot::STATE_CHECK_WAIT:
-    if ((s_slots[n].m_status = SwResult()) != CardSlot::EVENT_NONE) {
-      switch (s_slots[n].m_status) {
+    if ((s_slots[slot].m_status = SwResult()) != CardSlot::EVENT_NONE) {
+      switch (s_slots[slot].m_status) {
       case CardSlot::EVENT_IOE:
-        s_slots[n].m_result = CardSlot::RESULT_DONE;
-        s_slots[n].m_state = CardSlot::STATE_CLEAR;
+        s_slots[slot].m_result = CardSlot::RESULT_DONE;
+        s_slots[slot].m_state = CardSlot::STATE_CLEAR;
         break;
       case CardSlot::EVENT_ERROR:
-        s_slots[n].m_result = CardSlot::RESULT_ERROR;
-        s_slots[n].m_state = CardSlot::STATE_IDLE;
+        s_slots[slot].m_result = CardSlot::RESULT_ERROR;
+        s_slots[slot].m_state = CardSlot::STATE_IDLE;
         break;
       case CardSlot::EVENT_TIMEOUT:
         SwReset();
-        _card_info(s_ports[n]);
+        _card_info(s_ports[slot]);
         if (--s_infoTries[0] < 0) {
-          s_slots[n].m_result = CardSlot::RESULT_NO_CARD;
-          s_slots[n].m_state = CardSlot::STATE_IDLE;
+          s_slots[slot].m_result = CardSlot::RESULT_NO_CARD;
+          s_slots[slot].m_state = CardSlot::STATE_IDLE;
         }
         break;
       case CardSlot::EVENT_NEW_CARD:
-        s_slots[n].m_result = CardSlot::RESULT_DONE;
-        s_slots[n].m_state = CardSlot::STATE_CLEAR;
+        s_slots[slot].m_result = CardSlot::RESULT_DONE;
+        s_slots[slot].m_state = CardSlot::STATE_CLEAR;
         break;
       }
     }
-    r = s_slots[n].m_result;
+    result = s_slots[slot].m_result;
     break;
   case CardSlot::STATE_CLEAR:
     HwReset();
-    if (!_card_clear(s_ports[n])) {
-      s_slots[n].m_result = CardSlot::RESULT_ERROR;
-      s_slots[n].m_state = CardSlot::STATE_IDLE;
+    if (!_card_clear(s_ports[slot])) {
+      s_slots[slot].m_result = CardSlot::RESULT_ERROR;
+      s_slots[slot].m_state = CardSlot::STATE_IDLE;
     } else {
-      s_slots[n].m_result = CardSlot::RESULT_BUSY;
-      s_slots[n].m_state = CardSlot::STATE_CLEAR_WAIT;
-      s_slots[n].m_dirStale = 1;
+      s_slots[slot].m_result = CardSlot::RESULT_BUSY;
+      s_slots[slot].m_state = CardSlot::STATE_CLEAR_WAIT;
+      s_slots[slot].m_dirStale = 1;
     }
-    r = s_slots[n].m_result;
+    result = s_slots[slot].m_result;
     break;
   case CardSlot::STATE_CLEAR_WAIT:
-    if ((s_slots[n].m_status = HwResult()) != CardSlot::EVENT_NONE) {
-      switch (s_slots[n].m_status) {
+    if ((s_slots[slot].m_status = HwResult()) != CardSlot::EVENT_NONE) {
+      switch (s_slots[slot].m_status) {
       case CardSlot::EVENT_IOE:
-        s_slots[n].m_result = CardSlot::RESULT_DONE;
-        s_slots[n].m_state = CardSlot::STATE_LOAD_DIR;
+        s_slots[slot].m_result = CardSlot::RESULT_DONE;
+        s_slots[slot].m_state = CardSlot::STATE_LOAD_DIR;
         break;
       case CardSlot::EVENT_ERROR:
       case CardSlot::EVENT_NEW_CARD:
-        s_slots[n].m_result = CardSlot::RESULT_ERROR;
-        s_slots[n].m_state = CardSlot::STATE_IDLE;
+        s_slots[slot].m_result = CardSlot::RESULT_ERROR;
+        s_slots[slot].m_state = CardSlot::STATE_IDLE;
         break;
       case CardSlot::EVENT_TIMEOUT:
-        s_slots[n].m_result = CardSlot::RESULT_DONE;
-        s_slots[n].m_state = CardSlot::STATE_LOAD_DIR;
+        s_slots[slot].m_result = CardSlot::RESULT_DONE;
+        s_slots[slot].m_state = CardSlot::STATE_LOAD_DIR;
         break;
       }
     }
-    r = s_slots[n].m_result;
+    result = s_slots[slot].m_result;
     break;
   case CardSlot::STATE_LOAD_DIR:
     EventsClear();
     SwReset();
-    s_slots[n].m_dirStale = 0;
-    if (!_card_load(s_ports[n])) {
-      s_slots[n].m_result = CardSlot::RESULT_ERROR;
-      s_slots[n].m_state = CardSlot::STATE_IDLE;
+    s_slots[slot].m_dirStale = 0;
+    if (!_card_load(s_ports[slot])) {
+      s_slots[slot].m_result = CardSlot::RESULT_ERROR;
+      s_slots[slot].m_state = CardSlot::STATE_IDLE;
     } else {
-      s_slots[n].m_result = CardSlot::RESULT_BUSY;
-      s_slots[n].m_state = CardSlot::STATE_LOAD_DIR_WAIT;
+      s_slots[slot].m_result = CardSlot::RESULT_BUSY;
+      s_slots[slot].m_state = CardSlot::STATE_LOAD_DIR_WAIT;
     }
-    r = s_slots[n].m_result;
+    result = s_slots[slot].m_result;
     break;
   case CardSlot::STATE_LOAD_DIR_WAIT:
-    if ((s_slots[n].m_status = SwResult()) != CardSlot::EVENT_NONE) {
-      switch (s_slots[n].m_status) {
+    if ((s_slots[slot].m_status = SwResult()) != CardSlot::EVENT_NONE) {
+      switch (s_slots[slot].m_status) {
       case CardSlot::EVENT_IOE:
-        s_slots[n].m_result = CardSlot::RESULT_DONE;
-        s_slots[n].m_state = CardSlot::STATE_READ_DIR;
+        s_slots[slot].m_result = CardSlot::RESULT_DONE;
+        s_slots[slot].m_state = CardSlot::STATE_READ_DIR;
         break;
       case CardSlot::EVENT_ERROR:
-        s_slots[n].m_result = CardSlot::RESULT_ERROR;
-        s_slots[n].m_state = CardSlot::STATE_IDLE;
+        s_slots[slot].m_result = CardSlot::RESULT_ERROR;
+        s_slots[slot].m_state = CardSlot::STATE_IDLE;
         break;
       case CardSlot::EVENT_TIMEOUT:
-        s_slots[n].m_result = CardSlot::RESULT_DONE;
-        s_slots[n].m_state = CardSlot::STATE_READ_DIR;
+        s_slots[slot].m_result = CardSlot::RESULT_DONE;
+        s_slots[slot].m_state = CardSlot::STATE_READ_DIR;
         break;
       case CardSlot::EVENT_NEW_CARD:
-        s_slots[n].m_result = CardSlot::RESULT_UNFORMATTED;
-        s_slots[n].m_state = CardSlot::STATE_IDLE;
+        s_slots[slot].m_result = CardSlot::RESULT_UNFORMATTED;
+        s_slots[slot].m_state = CardSlot::STATE_IDLE;
         break;
       }
     }
-    r = s_slots[n].m_result;
+    result = s_slots[slot].m_result;
     break;
   case CardSlot::STATE_READ_DIR:
-    if ((s_slots[n].m_result = DirRead(n, out, 0)) != 0xE) {
+    if ((s_slots[slot].m_result = DirRead(slot, out, DIR_LIST_READ)) !=
+        CardSlot::RESULT_NO_FILES) {
       *out = 0;
-      s_slots[n].m_state = CardSlot::STATE_READ_DIR_WAIT;
+      s_slots[slot].m_state = CardSlot::STATE_READ_DIR_WAIT;
     }
-    if (s_slots[n].m_result == CardSlot::RESULT_NO_FILES) {
-      s_slots[n].m_state = CardSlot::STATE_IDLE;
+    if (s_slots[slot].m_result == CardSlot::RESULT_NO_FILES) {
+      s_slots[slot].m_state = CardSlot::STATE_IDLE;
     }
-    r = s_slots[n].m_result;
+    result = s_slots[slot].m_result;
     break;
   case CardSlot::STATE_READ_DIR_WAIT:
-    if ((s_slots[n].m_result = DirRead(n, out, 1)) ==
+    if ((s_slots[slot].m_result = DirRead(slot, out, DIR_POLL)) ==
         CardSlot::RESULT_DIR_READ) {
-      s_slots[n].m_state = CardSlot::STATE_IDLE;
+      s_slots[slot].m_state = CardSlot::STATE_IDLE;
     }
-    r = s_slots[n].m_result;
+    result = s_slots[slot].m_result;
     break;
   case CardSlot::STATE_LOAD:
-    if ((s_slots[n].m_result =
-             FileRead(n, s_slots[n].m_text, (int *)s_slots[n].m_buf,
-                      s_slots[n].m_size, 0)) == 0) {
+    if ((s_slots[slot].m_result = FileRead(
+             slot, s_slots[slot].m_text, (int *)s_slots[slot].m_buf,
+             s_slots[slot].m_size, FILE_START)) == CardSlot::RESULT_BUSY) {
       *out = 0;
-      s_slots[n].m_state = CardSlot::STATE_LOAD_WAIT;
+      s_slots[slot].m_state = CardSlot::STATE_LOAD_WAIT;
     }
-    r = s_slots[n].m_result;
+    result = s_slots[slot].m_result;
     break;
   case CardSlot::STATE_LOAD_WAIT:
-    if ((s_slots[n].m_result = FileRead(n, 0, out, 0, 1)) != 0) {
-      s_slots[n].m_state = CardSlot::STATE_IDLE;
+    if ((s_slots[slot].m_result = FileRead(slot, 0, out, 0, FILE_POLL)) !=
+        CardSlot::RESULT_BUSY) {
+      s_slots[slot].m_state = CardSlot::STATE_IDLE;
     }
-    r = s_slots[n].m_result;
+    result = s_slots[slot].m_result;
     break;
   case CardSlot::STATE_SAVE:
-    if ((s_slots[n].m_result =
-             FileSave(n, s_slots[n].m_saveName, s_slots[n].m_text,
-                      s_slots[n].m_buf, s_slots[n].m_size, 0)) == 0) {
+    if ((s_slots[slot].m_result =
+             FileSave(slot, s_slots[slot].m_saveName, s_slots[slot].m_text,
+                      s_slots[slot].m_buf, s_slots[slot].m_size, FILE_START)) ==
+        CardSlot::RESULT_BUSY) {
       *out = 0;
-      s_slots[n].m_state = CardSlot::STATE_SAVE_WAIT;
+      s_slots[slot].m_state = CardSlot::STATE_SAVE_WAIT;
     }
-    r = s_slots[n].m_result;
+    result = s_slots[slot].m_result;
     break;
   case CardSlot::STATE_SAVE_EXISTING:
-    if ((s_slots[n].m_result =
-             FileSave(n, s_slots[n].m_saveName, s_slots[n].m_text,
-                      s_slots[n].m_buf, s_slots[n].m_size, 0x20)) == 0) {
+    if ((s_slots[slot].m_result =
+             FileSave(slot, s_slots[slot].m_saveName, s_slots[slot].m_text,
+                      s_slots[slot].m_buf, s_slots[slot].m_size,
+                      FILE_NO_CREATE)) == CardSlot::RESULT_BUSY) {
       *out = 0;
-      s_slots[n].m_state = CardSlot::STATE_SAVE_WAIT;
+      s_slots[slot].m_state = CardSlot::STATE_SAVE_WAIT;
     }
-    r = s_slots[n].m_result;
+    result = s_slots[slot].m_result;
     break;
   case CardSlot::STATE_SAVE_WAIT:
-    if ((s_slots[n].m_result = FileSave(n, 0, 0, (u8 *)out, 0, 1)) != 0) {
-      s_slots[n].m_state = CardSlot::STATE_IDLE;
+    if ((s_slots[slot].m_result = FileSave(
+             slot, 0, 0, (u8 *)out, 0, FILE_POLL)) != CardSlot::RESULT_BUSY) {
+      s_slots[slot].m_state = CardSlot::STATE_IDLE;
     }
-    r = s_slots[n].m_result;
+    result = s_slots[slot].m_result;
     break;
   case CardSlot::STATE_FORMAT:
-    sprintf(s_slots[n].m_path, gCardRootFormat, s_ports[n]);
+    sprintf(s_slots[slot].m_path, gCardRootFormat, s_ports[slot]);
     EventsClear();
     HwReset();
-    s_slots[n].m_status = format(s_slots[n].m_path);
-    printf("%d %d\n", s_hwCounts[0], s_slots[n].m_status);
+    s_slots[slot].m_status = format(s_slots[slot].m_path);
+    printf("%d %d\n", s_hwCounts[0], s_slots[slot].m_status);
     if (s_hwCounts[0] != 0x24 && s_hwCounts[0] != 0x48 && !s_hwResult[0]) {
-      memset(s_slots[n].m_block.m_raw, 0, 0x2000);
-      s_slots[n].m_status = CardSlot::EVENT_ERROR;
-      s_slots[n].m_result = CardSlot::RESULT_ERROR;
-      s_slots[n].m_state = CardSlot::STATE_IDLE;
+      memset(s_slots[slot].m_block.m_raw, 0,
+             sizeof(s_slots[slot].m_block.m_raw));
+      s_slots[slot].m_status = CardSlot::EVENT_ERROR;
+      s_slots[slot].m_result = CardSlot::RESULT_ERROR;
+      s_slots[slot].m_state = CardSlot::STATE_IDLE;
     } else {
       printf("Format pOK\n");
-      s_slots[n].m_status = s_hwResult[0];
-      switch (s_slots[n].m_status) {
+      s_slots[slot].m_status = s_hwResult[0];
+      switch (s_slots[slot].m_status) {
       case CardSlot::EVENT_TIMEOUT:
       case CardSlot::EVENT_NEW_CARD:
-        s_slots[n].m_result = CardSlot::RESULT_NO_CARD;
-        s_slots[n].m_state = CardSlot::STATE_IDLE;
+        s_slots[slot].m_result = CardSlot::RESULT_NO_CARD;
+        s_slots[slot].m_state = CardSlot::STATE_IDLE;
         printf("Format No card\n");
         break;
       case CardSlot::EVENT_IOE:
         HwReset();
-        if (!_card_read(s_ports[n], 0, (u8 *)s_slots[n].m_block.m_raw)) {
-          s_slots[n].m_result = CardSlot::RESULT_ERROR;
-          s_slots[n].m_state = CardSlot::STATE_IDLE;
+        if (!_card_read(s_ports[slot], 0, (u8 *)s_slots[slot].m_block.m_raw)) {
+          s_slots[slot].m_result = CardSlot::RESULT_ERROR;
+          s_slots[slot].m_state = CardSlot::STATE_IDLE;
           printf("Format Error\n");
         } else {
-          s_slots[n].m_result = CardSlot::RESULT_BUSY;
-          s_slots[n].m_state = CardSlot::STATE_FORMAT_CHECK;
+          s_slots[slot].m_result = CardSlot::RESULT_BUSY;
+          s_slots[slot].m_state = CardSlot::STATE_FORMAT_CHECK;
         }
         break;
       }
     }
-    r = s_slots[n].m_result;
+    result = s_slots[slot].m_result;
     break;
   case CardSlot::STATE_FORMAT_WAIT:
     HwResult();
     break;
   case CardSlot::STATE_FORMAT_CHECK:
     HwResult();
-    switch (s_slots[n].m_status) {
+    switch (s_slots[slot].m_status) {
     case CardSlot::EVENT_TIMEOUT:
     case CardSlot::EVENT_NEW_CARD:
-      s_slots[n].m_result = CardSlot::RESULT_NO_CARD;
-      s_slots[n].m_state = CardSlot::STATE_IDLE;
+      s_slots[slot].m_result = CardSlot::RESULT_NO_CARD;
+      s_slots[slot].m_state = CardSlot::STATE_IDLE;
       break;
     case CardSlot::EVENT_IOE:
-      s_slots[n].m_result = CardSlot::RESULT_DONE;
-      s_slots[n].m_state = CardSlot::STATE_IDLE;
+      s_slots[slot].m_result = CardSlot::RESULT_DONE;
+      s_slots[slot].m_state = CardSlot::STATE_IDLE;
       break;
     case CardSlot::EVENT_ERROR:
     case 5: // no event gives 5
-      s_slots[n].m_result = CardSlot::RESULT_FORMAT_FAILED;
-      s_slots[n].m_state = CardSlot::STATE_IDLE;
+      s_slots[slot].m_result = CardSlot::RESULT_FORMAT_FAILED;
+      s_slots[slot].m_state = CardSlot::STATE_IDLE;
       break;
     }
-    r = s_slots[n].m_result;
+    result = s_slots[slot].m_result;
     break;
   case CardSlot::STATE_INFO:
     SwReset();
-    if (!_card_info(s_ports[n])) {
-      s_slots[n].m_result = CardSlot::RESULT_ERROR;
-      s_slots[n].m_state = CardSlot::STATE_IDLE;
+    if (!_card_info(s_ports[slot])) {
+      s_slots[slot].m_result = CardSlot::RESULT_ERROR;
+      s_slots[slot].m_state = CardSlot::STATE_IDLE;
     } else {
-      s_slots[n].m_result = CardSlot::RESULT_BUSY;
-      s_slots[n].m_state = CardSlot::STATE_INFO_WAIT;
+      s_slots[slot].m_result = CardSlot::RESULT_BUSY;
+      s_slots[slot].m_state = CardSlot::STATE_INFO_WAIT;
     }
-    r = s_slots[n].m_result;
+    result = s_slots[slot].m_result;
     break;
   case CardSlot::STATE_INFO_WAIT:
-    if ((s_slots[n].m_status = SwResult()) != CardSlot::EVENT_NONE) {
-      if (s_slots[n].m_status) {
-        s_slots[n].m_result = CardSlot::RESULT_BUSY;
-        s_slots[n].m_state = CardSlot::STATE_CHECK_WAIT;
+    if ((s_slots[slot].m_status = SwResult()) != CardSlot::EVENT_NONE) {
+      if (s_slots[slot].m_status) {
+        s_slots[slot].m_result = CardSlot::RESULT_BUSY;
+        s_slots[slot].m_state = CardSlot::STATE_CHECK_WAIT;
       } else {
-        s_slots[n].m_result = CardSlot::RESULT_DONE;
-        s_slots[n].m_state = CardSlot::STATE_IDLE;
+        s_slots[slot].m_result = CardSlot::RESULT_DONE;
+        s_slots[slot].m_state = CardSlot::STATE_IDLE;
       }
     }
-    r = s_slots[n].m_result;
+    result = s_slots[slot].m_result;
     break;
   case CardSlot::STATE_IDLE:
-    if (s_pollFrames[0] > 10) {
+    if (s_pollFrames[0] > POLL_FRAMES) {
       s_pollFrames[0] = 0;
-      s_infoWait[0] = 30;
+      s_infoWait[0] = INFO_TRIES;
       SwReset();
-      _card_info(s_ports[n]);
+      _card_info(s_ports[slot]);
     } else {
-      s_slots[n].m_status = SwResult();
-      switch (s_slots[n].m_status) {
+      s_slots[slot].m_status = SwResult();
+      switch (s_slots[slot].m_status) {
       case CardSlot::EVENT_NONE:
-        r = CardSlot::RESULT_BUSY;
+        result = CardSlot::RESULT_BUSY;
         break;
       case CardSlot::EVENT_IOE:
-        r = CardSlot::RESULT_DONE;
+        result = CardSlot::RESULT_DONE;
         s_lastError[0] = 0;
         break;
       case CardSlot::EVENT_ERROR:
-        r = CardSlot::RESULT_ERROR;
+        result = CardSlot::RESULT_ERROR;
         printf("ERROR:[%d,%d](%d)\n", s_chan[0], _card_chan(), s_lastError[0]);
         s_lastError[0] = 0;
         break;
       case CardSlot::EVENT_TIMEOUT:
-        r = CardSlot::RESULT_NO_CARD;
+        result = CardSlot::RESULT_NO_CARD;
         break;
       case CardSlot::EVENT_NEW_CARD:
-        r = CardSlot::RESULT_DONE;
-        if (s_chan[0] == (int)s_ports[n]) {
-          r = CardSlot::RESULT_NEW_CARD;
+        result = CardSlot::RESULT_DONE;
+        if (s_chan[0] == (int)s_ports[slot]) {
+          result = CardSlot::RESULT_NEW_CARD;
         }
         break;
       }
@@ -721,10 +737,10 @@ int Card::Update(int n, int *out) {
     s_pollFrames[0]++;
     break;
   }
-  if (s_slots[n].m_state != CardSlot::STATE_IDLE) {
+  if (s_slots[slot].m_state != CardSlot::STATE_IDLE) {
     s_lastError[0] = 0;
   }
-  return r;
+  return result;
 }
 
 /* The memory card's file (chunk_72b, chunk_72c and this chunk: one file, its
@@ -738,7 +754,7 @@ int Card::s_gameOnly[1] = {0}; /* list only the game's files */
 int Card::s_ports[8] = {0x00, 0x01, 0x02, 0x03, 0x10, 0x11, 0x12, 0x13};
 /* The ranges of characters with Shift-JIS glyphs: their first glyph, their
  * first character */
-SjisRange Card::s_sjisRanges[3] = {
+SjisRange Card::s_sjisRanges[SJIS_RANGES] = {
     {0x824F, 0x0030},
     {0x8260, 0x0041},
     {0x8281, 0x0061},

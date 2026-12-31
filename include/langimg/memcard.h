@@ -106,7 +106,8 @@ struct CardSlot {
     EVENT_IOE,       // the operation is done
     EVENT_ERROR,     // it failed
     EVENT_TIMEOUT,   // no card
-    EVENT_NEW_CARD   // a new card
+    EVENT_NEW_CARD,  // a new card
+    EVENT_COUNT      // the kinds Card::s_swCounts and s_hwCounts count
   };
 
   int m_state;        // the request's step (STATE_*)
@@ -140,22 +141,61 @@ struct SjisRange {
 // on a card, its directory, and the slots' requests (on gCardSlots)
 class Card {
 public:
+  enum {
+    SECTOR_SIZE = 0x800, // read and written at a time: its data, then a sum
+    SECTOR_DATA = 0x7FC, // before the sum (CardSector::m_sum)
+    FRAME_SIZE = 0x80,   // the card's frame: a hardware event each
+    BLOCK_SIZE = 0x2000, // a file's sizes are in 8 KB blocks
+    BLOCK_SHIFT = 13,
+    CARD_FREE = 0x1E000, // a formatted card's space: 15 blocks
+    MAX_FILES = 16,      // a directory's
+    HEADER_READ = 0x200, // a file's header bytes DirRead reads
+    FILE_TRIES = 4,      // a sector's or a file's reads again after an error
+    // The hardware events a sector read takes (SECTOR_SIZE / FRAME_SIZE), and
+    // a block written and read back (twice that, and one more): the progress'
+    // estimates
+    READ_SECTOR_EVENTS = 16,
+    WRITE_BLOCK_EVENTS = 33,
+    PROGRESS_SCALE = 1000, // the progress given in thousandths
+    INFO_TRIES = 30,       // _card_info's polls (s_infoTries, s_infoWait)
+    POLL_FRAMES = 10,      // the idle slot's frames between status polls
+    SLOTS_USED = 1,        // the slots Init sets up (s_ports lists eight)
+    ICON_FLAG = 0x10       // CardHeader::m_iconFlag, plus the frame count
+  };
+  // The file functions' flags: the step (FILE_START, then FILE_POLL each
+  // frame), and FileReadAll's and FileSave's options
+  enum {
+    FILE_START = 0,
+    FILE_POLL = 1,
+    FILE_STEP_MASK = 0xF,
+    FILE_KEEP_EVENTS = 0x10, // FileReadAll: the events not reset or cleared
+    FILE_NO_CREATE = 0x20    // FileSave: the file there already
+  };
+  // DirRead's modes
+  enum { DIR_LIST_READ, DIR_POLL, DIR_LIST };
+  // s_sjisRanges': the digits', the capitals' and the small letters' glyphs
+  enum { SJIS_DIGITS, SJIS_UPPER, SJIS_LOWER, SJIS_RANGES };
+
   // The driver's state, memcard_requests.cpp's .data then its .bss. GCC 2.91
   // writes a class's static members in the reverse of their declarations, so
   // they're declared here last first; the words are read split (each through
   // its own address), as arrays used as [0]
-  static char *s_prefix[2];          // the game's files' prefix
-  static volatile int s_hwCounts[4]; // the hardware's events counted by kind
-  static volatile int s_hwResult[2]; // the hardware's last event (EVENT_*)
+  static char *s_prefix[2]; // the game's files' prefix
+  static volatile int
+      s_hwCounts[CardSlot::EVENT_COUNT]; // the hardware's events counted by
+                                         // kind
+  static volatile int s_hwResult[2];     // the hardware's last event (EVENT_*)
   static int s_infoWait[1]; // set (to 30) as a card is read, never read
   static int s_swEvError[1];
   static u32 s_sum[1]; // the sum so far (Crc32's) of a file read or written
   static int s_hwEvError[1];
-  static volatile int s_swCounts[4]; // the software's events counted by kind
-  static CardSlot *s_slots;          // the slots (allocated by chunk_27)
-  static volatile int s_swResult[1]; // the software's last event (EVENT_*)
-  static int s_infoTries[1];         // _card_info's polls left
-  static char *s_title[1];           // the saves' title's start
+  static volatile int
+      s_swCounts[CardSlot::EVENT_COUNT]; // the software's events counted by
+                                         // kind
+  static CardSlot *s_slots;              // the slots (allocated by chunk_27)
+  static volatile int s_swResult[1];     // the software's last event (EVENT_*)
+  static int s_infoTries[1];             // _card_info's polls left
+  static char *s_title[1];               // the saves' title's start
   // The card's events: the software's (SwCARD) and the hardware's (HwCARD),
   // each I/O done, error, time-out and new card
   static int s_swEvNewCard[1];
@@ -195,12 +235,13 @@ public:
   static int s_readPos[1];
   static int s_readFd[1];
   // .data
-  static int s_pollFrames[1];       // frames since the card's status was asked
-  static int s_lastError[1];        // the last error
-  static u16 s_sjisPunct[52];       // the punctuation's Shift-JIS glyphs
-  static SjisRange s_sjisRanges[3]; // the characters with Shift-JIS glyphs
-  static int s_ports[8];            // the cards' ports (printed bu%02x)
-  static int s_gameOnly[1];         // list only the game's files
+  static int s_pollFrames[1]; // frames since the card's status was asked
+  static int s_lastError[1];  // the last error
+  static u16 s_sjisPunct[52]; // the punctuation's Shift-JIS glyphs
+  static SjisRange
+      s_sjisRanges[SJIS_RANGES]; // the characters with Shift-JIS glyphs
+  static int s_ports[8];         // the cards' ports (printed bu%02x)
+  static int s_gameOnly[1];      // list only the game's files
 
   // The events' handlers (opened by EventsOpen)
   static void SwOnIoe(void);
@@ -220,22 +261,23 @@ public:
   static int SwResult(void);
   static int HwResult(void);
 
-  // A file read and written a sector (0x800 bytes) at a time, each with the
-  // sum (Crc32) of what came before: flags 0 starts, flags 1 polls (the
-  // progress in thousandths to *buf). 0 while busy, 1 when done, else an error
-  static int FileRead(int n, char *name, int *buf, int size, int flags);
-  static int FileWrite(int n, char *path, u8 *hdr, int size, int flags);
+  // A file read and written a sector (SECTOR_SIZE bytes) at a time, each with
+  // the sum (Crc32) of what came before: FILE_START starts, FILE_POLL polls
+  // (the progress in thousandths to *buf). 0 while busy, 1 when done, else an
+  // error
+  static int FileRead(int slot, char *name, int *buf, int size, int flags);
+  static int FileWrite(int slot, char *path, u8 *hdr, int size, int flags);
   // A save: the header filled in and the file created, then written
-  static int FileSave(int n, char *name, char *title, u8 *hdr, int size,
+  static int FileSave(int slot, char *name, char *title, u8 *hdr, int size,
                       int flags);
   // A file read in one go, polled the same way
   static int FileReadAll(char *name, int *buf, int size, int flags);
   // A file erased and taken out of the directory
-  static int FileErase(int n, char *name);
-  // The directory read: mode 0 lists the files and reads their headers, mode
-  // 1 polls, mode 2 lists only. RESULT_DIR_READ when done, RESULT_NO_FILES with
-  // no files
-  static int DirRead(int n, int *out, int mode);
+  static int FileErase(int slot, char *name);
+  // The directory read: mode DIR_LIST_READ lists the files and reads their
+  // headers, DIR_POLL polls, DIR_LIST lists only. RESULT_DIR_READ when done,
+  // RESULT_NO_FILES with no files
+  static int DirRead(int slot, int *out, int mode);
 
 private:
   // The directory read's polls: more headers to read
@@ -247,19 +289,19 @@ public:
   static int Init(void);
   static int Quit(void);
   static int Setup(CardIcon *icon, char *prefix, char *title);
-  static int RequestCheck(int n);
-  static int RequestLoad(int n, char *name, u8 *buf, int size);
-  static int RequestSave(int n, char *name, char *title, u8 *hdr, int size);
-  static int Erase(int n, char *name);
-  static int RequestFormat(int n);
-  static int FreeSpace(int n);
-  static int State(int n);
-  static void Cancel(int n);
-  static void SetGameOnly(int v);
-  static int Update(int n, int *out);
+  static int RequestCheck(int slot);
+  static int RequestLoad(int slot, char *name, u8 *buf, int size);
+  static int RequestSave(int slot, char *name, char *title, u8 *hdr, int size);
+  static int Erase(int slot, char *name);
+  static int RequestFormat(int slot);
+  static int FreeSpace(int slot);
+  static int State(int slot);
+  static void Cancel(int slot);
+  static void SetGameOnly(int gameOnly);
+  static int Update(int slot, int *out);
 
   // A character's Shift-JIS code (chunk_72b)
-  static int CharToSjis(int ch);
+  static int CharToSjis(int character);
 };
 
 #endif

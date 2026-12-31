@@ -16,4 +16,8 @@
 #define O_NOBUF FNBUF
 #define O_NOWAIT FASYNC
 
+/* lseek's origins */
+#define SEEK_SET 0 /* from the file's start */
+#define SEEK_CUR 1 /* from the position */
+
 #endif
