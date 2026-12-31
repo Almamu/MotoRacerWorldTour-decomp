@@ -3,6 +3,7 @@
 #include "input.h"
 #include "langimg/bike.h"
 #include "langimg/race.h"
+#include "langimg/units.h"
 
 /* The game's code built with GCC 2.91.66, -G0: the pads' vibration (rumble.h).
  * One original file (docs/source_files.md).
@@ -12,7 +13,7 @@ Rumble::Rumble() {
   int i;
 
   s_step = 0;
-  for (i = 0; i < 2; i++) {
+  for (i = 0; i < RUMBLE_PADS; i++) {
     s_enabled[i] = 1;
   }
   s_motorsOn = 0;
@@ -22,7 +23,7 @@ Rumble::Rumble() {
 void Rumble::Reset() {
   int i;
 
-  for (i = 0; i < 2; i++) {
+  for (i = 0; i < RUMBLE_PADS; i++) {
     s_pattern[i] = PATTERN_NONE;
     m_since[i] = NO_JOLT;
     m_fade[i] = FADE_STEPS + 1;
@@ -33,7 +34,7 @@ void Rumble::Stop() {
   int i;
 
   s_motorsOn = 0;
-  for (i = 0; i < 2; i++) {
+  for (i = 0; i < RUMBLE_PADS; i++) {
     s_enabled[i] = 0;
     InputRumble(i, 0);
   }
@@ -45,7 +46,7 @@ void Rumble::OnVSync(void) {
   int i;
   int on = Rumble::s_motorsOn;
 
-  for (i = 0; i < 2; i++) {
+  for (i = 0; i < RUMBLE_PADS; i++) {
     if (on) {
       if (Rumble::s_enabled[i]) {
         InputRumble(i,
@@ -59,82 +60,84 @@ void Rumble::OnVSync(void) {
   Rumble::s_step = (Rumble::s_step + 1) & (Rumble::PATTERN_STEPS - 1);
 }
 
-/* Player i's pad vibration picked each frame, while it's on: its pattern
- * (s_pattern) and strength (s_strength) from the bike's speed, a
- * jump, a landing and a crash; st holds two counters per player (st->m_since[i]
- * up to 75, st->m_fade[i]). */
-void Rumble::Update(int i, RaceEntry *e) {
-  int lvl = 0xFF;
-  int any;
-  CobjetMotoHumain *b;
+/* The player's pad vibration picked each frame, while it's on: its pattern
+ * (s_pattern) and strength (s_strength) from the bike's speed, a jump, a
+ * landing and a crash, with the player's two counters (m_since up to NO_JOLT,
+ * m_fade). The patterns 3 and 5 (a landing's and a crash's) and the strengths
+ * below RUMBLE_STRENGTH_MAX are tuning. */
+void Rumble::Update(int player, RaceEntry *entry) {
+  int strength = RUMBLE_STRENGTH_MAX;
+  int active;
+  CobjetMotoHumain *bike;
 
-  if (!s_enabled[i]) {
+  if (!s_enabled[player]) {
     return;
   }
-  any = 0;
-  if (!e->m_crashing) {
-    m_since[i] = NO_JOLT;
-    s_pattern[i] = PATTERN_NONE;
-    s_strength[i] = 0;
+  active = 0;
+  if (!entry->m_crashing) {
+    m_since[player] = NO_JOLT;
+    s_pattern[player] = PATTERN_NONE;
+    s_strength[player] = 0;
   }
-  if (e->m_crashing && m_since[i] == NO_JOLT) {
-    any = 1;
-    lvl = 0x6F;
-    s_pattern[i] = 5;
-    m_since[i] = 0;
+  if (entry->m_crashing && m_since[player] == NO_JOLT) {
+    active = 1;
+    strength = 0x6F;
+    s_pattern[player] = 5;
+    m_since[player] = 0;
   }
-  b = (CobjetMotoHumain *)e->m_bike;
-  if (b->OffRoad()) {
-    if (b->m_moveSpeed > 0x5000) {
-      s_pattern[i] = b->m_moveSpeed / 81920 + 1;
-      s_pattern[i] = s_pattern[i] < PATTERN_NONE   ? PATTERN_NONE
-                     : s_pattern[i] > PATTERN_FULL ? PATTERN_FULL
-                                                   : s_pattern[i];
-      any = 1;
+  bike = (CobjetMotoHumain *)entry->m_bike;
+  if (bike->OffRoad()) { // denser with the speed: one more each 72 km/h
+    if (bike->m_moveSpeed > KMH(18)) {
+      s_pattern[player] = bike->m_moveSpeed / KMH(72) + 1;
+      s_pattern[player] = s_pattern[player] < PATTERN_NONE ? PATTERN_NONE
+                          : s_pattern[player] > PATTERN_FULL
+                              ? PATTERN_FULL
+                              : s_pattern[player];
+      active = 1;
     } else {
-      s_pattern[i] = PATTERN_NONE;
-      any = 0;
+      s_pattern[player] = PATTERN_NONE;
+      active = 0;
     }
   }
-  if (b->m_landed && m_since[i] == NO_JOLT) {
-    s_pattern[i] = 3;
-    any = 1;
-    m_fade[i] = 2;
-    s_strength[i] = lvl;
+  if (bike->m_landed && m_since[player] == NO_JOLT) {
+    s_pattern[player] = 3;
+    active = 1;
+    m_fade[player] = 2;
+    s_strength[player] = strength;
   }
-  if (m_fade[i] < FADE_STEPS && m_since[i] == NO_JOLT) {
-    s_pattern[i] = 5;
-    s_strength[i] = lvl - m_fade[i] * 2;
-    m_fade[i]++;
-    any = 1;
+  if (m_fade[player] < FADE_STEPS && m_since[player] == NO_JOLT) {
+    s_pattern[player] = 5;
+    s_strength[player] = strength - m_fade[player] * 2;
+    m_fade[player]++;
+    active = 1;
   }
-  if (m_since[i] < NO_JOLT) {
+  if (m_since[player] < NO_JOLT) {
     // Read through a pointer to the entry's crash, as the original does (read
-    // from e, the loads take other registers)
-    CrashBody *q = &e->m_crash;
+    // from entry, the loads take other registers)
+    CrashBody *crash = &entry->m_crash;
 
-    if (q->m_touchingMore) {
-      s_pattern[i] = PATTERN_FULL;
-      m_fade[i] = 3;
-    } else if (m_fade[i] <= 0) {
-      s_pattern[i] = PATTERN_NONE;
+    if (crash->m_touchingMore) {
+      s_pattern[player] = PATTERN_FULL;
+      m_fade[player] = 3;
+    } else if (m_fade[player] <= 0) {
+      s_pattern[player] = PATTERN_NONE;
     }
-    if (q->m_touching) {
-      s_strength[i] = 0x40;
+    if (crash->m_touching) {
+      s_strength[player] = 0x40;
     } else {
-      s_strength[i] = 0x10;
+      s_strength[player] = 0x10;
     }
-    m_since[i]++;
-    any = 1;
-    if (--s_pattern[i] <= 0) {
-      s_pattern[i] = PATTERN_NONE;
+    m_since[player]++;
+    active = 1;
+    if (--s_pattern[player] <= 0) {
+      s_pattern[player] = PATTERN_NONE;
     }
-    if (m_since[i] == NO_JOLT) {
-      m_fade[i] = 0;
+    if (m_since[player] == NO_JOLT) {
+      m_fade[player] = 0;
     }
   }
-  if (!any) {
-    s_pattern[i] = PATTERN_NONE;
+  if (!active) {
+    s_pattern[player] = PATTERN_NONE;
   }
 }
 
