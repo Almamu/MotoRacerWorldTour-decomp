@@ -160,8 +160,8 @@ public:
   void StopAnims(int kind);
   void RestartAnims(int kind);
   int ApplyAnim(CanimMove *e);
-  // Where an object is on screen by the view (frustum.cpp; static: the object
-  // its second argument)
+  // Where an object is on screen by the view (cobjettext.cpp; static: the
+  // object its second argument)
   static void ScreenPosition(Matrix *view, Cobjet *o, long *sxy);
 };
 

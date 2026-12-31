@@ -394,7 +394,7 @@ public:
   // The AI's state (motoai.cpp's .sbss, 0x800CB428-0x800CB478). Declared
   // from the last word to the first: GCC 2.91 writes a class's static members
   // in the reverse of their declarations. The highest m_pressure on the player
-  // this frame (cleared by the frame, frustum.cpp) and, from s_followCapGap
+  // this frame (cleared by the frame, track.cpp) and, from s_followCapGap
   // on, the Track's m_ai settings as Setup scaled them
   static int s_slowLineScale;
   static int s_800CB470, s_800CB46C; // 800 and 1500 whatever the category,
