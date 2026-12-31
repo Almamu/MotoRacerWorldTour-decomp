@@ -1,6 +1,7 @@
 #include "langimg/display.h"
 #include "langimg/font.h"
 #include "langimg/mr3.h"
+#include "memmap.h"
 #include <memory.h>
 
 /* The screens' list (ScreenList, the old chunk_59): the screens made, laid
@@ -626,10 +627,10 @@ int ScreenList::LinkOts() {
           u32 end = frame[0] & GPU_TAG_ADDR_MASK;
           u32 firstAddr = first->addr;
           // a tag's address made a pointer (KSEG0)
-          P_TAG *tag = (P_TAG *)(frame[1] | 0x80000000);
+          P_TAG *tag = (P_TAG *)(frame[1] | RAM_KSEG0);
 
           while (tag->addr != end) {
-            tag = (P_TAG *)(tag->addr | 0x80000000);
+            tag = (P_TAG *)(tag->addr | RAM_KSEG0);
           }
           tag->addr = firstAddr;
         }
