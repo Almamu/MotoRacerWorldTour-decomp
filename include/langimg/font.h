@@ -26,6 +26,10 @@ struct FontPair {
   short m_kern;
 };
 
+#define FONT_DEFAULT -1       // Font::s_spacing, s_palette: the font's own
+#define FONT_TAB_SPACES 2     // a tab's width, in spaces
+#define FONT_KERN_NONE 0xFFFF // Font::m_kernScale without a kerning table
+
 // A font (a .Vrm's FNTS chunk)
 struct Font {
   // s_flags: how a text is placed
@@ -49,19 +53,31 @@ struct Font {
     MODE_RATE_MASK = 3, // the semi-transparency's rate (and the grey's channels
                         // without MODE_SEMI_TRANS and MODE_COLOUR)
     MODE_SEMI_TRANS = 4,
-    MODE_COLOUR = 8 // s_colour, not s_grey
+    MODE_COLOUR = 8, // s_colour, not s_grey
+    // Without MODE_SEMI_TRANS and MODE_COLOUR, the grey's channels (the rate's
+    // bits)
+    GREY_ALL = 0,
+    GREY_RED = 1,
+    GREY_GREEN = 2,
+    GREY_BLUE = 3
   };
   // A text's control characters
   enum {
     CHAR_COLOUR = 1, // the next three bytes are the colour from here on
     CHAR_ICON = 2    // the next byte is an icon's Vrm::s_table index
   };
-
+  // The font's symbols (Font::ToSymbol): '-', '+', ' ', then '0' to '9'
+  enum {
+    SYMBOL_MINUS = 0x5B,
+    SYMBOL_PLUS = 0x5C,
+    SYMBOL_SPACE = 0x5D,
+    SYMBOL_DIGITS = 0x5E
+  };
   // The fonts' settings (font.cpp's .data), set before a text is drawn:
   // s_flags (ALIGN_*, ANCHOR_*, BLINK_EDITING and DRAWER_*) and s_mode
   // (MODE_*); Font::SetColour makes s_primColour from s_colour or s_grey
   // (without MODE_SEMI_TRANS the mode's low bits pick grey, or only red, green
-  // or blue). s_spacing and s_palette override the font's, or are -1.
+  // or blue). s_spacing and s_palette override the font's, or are FONT_DEFAULT.
   static int s_flags;
   static u8 s_mode;
   static u8 s_grey;
@@ -84,7 +100,7 @@ struct Font {
   u8 m_space;    // a space's width
   // With m_pairs: a table of count * count kernings before the glyphs (else
   // m_pairs pairs); without: the language's kerning table it uses
-  // (KernTables::Get()), unless m_kernScale is 0xFFFF
+  // (KernTables::Get()), unless m_kernScale is FONT_KERN_NONE
   u8 m_kern;
   u16 m_pairs;      // the kerning pairs before the glyphs
   u16 m_kernScale;  // what the kerning table's values are divided by (times the
@@ -102,18 +118,19 @@ struct Font {
   };
 
   void SetKerning(u16 table, u16 scale);
-  int KernPair(u8 a, u8 b);
-  int LineWidthKerned(const char *s);
-  int TextSizeKerned(const char *s, u32 *size, short *first);
-  int DrawKerned(const char *s, int x, int y);
-  void Draw(const char *s, int x, int y, RECT *r);
-  int TextWidth(const char *s);
-  int DrawEditing(char *s, int x, int y, int n, s8 *a, int *b);
-  int DrawText(const char *s, int x, int y);
+  int KernPair(u8 first, u8 second);
+  int LineWidthKerned(const char *text);
+  int TextSizeKerned(const char *text, u32 *size, short *first);
+  int DrawKerned(const char *text, int x, int y);
+  void Draw(const char *text, int x, int y, RECT *box);
+  int TextWidth(const char *text);
+  int DrawEditing(char *text, int x, int y, int editIndex, s8 *choice,
+                  int *lastEdited);
+  int DrawText(const char *text, int x, int y);
 
-  // '-', '+', ' ' and the digits to the font's symbols (0x5B on), and back
-  static int ToSymbol(s8 c);
-  static int FromSymbol(s8 c);
+  // '-', '+', ' ' and the digits to the font's symbols (SYMBOL_*), and back
+  static int ToSymbol(s8 character);
+  static int FromSymbol(s8 character);
   // The editing character's grey stepped (s_blinkGrey), each frame
   static void BlinkUpdate(void);
   // s_primColour made from s_colour, or s_grey (MODE_*)
@@ -121,7 +138,7 @@ struct Font {
   // The colour set to c if it isn't already (raceslots.cpp's)
   static inline void UseColour(int c);
   // A sprite packet's colour and code word (p[1]) from the mode (font.cpp's)
-  static inline void SetSpriteColour(u32 *p);
+  static inline void SetSpriteColour(u32 *packet);
 };
 
 // A kerning table of the language's file (root 8: MR3, CENTURGI, CENTURYG): by
@@ -136,8 +153,9 @@ struct KernTable {
   u8 *m_counts;      // each first character's spans
   KernSpan **m_spans;
 
-  // The kerning of the pair (a, b): a binary search of a's spans for b
-  int Get(short a, short b);
+  // The kerning of the pair (first, second): a binary search of first's spans
+  // for second
+  int Get(short first, short second);
 };
 struct KernTables : NameList {
   KernTable *Table(int i) { return (KernTable *)m_items[i]; }
@@ -160,7 +178,7 @@ struct KeyTable {
   KeyTable();
   ~KeyTable(); // Free
   void Free();
-  void Alloc(int n);
+  void Alloc(int count);
   int Add(Font *key, int value);
   void RemoveAt(int i);
   int Find(Font *key);
