@@ -111,33 +111,33 @@ int main(void) {
 }
 
 /* The configuration page's data (ConfigPage::Get(), chunk_27 sets it up): the
- * pad buttons' 24 images, from gVrmTable (ConfigPage::Show puts them in the
+ * pad buttons' 24 images, from Vrm::s_table (ConfigPage::Show puts them in the
  * layout's slots). */
 void ConfigPage::SetImages() {
-  m_images[2] = (int)gVrmTable[59];
-  m_images[3] = (int)gVrmTable[59];
-  m_images[0] = (int)gVrmTable[60];
-  m_images[1] = (int)gVrmTable[60];
-  m_images[4] = (int)gVrmTable[66];
-  m_images[5] = (int)gVrmTable[65];
-  m_images[6] = (int)gVrmTable[67];
-  m_images[7] = (int)gVrmTable[68];
-  m_images[10] = (int)gVrmTable[71];
-  m_images[11] = (int)gVrmTable[72];
-  m_images[8] = (int)gVrmTable[73];
-  m_images[9] = (int)gVrmTable[74];
-  m_images[12] = (int)gVrmTable[70];
-  m_images[13] = (int)gVrmTable[69];
-  m_images[14] = (int)gVrmTable[85];
-  m_images[15] = (int)gVrmTable[86];
-  m_images[16] = (int)gVrmTable[87];
-  m_images[17] = (int)gVrmTable[88];
-  m_images[18] = (int)gVrmTable[89];
-  m_images[19] = (int)gVrmTable[90];
-  m_images[20] = (int)gVrmTable[91];
-  m_images[21] = (int)gVrmTable[92];
-  m_images[22] = (int)gVrmTable[93];
-  m_images[23] = (int)gVrmTable[94];
+  m_images[2] = (int)Vrm::s_table[59];
+  m_images[3] = (int)Vrm::s_table[59];
+  m_images[0] = (int)Vrm::s_table[60];
+  m_images[1] = (int)Vrm::s_table[60];
+  m_images[4] = (int)Vrm::s_table[66];
+  m_images[5] = (int)Vrm::s_table[65];
+  m_images[6] = (int)Vrm::s_table[67];
+  m_images[7] = (int)Vrm::s_table[68];
+  m_images[10] = (int)Vrm::s_table[71];
+  m_images[11] = (int)Vrm::s_table[72];
+  m_images[8] = (int)Vrm::s_table[73];
+  m_images[9] = (int)Vrm::s_table[74];
+  m_images[12] = (int)Vrm::s_table[70];
+  m_images[13] = (int)Vrm::s_table[69];
+  m_images[14] = (int)Vrm::s_table[85];
+  m_images[15] = (int)Vrm::s_table[86];
+  m_images[16] = (int)Vrm::s_table[87];
+  m_images[17] = (int)Vrm::s_table[88];
+  m_images[18] = (int)Vrm::s_table[89];
+  m_images[19] = (int)Vrm::s_table[90];
+  m_images[20] = (int)Vrm::s_table[91];
+  m_images[21] = (int)Vrm::s_table[92];
+  m_images[22] = (int)Vrm::s_table[93];
+  m_images[23] = (int)Vrm::s_table[94];
 }
 
 /* The configuration page shown, each frame (CONFIGURATIONHANDLE's): each

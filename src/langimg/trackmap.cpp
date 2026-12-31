@@ -18,8 +18,8 @@ char *Texts::Get(int id) { return m_byId[id]; }
 void TrackMap::Init(int a, int b) {
   m_x = a;
   m_y = b;
-  m_dot = (VrmTexture *)gVrmTable[33];
-  m_image = (VrmTexture *)gVrmTable[34];
+  m_dot = (VrmTexture *)Vrm::s_table[33];
+  m_image = (VrmTexture *)Vrm::s_table[34];
 }
 
 /* The draw mode packet and the map's quad are linked with ADD_PRIM (not in

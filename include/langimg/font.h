@@ -54,7 +54,7 @@ struct Font {
   // A text's control characters
   enum {
     CHAR_COLOUR = 1, // the next three bytes are the colour from here on
-    CHAR_ICON = 2    // the next byte is an icon's gVrmTable index
+    CHAR_ICON = 2    // the next byte is an icon's Vrm::s_table index
   };
 
   // The fonts' settings (font.cpp's .data), set before a text is drawn:

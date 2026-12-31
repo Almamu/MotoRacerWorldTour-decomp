@@ -61,7 +61,7 @@ struct RacePanel {
   // The speed's units set (gGameState's), and the level's panel's rows' units'
   // text
   static void SetUnits(int i);
-  // The race HUD's four fonts (gRaceFont0) from gVrmTable
+  // The race HUD's four fonts (gRaceFont0) from Vrm::s_table
   static void InitFonts();
 
   // The level's (an SDF variable, bound by RaceSlots::Load)
@@ -89,7 +89,7 @@ private:
 
 // The HUD texts' colours, by a timing's colour index (racepanel.cpp's data)
 extern int gHudColours[23];
-// The race HUD's four fonts, from gVrmTable (RacePanel::InitFonts;
+// The race HUD's four fonts, from Vrm::s_table (RacePanel::InitFonts;
 // dashboard.cpp's)
 extern Font *gRaceFont0[4];
 

@@ -106,7 +106,7 @@ struct Mr3Step {
 
 // The track's map (the module's m_map, an SDF object): where it's drawn (a 0x68
 // x 0x40 quad), how the track is turned onto it, and its two textures
-// (gVrmTable[33] and [34])
+// (Vrm::s_table[33] and [34])
 struct VrmTexture;
 struct Backdrop;
 struct TrackMap {
@@ -123,8 +123,8 @@ struct TrackMap {
   VrmTexture *m_dot;   // 0x24: the racers' dot
   VrmTexture *m_image; // 0x28: the map
 
-  // Placed at x, y, its textures from gVrmTable; drawn: the map, and a dot for
-  // each racer in the race (trackmap.cpp)
+  // Placed at x, y, its textures from Vrm::s_table; drawn: the map, and a dot
+  // for each racer in the race (trackmap.cpp)
   void Init(int x, int y);
   void Draw();
 };
@@ -583,10 +583,11 @@ struct CModuleMr3 : CModuleKeep {
 
   // The slipstream's sprites (DrawSlipstream; raceframe.cpp's .data): by
   // player, their frame (in 4ths, to 16; -1 at RaceReset) and its step by the
-  // strength, where each of the four images goes, and the images (gVrmTable's,
-  // got at the first draw, cleared at RaceReset). The images are four objects,
-  // walked from the first's address: an array (16 bytes, not small data to
-  // cc1 at -G8) moves DrawSlipstream's address load (9 instructions differ)
+  // strength, where each of the four images goes, and the images
+  // (Vrm::s_table's, got at the first draw, cleared at RaceReset). The images
+  // are four objects, walked from the first's address: an array (16 bytes, not
+  // small data to cc1 at -G8) moves DrawSlipstream's address load (9
+  // instructions differ)
   static int s_slipstreamFrame[2];
   static short s_slipstreamStep[2];
   static int s_slipstreamOffsets[4][2];

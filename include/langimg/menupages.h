@@ -149,7 +149,7 @@ struct ConfigPage {
   // data)
   enum { PAD_DIGITAL = 4, PAD_ANALOG = 7 };
 
-  int m_images[24];           // the buttons' textures (gVrmTable's)
+  int m_images[24];           // the buttons' textures (Vrm::s_table's)
   CobjetText *m_buttons[20];  // 0x60: ten per player, a button's image each
   CobjetText *m_padType[2];   // 0xB0: the pad's image (m_padImages')
   CobjetText *m_padNumber[2]; // 0xB8
@@ -161,7 +161,7 @@ struct ConfigPage {
   int m_padImages[3];         // 0xE8: digital, analog, none
   int m_vibrationTime[2];     // 0xF4: frames left
 
-  // Its images from gVrmTable (CModuleMenu::Start)
+  // Its images from Vrm::s_table (CModuleMenu::Start)
   void SetImages();
   // Each frame: the players' pads, buttons and vibrations shown
   void Show(Scene *m);
@@ -191,7 +191,7 @@ struct WorldPage {
   PictureMask *m_masks[18];  // 0x90: m_pics' masks
   PictureMask *m_masks2[18]; // 0xD8: m_pics2's
   WorkBuf m_work;            // 0x120: 0x2400 bytes
-  int m_x, m_y;              // 0x12C: where in VRAM (gVrmTable's 0x82)
+  int m_x, m_y;              // 0x12C: where in VRAM (Vrm::s_table's 0x82)
   int m_x2, m_y2;            // 0x134: and the second place (0x83)
   int m_shown;               // 0x13C: the frame drawn (-1: none)
   int m_next;                // 0x140: the frame to draw

@@ -627,7 +627,7 @@ void CModuleMr3::DrawCheatBits() {
       int x = gScreen->m_left + 0x1E;
       int y = gScreen->m_bottom;
 
-      ((Font *)gVrmTable[19])->Draw(gTextWork, x, y, 0);
+      ((Font *)Vrm::s_table[19])->Draw(gTextWork, x, y, 0);
     }
   }
 }
@@ -804,7 +804,7 @@ void CModuleMr3::DrawText() {
 
     gSpriteMode = 4;
     gSpriteColour.m_word = 0xFFFFFF;
-    f = (int)gVrmTable[21];
+    f = (int)Vrm::s_table[21];
     gSpriteLevel = 0x80;
     ((VrmTexture *)f)->Draw(0x20, g->m_right, g->m_top);
   }

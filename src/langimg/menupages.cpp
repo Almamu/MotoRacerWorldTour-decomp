@@ -574,7 +574,7 @@ void FirstPage::Open(Scene *o, int) {
 
 void FirstPage::Disp(Scene *o) {
   if (!o->m_state) {
-    BsPicture *a = (BsPicture *)gVrmTable[112];
+    BsPicture *a = (BsPicture *)Vrm::s_table[112];
     char *p = new char[0x7000];
     WorkBuf b;
 

@@ -99,26 +99,26 @@ void CModuleMenu::Load(int f) {
     Scene *st;
 
     CModuleMenu::SetupScene();
-    ((Font *)gVrmTable[48])
+    ((Font *)Vrm::s_table[48])
         ->SetKerning((u16)gKernTables->Find("CENTURGI"), 0x15E);
     v = (u16)gKernTables->Find("CENTURYG");
-    ((Font *)gVrmTable[47])->SetKerning(v, 1000);
-    ((Font *)gVrmTable[49])->SetKerning(v, 1000);
+    ((Font *)Vrm::s_table[47])->SetKerning(v, 1000);
+    ((Font *)Vrm::s_table[49])->SetKerning(v, 1000);
     gFontTable = new KeyTable;
     gFontTable->Alloc(4);
-    gFontTable->Add((Font *)gVrmTable[48], 0);
-    gFontTable->Add((Font *)gVrmTable[47], 0);
-    gFontTable->Add((Font *)gVrmTable[49], 0);
-    gFontTable->Add((Font *)gVrmTable[50], 0);
+    gFontTable->Add((Font *)Vrm::s_table[48], 0);
+    gFontTable->Add((Font *)Vrm::s_table[47], 0);
+    gFontTable->Add((Font *)Vrm::s_table[49], 0);
+    gFontTable->Add((Font *)Vrm::s_table[50], 0);
     m_scene->m_colourCount = 6;
     st = m_scene;
     st->m_colours = (int *)__builtin_vec_new(st->m_colourCount * 4);
-    m_scene->m_colours[0] = (int)gVrmTable[51];
-    m_scene->m_colours[1] = (int)gVrmTable[52];
-    m_scene->m_colours[2] = (int)gVrmTable[53];
-    m_scene->m_colours[3] = (int)gVrmTable[54];
-    m_scene->m_colours[4] = (int)gVrmTable[55];
-    m_scene->m_colours[5] = (int)gVrmTable[56];
+    m_scene->m_colours[0] = (int)Vrm::s_table[51];
+    m_scene->m_colours[1] = (int)Vrm::s_table[52];
+    m_scene->m_colours[2] = (int)Vrm::s_table[53];
+    m_scene->m_colours[3] = (int)Vrm::s_table[54];
+    m_scene->m_colours[4] = (int)Vrm::s_table[55];
+    m_scene->m_colours[5] = (int)Vrm::s_table[56];
     m_scene->m_light = 0x84;
     m_scene->SetupEnd();
   }
@@ -127,17 +127,17 @@ void CModuleMenu::Load(int f) {
 /* The stage given the race's settings. */
 void CModuleMenu::SetupScene() {
   m_scene->m_images[0] = 0;
-  m_scene->m_images[1] = gVrmTable[58];
-  m_scene->m_images[2] = gVrmTable[59];
-  m_scene->m_images[3] = gVrmTable[60];
-  m_scene->m_images[4] = gVrmTable[61];
-  m_scene->m_images[5] = gVrmTable[62];
-  m_scene->m_images[6] = gVrmTable[63];
-  m_scene->m_images[7] = gVrmTable[64];
-  m_scene->m_images[8] = gVrmTable[65];
-  m_scene->m_images[9] = gVrmTable[66];
-  m_scene->m_font = gVrmTable[49];
-  m_scene->m_secondFont = (int)gVrmTable[50];
+  m_scene->m_images[1] = Vrm::s_table[58];
+  m_scene->m_images[2] = Vrm::s_table[59];
+  m_scene->m_images[3] = Vrm::s_table[60];
+  m_scene->m_images[4] = Vrm::s_table[61];
+  m_scene->m_images[5] = Vrm::s_table[62];
+  m_scene->m_images[6] = Vrm::s_table[63];
+  m_scene->m_images[7] = Vrm::s_table[64];
+  m_scene->m_images[8] = Vrm::s_table[65];
+  m_scene->m_images[9] = Vrm::s_table[66];
+  m_scene->m_font = Vrm::s_table[49];
+  m_scene->m_secondFont = (int)Vrm::s_table[50];
   m_scene->m_language = &gGameState.m_settings.m_language;
   m_scene->m_okX = 50;
   m_scene->m_backX = 240;
@@ -318,7 +318,7 @@ int CModuleMenu::Start(int *a) {
                    &ConfigPage::s_instance,
                    &StandPage::s_instance,
                    &m_texts,
-                   &gVrmTableHashes};
+                   &Vrm::s_tableHashes};
   {
     char name[0x20];
 
@@ -335,7 +335,7 @@ int CModuleMenu::Start(int *a) {
     }
   }
   gTexts = *(Texts **)m_texts;
-  VrmTableFill();
+  Vrm::FillTable();
   int b4 = m_fresh;
   if (b4) {
     // The world map's pictures and masks by track (-1: none)
@@ -359,25 +359,25 @@ int CModuleMenu::Start(int *a) {
     b->m_shown = -1;
     WorldPage::s_instance = b;
     for (i = 0; i < 18; i++) {
-      WorldPage::Get()->m_pics[i] = (BsPicture *)gVrmTable[pics[i]];
-      WorldPage::Get()->m_pics2[i] = (BsPicture *)gVrmTable[pics2[i]];
+      WorldPage::Get()->m_pics[i] = (BsPicture *)Vrm::s_table[pics[i]];
+      WorldPage::Get()->m_pics2[i] = (BsPicture *)Vrm::s_table[pics2[i]];
       if (masks[i] == -1) {
         WorldPage::Get()->m_masks[i] = 0;
       } else {
-        WorldPage::Get()->m_masks[i] = (PictureMask *)gVrmTable[masks[i]];
+        WorldPage::Get()->m_masks[i] = (PictureMask *)Vrm::s_table[masks[i]];
       }
       if (masks2[i] == -1) {
         WorldPage::Get()->m_masks2[i] = 0;
       } else {
-        WorldPage::Get()->m_masks2[i] = (PictureMask *)gVrmTable[masks2[i]];
+        WorldPage::Get()->m_masks2[i] = (PictureMask *)Vrm::s_table[masks2[i]];
       }
     }
     {
-      VrmTexture *t = (VrmTexture *)gVrmTable[0x82];
+      VrmTexture *t = (VrmTexture *)Vrm::s_table[0x82];
 
       WorldPage::Get()->m_x = ((t->m_tpage << 6) & 0x3FF) + t->m_u0;
       WorldPage::Get()->m_y = ((t->m_tpage << 4) & 0x100) + t->m_v0;
-      t = (VrmTexture *)gVrmTable[0x83];
+      t = (VrmTexture *)Vrm::s_table[0x83];
       WorldPage::Get()->m_x2 = ((t->m_tpage << 6) & 0x3FF) + t->m_u0;
       WorldPage::Get()->m_y2 = ((t->m_tpage << 4) & 0x100) + t->m_v0;
       WorldPage::Get()->m_work.Alloc(0x2400);

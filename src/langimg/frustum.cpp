@@ -889,7 +889,7 @@ void Dashboard::DrawNeedle() {
 /* Draws a texture as a sprite, its width filled to fill (4.12), then the
  * draw mode for abr (-1: opaque) and back. */
 void Dashboard::DrawSprite(int id, int x, int y, int abr, int fill, int color) {
-  u8 *t = (u8 *)gVrmTable[id];
+  u8 *t = (u8 *)Vrm::s_table[id];
   u_long *p;
   u_long *ot;
   int w;

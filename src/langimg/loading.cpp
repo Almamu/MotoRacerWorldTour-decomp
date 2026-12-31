@@ -145,10 +145,10 @@ int GameInit(void) {
 
 void GameStartHook(void) {}
 
-void VrmTableFill(void) {
+void Vrm::FillTable(void) {
   int i = 0;
-  void **out = gVrmTable;
-  int *ids = gVrmTableHashes;
+  void **out = s_table;
+  int *ids = s_tableHashes;
 
   for (; i < 163; i++) {
     VrmChunk *e = Vrm::FindChunk(*ids);
@@ -167,14 +167,14 @@ void VrmTableFill(void) {
 int Loading::s_spinnerSize = 0;
 int Loading::s_spinnerStep = 1;
 char Loading::s_defaultPicture[] = "data\\Final\\fl256.bs";
-int *gVrmTableHashes = 0;
+int *Vrm::s_tableHashes = 0;
 int Loading::s_startPhase = 1;
 
 /* This file's .sbss (0x800CC030; docs/data_map.md, ".bss"): the VRAM bank's
- * chunks by id (VrmTableFill fills the first 163), 0x490 bytes, all that's
+ * chunks by id (Vrm::FillTable fills the first 163), 0x490 bytes, all that's
  * left before the libraries'. */
 /* Before it on 8 (the word at 0x800CBF24 is the alignment of this file's .sbss,
  * as at chunk_07c's start): 0x108 bytes nothing reads (docs/data_map.md,
  * ".bss") */
-int gUnreadLoadingWords[66];
-void *gVrmTable[292];
+int Loading::s_unreadWords[66];
+void *Vrm::s_table[292];

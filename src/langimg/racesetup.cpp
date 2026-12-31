@@ -178,13 +178,13 @@ int CModuleMr3::RaceInit() {
 // stores (vz = 0, vx = innerW / 2) after their if/else, once, so the 0x54 arm
 // keeps its m_3B0 store last and jumps to the shared z, and the 0x64 arm and
 // the plain one end in the same y store, which jump2 cross-jumps; the plain arm
-// stores its text height before its y and pad. gVrmTable[22] read as a table's
-// first entry: its address is computed, split into %hi and %lo, and the %hi
-// gets a register of its own as in the original. The fonts through their small
-// alias: cc1 doesn't split a small symbol's address, so it stays one la, which
-// sched2 places after the m_3DC reload (split, the %hi and the load tied and
-// the load went later). The first font's entry through a pointer to it (int *f
-// = ...), so the table's address is the one the loops reuse. Each title id's
+// stores its text height before its y and pad. Vrm::s_table[22] read as a
+// table's first entry: its address is computed, split into %hi and %lo, and the
+// %hi gets a register of its own as in the original. The fonts through their
+// small alias: cc1 doesn't split a small symbol's address, so it stays one la,
+// which sched2 places after the m_3DC reload (split, the %hi and the load tied
+// and the load went later). The first font's entry through a pointer to it (int
+// *f = ...), so the table's address is the one the loops reuse. Each title id's
 // arm makes its own call (cross-jumped into one jal). One counter for both
 // loops, set to 2 for the second just after the m_3CC.vx call (the original's
 // in its delay slot).
@@ -193,7 +193,7 @@ void CModuleMr3::PlacesLayout() {
   char *s;
   Screen *t =
       (&gDisplayTable.GetDisplay(m_display)->m_screens)->Get(m_hudScreen[0]);
-  u8 *g = (u8 *)gVrmTable[22];
+  u8 *g = (u8 *)Vrm::s_table[22];
 
   m_signX = 0x800000;
   if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE ||

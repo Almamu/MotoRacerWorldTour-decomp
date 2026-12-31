@@ -162,7 +162,7 @@ void HudText::Reset() {
  * with the font picked by the value at 0x4A; 0 without a font. */
 int HudText::DrawAt(Screen *a, RECT *h) {
   int r = 0;
-  Font *font = (Font *)gVrmTable[m_font];
+  Font *font = (Font *)Vrm::s_table[m_font];
 
   if (font) {
     r = 1;
@@ -289,7 +289,7 @@ int HudSprite::Draw(Screen *a) {
     gSpriteMode = m_drawMode;
     gSpriteLevel = m_drawLevel;
     gSpriteColour.m_word = m_colour;
-    r = ((VrmTexture *)gVrmTable[m_image])->Draw(m_align, m_sx, m_sy);
+    r = ((VrmTexture *)Vrm::s_table[m_image])->Draw(m_align, m_sx, m_sy);
     if (!r) {
       Release();
     }
@@ -740,8 +740,8 @@ int HudFeed::Add(const char *a, int b, int c, int d, int e, int f, int g) {
         f = 0;
       }
       s->m_item->MoveTo(x, s->m_item->m_y, 0, (short)f);
-      p->m_rect.w =
-          ((Font *)gVrmTable[p->m_item->m_font])->TextWidth(p->m_item->m_text);
+      p->m_rect.w = ((Font *)Vrm::s_table[p->m_item->m_font])
+                        ->TextWidth(p->m_item->m_text);
       m_nextX = 0;
       if (p) {
         m_nextX = p->m_x + p->m_rect.w + 10;

@@ -191,7 +191,7 @@ void BackdropFace::SetTexturePage() {
   } else if (v < 14) {
     // The table first, so its lui fills the test's delay slot
     // (docs/matching/issue-3-langimg-chunk02.md)
-    VrmTexture **tab = (VrmTexture **)gVrmTable;
+    VrmTexture **tab = (VrmTexture **)Vrm::s_table;
     int i = gFaceTextures[v];
     VrmTexture *e = tab[i];
 

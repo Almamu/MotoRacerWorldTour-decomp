@@ -3,10 +3,10 @@
 
 // chunk_56's shadows (by the look of them: a grey, semi-transparent textured
 // patch laid on the ground under a racer, two per RaceEntry at its 0x54 and
-// 0xC8): a mesh of four quads on nine points (gVrmTable[37]'s texture split in
-// two each way), turned to the racer's heading and sized to its box, its points
-// set on the collision surface's height under them, drawn just in front of the
-// ground for each screen that sees it. Shadow is a placeholder name.
+// 0xC8): a mesh of four quads on nine points (Vrm::s_table[37]'s texture split
+// in two each way), turned to the racer's heading and sized to its box, its
+// points set on the collision surface's height under them, drawn just in front
+// of the ground for each screen that sees it. Shadow is a placeholder name.
 
 #include "common.h"
 #include "langimg/collision.h"

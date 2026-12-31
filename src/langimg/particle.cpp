@@ -602,7 +602,7 @@ void Particles::Step() {
  * are spilled and len and the OT have $t8/$t9 as there. */
 
 /* The particles drawn as sprites (POLY_FT4, 9 words), through the camera:
- * the particle's sprite (gVrmTable, by m_sprite), sized by the depth cue
+ * the particle's sprite (Vrm::s_table, by m_sprite), sized by the depth cue
  * (m_scale, IR0 after rtps) and its two ramps, coloured by depth
  * cueing its colour towards its far colour by its age. Drawn twice for
  * the particles that ask for it, the second with the next blend mode.
@@ -681,7 +681,7 @@ void Particles::Draw() {
   // order, so i takes $s3 and the sprite's words $s5-$s7 as in the original
   // (groups D70, D98 and D103).
   n = 0;
-  spr = (u8 **)gVrmTable;
+  spr = (u8 **)Vrm::s_table;
   last = 0;
   for (; i != 0; e++, i--) {
     ParticleDef *d;
@@ -1417,14 +1417,14 @@ void SkidMarks::Cull(u8 *seen) {
  * position, len, the OT, the sprite's three words, the two restart pointers,
  * the z field's pointer) and its first 95 instructions exactly, the $s6 spill
  * register included, once built with split addresses: the original splits
- * gVrmTable[46]'s %hi and %lo into two registers, while SkidMarks::Cull before
- * it needs chunk_07's unsplit addresses, hence this chunk of its own (group
- * D22b). 190 aligned as D22 left it; next read before its test (next's own
- * register, $t2, as the original) 187; a greedy sweep's do { } while (0)s, a
- * split and swaps 110 (they move loop weights, not the original's shape). Group
- * D50: the mark's coordinates shifted in place, the node's address after them,
- * its m_16 read into z1, and pins for the packet ($a2), z1 and the two corners:
- * 62 aligned (tp now in $fp and the z field's pointer spilled, as the
+ * Vrm::s_table[46]'s %hi and %lo into two registers, while SkidMarks::Cull
+ * before it needs chunk_07's unsplit addresses, hence this chunk of its own
+ * (group D22b). 190 aligned as D22 left it; next read before its test (next's
+ * own register, $t2, as the original) 187; a greedy sweep's do { } while (0)s,
+ * a split and swaps 110 (they move loop weights, not the original's shape).
+ * Group D50: the mark's coordinates shifted in place, the node's address after
+ * them, its m_16 read into z1, and pins for the packet ($a2), z1 and the two
+ * corners: 62 aligned (tp now in $fp and the z field's pointer spilled, as the
  * original). 281 instructions to 282. Group D53: the packet advanced before the
  * count's test (the original's add is in its delay slot; the test's local then
  * leaves $a3 to the node's pointer, and the packet takes $a2 unpinned), n's
@@ -1510,7 +1510,7 @@ void SkidMarks::DrawSeen(u8 *seen_) {
     GTE_SET_ZSF(k / ((lens->m_curFar << 12) + h), k / (lens->m_curFar << 13));
   }
   code = 0x2E202020;
-  spr = (SkidSprite *)gVrmTable[46];
+  spr = (SkidSprite *)Vrm::s_table[46];
   s = &m_marks[MARK_COUNT];
   ot = gOt;
   seen += 200;

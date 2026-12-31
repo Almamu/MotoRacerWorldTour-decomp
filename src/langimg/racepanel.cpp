@@ -424,7 +424,7 @@ int Shadow::Init(Vector3 *p, int n) {
   Quads()[1] = MeshFace::Quad(0x51, &col, 1, 2, 5, 4);
   Quads()[2] = MeshFace::Quad(0x51, &col, 3, 4, 7, 6);
   Quads()[3] = MeshFace::Quad(0x51, &col, 4, 5, 8, 7);
-  t = (VrmTexture *)gVrmTable[37];
+  t = (VrmTexture *)Vrm::s_table[37];
   k = 0;
   w = ((t->m_u3 - t->m_u0 + 1) << 8) / 2;
   h = ((t->m_v3 - t->m_v0 + 1) << 8) / 2;
@@ -705,10 +705,10 @@ void Shadow::Draw(int i) {
 }
 
 void RacePanel::InitFonts() {
-  gRaceFont0[0] = (Font *)gVrmTable[19];
-  gRaceFont0[1] = (Font *)gVrmTable[18];
-  gRaceFont0[2] = (Font *)gVrmTable[17];
-  gRaceFont0[3] = (Font *)gVrmTable[20];
+  gRaceFont0[0] = (Font *)Vrm::s_table[19];
+  gRaceFont0[1] = (Font *)Vrm::s_table[18];
+  gRaceFont0[2] = (Font *)Vrm::s_table[17];
+  gRaceFont0[3] = (Font *)Vrm::s_table[20];
 }
 
 void RacePanel::SetUnits(int i) {

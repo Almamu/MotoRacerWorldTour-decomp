@@ -842,7 +842,7 @@ When only one function of a chunk wants the other setting, it isn't a
 reason to cut it out: one original file was built with one command line
 (docs/source_files.md), so the C of one side isn't the original's form.
 `tools/flagtest.py` lists the functions that change; make those match with
-the file's flags. chunk_07's `SkidMarks::DrawSeen` splits `gVrmTable[46]`'s
+the file's flags. chunk_07's `SkidMarks::DrawSeen` splits `Vrm::s_table[46]`'s
 halves, but `SkidMarks::Cull` before it and `RandomFractionsInit` after it
 had the `la`s, so they were three objects (chunk_07, 07b, 07c, group D22b).
 Built split, the two `la`s are a global declared small (`(Frustum
@@ -862,7 +862,7 @@ load. chunk_37's `CModuleMr3::PlacesLayout`, 5 to 1 aligned (and matched with th
 font table as one `la`, group D10, "Reading the scheduler's decisions"). A pointer to the
 global (`u8 **pg = &D_800CC088; g = *pg;`) folds back into the macro.
 (`D_800CC088` and the other entries read this way are now loading.h's
-`gVrmTable[22]` and so on: an element of the whole table gives the same
+`Vrm::s_table[22]` and so on: an element of the whole table gives the same
 split, so the second names went.)
 The same declaration fixes a scalar that the original loads with
 `lui`/`lw` though it's small enough for `$gp` (declared `extern int x;`,
@@ -4458,7 +4458,7 @@ D71d).
   chunk_02's `FaceSetTexturePage` too (`extern int gFaceTextures;`, read
   `*(int *)((u8 *)&gFaceTextures + (v << 2))`); there the next table's
   address, wanted first, is taken into a local before that read
-  (`u8 **tab = gVrmTable;`, then `tab[i]`).
+  (`u8 **tab = Vrm::s_table;`, then `tab[i]`).
 - **Tables named for their last entry.** chunk_31 walks the five bikes
   from the last, and the tables beside them too, so splat named those
   tables for the fifth entry (three fields of one 8-byte table:
@@ -8960,7 +8960,7 @@ two (or two merged into one).
   of a loop where the original builds it again at each use: each use is
   then its own `la` (or `lui`/`lw` for a read), which CSE and loop
   optimisation leave alone. chunk_58's `MapMarker::Reset` (2 off to 0),
-  chunk_72's `VrmTableFill` (32 to 0: the sounds' data pointer read with
+  chunk_72's `Vrm::FillTable` (32 to 0: the sounds' data pointer read with
   its own `lui` in the loop), chunk_71's `GameSetup` (21 to 12) and
   chunk_57's `Dashboard::Show` (142 to 99, the frame back to 0x28). Moving the
   calls into inline helpers doesn't help for a global's address: it is a
