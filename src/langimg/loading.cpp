@@ -30,7 +30,7 @@ struct LineG3Words {
   u32 m_colour2;
   u32 m_xy2;
 };
-void RaceFlagsClear(u32 *p) { *p = 0; }
+void GameState::ClearRaceFlags(u32 *p) { *p = 0; }
 
 /* The loading spinner: 32 lines out from (460, 425), their length
  * swinging between 11 and 16. */

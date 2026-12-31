@@ -109,6 +109,9 @@ struct ChampProgress {
 typedef struct SoundSettings {
   int m_mode;
   int m_volume[6];
+
+  // Applied: the output mode, then the volumes (Sfx's channels)
+  void Apply();
 } SoundSettings;
 
 // The settings and the progress the menus edit (0x154 bytes, at the state's 4;
@@ -338,6 +341,9 @@ struct GameState {
   int RankOf(int seat);
   // Rank's sort's comparison (qsort's), ignoring the low 4 bits
   static int CompareRanks(const void *a, const void *b);
+  // m_raceFlags cleared (RaceDone; loading.cpp's, chunk_72). Static: it's
+  // given the field's address
+  static void ClearRaceFlags(u32 *p);
   void SetFlagPtrs();
   // The stage's number (the championship's times 3 and the stage) at its last
   // race, or -1
@@ -407,7 +413,6 @@ struct TrackClassTable {
 extern void *gGameStatePtr;
 
 // The settings and the seats (chunk_71)
-void SoundSettingsApply(SoundSettings *s);
 
 // Mode 4: a series of set races, the data file's root 3 (gSeriesTable: a count,
 // then each race's bike, track and settings; chunk_29 sets the race up from its
@@ -429,7 +434,5 @@ typedef struct SeriesTable {
   int m_count;
   SeriesRace *m_races;
 } SeriesTable;
-// chunk_72's: m_raceFlags cleared (GameState::RaceDone)
-void RaceFlagsClear(u32 *p);
 
 #endif

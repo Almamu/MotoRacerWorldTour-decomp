@@ -453,7 +453,7 @@ int CModuleMenu::Start(int *a) {
   m_scene->m_eventSounds[6] = -1;
   m_scene->m_eventSounds[7] = -1;
   m_scene->m_eventSounds[8] = -1;
-  SoundSettingsApply(&gGameState.m_settings.m_sound);
+  gGameState.m_settings.m_sound.Apply();
   Card::s_slots = new CardSlot;
   InputSetPortCount(2);
   if (dbg) {

@@ -261,7 +261,7 @@ void CardTask::LoadClose(Scene *m, int) {
     g->m_x = o->Data()->m_settings.m_screenX;
     g->m_y = o->Data()->m_settings.m_screenY;
     g->ApplySettings();
-    SoundSettingsApply(&d->m_sound);
+    d->m_sound.Apply();
   }
   d->m_pageButton[2] = 3;
   o->Free();
@@ -1086,7 +1086,7 @@ void SndPreview::Stop(void) {
 }
 
 void SoundPage::Handle(Scene *m) {
-  SoundSettingsApply(&((GameSettings *)m->m_shared)->m_sound);
+  ((GameSettings *)m->m_shared)->m_sound.Apply();
   SndPreview::Update();
 }
 
@@ -1098,12 +1098,12 @@ void SoundPage::Close(Scene *m, int b) {
   } else {
     p = (GameSettings *)m->m_shared;
   }
-  SoundSettingsApply(&p->m_sound);
+  p->m_sound.Apply();
   SndPreview::Stop();
 }
 
 void OptionPage::Handle(Scene *m) {
-  SoundSettingsApply((SoundSettings *)(m->m_varBuf + 0x40));
+  ((SoundSettings *)(m->m_varBuf + 0x40))->Apply();
   SndPreview::Update();
 }
 
@@ -1124,7 +1124,7 @@ void OptionPage::Close(Scene *m, int b) {
     gGameState.m_settings.m_sound = *(SoundSettings *)(p + 0x40);
     q = (u8 *)&gGameState.m_settings;
   }
-  SoundSettingsApply((SoundSettings *)(q + 0xE0));
+  ((SoundSettings *)(q + 0xE0))->Apply();
   SndPreview::Stop();
 }
 
