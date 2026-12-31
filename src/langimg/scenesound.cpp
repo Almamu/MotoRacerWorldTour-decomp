@@ -64,7 +64,7 @@ int ReplayInput::Alloc(int a, u32 *words, int c, BitStreamBlock *d, int e) {
 /* The table emptied. */
 void ReplayInput::Clear() {
   gReplayDesyncs = 0;
-  gGameState.m_debugBit.m_b1 = 0;
+  gGameState.m_debugBit.m_replayDesync = 0;
   m_recorded = 0;
   m_count = 0;
   m_played = 0;
@@ -79,7 +79,7 @@ void ReplayInput::Clear() {
 /* The table reset. */
 void ReplayInput::Rewind() {
   gReplayDesyncs = 0;
-  gGameState.m_debugBit.m_b1 = 0;
+  gGameState.m_debugBit.m_replayDesync = 0;
   m_played = 0;
   m_cursor = 0;
   m_hasControls = 0;

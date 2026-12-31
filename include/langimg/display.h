@@ -42,7 +42,7 @@ struct ScreenList {
   int m_w, m_h;      // 0x10: the screens' size
   Screen **m_items;  // 0x18
   int m_screenCount; // how many m_24 holds
-  int m_20;          // only written, never read
+  int m_unused20;    // only written, never read
   Screen *m_screens; // the screens themselves
   int m_layout; // 0x28: the screens' layout (ScreenList::SetLayout's mode), or
                 // LAYOUT_NONE
@@ -91,9 +91,10 @@ public:
               // modules; Restore clears it
   int m_kind; // KIND_PLAYSTATION
   int m_width, m_height; // DisplayBase::Setup's (the screens' size)
-  int m_14, m_18;        // and its other two, never read
+  int m_depth;           // its colour depth (16), never read
+  int m_unusedSetupArg;  // DisplayBase::Setup's first (0), never read
   int m_ready; // set up (Display::Setup's result): drawn each frame (chunk_26)
-  int m_20;    // only written, never read
+  int m_unused20;       // only cleared
   int m_packetsSize;    // 0x24: a frame's
   u8 *m_packets;        // 0x28: the packets' buffer (both frames' halves)
   int m_minPacketsSize; // AllocPackets allocates only above it (0x800)
@@ -146,7 +147,7 @@ public:
   int m_front;       // 0x15C: drawing to the buffer shown (interlaced, over 256
                      // lines)
   int m_x, m_y;      // 0x160: the screen's position
-  int m_168;         // only written, never read
+  int m_unused168;   // only written, never read
   u8 m_bg[3];        // 0x16C: the background's colour
   int m_peak;        // 0x170: the most packets a frame built (bytes)
   int (*m_hook)(void *a); // 0x174: called before drawing; 0 skips it
@@ -187,8 +188,8 @@ public:
   short m_x, m_y;     // 0x0C: the screen's position
   short m_w, m_h;     // 0x10: the display's size
   int m_used; // bit 0 set by a module on it; 0 at each frame's start (chunk_26)
-  int m_opening; // 0x18: while DisplayHolder::Open runs
-  int m_1C;      // only written, never read
+  int m_opening;  // 0x18: while DisplayHolder::Open runs
+  int m_unused1C; // only written, never read
 
   DisplayHolder(int x, int y, int w, int h, int kind); // and opened
   int Open();

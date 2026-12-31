@@ -269,15 +269,15 @@ GameSettings::GameSettings() { Defaults(); }
 int GameState::Nop() { return 1; }
 
 void GameState::Reset() {
-  m_bit.m_b2 = 0;
-  m_bit.m_b1 = 1;
-  m_bit.m_b0 = 0;
-  m_bit.m_b3 = 0;
-  m_bit.m_b5 = 0;
-  m_bit.m_b4 = 0;
+  m_bit.m_markersOnScreen = 0;
+  m_bit.m_markersBehind = 1;
+  m_bit.m_markersSides = 0;
+  m_bit.m_unusedBit3 = 0;
+  m_bit.m_unusedBits = 0;
+  m_bit.m_bothGauges = 0;
   m_settings.Defaults();
-  m_15D8.Clear();
-  m_00 = 0x18;
+  m_soloRecords.Clear();
+  m_unused00 = 0x18;
   m_demoIndex = 0;
   m_demo = 0;
   m_unused15AC = 0;

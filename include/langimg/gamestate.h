@@ -198,20 +198,20 @@ struct GameState {
     CHEAT_DEBUG_BITS   // m_debugBits shown (Mr3DrawCheatBits)
   };
 
-  int m_00; // 0x18 once reset
+  int m_unused00; // 0x18 once reset, never read
   GameSettings m_settings;
-  // 0x158: bit 4 the two players' progress gauge
-  // drawn (set each frame by the race), bits 0-2 tested by the race's HUD
+  // 0x158: the race HUD's switches (set by GameState::Reset; MapMarkersDraw
+  // reads bits 0-2 as one word, the race's frame sets bit 4)
   union {
     u32 m_bits;
     struct {
-      u32 m_b0 : 1;
-      u32 m_b1 : 1;
-      u32 m_b2 : 1;
-      u32 m_b3 : 1;
-      u32 m_b4 : 1;
-      u32 m_b5 : 26;
-      u32 m_b31 : 1;
+      u32 m_markersSides : 1;  // the map's markers at the left and right edges
+      u32 m_markersBehind : 1; // and at the bottom (behind the camera)
+      u32 m_markersOnScreen : 1; // and those within the screen
+      u32 m_unusedBit3 : 1;      // only cleared
+      u32 m_bothGauges
+          : 1; // the two players' progress gauge drawn (each frame)
+      u32 m_unusedBits : 26; // only cleared
     } m_bit;
   };
   MotorSetup m_setups[48]; // 0x15C: the player's bike setups: three blocks of
@@ -221,9 +221,9 @@ struct GameState {
   TrackRecords m_records[18];   // 0xAFC: by track
   int m_unused15AC;             // cleared by GameState::Reset, never read
   Seat m_seats[5];              // 0x15B0
-  // 0x15D8: the record table races of flags 0x103 use (cleared as
-  // each race module starts: what those races are isn't settled)
-  RecordTable m_15D8;
+  // 0x15D8: the record table the solo races use (Race::MODES_SOLO: training,
+  // against a shadow, time attack), cleared as each race module starts
+  RecordTable m_soloRecords;
   u8 m_unused1624[4]; // nothing reads or writes them
   u32 m_raceFlags; // 0x1628: after a race, 1 on the podium, 2 not, 4 the last
                    // done, 8 the championship's last stage
@@ -284,23 +284,20 @@ struct GameState {
                        // read and cleared as it comes back from a race
   int m_cheats; // 0x173C: a bit per cheat or debug switch (1 << CHEAT_*),
                 // toggled by the START page's keys
-  // 0x1740: debug bits (Mr3DrawCheatBits shows bits 0-3 with CHEAT_DEBUG_BITS:
-  // bit 0 blinks, bit 1 set by the bikes' code, cleared by the scene's sounds);
-  // what they stand for isn't shown
-  // 0x1740: debug bits (Mr3DrawCheatBits shows bits 0-3 with CHEAT_DEBUG_BITS:
-  // bit 0 blinks, bit 1 set by the bikes' code, cleared by the scene's sounds);
-  // what they stand for isn't shown
+  // 0x1740: debug bits (Mr3DrawCheatBits shows bits 0-3 with CHEAT_DEBUG_BITS)
   union {
     int m_debugBits;
     struct {
-      u32 m_b0 : 1;
-      u32 m_b1 : 1;
+      u32 m_blink
+          : 1; // bit 0: blinks while the bits are shown (every 32 frames)
+      u32 m_replayDesync : 1; // bit 1: the replay lost its sync (set by the
+                              // bikes' code, cleared with ReplayInput::Clear)
     } m_debugBit;
   };
 
   // The state (chunks 71-72)
-  // The player's setup saved for the current track and bike (m_16B8 + m_bike *
-  // 8 of its block), or 0 (when racing, or past the 11th track)
+  // The player's setup saved for the current track and bike (m_p1Bike + m_bike
+  // * 8 of its block), or 0 (when racing, or past the 11th track)
   MotorSetup *CurrentSetup();
   int Nop();
   void Reset();
@@ -331,8 +328,8 @@ extern Championship
 
 // A track's entry in the data file's track list (0x1C bytes)
 typedef struct TrackInfo {
-  u8 m_00[0x14];
-  int m_laps;  // copied to gGameState.m_laps for the race
+  u8 m_unused00[0x14]; // nothing reads them
+  int m_laps;          // copied to gGameState.m_laps for the race
   int m_class; // 1 to 3: a class chunks 27, 69 and 71 look a three-entry table
                // up by
 } TrackInfo;
@@ -369,7 +366,7 @@ struct GameRecords {
 // The default records (the data file's, DbLoad: chunk_70b)
 extern GameRecords *gDefaultRecords;
 
-// A value by a track's class (TrackInfo::m_18 - 1), copied whole where it's
+// A value by a track's class (TrackInfo::m_class - 1), copied whole where it's
 // read (chunks 36c, 69)
 struct TrackClassTable {
   int m_byClass[3];
@@ -387,11 +384,11 @@ void SoundSettingsApply(SoundSettings *s);
 // Mode 4: a series of set races, the data file's root 3 (gSeriesTable: a count,
 // then each race's bike, track and settings; chunk_29 sets the race up from its
 // entry). Started at its first entry (or the one gSeriesStartEntry asks for),
-// and on to the next after a race with m_162C set (as a championship moves on
-// with it); past the last, every track open. "Series" is a plain name: the
-// game's own for the mode isn't known.
-// A race of the series (24 bytes): its bike, track, m_16B0, m_16B8 and m_16C0,
-// its laps (m_16AC) and, by m_1698, m_16B4
+// and on to the next after a race with m_raceFinished set (as a championship
+// moves on with it); past the last, every track open. "Series" is a plain name:
+// the game's own for the mode isn't known. A race of the series (24 bytes): its
+// bike, track, m_aiCount, m_p1Bike and m_seatBikes, its laps and, by
+// m_difficulty, m_aiSkill
 typedef struct SeriesRace {
   int m_bike;
   int m_track;

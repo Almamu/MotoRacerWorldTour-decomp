@@ -389,28 +389,28 @@ void Camera::SetLook() {
  * rest. */
 DisplayBase::DisplayBase() : m_minPacketsSize(0x800) {
   m_ready = 0;
-  m_18 = 0;
+  m_unusedSetupArg = 0;
   m_kind = 0;
   m_width = 0;
   m_height = 0;
-  m_14 = 0;
+  m_depth = 0;
   m_unused00 = 0;
   m_lost = 0;
   m_packets = 0;
   m_packetsSize = 0;
-  m_20 = 0;
+  m_unused20 = 0;
   D_800C8870 = 0;
 }
 
 /* The destructor: the vtable, closed, its screens' destructor. */
 DisplayBase::~DisplayBase() { DisplayBase::Close(); }
 
-int DisplayBase::Setup(int a, int b, int c, int d) {
-  m_width = b;
-  m_height = c;
-  m_18 = a;
-  m_14 = d;
-  m_screens.Resize(b, c);
+int DisplayBase::Setup(int a, int w, int h, int e) {
+  m_width = w;
+  m_height = h;
+  m_unusedSetupArg = a;
+  m_depth = e;
+  m_screens.Resize(w, h);
   return 1;
 }
 
@@ -526,7 +526,7 @@ DisplayHolder::DisplayHolder(int x, int y, int w, int h, int kind) {
   m_y = y;
   m_w = w;
   m_display = 0;
-  m_1C = 0;
+  m_unused1C = 0;
   m_h = h;
   m_kind = kind;
   m_open = Open();

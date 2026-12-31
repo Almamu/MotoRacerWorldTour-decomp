@@ -94,7 +94,7 @@ int CModuleMr3::RaceInit() {
   if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
     m_steps->m_idx = 7;
   }
-  gGameState.m_15D8.Clear();
+  gGameState.m_soloRecords.Clear();
   SetVar("BonusTrack", &gGameState.m_raceVarBonusTrack, -1);
   if (gGameState.m_demo == 2) {
     m_replaying = 1;
@@ -424,7 +424,7 @@ int CModuleMr3::Start(int *args) {
     // choice in a do-while (0) for the registers (28 off without)
     do {
       if (run->m_mode & Race::MODES_SOLO) {
-        run->m_record = &gGameState.m_15D8;
+        run->m_record = &gGameState.m_soloRecords;
       } else {
         if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE) {
           run->m_record = &gGameState.m_records[gGameState.m_track].m_a;

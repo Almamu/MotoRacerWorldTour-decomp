@@ -17,11 +17,11 @@
 Timer::Timer() {
   m_last = 0;
   m_elapsed = 1;
-  m_08 = 1;
+  m_unused08 = 1;
   m_gameTime = 0;
   m_prevGameTime = 0;
   m_runTime = 0;
-  m_0C = 0;
+  m_unused0C = 0;
   m_frameMs = 0;
   m_rawMs = 0;
   m_frameRate = 0;
@@ -56,8 +56,8 @@ void Timer::Reset() {
   m_prevGameTime = 0;
   m_gameTime = 0;
   m_histPos = 0;
-  m_08 = 1;
-  m_0C = 0;
+  m_unused08 = 1;
+  m_unused0C = 0;
   for (i = 0; i < HISTORY; i++) {
     m_hist[i] = RESTART_FRAME_MS;
   }
@@ -110,8 +110,8 @@ void Timer::Update() {
   }
   m_frameMs = m_elapsed;
   if (m_gameTime && !m_first) {
-    m_08 = 0;
-    m_0C = 0;
+    m_unused08 = 0;
+    m_unused0C = 0;
   }
   q = m_hist;
   m_hist[m_histPos] = m_elapsed;
@@ -166,8 +166,8 @@ void Timer::EndFrame(int n) {
     m_prevGameTime = m_gameTime;
     m_gameTime += m_frameMs;
   }
-  m_08 = 1;
-  m_0C = 1;
+  m_unused08 = 1;
+  m_unused0C = 1;
 }
 
 void Timer::TogglePause() { m_pause = !m_paused; }

@@ -14,11 +14,12 @@ struct DashboardDef {
   short m_unused04; // nothing reads or writes it as a field
   short m_angle0;   // 0x06: the needle's angle at no revs
   short m_angle1;   // 0x08: and at the most (4.12 between)
-  // 0x0A-0x0E: three lengths: m_34 is m_0A - m_0C (never read), m_needleLen
-  // m_0A - m_0E; nothing else reads them
-  u16 m_0A;
-  u16 m_0C;            // (m_0A's)
-  u16 m_0E;            // (m_0A's; also half of it added to the needle)
+  // 0x0A-0x0E: three lengths (Dashboard's setup): the dial's, the needle's
+  // length is the dial's less m_needleInset (half of that added back when
+  // drawn), m_unusedLen the dial's less m_unusedInset
+  u16 m_dialRadius;
+  u16 m_unusedInset;
+  u16 m_needleInset;
   short m_needleWidth; // 0x10
   short m_needleTail;  // 0x12
   int m_unused14;      // nothing reads or writes it as a field
@@ -31,7 +32,7 @@ struct DashboardDef {
 // fields from 0x44 on through their own symbols
 struct Dashboard {
   DashboardDef m_def;
-  short m_34; // only written, never read
+  short m_unusedLen; // m_def's dial less its m_unusedInset, never read
   short m_needleLen;
   short m_revs;  // 0x38: 4.12
   short m_angle; // 0x3A: the needle's, from them

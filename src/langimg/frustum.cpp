@@ -765,8 +765,8 @@ int SeqSet::Step() {
 /* Sets the dashboard up from its definition. */
 void Dashboard::Init(DashboardDef *def) {
   m_def = *def;
-  m_34 = m_def.m_0A - m_def.m_0C;
-  m_needleLen = m_def.m_0A - m_def.m_0E;
+  m_unusedLen = m_def.m_dialRadius - m_def.m_unusedInset;
+  m_needleLen = m_def.m_dialRadius - m_def.m_needleInset;
   SetRevs(0);
   m_bar = 0;
   m_warn = 0;
@@ -855,7 +855,7 @@ void Dashboard::DrawNeedle() {
   int ax = (rcossin_tbl[i][0] * m_scaleX) >> 12;
   int by = -((rcossin_tbl[i][1] * m_scaleY) >> 12);
   int ay = -((rcossin_tbl[i][0] * m_scaleY) >> 12);
-  int len = (m_needleLen + (short)m_def.m_0E / 2) << 4;
+  int len = (m_needleLen + (short)m_def.m_needleInset / 2) << 4;
   int tail = ((m_needleLen * 819) >> 11) << 4;
   int x1 = bx * len;
   int x2 = ax * m_def.m_needleWidth;
