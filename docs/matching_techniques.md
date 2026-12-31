@@ -2594,7 +2594,7 @@ at the cost of a second test.
   through a table for 0 to 4: with only `case 1` and `case 3: case 4:`
   GCC compared instead; `case 0: case 2: break;` gave the table.
 - **Which block comes first.** GCC lays out an `if`'s block before its
-  `else`. chunk_38's `PadStart` has the restart menu's call first,
+  `else`. chunk_38's `PadHandlers::Start` has the restart menu's call first,
   so its condition is the negated one: `if (a != b || (c != 8 && c != 4))
   restart; else retire;`. chunk_32's `CModuleMr3::DrawViewText` clears flags before it
   sets them: `if (a != 7 || !b) clear; else set;`.
@@ -3959,7 +3959,7 @@ shows what was rolled.
   around a search loop written with `goto`s (`BikeControls::FindKey`), where it
   keeps the counter live on the found path (GCC then undoes the `i--` it
   took into a delay slot, as the original does), and around a whole
-  function's body (`PadStart`, its registers). chunk_29's
+  function's body (`PadHandlers::Start`, its registers). chunk_29's
   `CModuleMr3::CameraChooseMode` has one around its last `if`/`else`. chunk_33's
   `CModuleMr3::InitShadows` has one around a loop body's first three statements (a
   vector copied to the stack, a store, a call taking the copy): without
@@ -5394,7 +5394,7 @@ A block copy into a global whose destination address the original takes
 first (its `lui` in the test's delay slot, the destination in the lower
 register of the copy loop) goes through a pointer to the destination taken
 before the copy: `Set38 *d = &gP1DigitalHandlers; *d = pick->m_08;` (chunk_38's
-`RaceApplyOptions`). Assigned directly, GCC took the source's address first and
+`CModuleMr3::ApplyOptions`). Assigned directly, GCC took the source's address first and
 the loop's two pointers came out swapped.
 
 A struct assignment (`*d = *s`) copies a 12-byte vector with GCC's block
@@ -6704,7 +6704,7 @@ egcs 1.1.2's `global.c` (GCC 2.91), `find_reg` and `prune_preferences`:
   block where the parameter is still live; the parameter then conflicts
   with `$a1`, loses the preference and is copied.
 
-The last is the common case. chunk_38's `PadSteerAxis` (matched as
+The last is the common case. chunk_38's `PadHandlers::SteerAxis` (matched as
 written) tests its pointer parameter on entry and computes a division
 by a constant: the constant's `lui` takes `$a1` in the branch's delay
 slot, so the parameter is copied to `$t1` at the entry. chunk_52's
@@ -10226,7 +10226,7 @@ under `#else`: a rewrite that doesn't match yet stays on its branch.
   a pointer pads to 0x38. Nested in chunk_38's bike, it made the bike
   0x56C bytes: its index's multiply was wrong while everything else
   matched. Compare the stride's shifts with the asm's.
-- **The original's own bugs.** chunk_38's `PadFrame` fills a local
+- **The original's own bugs.** chunk_38's `PadHandlers::Frame` fills a local
   copy of the pad with a bit masked out, then passes the pad itself on.
   The dead stores stay in the original, so the C keeps them too.
 - **Call targets aren't compared.** `tools/try_func.py` compares

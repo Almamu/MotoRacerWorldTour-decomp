@@ -54,7 +54,7 @@ globals.
 - **A bug kept.** `RaceEntry::TakeHit` looks for the first waiting bit but
   tests bit 0 each time round, so it returns 0 or -1 (and GCC moves the
   test out of the loop). The game's own code.
-- **`AnimSolveChains` (fifth pass)** matched as written: each flag's three
+- **`CModuleMr3::SolveChains` (fifth pass)** matched as written: each flag's three
   vectors copied with `VecCopyL40` at byte offsets of the model (re-read
   for each copy), then the two node functions per flag.
 
@@ -75,7 +75,7 @@ globals.
 |---|---|---|
 | `FaceAnimSetFrames` | matches | two animations' frames |
 | `CModuleMr3::SetBikeLods`, `CModuleMr3::SetObjectLods`, `Cobjet::SetLodList` | match | a bike's object's parts set from a list |
-| `AnimSolveChains` | matches | the parts' positions kept, their nodes updated |
+| `CModuleMr3::SolveChains` | matches | the parts' positions kept, their nodes updated |
 | `CModuleMr3::BikeDraw` | matches (group D6) | a bike drawn |
 | `RaceEntry::CrashStep` | matches (group D25) | a bike's crash steps |
 | `RaceEntry::CrashStart` | matches | a bike reset |

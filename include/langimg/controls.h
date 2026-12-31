@@ -76,7 +76,8 @@ struct BikeControls {
   s8 m_throttle;  // the throttle (-0x7F) or the brakes (0x7F)
   u8 m_unused06;  // only written, never read
   s8 m_pitch;     // up (-0x7F) or down (0x7F): the pitch
-  s8 m_steerAxis; // the steering is the axis' (PadSteerAxis), not the buttons'
+  s8 m_steerAxis; // the steering is the axis' (PadHandlers::SteerAxis), not the
+                  // buttons'
   s8 m_throttleAxis; // the throttle is the axis'
   s8 m_pitchAxis;    // the pitch is the axis'
   s8 m_steerButtons; // the steering is the buttons'
@@ -111,9 +112,9 @@ struct BikeControls {
 // its id (a pointer to the player's index), its handler for the pad's type,
 // then the digital buttons' 15, and the analog pad's 16 buttons, 4 axes and its
 // any-change handler. gPadConfigs points to the eight configurations
-// (gPadConfig0 to gPadConfig7); RaceApplyOptions copies the chosen ones' halves
-// into the players' tables (gMr3PadHandlers, the first of which the race
-// module polls)
+// (gPadConfig0 to gPadConfig7); CModuleMr3::ApplyOptions copies the chosen
+// ones' halves into the players' tables (gMr3PadHandlers, the first of which
+// the race module polls)
 typedef void (*PadEventHandler)(Ev *ev, CModuleMr3 *o, int *i);
 struct PadDigitalHandlers {
   PadEventHandler m_f[15];
@@ -126,48 +127,48 @@ struct PadHandlers {
   PadEventHandler m_type;
   PadDigitalHandlers m_digital;
   PadAnalogHandlers m_analog;
+
+  // The race's pad handlers, the tables' entries (racebikes.cpp; ev: the
+  // event, its value first; o: the race module; i: the player). Frame, each
+  // frame's (the axes past 85 as keys, then the buttons), and
+  // BikeControls::Buttons take the whole event
+  static void Frame(Ev *ev, CModuleMr3 *o, int *i);
+  static void Connection(Ev *ev, CModuleMr3 *o,
+                         int *i); // the pad's type: none pauses
+  static void Up(Ev *ev, CModuleMr3 *o, int *i);
+  static void Down(Ev *ev, CModuleMr3 *o, int *i);
+  static void SteerLeft(Ev *ev, CModuleMr3 *o, int *i);
+  static void SteerRight(Ev *ev, CModuleMr3 *o, int *i);
+  static void Throttle(Ev *ev, CModuleMr3 *o, int *i);
+  static void Brake(Ev *ev, CModuleMr3 *o, int *i);
+  static void Boost(Ev *ev, CModuleMr3 *o, int *i);
+  static void GearUp(Ev *ev, CModuleMr3 *o, int *i);
+  static void GearDown(Ev *ev, CModuleMr3 *o, int *i);
+  static void RearView(Ev *ev, CModuleMr3 *o, int *i);
+  static void View(Ev *ev, CModuleMr3 *o,
+                   int *i); // the next camera view (races of kinds 2-3)
+  static void Horn(Ev *ev, CModuleMr3 *o,
+                   int *i); // the traffic makes way (Traffic::MakeWay)
+  static void SteerAxis(Ev *ev, CModuleMr3 *o, int *i);
+  static void ThrottleAxis(Ev *ev, CModuleMr3 *o, int *i);
+  static void PitchAxis(Ev *ev, CModuleMr3 *o, int *i);
+  // Empty: the second player's analog gear buttons (gMr3PadHandlers[1]),
+  // and every configuration's button after Start
+  static void NoGearDown(Ev *ev, CModuleMr3 *o, int *i);
+  static void NoGearUp(Ev *ev, CModuleMr3 *o, int *i);
+  static void NoAction(Ev *ev, CModuleMr3 *o, int *i);
+  static void Start(Ev *ev, CModuleMr3 *o,
+                    int *i); // a choice in a list, else the pause menu
 };
 // The eight configurations
 extern PadHandlers *gPadConfigs[8];
 // The players' tables (chunk_38's data), declared unsized: not small data,
 // their halves' addresses split as the original's
 extern PadHandlers gMr3PadHandlers[];
-// The game's options into the players' pad handlers (their configurations) and
-// vibration, and the ports polled (one or two players)
-void RaceApplyOptions(void);
 
 // chunk_38: the controls cleared (Init returns them), a frame's start (the bits
 // set kept as the last frame's), a key's bits set when pressed (st 0xFF), the
 // ring's newest record of a key, a key pressed or let go, the sequences
 // followed, and a pad event's buttons passed on
-
-// The pad's handlers (ev: the event, its value first; i: the player). PadFrame,
-// each frame's (the axes past 85 as keys, then the buttons), and
-// BikeControls::Buttons take the whole event
-void PadFrame(Ev *ev, CModuleMr3 *o, int *i);
-void PadConnection(Ev *ev, CModuleMr3 *o,
-                   int *i); // the pad's type: none pauses
-void PadUp(Ev *ev, CModuleMr3 *o, int *i);
-void PadDown(Ev *ev, CModuleMr3 *o, int *i);
-void PadSteerLeft(Ev *ev, CModuleMr3 *o, int *i);
-void PadSteerRight(Ev *ev, CModuleMr3 *o, int *i);
-void PadThrottle(Ev *ev, CModuleMr3 *o, int *i);
-void PadBrake(Ev *ev, CModuleMr3 *o, int *i);
-void PadBoost(Ev *ev, CModuleMr3 *o, int *i);
-void PadGearUp(Ev *ev, CModuleMr3 *o, int *i);
-void PadGearDown(Ev *ev, CModuleMr3 *o, int *i);
-void PadRearView(Ev *ev, CModuleMr3 *o, int *i);
-void PadView(Ev *ev, CModuleMr3 *o,
-             int *i); // the next camera view (races of kinds 2-3)
-void PadHorn(Ev *ev, CModuleMr3 *o,
-             int *i); // the traffic makes way (Traffic::MakeWay)
-void PadSteerAxis(Ev *ev, CModuleMr3 *o, int *i);
-void PadThrottleAxis(Ev *ev, CModuleMr3 *o, int *i);
-void PadPitchAxis(Ev *ev, CModuleMr3 *o, int *i);
-void PadNone0(Ev *ev, CModuleMr3 *o, int *i); // empty
-void PadNone1(Ev *ev, CModuleMr3 *o, int *i);
-void PadNone2(Ev *ev, CModuleMr3 *o, int *i);
-void PadStart(Ev *ev, CModuleMr3 *o,
-              int *i); // a choice in a list, else the pause menu
 
 #endif

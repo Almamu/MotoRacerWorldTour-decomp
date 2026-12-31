@@ -38,22 +38,22 @@ small globals (`D_800C75F6`, `D_800C75F7`, `gReplayIntroSkipFlag`).
 - **A padded struct moved a stride.** A bike's stride came out 0x56C, not
   0x568, because a 0x35-byte struct with a pointer in it pads to 0x38.
   Check the strides in the asm when a struct holds a smaller one.
-- **A local read before the test.** `PadHorn` reads the race
+- **A local read before the test.** `PadHandlers::Horn` reads the race
   pointer before testing the index (`Run39 *r = o->m_378; if (k >= 0) b =
   &r->m_2E8[k];`).
 - **One counter per loop.** `BikeControls::Buttons`'s first loop has no call, so
   its counter belongs in `$v1`. One `i` for both loops put it in the
   second loop's saved register.
-- **The original's own bug.** `PadFrame` builds a copy of the pad
+- **The original's own bug.** `PadHandlers::Frame` builds a copy of the pad
   with bit 8 masked, storing the masked fields twice. It then passes the
   pad itself on; the copy is never used.
 - **`do { } while (0)`, twice (the permuter).** The ring's search
   (`BikeControls::FindKey`) has its loop inside one. GCC then keeps the counter
   live when the key is found, so it undoes the `i--` it took into the
   comparison's delay slot (`i++`), as the original does. The pause
-  button (`PadStart`) has its whole body inside one, for its
+  button (`PadHandlers::Start`) has its whole body inside one, for its
   registers. Workarounds, marked at the use.
-- **The pause menus' order.** In `PadStart` the restart menu's block
+- **The pause menus' order.** In `PadHandlers::Start` the restart menu's block
   comes first, so its condition is the `if`'s (`gGameBonus != none ||
   (gGameMode != 8 && gGameMode != 4)`).
 
@@ -66,14 +66,14 @@ small globals (`D_800C75F6`, `D_800C75F7`, `gReplayIntroSkipFlag`).
 | `BikeControls::Key` | matches | a key's record pushed on the ring, or closed |
 | `BikeControls::Combos` | matches (group 3k) | the button sequences followed: the table declared small |
 | `BikeControls::Buttons` | matches | the ring's held records closed, or the changed buttons passed on |
-| `PadSteerLeft`, `PadSteerRight` | match | left and right |
-| `PadFrame` | matches | the frame's input |
-| `PadUp` to `PadView` | match | the flags' setters |
-| `PadHorn` | matches | a bike flagged on a press |
-| `PadSteerAxis`, `PadThrottleAxis`, `PadPitchAxis` | match | the analogue values scaled and turned into directions |
-| `PadNone0`, `PadNone1`, `PadNone2` | match | empty |
-| `PadStart` | matches | the pause button (a `do { } while (0)`) |
-| `PadConnection` | matches | a pad's state reset and passed on |
+| `PadHandlers::SteerLeft`, `PadHandlers::SteerRight` | match | left and right |
+| `PadHandlers::Frame` | matches | the frame's input |
+| `PadHandlers::Up` to `PadHandlers::View` | match | the flags' setters |
+| `PadHandlers::Horn` | matches | a bike flagged on a press |
+| `PadHandlers::SteerAxis`, `PadHandlers::ThrottleAxis`, `PadHandlers::PitchAxis` | match | the analogue values scaled and turned into directions |
+| `PadHandlers::NoGearDown`, `PadHandlers::NoGearUp`, `PadHandlers::NoAction` | match | empty |
+| `PadHandlers::Start` | matches | the pause button (a `do { } while (0)`) |
+| `PadHandlers::Connection` | matches | a pad's state reset and passed on |
 | `IntCompare` | matches | a comparator |
 | `RaceEntry::Animate` | matches (group 3m) | a bike's animation each frame |
 | `RaceEntry::Restart` | matches | a bike's reset, then three of its fields |

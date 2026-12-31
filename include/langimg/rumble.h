@@ -28,7 +28,7 @@ struct Rumble {
   // members in the reverse of the order the class declares them: here the
   // last first. The pads' arrays declared unsized, but s_enabled: its size
   // known (8 bytes, small data to cc1 at -G8), racebikes.cpp's
-  // RaceApplyOptions stores [0] and [1] each as one unsplit access
+  // CModuleMr3::ApplyOptions stores [0] and [1] each as one unsplit access
   static int s_step;       // the patterns' step, counting to PATTERN_STEPS
   static int s_pattern[];  // each pad's pattern (2; 1 to PATTERN_FULL by the
                            // speed)

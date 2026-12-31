@@ -630,7 +630,7 @@ int CModuleMr3::Start(int *args) {
     m_map->Init(20, 150);
   }
   gRace = 0;
-  ((void (*)(CModuleMr3 *))RaceApplyOptions)(this);
+  ApplyOptions();
   SceneSoundResolve();
   return r;
 }
