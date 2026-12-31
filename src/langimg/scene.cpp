@@ -2222,7 +2222,7 @@ void Scene::Frame() {
         q->TurnLinks(1, -1);
         q->FlagObjects(0x180000, 0);
       }
-      CobjetAnglesClear();
+      CobjetAngles::Clear();
       {
         char *n = HookName(gHookPreOpenFormat, this->m_page->m_name);
 

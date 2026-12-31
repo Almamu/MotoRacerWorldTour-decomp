@@ -6,7 +6,7 @@ a sequence of objects and their linked entries, and the 2D drawing that
 `CobjetModel::DrawTree` and the item lists use. One file, `src/langimg/chunk_03.cpp`,
 0x800177E8-0x8001983C.
 
-33 functions, all matching (the last, `CobjetScreenPosition`, in group D25c).
+33 functions, all matching (the last, `Cobjet::ScreenPosition`, in group D25c).
 
 ## The settings
 
@@ -80,7 +80,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 | `CobjetList::ResolveTextures` | matches | textures resolved; its body inside `do { } while (0)` (the permuter) |
 | `CobjetStaticInit` | matches | a wait: `i = 10; while (i--);` |
 | `MatRotationSV`, `CobjetText::Align` | match | a rotation; the alignment table (split addresses) |
-| `CobjetScreenPosition` | matches | a position on screen; pins and `OPAQUE`s hold sched1's and sched2's order (groups D25b, D25c) |
+| `Cobjet::ScreenPosition` | matches | a position on screen; pins and `OPAQUE`s hold sched1's and sched2's order (groups D25b, D25c) |
 | `CobjetText::DrawLetters` | matches | the text drawer: plain, shadowed, boxed, blinking or typed out |
 | `CobjetText::DrawItem` | matches | a prim's 2D item: a texture with a white frame, or a list |
 | `Cobjet2dVFonts::Draw` | matches | a 2D object's draw: the page tested twice, the prim read again |
@@ -165,7 +165,7 @@ expression) was worse: 73 to 78 aligned.
   as through the macro. The macro is shared: `CobjetText::DrawItem` goes from
   87 to 79 off (68 to 60 aligned) with it.
 
-## Group 1o: `CobjetScreenPosition` (110 to 94 off, 74 to 45 aligned)
+## Group 1o: `Cobjet::ScreenPosition` (110 to 94 off, 74 to 45 aligned)
 
 - **The divisions have no checks**: the original's two `div`s (the Z
   scale factors) are bare, with no `bnez`/`break 7`. No matched function
@@ -205,7 +205,7 @@ expression) was worse: 73 to 78 aligned.
   helped the old layout and now cost the last 2 (page in `$v0` instead of
   `$a2`).
 
-## Group 1p: `CobjetScreenPosition` (still 45 aligned, rotated off)
+## Group 1p: `Cobjet::ScreenPosition` (still 45 aligned, rotated off)
 
 - The whole body at function level with three inline helpers
   (`IdentTrans03(&m, &pos)`, `Sub03(d, m.t, view->t)`, `Proj03(&rot,
@@ -216,7 +216,7 @@ expression) was worse: 73 to 78 aligned.
   for all three uses (56), `rot.t - 5` for the projection's (59), and the
   two calls in an inline of their own (59) changed nothing.
 
-## Group 1r: `CobjetScreenPosition` (still 45 aligned)
+## Group 1r: `Cobjet::ScreenPosition` (still 45 aligned)
 
 Inside the whole-body inline (`ScreenPos03`), the identity and the
 position copy through a nested inline taking `&m` and `&pos`
@@ -228,14 +228,14 @@ position (in a block, or at the inline's top) and one for the matrix
 change nothing, because CSE folds them. The subtraction through
 `Sub03(d, m.t, view->t)` is 45.
 
-## Group 1ab: `CobjetScreenPosition` (45 to 40 aligned)
+## Group 1ab: `Cobjet::ScreenPosition` (45 to 40 aligned)
 
 The translation as three `GTE_CTC2`s (as `CobjetModel::DrawPrim`'s, #704) in
 place of `GTE_SET_TRANS`: 40 aligned. The ZSF as two single moves, alone
 or with it, is no better (45, 40). Still 94 off: the identity's stores
 and `&m` (the first item above).
 
-## Group 1ac: `CobjetScreenPosition` (94 off, 40 aligned, to 27 off, 9 aligned)
+## Group 1ac: `Cobjet::ScreenPosition` (94 off, 40 aligned, to 27 off, 9 aligned)
 
 The shape first, then the registers, by `CobjetModel::DrawPrim`'s recipe:
 
@@ -264,7 +264,7 @@ The shape first, then the registers, by `CobjetModel::DrawPrim`'s recipe:
   identity first, after the translation's stores, the copy in a `do` or
   an inline, or the address in a block's pointer local are worse.
 
-## Group 1ad: `CobjetScreenPosition` (still 9 aligned)
+## Group 1ad: `Cobjet::ScreenPosition` (still 9 aligned)
 
 - Without the `do`, `&m` in a pointer local (set before `pos`'s copy,
   after it, or declared first and set after) and passed to both the
@@ -277,7 +277,7 @@ The shape first, then the registers, by `CobjetModel::DrawPrim`'s recipe:
   if `&m` were the hard register already in sched1 (an anti-dependency on
   `o`); no source form found for that.
 
-## Group 1af: `CobjetScreenPosition` (9 to 4 aligned, the permuter)
+## Group 1af: `Cobjet::ScreenPosition` (9 to 4 aligned, the permuter)
 
 The permuter (`-j1`, score 355 to 190 in ten minutes) put `pos`'s pointer
 in a function-level local set after the identity's `do`, `p = &pos;`
@@ -287,7 +287,7 @@ the block-local `Vector3 *p = &pos;`): 27 to 22 off, 9 to 4 aligned,
 the same candidate (`tz = 2; tz = rot.t[2] >> tz;`) does nothing alone or
 with it, dropped.
 
-## Group 1ag: `CobjetScreenPosition` (still 4 aligned)
+## Group 1ag: `Cobjet::ScreenPosition` (still 4 aligned)
 
 35 minutes of the permuter (`-j1`) from #730's base (function-level `p =
 &pos;` after the identity's `do`): base score 190, nothing lower. By hand:
@@ -300,11 +300,11 @@ identity's stores.
 ## Group 1aj: the chunk's flag again (unchanged)
 
 `-fmove-all-movables` checked against today's C: without it
-`CobjetScreenPosition` is the same (4 aligned) and `Seq::Start` (matched)
+`Cobjet::ScreenPosition` is the same (4 aligned) and `Seq::Start` (matched)
 changes; `-fno-gcse`, `-fno-strength-reduce` and `-msplit-addresses`
-don't change `CobjetScreenPosition` either. The flag stays.
+don't change `Cobjet::ScreenPosition` either. The flag stays.
 
-## Group 1am: `CobjetScreenPosition` on a long permuter run (unchanged, 4 aligned)
+## Group 1am: `Cobjet::ScreenPosition` on a long permuter run (unchanged, 4 aligned)
 
 90 minutes at `-j4`, 92k iterations, from the parked C (base 190): no
 score below the base. The difference stays the scheduling of the
@@ -313,7 +313,7 @@ prologue: the original stores `$ra` before `$s1` and copies `sxy` into
 and its zeros); ours copies it right after `sw $s1`, and its `pos.vx`
 load waits for all of the identity's stores.
 
-## Group D2b: `CobjetScreenPosition` (still 4 aligned)
+## Group D2b: `Cobjet::ScreenPosition` (still 4 aligned)
 
 The identity without its `do { } while (0)` gives the original's prologue
 and interleaving: `$ra` saved before `$s1`, the `sxy` copy and `pos.vx`'s
@@ -330,7 +330,7 @@ boundaries (around `pos`'s copy, after the identity, before or around
 
 ## Group D11b (notes, nothing kept)
 
-`CobjetScreenPosition` (4 aligned): `const` on each parameter, the same.
+`Cobjet::ScreenPosition` (4 aligned): `const` on each parameter, the same.
 What is left is sched1's: without the `do` around the identity the
 original interleaves the identity's stores with the reads of `pos` and
 the copy of `sxy` (as there is no block boundary), but then ours puts
@@ -341,7 +341,7 @@ memory (not traced).
 
 ## Group D15 (tries, nothing kept)
 
-`CobjetScreenPosition` (4 aligned). Without the identity's `do`, the
+`Cobjet::ScreenPosition` (4 aligned). Without the identity's `do`, the
 copy of `pos` read through a volatile cast (or stored through one) and
 the identity's diagonal stored through volatile casts: all 6 aligned,
 the same as the plain form. Volatile orders the memory references, but
@@ -351,7 +351,7 @@ the same as the plain form. Volatile orders the memory references, but
 
 ## Group D18 (tries, nothing kept)
 
-`CobjetScreenPosition` (4 aligned). Register variables don't reach the
+`Cobjet::ScreenPosition` (4 aligned). Register variables don't reach the
 identity's address: `register MATRIX *q asm("$5") = &m;` (through
 `Ident03(q)` or with the identity's stores written out on `q`, and `q`
 passed to `Mul03`) computes `&m` into a pseudo first and copies it into
@@ -370,7 +370,7 @@ or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
 function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
 0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
 
-- `CobjetScreenPosition`: marked for its 13 GTE moves (10 `ctc2`, 2
+- `Cobjet::ScreenPosition`: marked for its 13 GTE moves (10 `ctc2`, 2
   `mtc2`, 1 `mfc2`) and nothing else. Its frame (`$ra` at 0x78, `$s1`,
   `$s0` below) is GCC's, and the parked C is 4 aligned.
 
@@ -381,7 +381,7 @@ close to an `mfhi`/`mflo` or a branch into another function. The marked
 parked functions are compiled code and stay parked; none was added to
 `config/langimg/handwritten.txt`.
 
-## Group D25: `CobjetScreenPosition` (still 4 aligned)
+## Group D25: `Cobjet::ScreenPosition` (still 4 aligned)
 
 Read in sched1's dump (`-dS`) without the identity's `do`: block 0 is
 the whole function, and the `movstrsi` of `pos`'s copy (one insn until
@@ -409,7 +409,7 @@ through `&m`.
   the pin isn't copied into an inline's pseudo): the hard register's set
   is hoisted to the top (13-19).
 
-## Group D25b: `CobjetScreenPosition` 4 to 1 aligned
+## Group D25b: `Cobjet::ScreenPosition` 4 to 1 aligned
 
 The identity's `do { } while (0)` is gone; three workarounds put sched1's
 order back instead.
@@ -450,7 +450,7 @@ the stores orders the `$a1` move in sched1 but adds a pseudo that local
 alloc doesn't tie (an asm has no insn code for `combine_regs`), so it
 costs a copy (8-12).
 
-## Group D25c: `CobjetScreenPosition` matches
+## Group D25c: `Cobjet::ScreenPosition` matches
 
 The last move was sched2's, and `-fsched-verbose=5` showed why. `OPAQUE(s)`
 with `s` in `$s1` makes reload copy `$a2` into `$s1` just before the asm

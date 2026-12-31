@@ -45,7 +45,7 @@ CModuleKeep::CModuleKeep() {
 
 int CModuleKeep::Start(int *args) {
   ClearKeptGlobals();
-  CobjetAnglesClear();
+  CobjetAngles::Clear();
   return CModule::Start(args);
 }
 

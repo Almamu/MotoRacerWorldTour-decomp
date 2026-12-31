@@ -443,7 +443,7 @@ global rather than one object (the angle cache,
 `SceneSoundsSetup`, the HUD's context and progress gauge: `HudContext::Set`,
 `Display::PlaceProgressGauge`, `CModuleMr3::ProgressGaugeDraw`, each on a global of words read
 through `$gp`); functions whose object isn't the first argument
-(`CobjetScreenPosition`, `TrackPathPoint::Between`). Constructors that stay plain
+(`Cobjet::ScreenPosition`, `TrackPathPoint::Between`). Constructors that stay plain
 `Init` methods or plain functions: where the original stores a vtable field
 before a member's set-up (`Rumble`, `ModelMesh`), where a
 destructor doesn't store the vtable pointer as GCC's would (the ones that
@@ -706,7 +706,7 @@ the game's own classes (MotoBase, MotoAi):
 - **Mid-file is a file's end.** GCC writes a synthesized destructor only at
   the end of a file (finish_file), whatever uses it (a direct call, a local
   object, `delete`, `new`: tried). So the original's `_._15CanimMoveCamera`
-  after `CanimAngleNear`, and a vtable order no single file gives (CanimBase,
+  after `CanimMove::AngleNear`, and a vtable order no single file gives (CanimBase,
   CanimMoveCamera, CanimMove, CanimSide, CanimVertex), are four files, each
   with its vtables at its data's end: canim.cpp, canimmove.cpp,
   canimside.cpp, canimvertex.cpp.
@@ -864,7 +864,7 @@ side in both: a rotation matrix from an `SVECTOR`'s angles and an
 three shorts from a `Vector3`.
 
 Such a function is defined once, in its header, and GCC writes the copies
-itself (#1517): `MatRotationSV` and `PosFromVec` are declared `inline` in
+itself (#1517): `MatRotationSV` and `Vector3::ToSVector` are declared `inline` in
 `vecmath.h` and get their bodies in `vecmath_late.h`, which each file that
 calls them includes after its code. A call made before an inline's body stays
 a call, and GCC then writes the function out once per file, local, after
@@ -1360,7 +1360,7 @@ Every DELAY_SLOT_BARRIER() left in the game, removed alone (lines of the
 object's disassembly that differ, against main at #1615): render.cpp
 SubdivTri 4, SubdivQuad 6, FaceOnScreen 6, SplitEdge 26, MidVertex 36
 (top) / 6 (end), DrawQuad 84 / 6 (ProjectVertex's went, #1617); frustum.cpp
-CobjetScreenPosition 4, the other two 54 / 14; font.cpp 14; anim.cpp 46 /
+Cobjet::ScreenPosition 4, the other two 54 / 14; font.cpp 14; anim.cpp 46 /
 76; dashboard.cpp 2; racepanel.cpp 2; cardpages.cpp 8; particle.cpp 36.
 Each sits in a cluster of pins, OPAQUEs and KEEP_LIVEs tuned together
 (the comments at each site), so no single statement order replaces one.
@@ -1394,7 +1394,7 @@ Tried in #1617, without each construct, and none of it matched:
   - SplitEdge 320 to 160 (a copy of `rs`);
   - SubdivTri 530 to 85 (`CLOBBER_REG` moved);
   - SubdivQuad 315, nothing better;
-  - CobjetScreenPosition 95 to 40 (`&m` for `q`);
+  - Cobjet::ScreenPosition 95 to 40 (`&m` for `q`);
   - CollPos::Move 3005 to 770;
   - InsideLocal 710 to 315;
   - VrmLoad 735 to 75 (a pointer to `h[1]` for its load);

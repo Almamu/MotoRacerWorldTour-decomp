@@ -2,6 +2,7 @@
 #define LANGIMG_VECTOR_H
 
 #include "common.h"
+#include <libgte.h>
 
 // A position or a direction: three words (libgte's VECTOR without the pad).
 // Its small helpers are inline members; the math library's operations
@@ -134,6 +135,11 @@ struct Vector3 {
   Vector3 *RotateGte(Vector3 *out);        // through the GTE's rotation
   int operator==(const Vector3 &b) const;
   int operator!=(const Vector3 &b) const;
+
+  // d's position as shorts from s: an inline the game calls rather than
+  // inlines, its body in langimg/vecmath_late.h, which a file using it
+  // includes at its end. Static: as s's method its calls swap their registers
+  static inline void ToSVector(SVECTOR *d, Vector3 *s);
 };
 
 inline Vector3 Vector3::Make(int x, int y, int z) return v { v.Set(x, y, z); }

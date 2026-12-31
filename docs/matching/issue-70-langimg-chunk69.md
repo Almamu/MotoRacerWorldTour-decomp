@@ -343,7 +343,7 @@ Counted aligned.
 ## Group D26: `MenuBdVitesseDraw` (123 to 122 aligned, 235 to 157 by position)
 
 The original leaves the `stricmp` test's delay slot empty and sets the
-first `CobjetScreenPosition`'s `&c[0]` (`addiu $a2, $sp, 0x10`) after
+first `Cobjet::ScreenPosition`'s `&c[0]` (`addiu $a2, $sp, 0x10`) after
 it; ours had the `addiu` in the slot, one instruction short (256 built).
 A `DELAY_SLOT_BARRIER()` after the test's `return` keeps reorg from
 taking it: 257 built, the rest of the function back in step. Group 2y's

@@ -84,7 +84,7 @@ static inline void PlaceJoint(RaceEntry *o, CobjetMotoHumain *in, Vector3 *a,
   *bb += *((Vector3 *)m1->t);
   pm->Rotate(bb, cc);
   *cc += *((Vector3 *)m2->t);
-  PosFromVec(sv, cc);
+  Vector3::ToSVector(sv, cc);
   PositionSet(&o->m_pose.m_positions[3], sv);
 }
 

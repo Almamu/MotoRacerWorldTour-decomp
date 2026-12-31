@@ -41,7 +41,7 @@ global (`gCockpitBlink`).
 - **`(c << 24) >> 31`.** A run's fill byte is the top bit spread: `(s8)c
   >> 7` became `srl` and `negu` (GCC knew `c` was a byte); the original's
   `sll`/`sra` is the shift written out.
-- **A value read into a local first.** `CockpitAngles` ends with `*c =
+- **A value read into a local first.** `Cockpit::Angles` ends with `*c =
   a[0] = (*c * 2 + a[0]) / 3;`; the registers matched with `*c` read
   into a local before the sum (`t = *c; t = (t * 2 + a[0]) / 3;`). The
   permuter found it.
@@ -64,7 +64,7 @@ global (`gCockpitBlink`).
 | `MatRotationSV_17`, `MatRotationSV_17b` | match | a vector's shorts passed on |
 | `Cockpit::Reset` | matches | the view reset |
 | `Cockpit::Update` | matches | the view each frame (Group 2d, wave 4: the digit's index decremented at the loop's start, the blink as `&&`) |
-| `CockpitAngles` | matches | a vector halved, clamped and smoothed |
+| `Cockpit::Angles` | matches | a vector halved, clamped and smoothed |
 | `Cockpit::PlaceCamera` | matches | a camera from the view (inline helpers, see below) |
 | `Cockpit::Draw` | matches | the rider drawn through its kind's pointer to member (group D76) |
 | `Cockpit::ResetPose` | matches | what the view looks at |

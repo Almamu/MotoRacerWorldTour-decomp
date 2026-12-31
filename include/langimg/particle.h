@@ -81,6 +81,8 @@ struct Particles {
   void Draw();
   void DrawStreaks();
   void DrawLines();
+  // The level's textures loaded (raceslots.cpp's call): empty
+  static void OnTexturesLoaded();
 };
 
 extern Particles gParticles;

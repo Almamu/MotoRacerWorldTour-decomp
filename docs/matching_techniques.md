@@ -4445,12 +4445,12 @@ D71d).
   an `int` and cast where used (chunk_28's static objects and save
   blocks).
   An 8-byte `SVECTOR` table's entry works the same way: chunk_02c's
-  `CobjetAnglesCache` writes `(&gCobjetAnglesSmall)[i] = *v` through `extern SVECTOR
+  `CobjetAngles::Cache` writes `(&gCobjetAnglesSmall)[i] = *v` through `extern SVECTOR
   gCobjetAnglesSmall asm("gCobjetAngles");`, which puts the index's `lw` before the
   `la` as the original; through the array, the split `lui` went first (2
   off). It went the other way too: chunk_02c was cut out of the unsplit
   Cobjet file for this, and the file joined again when its three functions
-  that only matched unsplit (`CobjetAnglesClear`, `CobjetAnglesCached`,
+  that only matched unsplit (`CobjetAngles::Clear`, `CobjetAngles::Cached`,
   `CobjetModel::DrawTree`, an entry of the cache's tables and of the matrix stack
   each) were written through such declarations (cobjet.h's
   `gCobjetAngleObjectsSmall`, `gCobjetAnglesSmall`, `gCobjetMatrixStackSmall`):
@@ -4827,7 +4827,7 @@ D71d).
   the warnings.
 - **Declare what a callee takes.** As with return types, a prototype
   with the wrong number of arguments changes the caller: chunk_24 passed
-  `k` to `CobjetAnglesClear`, which takes nothing (chunk_02b's definition),
+  `k` to `CobjetAngles::Clear`, which takes nothing (chunk_02b's definition),
   and kept `k` in another register for it; declared as defined,
   `CModuleKeep::Start` matched. The other way round, a prototype with fewer
   arguments than the definition leaves out a value the original passes.
@@ -4980,7 +4980,7 @@ D71d).
   The second through a volatile (`*(volatile int *)&b->m_5AC = t;`) keeps
   both; the first volatile instead reorders the whole function.
 - **A second pointer for a loop over one value.** chunk_50's
-  `CanimAngleNear` steps `*a` down in a loop and tests it after. Through
+  `CanimMove::AngleNear` steps `*a` down in a loop and tests it after. Through
   a copy of the pointer for the loop (`short *p = a;`), GCC keeps the
   value in a register through the loop and reads that register after it,
   as the original does. With one pointer, it reloads the value (wave 3).
@@ -8486,7 +8486,7 @@ two (or two merged into one).
   (`register Cobjet *oo asm("$5") = o;`): its reads are reads of `$a1`, and
   the pointer's set is anti-dependent on them. The pointer also needs
   `OPAQUE` after its set (`q = &m; OPAQUE(q);`), or CSE puts the address
-  back in a pseudo copied into `$a1`. chunk_03's `CobjetScreenPosition`,
+  back in a pseudo copied into `$a1`. chunk_03's `Cobjet::ScreenPosition`,
   4 to 1 aligned with a barrier before the body and `sxy` copied behind
   `OPAQUE` (group D25b).
 - **sched.c's tie between a move and a load.** sched.c ranks equal
@@ -8496,7 +8496,7 @@ two (or two merged into one).
   that has "a greater potential hazard" (the memory unit) goes before a
   move ranked first. So a move and a load ready together end with the
   load placed last in the block's order whichever is ranked first, unless
-  the load is blocked in the move's cycle (chunk_03's `CobjetScreenPosition`:
+  the load is blocked in the move's cycle (chunk_03's `Cobjet::ScreenPosition`:
   the `sxy` copy before `pos.vx`'s load, group D25b).
 - **An `OPAQUE` on a value in a saved register: reload's copy and the
   asm both go through sched2.** With the local in `$s1`, `OPAQUE(s)` on a
@@ -8509,7 +8509,7 @@ two (or two merged into one).
   parameter's own register and copy that into the local (`register long
   *t asm("$6") = sxy; OPAQUE(t); s = t;`): the asm needs no reload and the
   move into `$s1` is an ordinary insn that takes the load's blocked cycle.
-  chunk_03's `CobjetScreenPosition` matched (group D25c). To read such a
+  chunk_03's `Cobjet::ScreenPosition` matched (group D25c). To read such a
   choice: in `-fsched-verbose=5`'s sched2, a "greater potential hazard"
   line right after a "blocking insn" line only means the first unblocked
   insn was taken, by `luid`.
@@ -10373,7 +10373,7 @@ longest shared runs (chunk_27's `CModuleMenu::Start` and chunk_24's
 
 Group 1ai ran both rankings for the 15 parked functions of chunks 02a to
 14. The only pair above 0.5 between a parked and a matched function is
-chunk_03's `CobjetScreenPosition` against chunk_02d's `CobjetModel::DrawPrim` (0.68),
+chunk_03's `Cobjet::ScreenPosition` against chunk_02d's `CobjetModel::DrawPrim` (0.68),
 whose shape it already took (group 1ac). chunk_08's `Motor::Torque`
 scores 0.68 against chunk_68's dot products, but only for the `MULSHIFT`
 blocks they share. chunk_07's `Particles::DrawStreaks` and `Particles::DrawLines` are
@@ -10490,7 +10490,7 @@ cygnus-2.7.2's cc1:
   `SfxFindBank` and `SfxLoadRace` may be worth a `-G` try.
 - **Stack addresses kept in registers**: largely solved, see "Stack
   addresses kept or recomputed: inline functions" under Register
-  allocation. chunk_03's `CobjetScreenPosition` matches (group D25c).
+  allocation. chunk_03's `Cobjet::ScreenPosition` matches (group D25c).
   Still parked: chunk_41's `MotoAi::UpdateMatrix`.
 - **A loaded value used through a copy** (chunk_67's `VecSetLength` and
   chunk_68's `VecSetLength64`, the same code, 4 off aligned; chunk_73's

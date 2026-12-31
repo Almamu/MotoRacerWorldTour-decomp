@@ -110,7 +110,7 @@ void Cockpit::Update(RaceEntry *r) {
   }
 }
 
-void CockpitAngles(SVECTOR *a, SVECTOR *out, short *pitch) {
+void Cockpit::Angles(SVECTOR *a, SVECTOR *out, short *pitch) {
   int t;
 
   a->vx >>= 1;
@@ -164,7 +164,7 @@ void Cockpit::PlaceCamera(RaceEntry *r, Camera *c) {
     Matrix r1, out;
 
     a = b->m_angles;
-    CockpitAngles(&a, &m_angles, &b->m_cockpitPitch);
+    Cockpit::Angles(&a, &m_angles, &b->m_cockpitPitch);
     r1.RotationYXZ(&a);
     {
       Matrix m2;

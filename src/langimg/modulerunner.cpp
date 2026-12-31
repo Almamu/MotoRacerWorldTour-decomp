@@ -364,7 +364,7 @@ int ModuleRunner::Frame() {
   }
   RunMessages();
   Tick(0);
-  CanimClocksUpdate();
+  CanimBase::UpdateClocks();
   if (m_list) {
     // A node variable of its own: through n, used by the later loops too, the
     // node and the -1 took each other's saved registers.

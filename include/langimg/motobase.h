@@ -123,7 +123,7 @@ public:
   s8 m_onGround;        // the wheels on the ground (GROUND_*)
   u8 m_lastOnGround;    // m_onGround in the last frame
   short m_cockpitPitch; // the cockpit view's pitch, smoothed (cockpit.h's
-                        // CockpitAngles)
+                        // Cockpit::Angles)
   u32 m_groundCount;    // m_groundHistory's entries, up to 16
                         // (MotoBase::KeepGround)
   int m_groundHistory;  // m_onGround's two bits shifted in each time

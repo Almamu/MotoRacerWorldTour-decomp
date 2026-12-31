@@ -26,7 +26,7 @@ and `FaceSetTexturePage`'s table addresses (`la` + `addu`) now do.
 ## How the settings were found
 
 1. **Two compilers.** `CName::Equals` matches with 2.95.2 only, and
-   `CobjetAnglesCached`, `Cobjet::SetTop`, `Cobjet::CountNext` with 2.91.66 only.
+   `CobjetAngles::Cached`, `Cobjet::SetTop`, `Cobjet::CountNext` with 2.91.66 only.
    The C++ part lies between 0x80015EAC and 0x80016144, so the chunk was
    cut there (docs/libraries.md, "Moving a chunk into a library", for the
    steps; the chunks stay in `src/`, being the game's own code).
@@ -117,8 +117,8 @@ still dropped. chunk_02a is done.
 | `Cobjet::SetRotationXYZ`, `Cobjet::SetRotationXZY`, `Cobjet::SetRotationZYX` | match | the rotation setters (the inline-helpers pass, below) |
 | `Cobjet::GetPosition` | matched | the original moves `o` to `$a2`: an `if` with two identical arms (group 1h) |
 | `Cobjet::GetAngles` | matches | locals declared `b`, then `a`, for their stack slots |
-| `CobjetAnglesClear`, `CobjetAnglesCached` | match | the angle cache |
-| `CobjetAnglesCache` | matched | in chunk_02c, with split addresses; the angle table as a scalar alias (group 1i) |
+| `CobjetAngles::Clear`, `CobjetAngles::Cached` | match | the angle cache |
+| `CobjetAngles::Cache` | matched | in chunk_02c, with split addresses; the angle table as a scalar alias (group 1i) |
 | `Cobjet::SetAngles` ... `Cobjet::RotateZ` | match | empty |
 | `Cobjet::SetTop`, `Cobjet::CountNext` | match | |
 | `CobjetModel::DrawModel` | matches | draw at a level of detail |
@@ -261,20 +261,20 @@ pseudo and global alloc gives it `$a2` (the locals took `$v0`, `$a0`,
 `$v1` first). `if (o)` with the same arms was 8 off, `if (o->m_04 &
 0x40000)` 16 (its load stays).
 
-`CobjetAnglesCache` (still parked): with `-msplit-addresses` it builds 27
+`CobjetAngles::Cache` (still parked): with `-msplit-addresses` it builds 27
 instructions (12 off, the `lui` scheduled before the index's load), but
 the chunk's `Cobjet::SetLods` stops matching with split addresses, so the
 chunk stays unsplit.
 
-## Group 1i: chunk_02b cut, `CobjetAnglesCache` matches
+## Group 1i: chunk_02b cut, `CobjetAngles::Cache` matches
 
 Compiled both ways (the chunk's object with and without
 `-msplit-addresses`, disassembled and compared function by function),
-only `CobjetAnglesClear` and `CobjetAnglesCached` change with split addresses, on
-either side of `CobjetAnglesCache` (`Cobjet::SetLods` doesn't, the earlier note
+only `CobjetAngles::Clear` and `CobjetAngles::Cached` change with split addresses, on
+either side of `CobjetAngles::Cache` (`Cobjet::SetLods` doesn't, the earlier note
 was wrong). So the chunk is cut as chunk_12 was: chunk_02b keeps
-0x80016144-0x800168A8, chunk_02c holds `CobjetAnglesCache` alone with split
-addresses, chunk_02d goes on from `CobjetAnglesCached` as chunk_02b is built
+0x80016144-0x800168A8, chunk_02c holds `CobjetAngles::Cache` alone with split
+addresses, chunk_02d goes on from `CobjetAngles::Cached` as chunk_02b is built
 (the parked `CobjetModel::DrawPrim` and `CobjetModel::DrawTree` move there; neither gets
 closer with split addresses).
 

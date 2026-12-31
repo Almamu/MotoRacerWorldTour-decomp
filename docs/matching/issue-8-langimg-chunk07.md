@@ -53,7 +53,7 @@ the first field, and a second pointer to `h` did not change it.
 | `Particles::Draw` | matches | the particles drawn as sprites (group D103: pins, `do`s and reused variables for the registers, one empty asm for `n`'s life) |
 | `Particles::DrawStreaks` | matches | the particles drawn as lines from their last position (group 1ak: written as its twin, the rotation and translation as one asm per instruction) |
 | `Particles::DrawLines` | matches | the frame's queued lines drawn the same way (group 1ak, as `Particles::DrawStreaks`) |
-| `OnTexturesLoaded` to `SkidMarks::FreeNode` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
+| `Particles::OnTexturesLoaded` to `SkidMarks::FreeNode` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
 | `SkidMarks::Place` | matches | a node's ends and its slot's box (wave 2) |
 | `SkidMarks::Advance` | matches | the node cursor |
 | `SkidMarks::Start`, `SkidMarks::Add` | match | a position added in a new slot, or linked to a handle's |

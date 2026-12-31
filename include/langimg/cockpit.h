@@ -63,7 +63,7 @@ struct Cockpit {
   // 0x134: the model's channels CHAN_BAR, CHAN_REVS and 7 (its use unknown)
   Matrix m_mats[3];
   SVECTOR
-  m_angles; // 0x194: the model's angles, from the bike's (CockpitAngles)
+  m_angles; // 0x194: the model's angles, from the bike's (Cockpit::Angles)
   FaceAnim *m_digits;        // 0x19C: the speed's three digits
   FaceAnim *m_heatGauge;     // 0x1A0: the heat, 10 steps
   FaceAnim *m_overheatLight; // 0x1A4
@@ -77,9 +77,10 @@ struct Cockpit {
   void PoseTo(Pose *t);
   // A point offset by the cockpit's matrix (cockpit.cpp's inline)
   void Offset(Matrix *out, Vector3 *t, Vector3 *pos);
+  // The model's angles (out) from the bike's (a, halved, the roll clamped and
+  // flipped), the pitch smoothed through *pitch (cockpit.cpp)
+  static void Angles(SVECTOR *a, SVECTOR *out, short *pitch);
 };
-
-void CockpitAngles(SVECTOR *a, SVECTOR *out, short *pitch);
 
 extern int gCockpitBlink; // the overheat light's frames, 0-7
 

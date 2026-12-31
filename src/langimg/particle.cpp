@@ -18,7 +18,7 @@
 
 /* The particles' and skid marks' file (docs/source_files.md), GCC 2.91.66, -G8,
  * split addresses, -fmove-all-movables: from chunk_06's Particles::Reset to
- * PosFromVec (0x80021138), its deferred inline
+ * Vector3::ToSVector (0x80021138), its deferred inline
  * (docs/matching/issue-7-langimg-chunk06.md, issue-8-langimg-chunk07.md). */
 
 void Particles::Reset() {
@@ -595,8 +595,6 @@ void Particles::Step() {
 
 /* The old chunk_07 */
 
-void OnTexturesLoaded(void);
-
 /* Matched in group D103 after many rounds of register work (groups 1p-1am,
  * D19-D98 in docs/matching/issue-8-langimg-chunk07.md): the pins, do-whiles and
  * reused variables below each give one of the original's registers or orders;
@@ -1090,7 +1088,7 @@ void Particles::DrawLines() {
  * the textures and before the sounds. Between the particles' and the skid
  * marks' functions, it may be either's: what it was for isn't known, so it
  * is named by when it's called. */
-void OnTexturesLoaded(void) {}
+void Particles::OnTexturesLoaded() {}
 
 void SkidNode::Init() {
   m_next = SKID_NONE;
@@ -1238,8 +1236,8 @@ void SkidMarks::Place(Matrix *m, Vector3 *pos, int w, int slot) {
   e.SetShr(l, 12);
   n.Set(e);
   // Built in e by a placement new of its own: &n is then one pseudo (spilled)
-  // up to PosFromVec, as the original's (through SetShl's reference it's
-  // rebuilt at each use)
+  // up to Vector3::ToSVector, as the original's (through SetShl's reference
+  // it's rebuilt at each use)
   new (&e) Vector3(n << 12);
   d.Set(e);
   e.SetDiff(l, d);
@@ -1293,7 +1291,7 @@ void SkidMarks::Place(Matrix *m, Vector3 *pos, int w, int slot) {
     nd->m_y = h.vy;
     nd->m_z = h.vz;
   }
-  PosFromVec((SVECTOR *)&h, &n);
+  Vector3::ToSVector((SVECTOR *)&h, &n);
   m_marks[slot].m_normalAngles = *(SkidAngles *)&h;
   l >>= 5;
   u >>= 5;
