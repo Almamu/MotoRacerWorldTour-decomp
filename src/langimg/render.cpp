@@ -189,7 +189,7 @@ void Backdrop::DrawFace(BackdropFace *f) {
   do {
     GTE_MTC2(xy, 0);
     GTE_LWC2(1, 8, w);
-    GTE_RTPS();
+    gte_rtps();
     i--;
     xy = (u16)w[1].m_x + (w[1].m_y << 16);
     GTE_SWC2(14, 0, w);
@@ -463,7 +463,7 @@ void Backdrop::Draw(int i, int half) {
       do {
         int xy, z, fl;
 
-        GTE_RTPS_B();
+        gte_rtps_b();
         xy = *(int *)&p->vx;
         z = (u16)p->vz;
         p++;
@@ -1008,7 +1008,7 @@ void RenderVertex::MidVertex(RenderVertex *b, RenderVertex *m) {
   z >>= 1;
   GTE_MTC2(y, 0);
   GTE_MTC2(z, 1);
-  GTE_RTPS();
+  gte_rtps();
   c = m_uv;
   c2 = b->m_uv;
   w = m_colour;

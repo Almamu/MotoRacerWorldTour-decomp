@@ -178,7 +178,7 @@ void Cobjet::ScreenPosition(Matrix *view, Cobjet *o, long *sxy) {
   GTE_CTC2(tz, 7);
   GTE_MTC2(0, 0);
   GTE_MTC2(0, 1);
-  GTE_RTPS();
+  gte_rtps();
   GTE_MFC2(r, 14);
   *s = r;
 }

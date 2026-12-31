@@ -176,33 +176,35 @@
   GTE_CMD_1(GTE_MVMVA_STR(sf, mx, v, cv, lm))
 // The commands with an sf field: SQR (IR squared), OP (outer product), GPF
 // and GPL (IR0 times IR, GPL plus MAC)
-#define GTE_SQR(sf) GTE_CMD("sqr " #sf)
-#define GTE_SQR_B(sf) GTE_CMD_B("sqr " #sf)
-#define GTE_OP(sf) GTE_CMD("op " #sf)
-#define GTE_GPF(sf) GTE_CMD("gpf " #sf)
-#define GTE_GPL(sf) GTE_CMD("gpl " #sf)
+// libgte's inline_c.h names: a command after two nops, or with _b none (the
+// code before it already waited); sf 0 (gte_sqr0) or 1, the shift by 12
+// (gte_sqr12)
+#define gte_sqr0() GTE_CMD("sqr 0")
+#define gte_sqr12_b() GTE_CMD_B("sqr 1")
+#define gte_op12() GTE_CMD("op 1")
+#define gte_gpf12() GTE_CMD("gpf 1")
+#define gte_gpl12() GTE_CMD("gpl 1")
 
-#define GTE_RTPS() GTE_CMD("rtps")
-#define GTE_RTPS_B() GTE_CMD_B("rtps")
+#define gte_rtps() GTE_CMD("rtps")
+#define gte_rtps_b() GTE_CMD_B("rtps")
 #define GTE_RTPS_1() GTE_CMD_1("rtps")
-#define GTE_RTPT() GTE_CMD("rtpt")
-#define GTE_RTPT_B() GTE_CMD_B("rtpt")
+#define gte_rtpt() GTE_CMD("rtpt")
+#define gte_rtpt_b() GTE_CMD_B("rtpt")
 #define GTE_RTPT_1() GTE_CMD_1("rtpt")
 // Depth cueing of the colour in RGB with the one in RFC/GFC/BFC (here
 // register 28's), by IR0 (DPCL); of RGB itself (DPCS)
-#define GTE_DPCL() GTE_CMD("dpcl")
-#define GTE_DPCS() GTE_CMD("dpcs")
+#define gte_dpcl() GTE_CMD("dpcl")
+#define gte_dpcs() GTE_CMD("dpcs")
 // The colour matrix times IR plus the background colour, times RGB (CC)
-#define GTE_CC_B() GTE_CMD_B("cc")
+#define gte_cc_b() GTE_CMD_B("cc")
 #define GTE_CC_1() GTE_CMD_1("cc")
 // The average of three or four Z values (SZ1-SZ3, SZ0-SZ3) into OTZ (register
 // 7), and the normal clipping of SXY0-SXY2 into MAC0; the game issues these
 // without the nops
-#define GTE_AVSZ3() GTE_CMD_B("avsz3")
-#define GTE_AVSZ4() GTE_CMD_B("avsz4")
-#define GTE_NCLIP() GTE_CMD_B("nclip")
+#define gte_avsz3_b() GTE_CMD_B("avsz3")
+#define gte_avsz4_b() GTE_CMD_B("avsz4")
+#define gte_nclip_b() GTE_CMD_B("nclip")
 // IR1-IR3 squared into MAC1-MAC3 (sqr 0)
-#define GTE_SQR0() GTE_SQR(0)
 // The light matrix times IR, nothing added (mvmva 1, 1, 3, 3, 0)
 #define GTE_MVMVA_LIR() GTE_MVMVA(1, 1, 3, 3, 0)
 // The light matrix times IR, plus the background colour (mvmva 1, 1, 3, 1, 0)
@@ -278,7 +280,7 @@
 // V0-V2 from three SVECTORs, one word per asm: each pointer is then used twice,
 // which weighs it for the register allocator as the original's (one asm for
 // the six gave the vertex pointers rotated registers)
-#define GTE_LDV3(a, b, c)                                                      \
+#define gte_ldv3(a, b, c)                                                      \
   ({                                                                           \
     GTE_LWC2(0, 0, a);                                                         \
     GTE_LWC2(1, 4, a);                                                         \
@@ -296,7 +298,7 @@
     GTE_SWC2(14, c, p);                                                        \
   })
 // A vertex into V0 (lwc2)
-#define GTE_LOAD_V0(p)                                                         \
+#define gte_ldv0(p)                                                            \
   __asm__ volatile("lwc2 $0, 0(%0)\n\tlwc2 $1, 4(%0)" : : "r"(p))
 // The translation, from 20.12 fixed point words to integers
 #define GTE_SET_TRANS_V(m)                                                     \
