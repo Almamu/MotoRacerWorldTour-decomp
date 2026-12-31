@@ -796,7 +796,7 @@ struct Race {
   void RankByPoints();
   int RankOf(int index);
 
-  // qsort's (raceentry.cpp), the words without their low 3 bits; without
+  // qsort's (race.cpp), the words without their low 3 bits; without
   // their low 4 bits, the highest first
   static int CompareDown(const void *a, const void *b);
   static int CompareUp(const void *a, const void *b);

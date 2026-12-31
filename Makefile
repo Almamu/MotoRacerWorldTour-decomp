@@ -358,6 +358,7 @@ langimg.raceclock_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.racecamera_CFLAGS := $(langimg_CFLAGS) -G5956 -fconserve-space
 langimg.racestep_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.bike_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.race_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.raceentry_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.motoai_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.main_CFLAGS := $(langimg_CFLAGS) -G5956
@@ -857,6 +858,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/modulemr3.o \
 	$(BUILD)/langimg/src/langimg/raceslots.o \
 	$(BUILD)/langimg/src/langimg/racecamera.o \
+	$(BUILD)/langimg/src/langimg/race.o \
 	$(BUILD)/langimg/src/langimg/raceentry.o \
 	$(BUILD)/langimg/src/langimg/racedraw.o \
 	$(BUILD)/langimg/src/langimg/raceframe.o \
