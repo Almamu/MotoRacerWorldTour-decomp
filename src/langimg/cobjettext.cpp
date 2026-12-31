@@ -252,7 +252,7 @@ void CobjetText::DrawLetters(int colour, int x, int y) {
                 u_long *box;
                 u_long *boxStart;
 
-                lineCode = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFFFFFF);
+                lineCode = (GPU_LINE_F2 << GPU_CODE_SHIFT | RGB(255, 255, 255));
                 line = (u_long *)gPacketNext;
                 line[0] = 3 << GPU_TAG_LEN_SHIFT;
                 line[1] = lineCode;
@@ -264,7 +264,7 @@ void CobjetText::DrawLetters(int colour, int x, int y) {
                 gPacketNext = (u8 *)box;
                 box[0] = 6 << GPU_TAG_LEN_SHIFT;
                 box[6] = GPU_POLYLINE_END;
-                box[1] = (GPU_LINE_F4 << GPU_CODE_SHIFT | 0xFFFFFF);
+                box[1] = (GPU_LINE_F4 << GPU_CODE_SHIFT | RGB(255, 255, 255));
                 box[2] = xy0;
                 box[3] = (x0 & 0xFFFF) | (y1 << 16);
                 box[4] = x1 | (y1 << 16);
@@ -410,7 +410,7 @@ void CobjetText::DrawItem(int colour, int x, int y) {
             u_long *box;
             u_long *boxStart;
 
-            lineCode = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFFFFFF);
+            lineCode = (GPU_LINE_F2 << GPU_CODE_SHIFT | RGB(255, 255, 255));
             line = (u_long *)gPacketNext;
             line[0] = 3 << GPU_TAG_LEN_SHIFT;
             line[1] = lineCode;
@@ -422,7 +422,7 @@ void CobjetText::DrawItem(int colour, int x, int y) {
             gPacketNext = (u8 *)box;
             box[0] = 6 << GPU_TAG_LEN_SHIFT;
             box[6] = GPU_POLYLINE_END;
-            box[1] = (GPU_LINE_F4 << GPU_CODE_SHIFT | 0xFFFFFF);
+            box[1] = (GPU_LINE_F4 << GPU_CODE_SHIFT | RGB(255, 255, 255));
             box[2] = xy0;
             box[3] = (x0 & 0xFFFF) | (y1 << 16);
             box[4] = x1 | (y1 << 16);
