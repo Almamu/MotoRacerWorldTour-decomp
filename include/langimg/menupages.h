@@ -227,8 +227,8 @@ struct CardTask {
 
   int m_state;           // its step (STATE_*)
   int m_retries;         // 0x04: the request sent again, up to 6 times
-  int m_result;          // 0x08: CardUpdate's last
-  int m_progress;        // 0x0C: CardUpdate's out, in thousandths (the gauge)
+  int m_result;          // 0x08: Card::Update's last
+  int m_progress;        // 0x0C: Card::Update's out, in thousandths (the gauge)
   int m_timer;           // 0x10: frames, for the messages shown
   short m_done;          // 0x14: the save or load done
   short m_failed;        // 0x16
@@ -241,7 +241,7 @@ struct CardTask {
   u8 *m_buffer;       // 0x34: the save's data at 0x400 (a GameState)
   int m_size;         // 0x38
   char *m_name;       // 0x3C: the file's
-  char *m_title;      // 0x40: the save's title (CardRequestSave's)
+  char *m_title;      // 0x40: the save's title (Card::RequestSave's)
   Scene *m_scene;     // 0x44
   u8 m_pad48[4];      // nothing reads them
   int *m_answer;      // 0x4C: 1 or 2 when a button's pressed

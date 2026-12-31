@@ -1215,7 +1215,7 @@ from growing; config/asm_count.txt holds main's.
   - Every helper swept all of them.
   - The permuter ran 30-45 min on the C functions with the fewest
     differences (MenuCurveDraw, CModuleMr3::ProgressGaugeDraw, MapMarkersSort,
-    RndFaceIsFront, WorldDraw, CardDirRead, CModuleMr3::CameraChase, the frustum's
+    RndFaceIsFront, WorldDraw, Card::DirRead, CModuleMr3::CameraChase, the frustum's
     six, motoai's PickLane/Lean/Ground/Wheels, MathDiv64). That freed 9 sites
     (AvoidBikes, Steer, Wheels, CanimMove::Update, DrawArea, three in
     frustum.cpp, one in anim.cpp); the rest got no closer than 25-1140.

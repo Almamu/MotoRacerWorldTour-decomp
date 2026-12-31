@@ -47,22 +47,22 @@ void CardTask::StartupText(int i) {
 }
 
 void CardTask::StartupBegin() {
-  CardInit();
-  CardSetGameOnly(1);
+  Card::Init();
+  Card::SetGameOnly(1);
   Reset();
   StartupText(0);
   m_running = 1;
 }
 
 void CardTask::StartupEnd() {
-  CardQuit();
+  Card::Quit();
   Free();
 }
 
 /* The demo's playback, each frame. */
 int CardTask::StartupUpdate() {
   if (m_running) {
-    m_result = CardUpdate(0, &m_progress);
+    m_result = Card::Update(0, &m_progress);
     switch (m_state) {
     case STATE_IDLE:
       break;
@@ -72,8 +72,8 @@ int CardTask::StartupUpdate() {
         m_running = 0;
         Reset();
       }
-      if (CardState(0) == CardSlot::STATE_IDLE && !m_failed) {
-        CardRequestLoad(0, m_name, m_buffer, m_size);
+      if (Card::State(0) == CardSlot::STATE_IDLE && !m_failed) {
+        Card::RequestLoad(0, m_name, m_buffer, m_size);
         Reset();
         m_state = STATE_LOADING;
         StartupText(5);
@@ -87,7 +87,7 @@ int CardTask::StartupUpdate() {
         m_done = 0;
         m_running = 0;
       }
-      if (CardState(0) == CardSlot::STATE_IDLE &&
+      if (Card::State(0) == CardSlot::STATE_IDLE &&
           m_result == CardSlot::RESULT_DONE) {
         m_done = 1;
         m_running = 0;
@@ -114,12 +114,12 @@ int CardTask::StartupUpdate() {
 /* The memory card load task, each frame: its state (m_00) stepped by the
  * card's last result (m_08). */
 void CardTask::LoadUpdate() {
-  m_result = CardUpdate(0, &m_progress);
+  m_result = Card::Update(0, &m_progress);
   switch (m_state) {
   case STATE_IDLE:
     break;
   case STATE_CHECK:
-    if (CardState(0) == CardSlot::STATE_IDLE) {
+    if (Card::State(0) == CardSlot::STATE_IDLE) {
       if (m_result != CardSlot::RESULT_BUSY &&
           m_result != CardSlot::RESULT_DONE &&
           m_result != CardSlot::RESULT_DIR_READ) {
@@ -134,7 +134,7 @@ void CardTask::LoadUpdate() {
   case STATE_ASK_LOAD:
     if (*m_answer == ANSWER_YES) {
       Message(5);
-      CardRequestLoad(0, m_name, m_buffer, m_size);
+      Card::RequestLoad(0, m_name, m_buffer, m_size);
       m_state = STATE_LOADING;
       HideButtons();
       m_scene->m_flags |= 0x200;
@@ -145,7 +145,7 @@ void CardTask::LoadUpdate() {
     }
     break;
   case STATE_LOADING:
-    if (CardState(0) == CardSlot::STATE_IDLE &&
+    if (Card::State(0) == CardSlot::STATE_IDLE &&
         m_result == CardSlot::RESULT_DONE) {
       m_state = STATE_LOADED;
       m_timer = 0;
@@ -177,13 +177,13 @@ void CardTask::LoadUpdate() {
     if (m_state == STATE_LOADING) {
       if (m_retries >= 6) {
         m_state = STATE_LOAD_FAILED;
-        CardCancel(0);
+        Card::Cancel(0);
         m_timer++;
         HideButtons();
         Message(7);
         m_scene->m_flags &= ~0x200;
       } else {
-        CardRequestLoad(0, m_name, m_buffer, m_size);
+        Card::RequestLoad(0, m_name, m_buffer, m_size);
         m_retries++;
       }
     } else {
@@ -215,7 +215,7 @@ void CardTask::LoadUpdate() {
         m_scene->Back(1);
       }
     } else {
-      CardCancel(0);
+      Card::Cancel(0);
       m_state = STATE_NO_CARD;
       HideButtons();
       Message(1);
@@ -233,8 +233,8 @@ void CardTask::LoadUpdate() {
 void MenuLoadOpen(Scene *m, int) {
   CardTask *o = (CardTask *)m->m_page->m_data;
 
-  CardInit();
-  CardSetGameOnly(1);
+  Card::Init();
+  Card::SetGameOnly(1);
   o->Init(gCardLoadFileName, 0, gGameStatePtr, 0x15AC);
   o->Reset();
 }
@@ -265,7 +265,7 @@ void MenuLoadClose(Scene *m, int) {
   }
   d->m_pageButton[2] = 3;
   o->Free();
-  CardQuit();
+  Card::Quit();
 }
 
 void MenuLoadHandle(Scene *m) {
@@ -322,7 +322,7 @@ void CardTask::Reset() {
   m_failed = 0;
   *m_answer = ANSWER_NONE;
   m_state = STATE_CHECK;
-  CardRequestCheck(0);
+  Card::RequestCheck(0);
   HideButtons();
   ClearWidget();
   ShowBox();
@@ -657,14 +657,14 @@ void MenuMotosClose(Scene *m, int a) {
 /* The memory card task, each frame: its state (m_00) stepped by the card's
  * last result (m_08). */
 void CardTask::SaveUpdate() {
-  m_result = CardUpdate(0, &m_progress);
+  m_result = Card::Update(0, &m_progress);
   switch (m_state) {
   case STATE_IDLE:
     break;
   case STATE_CHECK:
-    if (CardState(0) == CardSlot::STATE_IDLE) {
+    if (Card::State(0) == CardSlot::STATE_IDLE) {
       if (m_result == CardSlot::RESULT_NO_FILES) {
-        if (CardFreeSpace(0) >= 0x2000) {
+        if (Card::FreeSpace(0) >= 0x2000) {
           Message(17);
           ShowButtons();
           m_state = STATE_ASK_SAVE;
@@ -693,12 +693,12 @@ void CardTask::SaveUpdate() {
     break;
   case STATE_ASK_OVERWRITE:
     if (*m_answer == ANSWER_YES) {
-      CardErase(0, m_name);
+      Card::Erase(0, m_name);
     }
   case STATE_ASK_SAVE:
     if (*m_answer == ANSWER_YES) {
       Message(11);
-      CardRequestSave(0, m_name, m_title, m_buffer, m_size);
+      Card::RequestSave(0, m_name, m_title, m_buffer, m_size);
       m_state = STATE_SAVING;
       HideButtons();
       m_scene->m_flags |= 0x200;
@@ -715,7 +715,7 @@ void CardTask::SaveUpdate() {
     m_state = STATE_FORMAT;
     break;
   case STATE_FORMAT:
-    CardRequestFormat(0);
+    Card::RequestFormat(0);
     m_state = STATE_FORMATTING;
     m_timer = 0;
     break;
@@ -735,14 +735,14 @@ void CardTask::SaveUpdate() {
       Message(8);
     } else {
       Message(11);
-      CardRequestSave(0, m_name, m_title, m_buffer, m_size);
+      Card::RequestSave(0, m_name, m_title, m_buffer, m_size);
       m_state = STATE_SAVING;
       HideButtons();
       m_timer = 0;
     }
     break;
   case STATE_SAVING:
-    if (CardState(0) == CardSlot::STATE_IDLE &&
+    if (Card::State(0) == CardSlot::STATE_IDLE &&
         m_result == CardSlot::RESULT_DONE) {
       m_state = STATE_SAVED;
       m_timer = 0;
@@ -811,13 +811,13 @@ void CardTask::SaveUpdate() {
       printf(gCardSaveMessage);
       if (m_retries >= 6) {
         m_state = STATE_SAVE_FAILED;
-        CardCancel(0);
+        Card::Cancel(0);
         m_timer++;
         HideButtons();
         Message(13);
         m_scene->m_flags &= ~0x200;
       } else {
-        CardRequestSave(0, m_name, m_title, m_buffer, m_size);
+        Card::RequestSave(0, m_name, m_title, m_buffer, m_size);
         m_retries++;
       }
     } else {
@@ -853,7 +853,7 @@ void CardTask::SaveUpdate() {
       Message(14);
       m_scene->m_flags &= ~0x200;
     } else {
-      CardCancel(0);
+      Card::Cancel(0);
       m_state = STATE_NO_CARD;
       HideButtons();
       Message(1);
@@ -927,8 +927,8 @@ extern char gWorldPagePrefix[], gWorldBlk2Item[], gWorldT0Item[],
 void MenuSaveOpen(Scene *m, int) {
   CardTask *s = (CardTask *)m->m_page->m_data;
 
-  CardInit();
-  CardSetGameOnly(1);
+  Card::Init();
+  Card::SetGameOnly(1);
   m->SaveState();
   s->Init(gCardSaveFileName, 0, gGameStatePtr, 0x15AC);
   s->Reset();
@@ -950,7 +950,7 @@ void MenuSaveClose(Scene *m, int) {
     m->m_flags &= ~0x200;
     p->Free();
   }
-  CardQuit();
+  Card::Quit();
 }
 
 void MenuSaveHandle(Scene *m) {

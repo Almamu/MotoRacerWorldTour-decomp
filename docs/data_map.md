@@ -523,8 +523,8 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   chunk_52 reads the last three), the game state's (`gCdReading`, the math
   tables, `gGameStatePtr`, `gBootInfo`, `gGameFlagSpare`; `gArchive`, the
   sentry `__sngGameState`, `gTextWork`, `gGameState` at 0x800D4788), the CD
-  reader's (`gCdReadHook`, 0x800D6000), the memory card's (`gCardGameOnly`
-  to `gCardPollFrames`; `gCardRdFd` to `gCardPrefix`, 0x800D6008), the
+  reader's (`gCdReadHook`, 0x800D6000), the memory card's (`Card::s_gameOnly`
+  to `Card::s_pollFrames`; `Card::s_readFd` to `Card::s_prefix`, 0x800D6008), the
   timer's (`gClockMs`; `__sngTimer`, `gTimer`, 0x800D60E0) and what follows
   it (`gCaseFold` to `gSpadStackSave`;
   `gMusicTracks`). The files' strings are `.rodata` too (no

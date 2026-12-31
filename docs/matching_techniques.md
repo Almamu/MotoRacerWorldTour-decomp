@@ -664,7 +664,7 @@ parked ones are compared too.
 
 CSE's path following (`-fno-cse-follow-jumps -fno-cse-skip-blocks`, both:
 either alone changes nothing) is the same kind of switch. **Case:**
-chunk_72's `CharToSjis` (a character's glyph) sets one of two locals in
+chunk_72's `Card::CharToSjis` (a character's glyph) sets one of two locals in
 each arm of an `else if` chain, then tests one of them; with path
 following on, cse knows the tested local is 0 after the digits' arm and
 sends its jump straight to that ending, dropping the arm's own `range =
@@ -1092,8 +1092,8 @@ Most of the game's 2.91.66 chunks have `--div-no-checks` because the
 first ones did, not because their code showed it. A function whose `div`
 has the checks (`bnez`, `break 7`, `break 6`) in a chunk that has the flag
 says the flag is wrong there: if no matched function of the chunk divides
-by a variable, drop it (chunk_72's card reads `CardFileRead` and
-`CardFileWrite`, chunk_73's `CardFileReadAll`).
+by a variable, drop it (chunk_72's card reads `Card::FileRead` and
+`Card::FileWrite`, chunk_73's `Card::FileReadAll`).
 
 ### Signed `char`
 
@@ -1386,9 +1386,9 @@ the top block took the original's place.
   store written before them (`b->m_42 = o->m_378->m_1F44;`) put them in
   the load's delay, as above; written after, they came before the load.
 - **A stored value read back for the next store.** chunk_72's
-  `CardFileWrite` stores a block count and 33 times it to two split
-  globals, the `lui`s in the order of the stores: `gCardWrLeft[0] = (size +
-  0x7F8) / 0x7FC; gCardWrEvents[0] = gCardWrLeft[0] * 33;` gave it (GCC still
+  `Card::FileWrite` stores a block count and 33 times it to two split
+  globals, the `lui`s in the order of the stores: `Card::s_writeLeft[0] = (size +
+  0x7F8) / 0x7FC; Card::s_writeEvents[0] = Card::s_writeLeft[0] * 33;` gave it (GCC still
   multiplies the register); through a local, the two `lui`s swapped.
 - **A copy set after the early return.** chunk_67's square root copies its
   argument to shift it: `if ((u32)x < 2) return x; v = x; r = 0; ...`;
@@ -2545,14 +2545,14 @@ at the cost of a second test.
   Written apart they also keep what CSE knew at the test: a label two
   jumps reach ends CSE's path, so `case 0: case 2: p[n].a = 1;`
   recomputes `&p[n]` where the original stores through the pointer it
-  read the switch value with. chunk_73's `CardUpdate` (412 to 109
+  read the switch value with. chunk_73's `Card::Update` (412 to 109
   aligned with the next two): the arms written twice where the original
   reuses the pointer, `case 1: case 3:` kept where it recomputes it.
 - **Many states that end alike: count each state's instructions.** In a
   big switch whose tails the original shares, the number of instructions
   from each jump-table label to the next (ours against the original's)
   shows which states are too long, before any register diff makes sense.
-  In `CardUpdate` they were states 3 and 5 (the arms above), 8 to 12
+  In `Card::Update` they were states 3 and 5 (the arms above), 8 to 12
   (`m = f(); if (!m)` reloads the field where `if ((m = f()) == 0)` tests
   `$v0`, and then the states cross-jump from the call on) and 13 (a
   global read twice: volatile, as another chunk declared it).
@@ -3664,7 +3664,7 @@ shows what was rolled.
   (short)(punct + 0x1F)` keeps the sum (a `(u16)` too; no extension comes
   out, `punct` only ever being set to small constants); `(u32)` or
   `(int)` casts don't, and a temporary or `punct += 0x1F` gives the sum
-  `punct`'s register. chunk_72b's `CharToSjis`.
+  `punct`'s register. chunk_72b's `Card::CharToSjis`.
 - **Sums of shorts sign-extended: through an int.** `s.x = a.x + b.x`
   with short fields is narrowed by the front end to a 16-bit add (both
   operands promoted shorts, the result truncated), so no extensions come
@@ -4395,10 +4395,10 @@ D71d).
 - **A global stored through a pointer, for its `%hi` before the call.**
   The card reads store `open`'s result to a global whose `%hi` the original
   builds before the call (in the delay slot of the call before) and keeps
-  in a saved register for the later reads: `int *fd = gCardRdFd; ... if
-  ((*fd = open(path, 0xC001)) >= 0)` gives it; `if ((gCardRdFd[0] =
-  open(...)) >= 0)` built it after the call (chunk_72's `CardFileRead`,
-  `CardFileWrite`, chunk_73's `CardFileReadAll`; 3 off to 0).
+  in a saved register for the later reads: `int *fd = Card::s_readFd; ... if
+  ((*fd = open(path, 0xC001)) >= 0)` gives it; `if ((Card::s_readFd[0] =
+  open(...)) >= 0)` built it after the call (chunk_72's `Card::FileRead`,
+  `Card::FileWrite`, chunk_73's `Card::FileReadAll`; 3 off to 0).
 - **A string's address before a call.** chunk_70's `MenuStartDraw` keeps
   a string's address in `$s0` across the call that makes the first
   argument of the next call: `char *s = D_800C94DC; int h = f(...);` then
@@ -4793,7 +4793,7 @@ D71d).
   An `int` return also moves the registers right after the call even
   when unused: chunk_70's `CardTask::SaveUpdate` takes `$v1` (not `$v0`) for the
   values loaded after its `printf` (`printf`) and chunk_73's
-  `CardRequestSave`, `CardErase` and `CardRequestFormat`, all `int`; declared
+  `Card::RequestSave`, `Card::Erase` and `Card::RequestFormat`, all `int`; declared
   `void` it was 16 off. The C-defined vector helpers count too:
   chunk_68's `VecAdd` (`v += a`) returns `v` and chunk_67's
   `VecRotate` returns its output (`addu $v0, $a2, $zero`); chunk_41
@@ -5785,7 +5785,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   original keeps a parameter twice (one register for the stores, another
   for a later struct copy), reach the second use through a typed pointer
   made from it (`Head73 *h = (Head73 *)hdr; h->m_60 = *src;`): chunk_73's
-  `CardFileSave`, with a rounding written in two steps (`blocks *=
+  `Card::FileSave`, with a rounding written in two steps (`blocks *=
   0x2000; hdr[3] = blocks / 0x2000;`) for the original's order.
 - **A reset test written first.** When the original falls through to a
   one-store branch and jumps to the work, write the test inverted with
@@ -5984,7 +5984,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   something.** chunk_70's `MenuLoadOpen`, `CardTask::Reset` and
   `MenuLectureHandle` (and chunk_71's `MenuSaveOpen`) loaded a pointer into
   `$v1` and matched once a callee declared `void` was declared `int`:
-  `CardInit` and `CardRequestCheck` end with a value in `$v0`,
+  `Card::Init` and `Card::RequestCheck` end with a value in `$v0`,
   `CardTask::StartupUpdate` returns 0, and `Scene::SetPage` returns its second
   argument. Read the callee's last instructions; the permuter finds it too
   (it varies declarations' return types).
@@ -8764,14 +8764,14 @@ two (or two merged into one).
   givs, after them (group D23c, 14 to 13 aligned, then a match with two
   pins on temporaries).
 - **A copy the original compares: both sides pinned, the copy behind
-  `OPAQUE`.** chunk_73's `CardDirRead` stores the count (`$a0`) and
+  `OPAQUE`.** chunk_73's `Card::DirRead` stores the count (`$a0`) and
   compares the index (`$v1`) with a copy of it in `$v0`, made in the
   index load's delay slot. Read back as a pseudo, CSE replaces the
   re-read with the count's register and combine folds the copy into the
   branch; a variable that CSE keeps as the class's first register
   (used again in the other arm) keeps the copy but in the block before
   the test. In a statement expression, `register int i asm("$3") =
-  gCardDirIndex[0]; register int v asm("$2") = gCardDirCount[0];
+  Card::s_dirIndex[0]; register int v asm("$2") = Card::s_dirCount[0];
   OPAQUE(v); i != v;`, the copy stays, and with both pinned sched1 keeps
   the source order (the index's load first; as a pseudo set once it is
   boosted to just above the branch and the copy comes out first). Each
@@ -10098,24 +10098,24 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   every later `.rodata` and `.bss` address moves with it: `try_func`
   passes, `make` fails, `diff_func` shows every `%lo` 4 off.
   `tools/maspsx_plus.py --jtbl-align=2` in the chunk's maspsx flags aligns
-  the tables to 4, where the original's fall (`CardFileReadAll`). A chunk
+  the tables to 4, where the original's fall (`Card::FileReadAll`). A chunk
   split at the file's start wouldn't need it.
   That's right only for a table that happens to fall 4 bytes past one of
   the object's 8-byte boundaries; `--jtbl-bias=4` aligns every table to 8
   counted from 4 bytes before the object's `.rodata` (an `.align 2` and a
   `.space` of 0 or 4 measured from a label at its start), as the original
-  file's `.align 3` did. chunk_73 uses it now: `CardUpdate`'s three
+  file's `.align 3` did. chunk_73 uses it now: `Card::Update`'s three
   tables, each 4 bytes off one way or the other with `--jtbl-align=2`.
 - **A base pointer kept across field stores: read it through a cast.** An
-  array element (`gCardSlots[0]`, a global array of struct pointers) is a
+  array element (`Card::s_slots[0]`, a global array of struct pointers) is a
   `MEM_IN_STRUCT_P` load to GCC 2.91, so any store to a field through a
   varying address may alias it and it's loaded again after each. Read
-  through a cast (`(*(Card73 **)gCardSlots)[n]`), the same load is a
+  through a cast (`(*(Card73 **)Card::s_slots)[n]`), the same load is a
   scalar at a fixed address, which such a store can't change, so the base
   stays in its register. Same address, same symbol: CSE shares the `%hi`
   and the loads with the array form (an `__asm__` alias of the symbol gets
-  a `lui` of its own). chunk_73's `CardUpdate`, from 4 instructions long
-  to matching in two states. (#1731: `gCardSlots` was a scalar pointer all
+  a `lui` of its own). chunk_73's `Card::Update`, from 4 instructions long
+  to matching in two states. (#1731: `Card::s_slots` was a scalar pointer all
   along, 4 bytes, the word after it the next array's alignment to 8:
   declared so, every reader and chunk_27's allocation match without the
   casts or a second name.)
@@ -10124,7 +10124,7 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   reads a `$LC` copy of the string, and the array is emitted besides, so
   `.rodata` has the string twice. Define it after its use, or write the
   literal in the call (chunk_73's `"%d %d\n"`, once read through an
-  `__asm__` alias of an array, is a plain literal in `CardUpdate`'s call
+  `__asm__` alias of an array, is a plain literal in `Card::Update`'s call
   since #1731: in the -G0 file it stays in `.rodata`).
 - **Uninitialized globals: `.sbss`, in declaration order.** A chunk owns
   its part of `.sbss` by defining its globals without an initializer
@@ -10494,7 +10494,7 @@ cygnus-2.7.2's cc1:
   Still parked: chunk_41's `MotoAi::UpdateMatrix`.
 - **A loaded value used through a copy** (chunk_67's `VecSetLength` and
   chunk_68's `VecSetLength64`, the same code, 4 off aligned; chunk_73's
-  `CardDirRead`; chunk_72's `Archive::FindEntry`, now matching; chunk_68's
+  `Card::DirRead`; chunk_72's `Archive::FindEntry`, now matching; chunk_68's
   `MenuCurveDraw`, a pointer stepped from its copy, below): the original loads a value
   into one register and copies it into another right away (`lw $a0`, then
   `addu $a1, $a0, $zero`), the rest using the copy (or the compare using
