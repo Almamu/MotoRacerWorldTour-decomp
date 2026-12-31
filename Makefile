@@ -431,13 +431,13 @@ langimg.gamemenu_SMALL := gGameMenuTextBufLast,gGestionMoto
 # -fwritable-strings, its strings literals (docs/decomp.md, "Small data")
 langimg.gamemenu_CFLAGS := -fmove-all-movables -G5956
 langimg.modulerunner_SMALL := gMr3ModuleRunner,gModuleAdding,gModuleUnread,__sngMr3ModuleRunner
-langimg.modulemenu_SMALL := D_800C5868
+langimg.modulemenu_SMALL := gMenuStopBuffer
 # The main menus at -G5956 to cc1 and without -fwritable-strings: their
 # literals are .sdata at -G5956, in order of first use, and identical ones are
 # one ("erreur" and "sc.quick" read twice, stored once: docs/decomp.md, "Small
 # data"); -Wno-unused for ShowRaceResult's table copied but never read
 langimg.modulemenu_CFLAGS := -fmove-all-movables -G5956 -Wno-unused
-langimg.modulemr3_SMALL := D_800C5868,gBikeSuffix,__sngWorldViews,__sn_10CModuleMr3.s_recordingPath,__sn_10CModuleMr3.s_ghostReplay
+langimg.modulemr3_SMALL := gMenuStopBuffer,gBikeSuffix,__sngWorldViews,__sn_10CModuleMr3.s_recordingPath,__sn_10CModuleMr3.s_ghostReplay
 langimg.raceslots_SMALL := __sngWorldViews,__sn_10CModuleMr3.s_recordingPath,__sn_10CModuleMr3.s_ghostReplay,gMr3RaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsCourseKind,__sngMr3ModuleSlots,gMr3ModuleSlots,gCamViewHeights,gCameraViewDistances,gCameraReserved
 langimg.racecamera_SMALL := gMr3RaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsCourseKind,__sngMr3ModuleSlots,gMr3ModuleSlots,gCamViewHeights,gCameraViewDistances
 langimg.racedraw_SMALL := gCheatBitsCounter,gStartLights
@@ -466,7 +466,7 @@ langimg.scenesound_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,
 langimg.bikesound_SMALL := gSfxMotoSounds,gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxRaceSelectedBike,gSfxHorn,gSfxTwoPlayers,gSfxFlagEmitters,gSfxBikesMuted,__sngSndWorld,__sngSfxMotoSounds
 langimg.replaypath_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxRaceSelectedBike,gSfxHorn,gSfxTwoPlayers,gSfxFlagEmitters,gSfxBikesMuted,__sngSndWorld,__sngSfxMotoSounds
 langimg.traffic_SMALL := gTrackAroundGuard1,gTrackAroundGuard2,_9CanimBase.s_clockSteps,_9CanimBase.s_clockTimes
-langimg.displaytable_SMALL := gSpriteMode,gSpriteLevel,gSpriteColour,gViewMatrix,D_800C8870,__sngDisplayTable,gDisplayTable
+langimg.displaytable_SMALL := gSpriteMode,gSpriteLevel,gSpriteColour,gViewMatrix,gUnreadDisplayWord,__sngDisplayTable,gDisplayTable
 langimg.draw_SMALL := gModelPalette,gModelColour,gModelInScratch
 langimg.draw_env_SMALL := gModelPalette,gEnvMap
 langimg.draw_colour_SMALL := gEnvMap,__sngEnvMap
@@ -475,12 +475,12 @@ langimg.racepanel_SMALL := gRacePanel,gHudUnits,gProgressGauge,gRaceFont0
 # The race panel at -G5956 to cc1: gGameState's fields one access each
 langimg.racepanel_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.dashboard_SMALL := gDashboard,gHudContext,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gStartLightSteps
-langimg.screenlist_SMALL := gStartLightSteps,gHudContext,gPacketStart,gPacketNext,D_800C8C74,gPacketSize
+langimg.screenlist_SMALL := gStartLightSteps,gHudContext,gPacketStart,gPacketNext,gUnreadPacketWord,gPacketSize
 # The screens' list at -G5956 to cc1, without -fwritable-strings: the
 # languages' names literals (docs/decomp.md, "Small data")
 langimg.screenlist_CFLAGS := -fmove-all-movables -G5956
 langimg.trackmap_CFLAGS := -fmove-all-movables -G5956
-langimg.worldview_SMALL := gPacketStart,gPacketNext,D_800C8C74,gPacketSize,gWorldViewFrameLines,gWorldViewFrames,gWorldViewFramesRace2P
+langimg.worldview_SMALL := gPacketStart,gPacketNext,gUnreadPacketWord,gPacketSize,gWorldViewFrameLines,gWorldViewFrames,gWorldViewFramesRace2P
 langimg.worldview_cam_SMALL := _8TrackCam.s_prevLens,_8TrackCam.s_lensAngle,_8TrackCam.s_sinceChange,_8TrackCam.s_previousEye,_8TrackCam.s_eyeMove,_8TrackCam.s_eyeEaseA,_8TrackCam.s_eyeEaseB,_8TrackCam.s_eyeEaseC,_8TrackCam.s_eyeEaseD,_8TrackCam.s_viewPosition
 langimg.worldview_end_SMALL := _8TrackCam.s_prevLens,_8TrackCam.s_lensAngle,_8TrackCam.s_sinceChange,_8TrackCam.s_previousEye,_8TrackCam.s_eyeMove,_8TrackCam.s_eyeEaseA,_8TrackCam.s_eyeEaseB,_8TrackCam.s_eyeEaseC,_8TrackCam.s_eyeEaseD,_8TrackCam.s_viewPosition,__sn_8TrackCam.s_previousEye,__sn_8TrackCam.s_eyeMove,__sn_8TrackCam.s_eyeEaseA,__sn_8TrackCam.s_eyeEaseB,__sn_8TrackCam.s_eyeEaseC,__sn_8TrackCam.s_eyeEaseD,__sn_8TrackCam.s_viewPosition
 langimg.scenelayer_SMALL := _8TrackCam.s_prevLens,_8TrackCam.s_lensAngle,D_800CBDCC,_8TrackCam.s_sinceChange,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ

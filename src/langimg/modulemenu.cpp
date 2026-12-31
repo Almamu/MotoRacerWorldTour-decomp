@@ -36,7 +36,7 @@
 // gDemoTracks unsized (its address split, as the original's), gDemoTimes sized
 // (small data to cc1: its address one la)
 extern int gDemoTracks[], gDemoTimes[3];
-extern void *D_800C5868; // only freed at the stop: nothing sets it
+extern void *gMenuStopBuffer; // only freed at the stop: nothing sets it
 // The pages' data the SDF file's roots are loaded to (chunk_70b's)
 extern void *gMotosPage, *gMotos2Page, *gLoadPage, *gSavePage;
 
@@ -66,7 +66,7 @@ int gDemoTimes[3] = {60000, 60000, 60000};
 
 // chunk_26's tail's declarations (CModuleMenu's constructor and first methods)
 extern u8 gMenuPadHandlers[];
-extern s8 D_800C9D3D;
+extern s8 gMenuSkipRaceResult;
 
 CModuleMenu::CModuleMenu() {
   m_life = -1;
@@ -146,7 +146,7 @@ void CModuleMenu::SetupScene() {
 }
 
 void CModuleMenu::CheckRaceReturn() {
-  if (D_800C9D3D ||
+  if (gMenuSkipRaceResult ||
       (gGameState.m_menuFresh &&
        (gGameState.m_settings.m_gameMode[0] == GameState::MODE_CHAMPIONSHIP ||
         gGameState.m_settings.m_gameMode[0] == GameState::MODE_QUICK_ARCADE) &&
@@ -171,13 +171,13 @@ struct Names3 {
 /* After the menu's strings (0x800C5868): chunk_27's word (read with $gp
  * there); ShowRaceResult's literals and tables follow it (the file is built
  * without -fwritable-strings: "erreur", twice in the first table, is one) */
-void *D_800C5868 = 0;
+void *gMenuStopBuffer = 0;
 
 /* Back from a race: the race's display set from the settings, then the page for
  * the mode played opened (the podium's, a championship stage's, the quick
  * race's). */
 void CModuleMenu::ShowRaceResult() {
-  if (!D_800C9D3D) {
+  if (!gMenuSkipRaceResult) {
     MenuVars *e = &((MenuVarBuf *)m_scene->m_varBuf)->m_menu;
     PageNames a = {{"erreur", "sc.500", "sc.drag", "erreur", "sc.250",
                     "sc.freestyle", "sc.traffic", "sc.trial", "sc.drag2",
@@ -528,9 +528,9 @@ void CModuleMenu::Destroy() {
     gWorldPage = 0;
   }
   InputReleaseAll(m_padHandlers, this);
-  if (D_800C5868) {
-    __builtin_vec_delete(D_800C5868);
-    D_800C5868 = 0;
+  if (gMenuStopBuffer) {
+    __builtin_vec_delete(gMenuStopBuffer);
+    gMenuStopBuffer = 0;
   }
   if (gCardSlots) {
     delete gCardSlots;

@@ -528,8 +528,9 @@ int RaceChooseTrack(void) {
   return 1;
 }
 
-// The word after its jump table
-extern const int D_800B7544 __attribute__((section(".rodata"))) = 0;
+// A zero word after the jump tables above, which ends this part's .rodata on
+// 8 (nothing reads it)
+extern const int gRaceSlotsRodataPad __attribute__((section(".rodata"))) = 0;
 
 int RaceStart(void) {
   int r = RaceChooseTrack();

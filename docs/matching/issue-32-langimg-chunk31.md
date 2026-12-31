@@ -211,7 +211,7 @@ are further off.
   a pointer to the caller's pointer (`Turn31(&r, &tr, &u, &w, &u)`, with
   `*tr = &r->t;` between `VecRotate` and `VecAdd`): with `tr`
   set before the inline, its `addiu` went into the call's delay slot.
-- `CollProbeFloor`: `D_800C66ED` (the probes' y column) and `D_800C66FC`
+- `CollProbeFloor`: `D_800C66ED` (the probes' y column) and `gTrackWallProbes`
   (the race kinds' flags) declared scalars: both addresses are now one
   `la` as in the original (`$fp`, and `$v1` with the index in `$v0`).
   Left: the flag's byte is loaded after the walkers' spilled addresses
@@ -302,7 +302,7 @@ reordering the four statements in all 24 orders, with `int` or
 
 What's left:
 
-- The race kind's flag `(&D_800C66FC)[gGameTrack]` (3 instructions,
+- The race kind's flag `(&gTrackWallProbes)[gGameTrack]` (3 instructions,
   one of them a nop). After combine its load is in source order, before
   every address the first loop hoists. sched1 (`-dS`) then moves it last
   in the block: its latency is 2 and nothing in the block uses it. After
@@ -327,7 +327,7 @@ block-free version: nothing better.
 Both of D9's leftovers are fixed:
 
 - The race kind's flag is read from a `const` array
-  (`extern const signed char D_800C66FC_s[4] asm("D_800C66FC");`,
+  (`extern const signed char D_800C66FC_s[4] asm("gTrackWallProbes");`,
   `D_800C66FC_s[gGameTrack]`). The `mem` of a `const` array's element is
   unchanging (`/u`), and alias.c's `true_dependence` lets an unchanging
   read pass any store. sched1 still puts the `lb` last, but sched2 now

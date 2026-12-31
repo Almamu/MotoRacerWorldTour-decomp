@@ -1585,8 +1585,8 @@ struct ProbeOffset {
  * data all the same, so they stay in this file's data */
 extern const ProbeOffset gCamProbeOffsets[5] = {
     {0, -11, 0}, {8, 0, 8}, {-8, 0, 8}, {-8, 0, -8}, {8, 0, -8}};
-extern const signed char D_800C66FC[20] = {0, 0, 0, 0, 1, 1, 0, 1, 1, 1,
-                                           1, 1, 1, 1, 1, 1, 1, 1, 0, 0};
+extern const signed char gTrackWallProbes[20] = {0, 0, 0, 0, 1, 1, 0, 1, 1, 1,
+                                                 1, 1, 1, 1, 1, 1, 1, 1, 0, 0};
 TrackList *gTrackList = 0;
 // collision.h's, on its face as the char * it's read through
 
@@ -1616,7 +1616,7 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
 
   r = 0;
   one = 1;
-  on = D_800C66FC[gGameState.m_track];
+  on = gTrackWallProbes[gGameState.m_track];
   for (i = 0; i < 5; i++) {
     int k;
 

@@ -950,7 +950,7 @@ ModelTable *gModels = 0;
 
 /* (docs/matching/issue-61-langimg-chunk60.md) */
 
-extern int D_800C8C74;
+extern int gUnreadPacketWord;
 
 /* The first entry that can be chosen, from the end or the start. The
  * downward search is a while (1) with its bound tested first inside, so GCC
@@ -1032,7 +1032,7 @@ void LensSetup(CameraLens *p) {
    at the data's end). */
 u8 *gPacketStart = 0;
 u8 *gPacketNext = 0;
-int D_800C8C74 = 0;
+int gUnreadPacketWord = 0;
 int gPacketSize = 0;
 
 /* The constructor: the vtable, the sizes cleared, the packets reset. */
@@ -1058,7 +1058,7 @@ int PacketsSet(u8 *start, int size) {
 }
 
 int PacketsReset(void) {
-  D_800C8C74 = 0;
+  gUnreadPacketWord = 0;
   gPacketNext = gPacketStart;
   return gPacketStart != 0;
 }

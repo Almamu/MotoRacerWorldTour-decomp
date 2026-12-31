@@ -20,7 +20,7 @@ One file, `src/langimg/chunk_27.cpp`, 0x80046F2C-0x8004970C.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, one small
-global (`D_800C5868`).
+global (`gMenuStopBuffer`).
 
 ## Notes
 

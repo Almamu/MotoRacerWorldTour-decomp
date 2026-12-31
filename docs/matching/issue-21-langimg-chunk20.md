@@ -129,8 +129,8 @@ What its shape needed:
   at 2).
 - The variables' search as an inline taking the name (its copy of
   `d->m_30` takes the record's register).
-- The word after the last table (`D_800B73C4`, a zero in `.rodata`, as
-  chunk_21's `D_800B73DC`): without it the file's `.rodata` is 4 bytes
+- The word after the last table (`gScenePagesRodataPad`, a zero in `.rodata`, as
+  chunk_21's `gSceneRodataPad`): without it the file's `.rodata` is 4 bytes
   short and every later address moves.
 
 

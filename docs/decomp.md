@@ -671,7 +671,7 @@ the game's own classes (MotoBase, MotoAi):
   `gCamProbeOffsets[i].x`, `.y`, `.z` (#1617: the second names `D_800C66ED`,
   `D_800C66EE`, the const asm-label aliases and CollProbeFloor's four
   `KEEP_LIVE_G`s gone). The original defined the table, and the race kinds'
-  flags `D_800C66FC` after it, `const`: the reads are unchanging, so sched2
+  flags `gTrackWallProbes` after it, `const`: the reads are unchanging, so sched2
   moves the second loop's byte loads over the stores, and at the file's
   -G5956 a const table is small data like any other, so it stays in the
   file's data. racebikes' `gAnimSortLists` is an `AnimChannelList[4]` read

@@ -87,7 +87,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
     `-fmove-all-movables` with no change;
   - CModuleMenu's file (chunk_26's tail and chunk_27's head, one source now:
     chunk_27; docs/source_files.md): chunk_27's tables (0x800C56B0) come before
-    chunk_26's strings, then chunk_27's `D_800C5868`, chunk_26's scene names and
+    chunk_26's strings, then chunk_27's `gMenuStopBuffer`, chunk_26's scene names and
     tables, chunk_27's strings and tables, then what GCC writes at the end of a
     file: CModuleMenu's vtable. The two small vtables after it, and
     CModuleMenu::CModuleMenu's zero table and two bytes (0x800C5CD8-0x800C5E0C, `gForcePlayerCrash`

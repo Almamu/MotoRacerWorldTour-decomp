@@ -80,7 +80,7 @@ with it).
   Its switch's jump table starts at 0, so `case 0:` is spelled out with
   the default; the zero word after the table (the end of the file's
   `.rodata`, padding for chunk_58's 8-byte-aligned table) is
-  `D_800B78B8`, defined after the function.
+  `gDashboardRodataPad`, defined after the function.
 - `RaceGap::Place` (a text placed in its box) and `TrickMsg::Place` (a
   message set to a texture and placed) store the box's words into shorts:
   written directly GCC narrows the loads to `lhu`; through an inline

@@ -506,6 +506,6 @@ Found, not fixed:
 - The last loop's `j` no longer needs its `$a1` pin; the others (the
   runner's kind, both `m_498` pointers, the two `$a0` call arguments,
   the tune's index) are still needed (1-7 aligned without each).
-- The jump table's padding word is the chunk's `D_800B76FC` in
+- The jump table's padding word is the chunk's `gRacePlacesRodataPad` in
   `.rodata`, as chunk_19's.
 

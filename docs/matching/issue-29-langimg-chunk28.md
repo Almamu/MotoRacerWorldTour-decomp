@@ -113,7 +113,7 @@ with the same symbol for its last store, plus:
 - in the first branch, `gGameBike` stored before `gGameP1Bike` and
   `gGameAiSkill` (the other orders let the scheduler move the loads);
 - the zero word after its jump table spelled out in `.rodata`
-  (`D_800B7544`).
+  (`gRaceSlotsRodataPad`).
 - `RaceSlots::Start` written and parked (71 off): the free memory shown,
   then two runs of four lookups on the screen's tables, each into a sound
   set (`Show28`), and the display's vtable call. The middle is the
