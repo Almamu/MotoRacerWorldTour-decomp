@@ -44,7 +44,7 @@ void TrackMap::Draw() {
 
           Vector3 trackPos = entry->m_bike->m_pos >> 12;
           m_mat.Rotate(&trackPos, &mapPos);
-          mapPos += *((Vector3 *)m_mat.t);
+          mapPos += *m_mat.Trans();
           colour = TRACK_MAP_DOT_COLOUR;
           if (entry->Kind() == RaceEntry::KIND_PLAYER) {
             colour = TRACK_MAP_PLAYER_DOT_COLOUR;

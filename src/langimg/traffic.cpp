@@ -77,7 +77,7 @@ inline long *Matrix::PostMultiply(Matrix *rot, Matrix *mat) {
   Mul(rot, mat);
   ((Vector3 *)rot->t)->RotateGte((Vector3 *)mat->t);
   trans = mat->t;
-  *((Vector3 *)trans) += *((Vector3 *)this->t);
+  *((Vector3 *)trans) += *this->Trans();
   *this = *mat;
   return trans;
 }
@@ -85,7 +85,7 @@ inline long *Matrix::PostMultiply(Matrix *rot, Matrix *mat) {
 // The same through mat's translation given as matTrans
 inline void Matrix::PostMultiply(Matrix *rot, Matrix *mat, long *matTrans) {
   Mul(rot, mat);
-  ((Vector3 *)rot->t)->RotateGte((Vector3 *)matTrans);
+  rot->Trans()->RotateGte((Vector3 *)matTrans);
   *((Vector3 *)matTrans) += *((Vector3 *)t);
   *this = *mat;
 }
@@ -739,7 +739,7 @@ void Traffic::Collide(RaceEntry *entry) {
         inverse = car->m_mat;
         inverse.Invert();
         inverse.Rotate(&bike->m_pos, &local);
-        local += *((Vector3 *)inverse.t);
+        local += *inverse.Trans();
         carMat = &car->m_mat;
         carMat->Apply(&mesh->m_unusedCentre, &refPos);
         if (!bike->m_human) {

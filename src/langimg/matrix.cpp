@@ -425,7 +425,7 @@ void Matrix::Invert() {
   swap = this->m[1][2];
   this->m[1][2] = this->m[2][1];
   this->m[2][1] = swap;
-  this->Rotate((Vector3 *)this->t, &trans);
+  this->Rotate(this->Trans(), &trans);
   {
     int x = trans.vx;
     int y = trans.vy;
@@ -442,7 +442,7 @@ void Matrix::Invert() {
 
 /* This = source inverted. */
 Matrix *Matrix::Inverse(Matrix *source) {
-  Vector3 *trans = (Vector3 *)this->t;
+  Vector3 *trans = this->Trans();
   short first;
   short second;
   short third;
@@ -465,7 +465,7 @@ Matrix *Matrix::Inverse(Matrix *source) {
   this->m[2][0] = first;
   this->m[2][1] = second;
   this->m[2][2] = third;
-  this->Rotate((Vector3 *)source->t, trans);
+  this->Rotate(source->Trans(), trans);
   trans->Negate();
   return this;
 }

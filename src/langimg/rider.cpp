@@ -21,7 +21,7 @@ inline void CobjetMotoHumain::FloorNormalTurned(Vector3 *normal,
   turned->Zero();
   ((Vector3 *)rotation->t)->Zero();
   rotation->Rotate(normal, turned);
-  *turned += *((Vector3 *)rotation->t);
+  *turned += *rotation->Trans();
   normal->Set(*turned);
 }
 
@@ -49,9 +49,9 @@ inline void RaceEntry::PlaceRiderJoint(CobjetMotoHumain *bike, Vector3 *joint,
   ((Vector3 *)bikeMatrix->t)->Set(*bikePos);
   inverse->Invert();
   unleanedMatrix->Rotate(joint, turned);
-  *turned += *((Vector3 *)unleanedMatrix->t);
+  *turned += *unleanedMatrix->Trans();
   inverse->Rotate(turned, turnedBack);
-  *turnedBack += *((Vector3 *)bikeMatrix->t);
+  *turnedBack += *bikeMatrix->Trans();
   placed->FromVector(*turnedBack);
   m_pose.m_positions[3].Set(*placed);
 }

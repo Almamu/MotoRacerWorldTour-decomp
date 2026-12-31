@@ -1055,9 +1055,9 @@ void Model::EnvMapUVs(Matrix *model, Vector3 *eye, SVector *points,
   lightBasis.m[2][1] = 0;
   lightBasis.m[2][2] = 0;
   uvTarget = &uvMatrix;
-  translation = (Vector3 *)uvMatrix.t;
-  lightBasis.Rotate((Vector3 *)model->t, translation);
-  *translation += *((Vector3 *)lightBasis.t);
+  translation = uvMatrix.Trans();
+  lightBasis.Rotate(model->Trans(), translation);
+  *translation += *lightBasis.Trans();
   // A workaround (docs/decomp.md, "Loop-note workarounds"): the call in a
   // do-while (0), without which the two matrices' pointers swap $s0 and $s1
   do {
@@ -1153,10 +1153,10 @@ void EnvMap::SetMatrix() {
     lightBasis.m[2][1] = 0;
     lightBasis.m[2][2] = 0;
     view = m_model;
-    translation = (Vector3 *)m_uv.t;
+    translation = m_uv.Trans();
     uvTarget = &m_uv;
-    lightBasis.Rotate((Vector3 *)view->t, translation);
-    *translation += *((Vector3 *)lightBasis.t);
+    lightBasis.Rotate(view->Trans(), translation);
+    *translation += *lightBasis.Trans();
     view->MulGte(uvTarget);
     uSpan = texture->m_u3 - texture->m_u0;
     uRow0 = m_uv.m[0][0] * uSpan;

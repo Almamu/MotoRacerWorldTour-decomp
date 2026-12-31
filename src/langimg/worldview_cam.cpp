@@ -133,8 +133,8 @@ inline void Camera::Turn(Matrix *rot) {
   Matrix turned;
 
   rot->Mul(&m_matrix, &turned);
-  ((Vector3 *)m_matrix.t)->RotateGte((Vector3 *)turned.t);
-  *((Vector3 *)turned.t) += *((Vector3 *)rot->t);
+  m_matrix.Trans()->RotateGte((Vector3 *)turned.t);
+  *turned.Trans() += *rot->Trans();
   m_matrix = turned;
 }
 

@@ -99,13 +99,13 @@ static inline void RotFromAngles(MotoAi *bike) {
   pitchAngles.Set(-bike->m_pitch, 0, 0);
   pitchRot.RotationNoTrans(&pitchAngles);
   yawRot.Mul(&pitchRot, &yawPitch);
-  ((Vector3 *)pitchRot.t)->RotateGte((Vector3 *)yawPitch.t);
-  *(yawPitch.Trans()) += *((Vector3 *)yawRot.t);
+  pitchRot.Trans()->RotateGte((Vector3 *)yawPitch.t);
+  *(yawPitch.Trans()) += *yawRot.Trans();
   leanAngles.Set(0, 0, -bike->m_lean);
   leanRot.RotationNoTrans(&leanAngles);
   yawPitch.Mul(&leanRot, &rot);
-  ((Vector3 *)leanRot.t)->RotateGte((Vector3 *)rot.t);
-  *((Vector3 *)rot.t) += *(yawPitch.Trans());
+  leanRot.Trans()->RotateGte((Vector3 *)rot.t);
+  *rot.Trans() += *(yawPitch.Trans());
   bike->m_rot = rot;
 }
 

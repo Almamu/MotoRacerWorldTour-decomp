@@ -188,7 +188,7 @@ void StandPage::ActionPignon(Scene *scene, int why, Widget *widget) {
   StandPage *stand = (StandPage *)scene->m_page->m_data;
   Vector3 translation;
 
-  translation.Set(*((Vector3 *)object->m_matp->t));
+  translation.Set(*object->m_matp->Trans());
   // the slider's knob moved along its 3234 units, centred
   translation.vx = position * 3234 / ONE - 1617;
   object->m_matp->t[0] = translation.vx;
