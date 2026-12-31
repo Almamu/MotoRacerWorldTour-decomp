@@ -313,8 +313,8 @@ void RiderState::AnimRide(RaceEntry *entry, Pose *poses, int jumpCrouch) {
   if (bike->m_human) {
     CobjetMotoHumain *riderBike = entry->RiderBike();
 
-    // the motor's kind 3: the one whose foot down costs a penalty (below)
-    if (bike->m_motorKind == 3) {
+    // a trial bike: its foot down costs a penalty (below)
+    if (bike->m_motorKind == MotoBase::MOTOR_TRIAL) {
       m_crouchWeight -= riderBike->m_crouchRate / 2;
     } else {
       m_crouchWeight -= riderBike->m_crouchRate / 3;
@@ -449,7 +449,7 @@ void RiderState::AnimRide(RaceEntry *entry, Pose *poses, int jumpCrouch) {
   if (holding) {
     unsigned lookBackDelay = 250; // ms
 
-    if (bike->m_motorKind == 3) {
+    if (bike->m_motorKind == MotoBase::MOTOR_TRIAL) {
       lookBackDelay = 1400;
     }
     if (lookBackDelay < (u32)m_stillTime) {
@@ -493,7 +493,7 @@ void RiderState::AnimRide(RaceEntry *entry, Pose *poses, int jumpCrouch) {
       entry->m_flagBytes[1] == RaceEntry::MODE_NOT_STARTED) {
     m_gestureOn = 1;
   }
-  if (bike->m_motorKind == 3) {
+  if (bike->m_motorKind == MotoBase::MOTOR_TRIAL) {
     entry->Penalty(m_lookBlend);
   }
   lookBlend = m_lookBlend;
