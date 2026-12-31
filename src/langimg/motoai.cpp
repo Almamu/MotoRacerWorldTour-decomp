@@ -1537,7 +1537,7 @@ void MotoAi::Lean(MotoAi *bike, Track *track) {
       {
         SVector a;
 
-        a.vx = (bike->m_frontWheelAngle << 12) / 0x6488;
+        a.vx = (bike->m_frontWheelAngle << 12) / FIXED_TWO_PI;
         a.vy = 0;
         a.vz = 0;
         bike->m_entry->m_anim.m_chans[24].m_angles = a;
@@ -1545,7 +1545,7 @@ void MotoAi::Lean(MotoAi *bike, Track *track) {
       {
         SVector a;
 
-        a.vx = (bike->m_frontWheelAngle << 12) / 0x6488;
+        a.vx = (bike->m_frontWheelAngle << 12) / FIXED_TWO_PI;
         a.vy = 0;
         a.vz = 0;
         bike->m_entry->m_anim.m_chans[23].m_angles = a;
@@ -2324,20 +2324,22 @@ void MotoAi::Wheels(MotoAi *bike) {
             }
             v = v * f / ONE;
           }
-          v = WithBarAngle(bike, (bike->GetSteerAngle() + v * 0xB33 / ONE) / 2,
-                           &w);
+          v = WithBarAngle(
+              bike, (bike->GetSteerAngle() + v * FIXED(0.7) / ONE) / 2, &w);
           bike->SetBarAngle((v + w) / 2);
           bike->SetSteerAngle(v);
           {
             // The clamped bar angle, then its z angle in the same variable (the
             // original's $v1 for both)
-            int c = w < -0xB33 ? -0xB33 : w > 0xB33 ? 0xB33 : w;
+            int c = w < -FIXED(0.7)  ? -FIXED(0.7)
+                    : w > FIXED(0.7) ? FIXED(0.7)
+                                     : w;
             pt = &t;
             t.vx = 0;
             pt->vy = 0;
             {
               int q = c << 12;
-              c = q / 25736;
+              c = q / FIXED_TWO_PI;
               pt->vz = c;
             }
           }

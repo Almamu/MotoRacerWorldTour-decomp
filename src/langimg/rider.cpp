@@ -73,7 +73,7 @@ void RiderState::AnimRide(RaceEntry *entry, Pose *poses, int jumpCrouch) {
   int frameMs = gTimer.m_frameMs;
   int speed = bike->m_forwardSpeed;
   int lean = bike->m_angles.vx;
-  int pitchTurn = (bike->m_groundPitch << 12) / 25736;
+  int pitchTurn = (bike->m_groundPitch << 12) / FIXED_TWO_PI;
   int steer = bike->m_angles.vz;
   int brakeSliding;
   int steering;

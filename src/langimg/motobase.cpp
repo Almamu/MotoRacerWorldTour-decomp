@@ -207,8 +207,8 @@ int MotoBase::GetBarAngle() { return m_barAngle; }
 
 void MotoBase::SetBarAngle(int angle) { m_barAngle = angle; }
 
-/* The angle in 4096ths of a turn: radians (4.12) over 2 pi (25736, 4.12). */
-int MotoBase::BarTurn() { return (m_barAngle << 12) / 25736; }
+/* The angle in 4096ths of a turn: radians (4.12) over 2 pi. */
+int MotoBase::BarTurn() { return (m_barAngle << 12) / FIXED_TWO_PI; }
 
 // An empty method in two vtables: its vector, passed by value in $a1-$a3,
 // goes to its stack home (the stores are ordinary insns, so one fills the

@@ -187,9 +187,10 @@ void CModuleMr3::SetCameraView(int i, int requested) {
       bike->m_leanStepped = 0;
     }
   }
-  // 652 is about 4096 / 2pi, as if m_camYaw were in radians (CameraAtPoint
-  // takes it as the angle itself; it's 0 unless racesetup.cpp sets it)
-  camera->m_yaw = m_camYaw[i] * 652;
+  // as if m_camYaw were in radians: ONE / 2 pi (rounded) a radian
+  // (CameraAtPoint takes it as the angle itself; it's 0 unless racesetup.cpp
+  // sets it)
+  camera->m_yaw = m_camYaw[i] * FIXED_ROUND(1 / (2 * PI));
   camera->m_offset.vz = -m_camDistance[i];
   m_camCut[i] = 1;
   if (entry->m_crashing) {

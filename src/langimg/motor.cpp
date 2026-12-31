@@ -26,7 +26,7 @@ void Motor::Init() {
   int radius;
   int circumference;
 
-  m_halfPi = FIXED(1.5707963); // pi / 2
+  m_halfPi = FIXED(PI / 2);
   m_pitchInertia = MULSHIFT(massLength, m_bodyLength, 12) / 12;
   m_pitchInertia += MULSHIFT((int)m_cogHeight, (int)m_cogHeight, 12);
   massOffset = mass * m_cogOffset;
@@ -34,15 +34,15 @@ void Motor::Init() {
   m_pitchInertiaBase = MULSHIFT(massLength, m_bodyLength, 12) / 12;
   m_pitchInertiaBase += MULSHIFT(massOffset, m_cogOffset, 12);
   radius = m_wheelRadius;
-  circumference = radius * 25734; // 2 pi (in 4.12, rounded down)
+  circumference = radius * (2 * FIXED(PI)); // pi truncated, then doubled
   m_halfWheelbase = m_wheelbase / 2;
   m_gravity = m_gravityG * 98 / 10;
   m_frontTravelHalf = m_frontTravelRange / 2;
   m_rearTravelHalf = m_rearTravelRange / 2;
-  m_invCircumference = 0x1000000 / (circumference / 4096);
-  // pi in 4.12 (0x3243), shifted, over a minute's seconds
-  m_speedPerRpm = MULSHIFT(0x3243000, radius, 12) / 60;
-  m_rearWheelInertia = m_rearRadius * m_rearRadius / 4096 * 4 / 3;
+  m_invCircumference = ONE * ONE / (circumference / ONE);
+  // pi, shifted, over a minute's seconds
+  m_speedPerRpm = MULSHIFT(FIXED(PI) << 12, radius, 12) / 60;
+  m_rearWheelInertia = m_rearRadius * m_rearRadius / ONE * 4 / 3;
   m_massInertia = MULSHIFT(mass, radius * radius, 12);
   m_powerLo = m_power0;
   m_powerLoSlope = ((m_peakPower - m_power0) << 12) / m_peakRpm;
@@ -100,9 +100,9 @@ u32 Motor::Torque(int revs) {
   }
   power = base + MULSHIFT(scaledCopy, slope, shift);
   {
-    // the rpm in radians per second: 2 pi / 60 (0x1AC in 4.12)
+    // the rpm in radians per second
     register u32 angularSpeed asm("$6") =
-        MULSHIFT(scaled << 12, 0x1AC, shift); // the original's $a2
+        MULSHIFT(scaled << 12, FIXED(2 * PI / 60), shift); // the original's $a2
     u32 inverse = 0x80000000u / angularSpeed;
 
     return (u32)MULSHIFT(power << 12, inverse, shift) >> 7;
