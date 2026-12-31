@@ -38,16 +38,16 @@
  * -fmove-all-movables -fwritable-strings
  * (docs/matching/issue-19-langimg-chunk18.md). */
 
-void WidgetControl::ListStep(ScenePage *s, int dir, Widget *it) {
+void WidgetControl::ListStep(ScenePage *page, int dir, Widget *widget) {
   int wrapped = 0;
   int back = 0;
 
   if (dir) {
-    SceneList *p = s->FindList(m_name);
+    SceneList *names = page->FindList(m_name);
 
-    if (p) {
+    if (names) {
       if (m_own) {
-        m_index = it->m_index;
+        m_index = widget->m_index;
       } else if (dir > 0) {
         int last;
 
@@ -55,26 +55,26 @@ void WidgetControl::ListStep(ScenePage *s, int dir, Widget *it) {
         m_scroll++;
         switch (m_listWrap) {
         case WidgetList::WRAP_ROUND:
-          if (m_scroll >= p->m_n.m_count) {
+          if (m_scroll >= names->m_n.m_count) {
             m_scroll = 0;
           }
           break;
         case WidgetList::WRAP_STOP:
         case WidgetList::WRAP_HOLD:
-          if (p->m_n.m_count < m_scroll) {
-            m_scroll = p->m_n.m_count;
+          if (names->m_n.m_count < m_scroll) {
+            m_scroll = names->m_n.m_count;
           }
           break;
         }
         if (m_scrollIsIndex) {
-          int d = m_prevIndex;
+          int prevIndex = m_prevIndex;
 
-          if (d != -1 && m_backwards) {
-            m_index = d;
+          if (prevIndex != -1 && m_backwards) {
+            m_index = prevIndex;
           }
         }
         m_backwards = 0;
-        last = p->m_n.m_count - 1;
+        last = names->m_n.m_count - 1;
         if (last < m_index) {
           if (m_listWrap != WidgetList::WRAP_ROUND) {
             if (m_listWrap > 0) {
@@ -98,7 +98,7 @@ void WidgetControl::ListStep(ScenePage *s, int dir, Widget *it) {
         if (m_scroll < 0) {
           switch (m_listWrap) {
           case WidgetList::WRAP_ROUND:
-            m_scroll = p->m_n.m_count - 1;
+            m_scroll = names->m_n.m_count - 1;
             break;
           case WidgetList::WRAP_STOP:
           case WidgetList::WRAP_HOLD:
@@ -107,11 +107,11 @@ void WidgetControl::ListStep(ScenePage *s, int dir, Widget *it) {
           }
         }
         if (m_scrollIsIndex) {
-          int d = m_prevIndex;
+          int prevIndex = m_prevIndex;
 
           back = 1;
-          if (d != -1 && !m_backwards) {
-            m_index = d;
+          if (prevIndex != -1 && !m_backwards) {
+            m_index = prevIndex;
           }
         }
         m_backwards = 1;
@@ -122,7 +122,7 @@ void WidgetControl::ListStep(ScenePage *s, int dir, Widget *it) {
           case WidgetList::WRAP_FIXED:
             break;
           case WidgetList::WRAP_ROUND:
-            m_index = p->m_n.m_count - 1;
+            m_index = names->m_n.m_count - 1;
             break;
           case WidgetList::WRAP_STOP:
             m_index = 0;
@@ -135,16 +135,16 @@ void WidgetControl::ListStep(ScenePage *s, int dir, Widget *it) {
         }
       }
       if (!wrapped) {
-        PageEvent *e = s->FindEventSeq(p->m_names[m_index]);
-        int f;
+        PageEvent *event = page->FindEventSeq(names->m_names[m_index]);
+        int reverse;
 
         if (!back) {
-          f = e->m_back;
+          reverse = event->m_back;
         } else {
-          f = !e->m_back;
+          reverse = !event->m_back;
         }
-        if (e) {
-          e->m_seq->Start(e->m_cont, f, -1);
+        if (event) {
+          event->m_seq->Start(event->m_cont, reverse, -1);
         }
       }
     }
@@ -157,37 +157,39 @@ void WidgetControl::ListStep(ScenePage *s, int dir, Widget *it) {
 
 // A menu's items for the player: a kind 5 item steps into the group it names,
 // passing the group itself on as the reference (as Widget::ControlsFocus does).
-void Widget::ControlsPress(ScenePage *x, WidgetList *r, int a) {
-  WidgetControl *it;
+void Widget::ControlsPress(ScenePage *page, WidgetList *list, int dir) {
+  WidgetControl *control;
 
-  for (it = m_controls; it; it = it->m_next) {
-    if (it->m_trigger != WidgetControl::TRIGGER_PRESS) {
+  for (control = m_controls; control; control = control->m_next) {
+    if (control->m_trigger != WidgetControl::TRIGGER_PRESS) {
       continue;
     }
-    switch (it->m_type) {
+    switch (control->m_type) {
     case WidgetControl::TYPE_COLOUR:
       if (m_object->m_flags & 0x40) {
-        ((CobjetVFonts *)m_object)->m_colour = it->m_col.m_value;
+        ((CobjetVFonts *)m_object)->m_colour = control->m_col.m_value;
       }
       break;
     case WidgetControl::TYPE_CURSOR: {
-      Cobjet *h = x->m_objects->Find(it->m_name, strlen(it->m_name));
+      Cobjet *object =
+          page->m_objects->Find(control->m_name, strlen(control->m_name));
 
-      x->m_objects->RemoveInterface((CobjetInterface *)h);
-      x->m_objects->InsertInterface((CobjetInterface *)h, m_object);
-      h->RestartAnims(-1);
+      page->m_objects->RemoveInterface((CobjetInterface *)object);
+      page->m_objects->InsertInterface((CobjetInterface *)object, m_object);
+      object->RestartAnims(-1);
       break;
     }
     case WidgetControl::TYPE_LIST:
-      it->ListStep(x, a, this);
+      control->ListStep(page, dir, this);
       break;
     case WidgetControl::TYPE_FORWARD: {
-      WidgetList *g = x->m_groups[it->m_forward[1]].m_lists;
+      WidgetList *lists = page->m_groups[control->m_forward[1]].m_lists;
 
-      if (g) {
-        WidgetList *e = &g[it->m_forward[0]];
+      if (lists) {
+        WidgetList *forwardList = &lists[control->m_forward[0]];
 
-        e->m_widgets[r->m_focus]->ControlsPress(x, e, a);
+        forwardList->m_widgets[list->m_focus]->ControlsPress(page, forwardList,
+                                                             dir);
       }
       break;
     }
@@ -200,137 +202,149 @@ void Widget::ControlsPress(ScenePage *x, WidgetList *r, int a) {
   }
 }
 
-int Widget::ControlsFocus(ScenePage *x, WidgetList *r, int a, int b) {
+int Widget::ControlsFocus(ScenePage *page, WidgetList *list, int dir,
+                          int probe) {
   int found = 0;
-  WidgetControl *it = m_controls;
+  WidgetControl *control = m_controls;
 
-  if (!b && a) {
-    x->m_scene->PlaySound(0, m_sounds[0]);
+  if (!probe && dir) {
+    page->m_scene->PlaySound(Widget::SOUND_FOCUS,
+                             m_sounds[Widget::SOUND_FOCUS]);
   }
-  for (; it; it = it->m_next) {
-    if (it->m_trigger != WidgetControl::TRIGGER_FOCUS) {
+  for (; control; control = control->m_next) {
+    if (control->m_trigger != WidgetControl::TRIGGER_FOCUS) {
       continue;
     }
-    switch (it->m_type) {
+    switch (control->m_type) {
     case WidgetControl::TYPE_COLOUR: {
-      int nm;
-      int xm;
-      int c;
-      Cobjet *sl;
+      int greyed;
+      int flat;
+      int colour;
+      Cobjet *object;
 
-      if (b) {
+      if (probe) {
         found = 1;
         break;
       }
-      nm = ((WidgetWord *)this)->m_greyed;
-      c = it->m_col.m_value;
-      if (nm) {
-        c = m_grey;
+      greyed = ((WidgetWord *)this)->m_greyed;
+      colour = control->m_col.m_value;
+      if (greyed) {
+        colour = m_grey;
       }
-      xm = x->m_flat;
-      sl = m_object;
-      if (xm) {
-        if (!(sl->m_flags & 0x41)) {
+      flat = page->m_flat;
+      object = m_object;
+      if (flat) {
+        if (!(object->m_flags & 0x41)) {
           break;
         }
-        ((Cobjet2dVFonts *)sl)->m_colour = c;
-        ((Cobjet2dVFonts *)sl)->m_text->m_bits.m_page = it->m_col.m_page;
+        ((Cobjet2dVFonts *)object)->m_colour = colour;
+        ((Cobjet2dVFonts *)object)->m_text->m_bits.m_page =
+            control->m_col.m_page;
       } else {
-        if (!(sl->m_flags & 0x40)) {
+        if (!(object->m_flags & 0x40)) {
           break;
         }
-        ((CobjetVFonts *)sl)->m_colour = c;
-        ((CobjetVFonts *)m_object)->m_text->m_bits.m_page = it->m_col.m_page;
+        ((CobjetVFonts *)object)->m_colour = colour;
+        ((CobjetVFonts *)m_object)->m_text->m_bits.m_page =
+            control->m_col.m_page;
       }
       break;
     }
     case WidgetControl::TYPE_CURSOR: {
-      Cobjet *h;
+      Cobjet *cursor;
 
-      if (b) {
+      if (probe) {
         found = 1;
         break;
       }
-      h = x->m_objects->Find(it->m_name, strlen(it->m_name));
-      x->m_objects->RemoveInterface((CobjetInterface *)h);
-      x->m_objects->InsertInterface((CobjetInterface *)h, m_object);
-      h->RestartAnims(-1);
+      cursor = page->m_objects->Find(control->m_name, strlen(control->m_name));
+      page->m_objects->RemoveInterface((CobjetInterface *)cursor);
+      page->m_objects->InsertInterface((CobjetInterface *)cursor, m_object);
+      cursor->RestartAnims(-1);
       break;
     }
     case WidgetControl::TYPE_LIST:
-      if (b) {
+      if (probe) {
         found = 1;
         break;
       }
-      it->ListStep(x, a, this);
-      if (a) {
-        x->m_scene->PlaySound(1, m_sounds[1]);
+      control->ListStep(page, dir, this);
+      if (dir) {
+        page->m_scene->PlaySound(Widget::SOUND_LIST,
+                                 m_sounds[Widget::SOUND_LIST]);
       }
       break;
     case WidgetControl::TYPE_VALUE:
-      if (b) {
+      if (probe) {
         found = 1;
         break;
       }
-      if (!a) {
-        if (it->m_num.m_script) {
-          x->GroupShow(it->m_num.m_row, 1, 0, 1, -1, 1);
-          x->m_groups[it->m_num.m_row].m_value = it->m_num.m_script->Eval();
-          x->GroupShow(it->m_num.m_row, 0, 0, 1, -1, 1);
+      if (!dir) {
+        if (control->m_num.m_script) {
+          page->GroupShow(control->m_num.m_row, WidgetList::SHOW_UNFOCUSED, 0,
+                          1, -1, 1);
+          page->m_groups[control->m_num.m_row].m_value =
+              control->m_num.m_script->Eval();
+          page->GroupShow(control->m_num.m_row, WidgetList::SHOW_FOCUSED, 0, 1,
+                          -1, 1);
         }
       } else {
-        int v = x->m_groups[it->m_num.m_row].m_value;
-        WidgetList *e;
+        int value = page->m_groups[control->m_num.m_row].m_value;
+        WidgetList *shownList;
 
-        if (it->m_num.m_lo == it->m_num.m_hi) {
-          v = it->m_num.m_lo;
-        } else if (a > 0) {
-          v++;
-          if (it->m_num.m_hi < v) {
-            switch (it->m_num.m_wrap) {
+        if (control->m_num.m_lo == control->m_num.m_hi) {
+          value = control->m_num.m_lo;
+        } else if (dir > 0) {
+          value++;
+          if (control->m_num.m_hi < value) {
+            switch (control->m_num.m_wrap) {
             case WidgetList::WRAP_ROUND:
-              v = it->m_num.m_lo;
+              value = control->m_num.m_lo;
               break;
             case WidgetList::WRAP_STOP:
             case WidgetList::WRAP_HOLD:
-              v = it->m_num.m_hi;
+              value = control->m_num.m_hi;
               break;
             }
           }
         } else {
-          v--;
-          if (v < it->m_num.m_lo) {
-            switch (it->m_num.m_wrap) {
+          value--;
+          if (value < control->m_num.m_lo) {
+            switch (control->m_num.m_wrap) {
             case WidgetList::WRAP_ROUND:
-              v = it->m_num.m_hi;
+              value = control->m_num.m_hi;
               break;
             case WidgetList::WRAP_STOP:
             case WidgetList::WRAP_HOLD:
-              v = it->m_num.m_lo;
+              value = control->m_num.m_lo;
               break;
             }
           }
         }
-        e = x->GroupShow(it->m_num.m_row, 1, it->m_num.m_keepFocused, 0, -1, 1);
-        x->m_groups[it->m_num.m_row].m_value = v;
-        x->RunRules(PageRule::PHASE_LIST_CHANGED);
-        x->GroupShow(it->m_num.m_row, 0, 0, !it->m_num.m_carryFocus, e->m_focus,
-                     1);
-        x->m_scene->PlaySound(5, m_sounds[5]);
+        shownList =
+            page->GroupShow(control->m_num.m_row, WidgetList::SHOW_UNFOCUSED,
+                            control->m_num.m_keepFocused, 0, -1, 1);
+        page->m_groups[control->m_num.m_row].m_value = value;
+        page->RunRules(PageRule::PHASE_LIST_CHANGED);
+        page->GroupShow(control->m_num.m_row, WidgetList::SHOW_FOCUSED, 0,
+                        !control->m_num.m_carryFocus, shownList->m_focus, 1);
+        page->m_scene->PlaySound(Widget::SOUND_SET,
+                                 m_sounds[Widget::SOUND_SET]);
       }
       break;
     case WidgetControl::TYPE_FORWARD:
-      if (b) {
+      if (probe) {
         found = 1;
         break;
       } else {
-        WidgetList *g = x->m_groups[it->m_num.m_row].m_lists;
+        WidgetList *lists = page->m_groups[control->m_num.m_row].m_lists;
 
-        if (g) {
-          WidgetList *e = &g[it->m_col.m_value];
+        if (lists) {
+          WidgetList *shownList = &lists[control->m_col.m_value];
 
-          e->m_focus = r->m_focus;
-          e->m_widgets[r->m_focus]->ControlsFocus(x, e, a, 0);
+          shownList->m_focus = list->m_focus;
+          shownList->m_widgets[list->m_focus]->ControlsFocus(page, shownList,
+                                                             dir, 0);
         }
       }
       break;
@@ -341,15 +355,15 @@ int Widget::ControlsFocus(ScenePage *x, WidgetList *r, int a, int b) {
 
 int Widget::Selected() {
   int r = 0;
-  WidgetControl *p;
+  WidgetControl *control;
 
-  for (p = m_controls; p; p = p->m_next) {
-    if (p->m_trigger == WidgetControl::TRIGGER_FOCUS &&
-        p->m_type == WidgetControl::TYPE_LIST) {
-      if (p->m_scrollIsIndex) {
-        r = p->m_scroll;
+  for (control = m_controls; control; control = control->m_next) {
+    if (control->m_trigger == WidgetControl::TRIGGER_FOCUS &&
+        control->m_type == WidgetControl::TYPE_LIST) {
+      if (control->m_scrollIsIndex) {
+        r = control->m_scroll;
       } else {
-        r = p->m_index;
+        r = control->m_index;
       }
       break;
     }
@@ -359,134 +373,139 @@ int Widget::Selected() {
 
 int Widget::Unselected() {
   int r = 0;
-  WidgetControl *p;
+  WidgetControl *control;
 
-  for (p = m_controls; p; p = p->m_next) {
-    if (p->m_trigger == WidgetControl::TRIGGER_LEAVE &&
-        p->m_type == WidgetControl::TYPE_LIST) {
-      r = p->m_index;
+  for (control = m_controls; control; control = control->m_next) {
+    if (control->m_trigger == WidgetControl::TRIGGER_LEAVE &&
+        control->m_type == WidgetControl::TYPE_LIST) {
+      r = control->m_index;
       break;
     }
   }
   return r;
 }
 
-int Widget::SetSelected(int v) {
-  WidgetControl *p = m_controls;
-  int r = 0;
+int Widget::SetSelected(int index) {
+  WidgetControl *control = m_controls;
+  int found = 0;
 
-  for (; p; p = p->m_next) {
-    if (p->m_trigger == WidgetControl::TRIGGER_FOCUS &&
-        p->m_type == WidgetControl::TYPE_LIST) {
-      if (p->m_scrollIsIndex) {
-        p->m_scroll = v;
+  for (; control; control = control->m_next) {
+    if (control->m_trigger == WidgetControl::TRIGGER_FOCUS &&
+        control->m_type == WidgetControl::TYPE_LIST) {
+      if (control->m_scrollIsIndex) {
+        control->m_scroll = index;
       } else {
-        p->m_index = v;
+        control->m_index = index;
       }
-      r = 1;
+      found = 1;
       break;
     }
   }
-  return r;
+  return found;
 }
 
-char *Widget::SelectedName(ScenePage *v) {
-  char *r = 0;
-  WidgetControl *p;
+char *Widget::SelectedName(ScenePage *page) {
+  char *name = 0;
+  WidgetControl *control;
 
-  for (p = m_controls; p; p = p->m_next) {
-    if (p->m_trigger == WidgetControl::TRIGGER_FOCUS &&
-        p->m_type == WidgetControl::TYPE_LIST) {
-      SceneList *x = v->FindList(p->m_name);
+  for (control = m_controls; control; control = control->m_next) {
+    if (control->m_trigger == WidgetControl::TRIGGER_FOCUS &&
+        control->m_type == WidgetControl::TYPE_LIST) {
+      SceneList *x = page->FindList(control->m_name);
 
       if (x) {
-        r = x->m_names[p->m_index];
+        name = x->m_names[control->m_index];
         break;
       }
     }
   }
-  return r;
+  return name;
 }
 
-void Widget::ControlsLeave(ScenePage *x, WidgetList *r, int a) {
-  WidgetControl *it = m_controls;
+void Widget::ControlsLeave(ScenePage *page, WidgetList *list, int dir) {
+  WidgetControl *control = m_controls;
 
-  if (it) {
-    WidgetControl *head = it;
+  if (control) {
+    WidgetControl *head = control;
     WidgetControl *first = 0;
 
-    for (; it; it = it->m_next) {
-      if (it->m_trigger == WidgetControl::TRIGGER_FOCUS &&
-          it->m_type == WidgetControl::TYPE_LIST) {
-        first = it;
+    for (; control; control = control->m_next) {
+      if (control->m_trigger == WidgetControl::TRIGGER_FOCUS &&
+          control->m_type == WidgetControl::TYPE_LIST) {
+        first = control;
         break;
       }
     }
-    for (it = head; it; it = it->m_next) {
-      if (it->m_trigger != WidgetControl::TRIGGER_LEAVE) {
+    for (control = head; control; control = control->m_next) {
+      if (control->m_trigger != WidgetControl::TRIGGER_LEAVE) {
         continue;
       }
-      switch (it->m_type) {
+      switch (control->m_type) {
       case WidgetControl::TYPE_COLOUR: {
-        int nm;
-        int xm;
-        int c;
-        Cobjet *sl;
+        int greyed;
+        int flat;
+        int colour;
+        Cobjet *object;
 
-        nm = ((WidgetWord *)this)->m_greyed;
-        c = it->m_col.m_value;
-        if (nm) {
-          c = m_grey;
+        greyed = ((WidgetWord *)this)->m_greyed;
+        colour = control->m_col.m_value;
+        if (greyed) {
+          colour = m_grey;
         }
-        xm = x->m_flat;
-        sl = m_object;
-        if (xm) {
-          if (!(sl->m_flags & 0x41)) {
+        flat = page->m_flat;
+        object = m_object;
+        if (flat) {
+          if (!(object->m_flags & 0x41)) {
             break;
           }
-          ((Cobjet2dVFonts *)sl)->m_colour = c;
-          ((Cobjet2dVFonts *)sl)->m_text->m_bits.m_page = it->m_col.m_page;
+          ((Cobjet2dVFonts *)object)->m_colour = colour;
+          ((Cobjet2dVFonts *)object)->m_text->m_bits.m_page =
+              control->m_col.m_page;
         } else {
-          if (!(sl->m_flags & 0x40)) {
+          if (!(object->m_flags & 0x40)) {
             break;
           }
-          ((CobjetVFonts *)sl)->m_colour = c;
-          ((CobjetVFonts *)m_object)->m_text->m_bits.m_page = it->m_col.m_page;
+          ((CobjetVFonts *)object)->m_colour = colour;
+          ((CobjetVFonts *)m_object)->m_text->m_bits.m_page =
+              control->m_col.m_page;
         }
         break;
       }
       case WidgetControl::TYPE_CURSOR:
-        if (a) {
-          Cobjet *h = x->m_objects->Find(it->m_name, strlen(it->m_name));
+        if (dir) {
+          Cobjet *cursor =
+              page->m_objects->Find(control->m_name, strlen(control->m_name));
 
-          x->m_objects->RemoveInterface((CobjetInterface *)h);
+          page->m_objects->RemoveInterface((CobjetInterface *)cursor);
         }
         break;
       case WidgetControl::TYPE_LIST:
         if (!first) {
           break;
         }
-        if (it->m_own) {
-          it->ListStep(x, a, this);
+        if (control->m_own) {
+          control->ListStep(page, dir, this);
         } else {
-          SceneList *pg = x->FindList(it->m_name);
+          SceneList *names = page->FindList(control->m_name);
 
-          if (pg && first->m_index != -1) {
-            PageEvent *e = x->FindEventSeq(pg->m_names[first->m_index]);
+          if (names && first->m_index != -1) {
+            PageEvent *event =
+                page->FindEventSeq(names->m_names[first->m_index]);
 
-            if (e) {
-              x->m_seqs.Start(e->m_seq, e->m_cont, e->m_back, -1);
+            if (event) {
+              page->m_seqs.Start(event->m_seq, event->m_cont, event->m_back,
+                                 -1);
             }
           }
         }
         break;
       case WidgetControl::TYPE_FORWARD: {
-        WidgetList *g = x->m_groups[it->m_num.m_row].m_lists;
+        WidgetList *lists = page->m_groups[control->m_num.m_row].m_lists;
 
-        if (g) {
-          WidgetList *e = &g[it->m_col.m_value];
+        if (lists) {
+          WidgetList *event = &lists[control->m_col.m_value];
 
-          e->m_widgets[r->m_focus]->ControlsLeave(x, e, a);
+          event->m_widgets[list->m_focus]->ControlsLeave(page, event, dir);
         }
         break;
       }
@@ -496,21 +515,22 @@ void Widget::ControlsLeave(ScenePage *x, WidgetList *r, int a) {
 }
 
 void Widget::SelectInit(int k) {
-  WidgetControl *p;
+  WidgetControl *control;
 
-  for (p = m_controls; p; p = p->m_next) {
-    if (p->m_trigger == k && p->m_type == WidgetControl::TYPE_LIST) {
-      if (!p->m_init) {
+  for (control = m_controls; control; control = control->m_next) {
+    if (control->m_trigger == k &&
+        control->m_type == WidgetControl::TYPE_LIST) {
+      if (!control->m_init) {
         return;
       }
-      if (p->m_scrollIsIndex) {
-        int v = p->m_init->Eval();
+      if (control->m_scrollIsIndex) {
+        int v = control->m_init->Eval();
 
-        p->m_scroll = v;
-        p->m_index = v;
-        p->m_backwards = 1;
+        control->m_scroll = v;
+        control->m_index = v;
+        control->m_backwards = 1;
       } else {
-        p->m_index = p->m_init->Eval();
+        control->m_index = control->m_init->Eval();
       }
       return;
     }
@@ -519,98 +539,100 @@ void Widget::SelectInit(int k) {
 
 /* The letter stepped up, from 'A' to 'g'. */
 void Widget::LetterUp() {
-  Cobjet *s = m_object;
-  CobjetText *c;
+  Cobjet *object = m_object;
+  CobjetText *text;
 
-  if (s->m_flags & 1) {
-    c = ((Cobjet2dVFonts *)s)->m_text;
+  if (object->m_flags & 1) {
+    text = ((Cobjet2dVFonts *)object)->m_text;
   } else {
-    c = ((CobjetVFonts *)s)->m_text;
+    text = ((CobjetVFonts *)object)->m_text;
   }
-  if ((c->m_flags & 0x40007) == 1) {
-    if (++c->m_letter >= 0x68) {
-      c->m_letter = 0x41;
+  if ((text->m_flags & (CobjetText::FLAG_FROM_TEXTS | CobjetText::KIND_MASK)) ==
+      CobjetText::KIND_LETTERS) {
+    if (++text->m_letter >= 0x68) {
+      text->m_letter = 0x41;
     }
   }
 }
 
 /* The letter stepped down. */
 void Widget::LetterDown() {
-  Cobjet *s = m_object;
-  CobjetText *c;
+  Cobjet *object = m_object;
+  CobjetText *text;
 
-  if (s->m_flags & 1) {
-    c = ((Cobjet2dVFonts *)s)->m_text;
+  if (object->m_flags & 1) {
+    text = ((Cobjet2dVFonts *)object)->m_text;
   } else {
-    c = ((CobjetVFonts *)s)->m_text;
+    text = ((CobjetVFonts *)object)->m_text;
   }
-  if ((c->m_flags & 0x40007) == 1) {
-    if (--c->m_letter < 0x41) {
-      c->m_letter = 0x67;
+  if ((text->m_flags & (CobjetText::FLAG_FROM_TEXTS | CobjetText::KIND_MASK)) ==
+      CobjetText::KIND_LETTERS) {
+    if (--text->m_letter < 0x41) {
+      text->m_letter = 0x67;
     }
   }
 }
 
-void WidgetText::Next(Scene *a) {
+void WidgetText::Next(Scene *scene) {
   m_which++;
-  a->PlaySound(2, m_sounds[2]);
+  scene->PlaySound(Widget::SOUND_PRESS, m_sounds[Widget::SOUND_PRESS]);
   {
     int i = m_which;
 
     if (i >= m_count) {
       i = -1;
     }
-    Select(i, a, 0);
+    Select(i, scene, 0);
   }
 }
 
-void WidgetText::Prev(Scene *a) {
+void WidgetText::Prev(Scene *scene) {
   if (--m_which >= 0) {
-    Select(m_which, a, 0);
-    a->PlaySound(3, m_sounds[3]);
+    Select(m_which, scene, 0);
+    scene->PlaySound(Widget::SOUND_BACK, m_sounds[Widget::SOUND_BACK]);
   } else {
     m_which = 0;
   }
 }
 
 /* Choice i of the menu shown (or none, for -1). */
-void WidgetText::Select(int i, Scene *g, ScenePage *it) {
-  Cobjet *s = m_object;
-  CobjetText *c;
+void WidgetText::Select(int i, Scene *scene, ScenePage *page) {
+  Cobjet *object = m_object;
+  CobjetText *text;
 
-  if (s->m_flags & 1) {
-    c = ((Cobjet2dVFonts *)s)->m_text;
+  if (object->m_flags & 1) {
+    text = ((Cobjet2dVFonts *)object)->m_text;
   } else {
-    c = ((CobjetVFonts *)s)->m_text;
+    text = ((CobjetVFonts *)object)->m_text;
   }
   if (i != -1) {
-    if (!g) {
+    if (!scene) {
       return;
     }
-    if (g->m_state != Scene::STATE_SHOWN &&
-        g->m_state != Scene::STATE_OPENING &&
-        g->m_state != Scene::STATE_TYPING) {
+    if (scene->m_state != Scene::STATE_SHOWN &&
+        scene->m_state != Scene::STATE_OPENING &&
+        scene->m_state != Scene::STATE_TYPING) {
       return;
     }
     m_which = i;
-    if (it) {
-      it->m_state = Scene::STATE_TYPING;
+    if (page) {
+      page->m_state = Scene::STATE_TYPING;
     } else {
-      g->m_page->m_state = Scene::STATE_TYPING;
+      scene->m_page->m_state = Scene::STATE_TYPING;
     }
-    c->m_flags |= 0x800000;
-    c->m_which = i;
-    c->m_typingFontMode = m_firstLetter;
-    c->m_letter = Font::ToSymbol(c->m_letters[i]);
-  } else if (c->m_flags & 0x800000) {
-    if (it) {
-      it->m_state = Scene::STATE_SHOWN;
-    } else if (g) {
-      g->m_page->m_state = Scene::STATE_SHOWN;
+    text->m_flags |= CobjetText::FLAG_TYPING;
+    text->m_which = i;
+    text->m_typingFontMode = m_firstLetter;
+    text->m_letter = Font::ToSymbol(text->m_letters[i]);
+  } else if (text->m_flags & CobjetText::FLAG_TYPING) {
+    if (page) {
+      page->m_state = Scene::STATE_SHOWN;
+    } else if (scene) {
+      scene->m_page->m_state = Scene::STATE_SHOWN;
     }
-    c->m_flags &= ~0x800000;
-    c->m_which = 0;
-    c->m_lastWhich = 0;
+    text->m_flags &= ~CobjetText::FLAG_TYPING;
+    text->m_which = 0;
+    text->m_lastWhich = 0;
     m_which = -1;
   }
 }
@@ -618,57 +640,58 @@ void WidgetText::Select(int i, Scene *g, ScenePage *it) {
 /* The slider's value written into its character's letters, and its
  * view's sequence (its name and the slider's suffix) started at the
  * value's place along it. */
-void WidgetStepper::Show(Scene *g) {
-  ScenePage *v;
+void WidgetStepper::Show(Scene *scene) {
+  ScenePage *page;
 
-  if (g->m_state == Scene::STATE_CLOSING ||
-      g->m_state == Scene::STATE_OPEN_DONE) {
-    v = g->m_prev;
+  if (scene->m_state == Scene::STATE_CLOSING ||
+      scene->m_state == Scene::STATE_OPEN_DONE) {
+    page = scene->m_prev;
   } else {
-    v = g->m_page;
+    page = scene->m_page;
   }
-  if (g->m_state != Scene::STATE_SHOWN) {
+  if (scene->m_state != Scene::STATE_SHOWN) {
     return;
   }
   if (m_object->m_flags & 0x40) {
-    Cobjet *s = m_object;
-    CobjetText *c;
+    Cobjet *object = m_object;
+    CobjetText *text;
 
-    if ((int)(v->Bits() << 6) >> 30) {
-      if (s->m_flags & 0x41) {
-        c = ((Cobjet2dVFonts *)s)->m_text;
+    if ((int)(page->Bits() << 6) >> 30) {
+      if (object->m_flags & 0x41) {
+        text = ((Cobjet2dVFonts *)object)->m_text;
       }
     } else {
-      c = ((CobjetVFonts *)s)->m_text;
+      text = ((CobjetVFonts *)object)->m_text;
     }
-    if (!(c->m_flags & 0x40000) && c->m_letters) {
-      sprintf(c->m_letters, "%d", *m_var);
+    if (!(text->m_flags & CobjetText::FLAG_FROM_TEXTS) && text->m_letters) {
+      sprintf(text->m_letters, "%d", *m_var);
     }
   }
   if (m_seq[0]) {
     char buf[0x100];
-    PageEvent *r;
+    PageEvent *event;
 
-    v = g->View();
-    sprintf(buf, "%s_%s", v->m_name, (char *)m_seq);
-    r = v->FindEventSeq(buf);
-    if (r) {
-      Seq *q = r->m_seq;
+    page = scene->View();
+    sprintf(buf, "%s_%s", page->m_name, (char *)m_seq);
+    event = page->FindEventSeq(buf);
+    if (event) {
+      Seq *seq = event->m_seq;
 
-      v->m_seqs.Start(r->m_seq, 1, r->m_back,
-                      q->m_duration * (*m_var - m_min) / (m_max + 1 - m_min));
-      q->Step();
-      q->ResetLinks(-1);
+      page->m_seqs.Start(event->m_seq, 1, event->m_back,
+                         seq->m_duration * (*m_var - m_min) /
+                             (m_max + 1 - m_min));
+      seq->Step();
+      seq->ResetLinks(-1);
     }
   }
 }
 
-inline void SceneBindings::FindAction(const char *name, SceneAction **f) {
+inline void SceneBindings::FindAction(const char *name, SceneAction **action) {
   int j;
 
   for (j = 0; j < m_actionCount; j++) {
     if (!stricmp(m_actions[j].m_name, name)) {
-      *f = &m_actions[j];
+      *action = &m_actions[j];
       break;
     }
   }
@@ -677,15 +700,15 @@ inline void SceneBindings::FindAction(const char *name, SceneAction **f) {
 /* The slider stepped up: past its highest, back to its lowest (mode 0),
  * stopped there (1, nothing else done) or held (2); then the sound and the
  * entry's handler called with 3. */
-void WidgetStepper::Up(Scene *g, int mode) {
+void WidgetStepper::Up(Scene *scene, int mode) {
   int stop = 0;
-  int *v = m_var;
+  int *var = m_var;
 
-  if (v) {
-    int x = *v + m_step;
-    int hi = m_max;
+  if (var) {
+    int x = *var + m_step;
+    int max = m_max;
 
-    if (hi < x) {
+    if (max < x) {
       switch (mode) {
       case WidgetList::WRAP_ROUND:
         x = m_min;
@@ -693,34 +716,34 @@ void WidgetStepper::Up(Scene *g, int mode) {
       case WidgetList::WRAP_STOP:
         stop = 1;
       case WidgetList::WRAP_HOLD:
-        x = hi;
+        x = max;
         break;
       }
     }
-    *v = x;
+    *var = x;
     if (!stop) {
-      SceneAction *f;
+      SceneAction *action;
 
-      g->PlaySound(0, m_sounds[0]);
-      f = 0;
-      g->m_bindings->FindAction(m_fn, &f);
-      if (f && f->m_fn) {
-        f->m_fn(g, SceneAction::WHY_STEPPED, this);
+      scene->PlaySound(Widget::SOUND_FOCUS, m_sounds[Widget::SOUND_FOCUS]);
+      action = 0;
+      scene->m_bindings->FindAction(m_fn, &action);
+      if (action && action->m_fn) {
+        action->m_fn(scene, SceneAction::WHY_STEPPED, this);
       }
     }
   }
 }
 
 /* The slider stepped down, as WidgetStepper::Up. */
-void WidgetStepper::Down(Scene *g, int mode) {
+void WidgetStepper::Down(Scene *scene, int mode) {
   int stop = 0;
-  int *v = m_var;
+  int *var = m_var;
 
-  if (v) {
-    int x = *v - m_step;
-    int lo = m_min;
+  if (var) {
+    int x = *var - m_step;
+    int min = m_min;
 
-    if (x < lo) {
+    if (x < min) {
       switch (mode) {
       case WidgetList::WRAP_ROUND:
         x = m_max;
@@ -728,19 +751,19 @@ void WidgetStepper::Down(Scene *g, int mode) {
       case WidgetList::WRAP_STOP:
         stop = 1;
       case WidgetList::WRAP_HOLD:
-        x = lo;
+        x = min;
         break;
       }
     }
-    *v = x;
+    *var = x;
     if (!stop) {
-      SceneAction *f;
+      SceneAction *action;
 
-      g->PlaySound(0, m_sounds[0]);
-      f = 0;
-      g->m_bindings->FindAction(m_fn, &f);
-      if (f && f->m_fn) {
-        f->m_fn(g, SceneAction::WHY_STEPPED, this);
+      scene->PlaySound(Widget::SOUND_FOCUS, m_sounds[Widget::SOUND_FOCUS]);
+      action = 0;
+      scene->m_bindings->FindAction(m_fn, &action);
+      if (action && action->m_fn) {
+        action->m_fn(scene, SceneAction::WHY_STEPPED, this);
       }
     }
   }
@@ -751,94 +774,97 @@ void WidgetStepper::Down(Scene *g, int mode) {
  * with flag) whose character has bit 22 and a value at 0x50. */
 int WidgetList::Active(int flag) {
   int i;
-  int n = 0;
+  int count = 0;
 
   for (i = 0; i < m_count; i++) {
-    Widget *e = m_widgets[i];
+    Widget *widget = m_widgets[i];
 
-    if (e->m_flags & Widget::STATE_BITS &&
-        e->m_object->m_flags & Cobjet::FLAG_SHOWN) {
-      int ok = 1;
-      CobjetText *c;
+    if (widget->m_flags & Widget::STATE_BITS &&
+        widget->m_object->m_flags & Cobjet::FLAG_SHOWN) {
+      int active = 1;
+      CobjetText *text;
 
-      if (e->m_action == Widget::ACTION_TEXT) {
-        if (e->m_object->m_flags & Cobjet::FLAG_FLAT) {
-          c = ((Cobjet2dVFonts *)e->m_object)->m_text;
+      if (widget->m_action == Widget::ACTION_TEXT) {
+        if (widget->m_object->m_flags & Cobjet::FLAG_FLAT) {
+          text = ((Cobjet2dVFonts *)widget->m_object)->m_text;
         } else {
-          c = ((CobjetVFonts *)e->m_object)->m_text;
+          text = ((CobjetVFonts *)widget->m_object)->m_text;
         }
         if (!flag) {
-          ok = 0;
+          active = 0;
         }
       }
-      if (e->ControlsFocus(0, 0, 0, 1) || e->m_action == Widget::ACTION_STEP ||
-          (e->m_action == Widget::ACTION_TEXT &&
-           c->m_flags & CobjetText::FLAG_TYPED &&
-           ((WidgetText *)e)->m_which != -1)) {
-        if (ok) {
-          n++;
+      if (widget->ControlsFocus(0, 0, 0, 1) ||
+          widget->m_action == Widget::ACTION_STEP ||
+          (widget->m_action == Widget::ACTION_TEXT &&
+           text->m_flags & CobjetText::FLAG_TYPED &&
+           ((WidgetText *)widget)->m_which != -1)) {
+        if (active) {
+          count++;
         }
       }
     }
   }
-  return n;
+  return count;
 }
 
-void WidgetList::ShowSteppers(Scene *a) {
+void WidgetList::ShowSteppers(Scene *scene) {
   int i;
 
   for (i = 0; i < m_count; i++) {
-    Widget *e = m_widgets[i];
+    Widget *widget = m_widgets[i];
 
-    if (e->m_action == Widget::ACTION_STEP) {
-      ((WidgetStepper *)e)->Show(a);
+    if (widget->m_action == Widget::ACTION_STEP) {
+      ((WidgetStepper *)widget)->Show(scene);
     }
   }
 }
 
-void WidgetList::TextNext(Scene *g) {
+void WidgetList::TextNext(Scene *scene) {
   int i;
 
   for (i = 0; i < m_count; i++) {
-    Widget *e = m_widgets[i];
+    Widget *widget = m_widgets[i];
 
-    if (e->m_flags & Widget::STATE_BITS && e->m_action == Widget::ACTION_TEXT) {
-      Cobjet *s = e->m_object;
-      CobjetText *c;
+    if (widget->m_flags & Widget::STATE_BITS &&
+        widget->m_action == Widget::ACTION_TEXT) {
+      Cobjet *object = widget->m_object;
+      CobjetText *text;
 
-      if (s->m_flags & 1) {
-        c = ((Cobjet2dVFonts *)s)->m_text;
+      if (object->m_flags & 1) {
+        text = ((Cobjet2dVFonts *)object)->m_text;
       } else {
-        c = ((CobjetVFonts *)s)->m_text;
+        text = ((CobjetVFonts *)object)->m_text;
       }
-      if (e->m_object->m_flags & Cobjet::FLAG_SHOWN &&
-          c->m_flags & CobjetText::FLAG_TYPED &&
-          ((WidgetText *)e)->m_which != -1) {
-        ((WidgetText *)e)->Next(g);
+      if (widget->m_object->m_flags & Cobjet::FLAG_SHOWN &&
+          text->m_flags & CobjetText::FLAG_TYPED &&
+          ((WidgetText *)widget)->m_which != -1) {
+        ((WidgetText *)widget)->Next(scene);
       }
     }
   }
 }
 
-void WidgetList::TextPrev(Scene *g) {
+void WidgetList::TextPrev(Scene *scene) {
   int i;
 
   for (i = 0; i < m_count; i++) {
-    Widget *e = m_widgets[i];
+    Widget *widget = m_widgets[i];
 
-    if (e->m_flags & Widget::STATE_BITS && e->m_action == Widget::ACTION_TEXT) {
-      Cobjet *s = e->m_object;
-      CobjetText *c;
+    if (widget->m_flags & Widget::STATE_BITS &&
+        widget->m_action == Widget::ACTION_TEXT) {
+      Cobjet *object = widget->m_object;
+      CobjetText *text;
 
-      if (s->m_flags & 1) {
-        c = ((Cobjet2dVFonts *)s)->m_text;
+      if (object->m_flags & 1) {
+        text = ((Cobjet2dVFonts *)object)->m_text;
       } else {
-        c = ((CobjetVFonts *)s)->m_text;
+        text = ((CobjetVFonts *)object)->m_text;
       }
-      if (e->m_object->m_flags & Cobjet::FLAG_SHOWN &&
-          c->m_flags & CobjetText::FLAG_TYPED &&
-          ((WidgetText *)e)->m_which != -1) {
-        ((WidgetText *)e)->Prev(g);
+      if (widget->m_object->m_flags & Cobjet::FLAG_SHOWN &&
+          text->m_flags & CobjetText::FLAG_TYPED &&
+          ((WidgetText *)widget)->m_which != -1) {
+        ((WidgetText *)widget)->Prev(scene);
       }
     }
   }
@@ -846,52 +872,54 @@ void WidgetList::TextPrev(Scene *g) {
 
 /* The table's letter entries (kind 5, flagged): each one's letter stepped
  * up, then the sound Scene::PlaySound(g, -1, 8). */
-void WidgetList::LetterUp(Scene *g) {
+void WidgetList::LetterUp(Scene *scene) {
   int i;
 
   for (i = 0; i < m_count; i++) {
-    Widget *e = m_widgets[i];
+    Widget *widget = m_widgets[i];
 
-    if (e->m_flags & Widget::STATE_BITS && e->m_action == Widget::ACTION_TEXT) {
-      Cobjet *s = e->m_object;
-      CobjetText *c;
+    if (widget->m_flags & Widget::STATE_BITS &&
+        widget->m_action == Widget::ACTION_TEXT) {
+      Cobjet *object = widget->m_object;
+      CobjetText *text;
 
-      if (s->m_flags & 1) {
-        c = ((Cobjet2dVFonts *)s)->m_text;
+      if (object->m_flags & 1) {
+        text = ((Cobjet2dVFonts *)object)->m_text;
       } else {
-        c = ((CobjetVFonts *)s)->m_text;
+        text = ((CobjetVFonts *)object)->m_text;
       }
-      if (e->m_object->m_flags & Cobjet::FLAG_SHOWN &&
-          c->m_flags & CobjetText::FLAG_TYPED &&
-          ((WidgetText *)e)->m_which != -1) {
-        e->Widget::LetterUp();
-        g->PlaySound(-1, 8);
+      if (widget->m_object->m_flags & Cobjet::FLAG_SHOWN &&
+          text->m_flags & CobjetText::FLAG_TYPED &&
+          ((WidgetText *)widget)->m_which != -1) {
+        widget->Widget::LetterUp();
+        scene->PlaySound(-1, 8);
       }
     }
   }
 }
 
 /* The same, stepped down. */
-void WidgetList::LetterDown(Scene *g) {
+void WidgetList::LetterDown(Scene *scene) {
   int i;
 
   for (i = 0; i < m_count; i++) {
-    Widget *e = m_widgets[i];
+    Widget *widget = m_widgets[i];
 
-    if (e->m_flags & Widget::STATE_BITS && e->m_action == Widget::ACTION_TEXT) {
-      Cobjet *s = e->m_object;
-      CobjetText *c;
+    if (widget->m_flags & Widget::STATE_BITS &&
+        widget->m_action == Widget::ACTION_TEXT) {
+      Cobjet *object = widget->m_object;
+      CobjetText *text;
 
-      if (s->m_flags & 1) {
-        c = ((Cobjet2dVFonts *)s)->m_text;
+      if (object->m_flags & 1) {
+        text = ((Cobjet2dVFonts *)object)->m_text;
       } else {
-        c = ((CobjetVFonts *)s)->m_text;
+        text = ((CobjetVFonts *)object)->m_text;
       }
-      if (e->m_object->m_flags & Cobjet::FLAG_SHOWN &&
-          c->m_flags & CobjetText::FLAG_TYPED &&
-          ((WidgetText *)e)->m_which != -1) {
-        e->Widget::LetterDown();
-        g->PlaySound(-1, 8);
+      if (widget->m_object->m_flags & Cobjet::FLAG_SHOWN &&
+          text->m_flags & CobjetText::FLAG_TYPED &&
+          ((WidgetText *)widget)->m_which != -1) {
+        widget->Widget::LetterDown();
+        scene->PlaySound(-1, 8);
       }
     }
   }
@@ -901,12 +929,12 @@ void WidgetList::LetterDown(Scene *g) {
  * mode says at the end); then the old menu's handler called with 1 and it
  * drawn unchosen, the new one's with 0 and it drawn chosen. A slider then
  * chosen is stepped up. */
-void WidgetList::FocusNext(Scene *g) {
-  ScenePage *v = g->View();
+void WidgetList::FocusNext(Scene *scene) {
+  ScenePage *page = scene->View();
   int stop = 0;
-  int n = 0;
+  int tries = 0;
   short old = m_focus;
-  SceneAction *f;
+  SceneAction *action;
 
   if (!m_count) {
     return;
@@ -929,57 +957,58 @@ void WidgetList::FocusNext(Scene *g) {
         break;
       }
     }
-    if (m_count < n) {
+    if (m_count < tries) {
       stop = 1;
     }
     if (stop) {
       break;
     }
-    Cobjet *sl = m_widgets[m_focus]->m_object;
-    int fl = sl->m_flags;
-    short st;
+    Cobjet *object = m_widgets[m_focus]->m_object;
+    int flags = object->m_flags;
+    short model;
 
-    if (fl & 1) {
-      st = 0;
+    if (flags & 1) {
+      model = 0;
     } else {
-      st = *sl->m_lods;
+      model = *object->m_lods;
     }
-    n++;
+    tries++;
     if (m_widgets[m_focus]->m_flags & Widget::STATE_BITS &&
-        (fl & 2 || st == -1)) {
+        (flags & 2 || model == -1)) {
       break;
     }
   }
   if (!stop) {
     Widget **items;
-    short cur;
+    short focus;
 
-    g->PlaySound(7, m_widgets[m_focus]->m_sounds[7]);
-    f = 0;
-    g->m_bindings->FindAction(m_widgets[old]->m_name, &f);
-    if (f && f->m_fn) {
-      f->m_fn(g, SceneAction::WHY_LEFT, m_widgets[old]);
+    scene->PlaySound(Widget::SOUND_FOCUS_MOVE,
+                     m_widgets[m_focus]->m_sounds[Widget::SOUND_FOCUS_MOVE]);
+    action = 0;
+    scene->m_bindings->FindAction(m_widgets[old]->m_name, &action);
+    if (action && action->m_fn) {
+      action->m_fn(scene, SceneAction::WHY_LEFT, m_widgets[old]);
     }
     if (old != m_focus) {
       m_widgets[old]->SelectInit(0);
     }
-    cur = m_focus;
+    focus = m_focus;
     m_focus = old;
-    m_widgets[old]->ControlsLeave(v, this, 1);
-    m_focus = cur;
+    m_widgets[old]->ControlsLeave(page, this, 1);
+    m_focus = focus;
     items = m_widgets;
-    f = 0;
-    g->m_bindings->FindAction(items[cur]->m_name, &f);
-    if (f && f->m_fn) {
-      f->m_fn(g, SceneAction::WHY_FOCUSED, m_widgets[m_focus]);
+    action = 0;
+    scene->m_bindings->FindAction(items[focus]->m_name, &action);
+    if (action && action->m_fn) {
+      action->m_fn(scene, SceneAction::WHY_FOCUSED, m_widgets[m_focus]);
     }
     if (old != m_focus) {
       m_widgets[m_focus]->SelectInit(0);
     }
-    m_widgets[m_focus]->ControlsFocus(v, this, 1, 0);
+    m_widgets[m_focus]->ControlsFocus(page, this, 1, 0);
   }
   if (m_widgets[m_focus]->m_action == Widget::ACTION_STEP) {
-    ((WidgetStepper *)m_widgets[m_focus])->Up(g, m_wrap);
+    ((WidgetStepper *)m_widgets[m_focus])->Up(scene, m_wrap);
   }
 }
 
@@ -997,12 +1026,12 @@ extern const int gWidgetsRodataPad __attribute__((section(".rodata"))) = 0;
  * old menu unchosen before the cursor's copy, the table read once for the new
  * menu's name. */
 
-void WidgetList::FocusPrev(Scene *s) {
-  ScenePage *x = s->View();
+void WidgetList::FocusPrev(Scene *scene) {
+  ScenePage *x = scene->View();
   int done = 0;
-  int n = 0;
+  int tries = 0;
   short start = m_focus;
-  SceneAction *f;
+  SceneAction *action;
 
   if (!m_count) {
     return;
@@ -1025,49 +1054,50 @@ void WidgetList::FocusPrev(Scene *s) {
         break;
       }
     }
-    if (m_count < n) {
+    if (m_count < tries) {
       done = 1;
     }
     if (done) {
       break;
     }
-    Cobjet *e = m_widgets[m_focus]->m_object;
-    int fl = e->m_flags;
-    short v;
+    Cobjet *object = m_widgets[m_focus]->m_object;
+    int flags = object->m_flags;
+    short model;
 
-    if (fl & 1) {
-      v = 0;
+    if (flags & 1) {
+      model = 0;
     } else {
-      v = *e->m_lods;
+      model = *object->m_lods;
     }
-    n++;
+    tries++;
     if (m_widgets[m_focus]->m_flags & Widget::STATE_BITS &&
-        (fl & 2 || v == -1)) {
+        (flags & 2 || model == -1)) {
       break;
     }
   }
   if (!done) {
     Widget **items;
-    short cur;
+    short focus;
 
-    s->PlaySound(7, m_widgets[m_focus]->m_sounds[7]);
-    f = 0;
-    s->m_bindings->FindAction(m_widgets[start]->m_name, &f);
-    if (f && f->m_fn) {
-      f->m_fn(s, SceneAction::WHY_LEFT, m_widgets[start]);
+    scene->PlaySound(Widget::SOUND_FOCUS_MOVE,
+                     m_widgets[m_focus]->m_sounds[Widget::SOUND_FOCUS_MOVE]);
+    action = 0;
+    scene->m_bindings->FindAction(m_widgets[start]->m_name, &action);
+    if (action && action->m_fn) {
+      action->m_fn(scene, SceneAction::WHY_LEFT, m_widgets[start]);
     }
     if (start != m_focus) {
       m_widgets[start]->SelectInit(1);
     }
-    cur = m_focus;
+    focus = m_focus;
     m_focus = start;
     m_widgets[start]->ControlsLeave(x, this, -1);
-    m_focus = cur;
+    m_focus = focus;
     items = m_widgets;
-    f = 0;
-    s->m_bindings->FindAction(items[cur]->m_name, &f);
-    if (f && f->m_fn) {
-      f->m_fn(s, SceneAction::WHY_FOCUSED, m_widgets[m_focus]);
+    action = 0;
+    scene->m_bindings->FindAction(items[focus]->m_name, &action);
+    if (action && action->m_fn) {
+      action->m_fn(scene, SceneAction::WHY_FOCUSED, m_widgets[m_focus]);
     }
     if (start != m_focus) {
       m_widgets[m_focus]->SelectInit(0);
@@ -1075,105 +1105,107 @@ void WidgetList::FocusPrev(Scene *s) {
     m_widgets[m_focus]->ControlsFocus(x, this, -1, 0);
   }
   if (m_widgets[m_focus]->m_action == Widget::ACTION_STEP) {
-    ((WidgetStepper *)m_widgets[m_focus])->Down(s, m_wrap);
+    ((WidgetStepper *)m_widgets[m_focus])->Down(scene, m_wrap);
   }
 }
 
-void WidgetList::Show(ScenePage *s, int a, int b, int c, int d, int e) {
+void WidgetList::Show(ScenePage *page, int mode, int keepFocused, int initFocus,
+                      int focus, int force) {
   int i;
 
-  if ((m_flags & 0x800) && !e) {
+  if ((m_flags & FLAG_SHOWN) && !force) {
     return;
   }
-  if (!c && d != -1) {
-    m_focus = d;
+  if (!initFocus && focus != -1) {
+    m_focus = focus;
   }
   for (i = 0; i < m_count; i++) {
-    Widget *o;
+    Widget *widget;
 
     if (m_widgets[i]->m_action == Widget::ACTION_TEXT) {
       ((WidgetText *)m_widgets[i])
-          ->Select(((WidgetText *)m_widgets[i])->m_saved, s->m_scene, 0);
+          ->Select(((WidgetText *)m_widgets[i])->m_saved, page->m_scene, 0);
     }
-    o = m_widgets[i];
-    if (o->m_action == Widget::ACTION_STEP) {
-      SceneAction *f = 0;
+    widget = m_widgets[i];
+    if (widget->m_action == Widget::ACTION_STEP) {
+      SceneAction *action = 0;
 
-      s->m_scene->m_bindings->FindAction(((WidgetStepper *)o)->m_fn, &f);
-      if (f && f->m_fn) {
-        f->m_fn(s->m_scene, SceneAction::WHY_STEPPED, o);
+      page->m_scene->m_bindings->FindAction(((WidgetStepper *)widget)->m_fn,
+                                            &action);
+      if (action && action->m_fn) {
+        action->m_fn(page->m_scene, SceneAction::WHY_STEPPED, widget);
       }
     }
-    if (i == m_focus && !b) {
-      if (a == 0 || a == 3) {
+    if (i == m_focus && !keepFocused) {
+      if (mode == SHOW_FOCUSED || mode == SHOW_ALL) {
         m_widgets[i]->SelectInit(0);
-        m_widgets[i]->ControlsFocus(s, this, 0, 0);
+        m_widgets[i]->ControlsFocus(page, this, 0, 0);
       }
-    } else if (a == 1 || a == 3) {
-      short cur = m_focus;
+    } else if (mode == SHOW_UNFOCUSED || mode == SHOW_ALL) {
+      short focus = m_focus;
 
       m_focus = i;
       m_widgets[i]->SelectInit(1);
-      m_widgets[i]->ControlsLeave(s, this, 0);
-      m_focus = cur;
+      m_widgets[i]->ControlsLeave(page, this, 0);
+      m_focus = focus;
     }
   }
-  if (!e) {
-    m_flags |= 0x800;
+  if (!force) {
+    m_flags |= FLAG_SHOWN;
   }
 }
 
-void ScenePage::ShowSteppers(Scene *a) {
+void ScenePage::ShowSteppers(Scene *scene) {
   int i;
   int j;
 
   for (i = 0; i < (((int)(this->Bits() << 2) >> 30) + 1) * 3; i++) {
     for (j = 0; j < m_groups[i].m_count; j++) {
       if (m_groups[i].m_lists) {
-        m_groups[i].m_lists[j].WidgetList::ShowSteppers(a);
+        m_groups[i].m_lists[j].WidgetList::ShowSteppers(scene);
       }
     }
   }
 }
 
 CobjetText *ScenePage::ObjectText(const char *name) {
-  CobjetText *r = 0;
+  CobjetText *text = 0;
 
   if (name) {
-    Cobjet *e = m_objects->Find(name, -1);
+    Cobjet *object = m_objects->Find(name, -1);
 
-    if (e->m_flags & 0x40) {
-      if (e->m_flags & 1) {
-        r = ((Cobjet2dVFonts *)e)->m_text;
+    if (object->m_flags & 0x40) {
+      if (object->m_flags & 1) {
+        text = ((Cobjet2dVFonts *)object)->m_text;
       } else {
-        r = ((CobjetVFonts *)e)->m_text;
+        text = ((CobjetVFonts *)object)->m_text;
       }
     }
   }
-  return r;
+  return text;
 }
 
-void ScenePage::RuleRotate(PageRule *d, Cobjet *x) {
+void ScenePage::RuleRotate(PageRule *rule, Cobjet *x) {
   int v;
 
   if (this) {
-    SceneList *l = FindList((char *)d->m_arg);
-    int k = d->m_value->Eval();
+    SceneList *names = FindList((char *)rule->m_arg);
+    int k = rule->m_value->Eval();
 
-    if (!(l->m_word & 0x3000000)) {
-      v = l->m_words[k];
+    if (!(names->m_word & 0x3000000)) {
+      v = names->m_words[k];
     } else {
-      v = atoi(l->m_names[k]);
+      v = atoi(names->m_names[k]);
     }
-  } else if (d->m_arg[0]) {
-    v = atoi((char *)d->m_arg);
+  } else if (rule->m_arg[0]) {
+    v = atoi((char *)rule->m_arg);
   } else {
-    v = d->m_value->Eval();
+    v = rule->m_value->Eval();
   }
   v = (v << 12) / 360;
-  if (d->m_sub == 9) {
+  if (rule->m_sub == 9) {
     x->RotateX(v);
-  } else if (d->m_sub == 10) {
+  } else if (rule->m_sub == 10) {
     x->RotateY(v);
   } else {
     x->RotateZ(v);
@@ -1184,17 +1216,17 @@ void ScenePage::RuleRotate(PageRule *d, Cobjet *x) {
 // 0x41) or at 0x58 (g, its flag 0x40), else unset. The caller takes both from
 // the flags before its switch (the original's andi before the first case test;
 // tested here as f & 0x40, it's four instructions short).
-inline CobjetText *ScenePage::TextOf(Cobjet *e, u32 f, u32 g) {
-  CobjetText *t;
+inline CobjetText *ScenePage::TextOf(Cobjet *object, u32 f, u32 g) {
+  CobjetText *text;
 
   if ((int)(Bits() << 6) >> 30) {
     if (f & 0x41) {
-      t = ((Cobjet2dVFonts *)e)->m_text;
+      text = ((Cobjet2dVFonts *)object)->m_text;
     }
   } else if (g) {
-    t = ((CobjetVFonts *)e)->m_text;
+    text = ((CobjetVFonts *)object)->m_text;
   }
-  return t;
+  return text;
 }
 
 inline int *ScriptVars::Find(const char *name) {
@@ -1217,133 +1249,136 @@ void ScenePage::RunRules(int a) {
 
   if (m_rules) {
     for (i = 0; i < m_ruleCount; i++) {
-      PageRule *d = &m_rules[i];
+      PageRule *rule = &m_rules[i];
 
-      if (d->m_phase != a || (d->m_cond && !d->m_cond->Eval())) {
+      if (rule->m_phase != a || (rule->m_cond && !rule->m_cond->Eval())) {
         continue;
       }
-      switch (d->m_kind) {
+      switch (rule->m_kind) {
       case PageRule::KIND_VISIBILITY: {
-        Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
+        Cobjet *object =
+            m_objects->Find(rule->m_object, strlen(rule->m_object));
 
-        switch (d->m_sub) {
+        switch (rule->m_sub) {
         case 0:
-          e->m_lods[0] = -1;
-          e->m_flags =
-              (e->m_flags | Cobjet::FLAG_SHOWN) & ~Cobjet::FLAG_NO_MODEL;
+          object->m_lods[0] = -1;
+          object->m_flags =
+              (object->m_flags | Cobjet::FLAG_SHOWN) & ~Cobjet::FLAG_NO_MODEL;
           break;
         case 3:
-          e->m_flags &= ~Cobjet::FLAG_SHOWN;
+          object->m_flags &= ~Cobjet::FLAG_SHOWN;
           break;
         case 4:
-          e->m_flags |= Cobjet::FLAG_SHOWN;
+          object->m_flags |= Cobjet::FLAG_SHOWN;
           break;
         case 5:
           if (m_rules[i].m_value->Eval()) {
-            e->m_flags |= Cobjet::FLAG_SHOWN;
+            object->m_flags |= Cobjet::FLAG_SHOWN;
           } else {
-            e->m_flags &= ~Cobjet::FLAG_SHOWN;
+            object->m_flags &= ~Cobjet::FLAG_SHOWN;
           }
           break;
         case 9:
-          ((ScenePage *)0)->RuleRotate(d, e); // no page: its own value
+          ((ScenePage *)0)->RuleRotate(rule, object); // no page: its own value
           break;
         case 10:
-          ((ScenePage *)0)->RuleRotate(d, e); // no page: its own value
+          ((ScenePage *)0)->RuleRotate(rule, object); // no page: its own value
           break;
         case 11:
-          ((ScenePage *)0)->RuleRotate(d, e); // no page: its own value
+          ((ScenePage *)0)->RuleRotate(rule, object); // no page: its own value
           break;
         }
         break;
       }
       case PageRule::KIND_VISIBILITY_LIST: {
-        Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
+        Cobjet *object =
+            m_objects->Find(rule->m_object, strlen(rule->m_object));
 
-        switch (d->m_sub) {
+        switch (rule->m_sub) {
         case 0:
-          FindList((char *)d->m_arg);
-          d->m_value->Eval();
-          e->m_lods[0] = -1;
-          e->m_flags =
-              (e->m_flags | Cobjet::FLAG_SHOWN) & ~Cobjet::FLAG_NO_MODEL;
+          FindList((char *)rule->m_arg);
+          rule->m_value->Eval();
+          object->m_lods[0] = -1;
+          object->m_flags =
+              (object->m_flags | Cobjet::FLAG_SHOWN) & ~Cobjet::FLAG_NO_MODEL;
           break;
         case 3:
-          e->m_flags &= ~Cobjet::FLAG_SHOWN;
+          object->m_flags &= ~Cobjet::FLAG_SHOWN;
           break;
         case 4:
-          e->m_flags |= Cobjet::FLAG_SHOWN;
+          object->m_flags |= Cobjet::FLAG_SHOWN;
           break;
         case 9:
         case 10:
         case 11:
-          RuleRotate(d, e);
+          RuleRotate(rule, object);
           break;
         }
         break;
       }
       case PageRule::KIND_SEQUENCE:
-        if (d->m_sub == 1) {
-          PageEvent *el = FindEventSeq((char *)d->m_arg);
+        if (rule->m_sub == 1) {
+          PageEvent *event = FindEventSeq((char *)rule->m_arg);
 
-          if (el) {
-            el->m_seq->Start(el->m_cont, el->m_back, -1);
+          if (event) {
+            event->m_seq->Start(event->m_cont, event->m_back, -1);
           }
         }
         break;
       case PageRule::KIND_SEQUENCE_LIST:
-        if (d->m_sub == 1) {
-          SceneList *l = FindList((char *)d->m_arg);
-          PageEvent *el = FindEventSeq(l->m_names[d->m_value->Eval()]);
+        if (rule->m_sub == 1) {
+          SceneList *names = FindList((char *)rule->m_arg);
+          PageEvent *event =
+              FindEventSeq(names->m_names[rule->m_value->Eval()]);
 
-          if (el) {
-            el->m_seq->Start(el->m_cont, el->m_back, -1);
+          if (event) {
+            event->m_seq->Start(event->m_cont, event->m_back, -1);
           }
         }
         break;
       case PageRule::KIND_WIDGET_STATE: {
-        Widget *o = FindWidget(d->m_object);
+        Widget *widget = FindWidget(rule->m_object);
 
-        switch (d->m_sub) {
+        switch (rule->m_sub) {
         case 0:
           break;
         case 2: {
-          int *p = m_scene->m_vars.Find((char *)d->m_arg);
+          int *p = m_scene->m_vars.Find((char *)rule->m_arg);
 
           m_scene->m_vars.SlotOf(p)->m_set = 1;
-          *p = o->Selected();
+          *p = widget->Selected();
           break;
         }
         case 3:
-          ((WidgetWord *)o)->m_state = 0;
+          ((WidgetWord *)widget)->m_state = 0;
           break;
         case 4:
-          ((WidgetWord *)o)->m_state = Widget::STATE_PRESSABLE;
+          ((WidgetWord *)widget)->m_state = Widget::STATE_PRESSABLE;
           break;
         case 6:
-          ((WidgetWord *)o)->m_greyed = 1;
+          ((WidgetWord *)widget)->m_greyed = 1;
           break;
         case 7:
-          ((WidgetWord *)o)->m_greyed = 0;
+          ((WidgetWord *)widget)->m_greyed = 0;
           break;
         case 8: {
-          u32 w = (*(u32 *)o & 0xFFCFFFFF) |
+          u32 w = (*(u32 *)widget & 0xFFCFFFFF) |
                   ((m_rules[i].m_value->Eval() & 3) << 20);
 
-          *(u32 *)o = w;
+          *(u32 *)widget = w;
           if ((int)(this->Bits() << 6) >> 30) {
-            if (o->m_object->m_flags & 0x41) {
+            if (widget->m_object->m_flags & 0x41) {
               if ((int)(w << 10) >> 30) {
-                ((Cobjet2dVFonts *)o->m_object)->m_colour = o->m_grey;
+                ((Cobjet2dVFonts *)widget->m_object)->m_colour = widget->m_grey;
               } else {
-                ((Cobjet2dVFonts *)o->m_object)->m_colour = 0xFFFFFF;
+                ((Cobjet2dVFonts *)widget->m_object)->m_colour = 0xFFFFFF;
               }
             }
-          } else if (o->m_object->m_flags & 0x40) {
+          } else if (widget->m_object->m_flags & 0x40) {
             if ((int)(w << 10) >> 30) {
-              ((CobjetVFonts *)o->m_object)->m_colour = o->m_grey;
+              ((CobjetVFonts *)widget->m_object)->m_colour = widget->m_grey;
             } else {
-              ((CobjetVFonts *)o->m_object)->m_colour = 0xFFFFFF;
+              ((CobjetVFonts *)widget->m_object)->m_colour = 0xFFFFFF;
             }
           }
           break;
@@ -1352,116 +1387,123 @@ void ScenePage::RunRules(int a) {
         break;
       }
       case PageRule::KIND_SCRIPT:
-        d->m_value->Eval();
+        rule->m_value->Eval();
         break;
       case PageRule::KIND_MODEL: {
-        Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
-        u32 f = e->m_flags;
+        Cobjet *object =
+            m_objects->Find(rule->m_object, strlen(rule->m_object));
+        u32 f = object->m_flags;
         u32 g = f & 0x40;
 
-        switch (d->m_sub) {
+        switch (rule->m_sub) {
         case 0:
-          TextOf(e, f, g)->m_model = d->m_argi;
+          TextOf(object, f, g)->m_model = rule->m_argi;
           break;
         case 3:
-          e->m_flags = f & ~2;
+          object->m_flags = f & ~2;
           break;
         case 4:
-          e->m_flags = f | 2;
+          object->m_flags = f | 2;
           break;
         }
         break;
       }
       case PageRule::KIND_MODEL_LIST: {
-        Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
-        u32 f = e->m_flags;
+        Cobjet *object =
+            m_objects->Find(rule->m_object, strlen(rule->m_object));
+        u32 f = object->m_flags;
         u32 g = f & 0x40;
 
-        switch (d->m_sub) {
+        switch (rule->m_sub) {
         case 0: {
-          CobjetText *t = TextOf(e, f, g);
-          SceneList *l = FindList((char *)d->m_arg);
+          CobjetText *text = TextOf(object, f, g);
+          SceneList *names = FindList((char *)rule->m_arg);
 
-          t->m_model = l->m_words[d->m_value->Eval()];
+          text->m_model = names->m_words[rule->m_value->Eval()];
           break;
         }
         case 3:
-          e->m_flags = f & ~2;
+          object->m_flags = f & ~2;
           break;
         case 4:
-          e->m_flags = f | 2;
+          object->m_flags = f | 2;
           break;
         }
         break;
       }
       case PageRule::KIND_TEXT: {
-        Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
-        u32 f = e->m_flags;
+        Cobjet *object =
+            m_objects->Find(rule->m_object, strlen(rule->m_object));
+        u32 f = object->m_flags;
         u32 g = f & 0x40;
 
-        switch (d->m_sub) {
+        switch (rule->m_sub) {
         case 0:
-          TextOf(e, f, g)->m_letters = (char *)d->m_arg;
+          TextOf(object, f, g)->m_letters = (char *)rule->m_arg;
           break;
         case 3:
-          e->m_flags = f & ~2;
+          object->m_flags = f & ~2;
           break;
         case 4:
-          e->m_flags = f | 2;
+          object->m_flags = f | 2;
           break;
         }
         break;
       }
       case PageRule::KIND_TEXT_LIST: {
-        Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
-        u32 f = e->m_flags;
+        Cobjet *object =
+            m_objects->Find(rule->m_object, strlen(rule->m_object));
+        u32 f = object->m_flags;
         u32 g = f & 0x40;
 
-        switch (d->m_sub) {
+        switch (rule->m_sub) {
         case 0: {
-          CobjetText *t = TextOf(e, f, g);
-          SceneList *l = FindList((char *)d->m_arg);
+          CobjetText *text = TextOf(object, f, g);
+          SceneList *names = FindList((char *)rule->m_arg);
 
-          t->m_letters = l->m_names[d->m_value->Eval()];
+          text->m_letters = names->m_names[rule->m_value->Eval()];
           break;
         }
         case 3:
-          e->m_flags = f & ~2;
+          object->m_flags = f & ~2;
           break;
         case 4:
-          e->m_flags = f | 2;
+          object->m_flags = f | 2;
           break;
         }
         break;
       }
       case PageRule::KIND_VALUE: {
-        Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
+        Cobjet *object =
+            m_objects->Find(rule->m_object, strlen(rule->m_object));
 
-        if (d->m_sub == 0) {
-          ((CobjetVFonts *)e)->m_colour = d->m_value->Eval();
+        if (rule->m_sub == 0) {
+          ((CobjetVFonts *)object)->m_colour = rule->m_value->Eval();
         }
         break;
       }
       case PageRule::KIND_VALUE_LIST: {
-        Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
+        Cobjet *object =
+            m_objects->Find(rule->m_object, strlen(rule->m_object));
 
-        if (d->m_sub == 0) {
-          SceneList *l = FindList((char *)d->m_arg);
+        if (rule->m_sub == 0) {
+          SceneList *names = FindList((char *)rule->m_arg);
 
-          ((CobjetVFonts *)e)->m_colour = l->m_words[d->m_value->Eval()];
+          ((CobjetVFonts *)object)->m_colour =
+              names->m_words[rule->m_value->Eval()];
         }
         break;
       }
       case PageRule::KIND_SPRITE:
-        if (d->m_sub == 0) {
-          SetSpriteNamed(d->m_object, d->m_argi);
+        if (rule->m_sub == 0) {
+          SetSpriteNamed(rule->m_object, rule->m_argi);
         }
         break;
       case PageRule::KIND_SPRITE_LIST:
-        if (d->m_sub == 0) {
-          SceneList *l = FindList((char *)d->m_arg);
+        if (rule->m_sub == 0) {
+          SceneList *names = FindList((char *)rule->m_arg);
 
-          SetSpriteNamed(d->m_object, l->m_words[d->m_value->Eval()]);
+          SetSpriteNamed(rule->m_object, names->m_words[rule->m_value->Eval()]);
         }
         break;
       }
@@ -1473,22 +1515,22 @@ void ScenePage::RunRules(int a) {
 // 8 (nothing reads it)
 extern const int gScenePagesRodataPad __attribute__((section(".rodata"))) = 0;
 
-void ScenePage::SetSprite(Cobjet *e, int id) {
-  CobjetText *t;
+void ScenePage::SetSprite(Cobjet *object, int id) {
+  CobjetText *text;
   VrmChunk *b;
 
-  if (e) {
-    t = 0;
+  if (object) {
+    text = 0;
     if ((int)(this->Bits() << 6) >> 30) {
-      if (e->m_flags & 0x41) {
-        t = ((Cobjet2dVFonts *)e)->m_text;
+      if (object->m_flags & 0x41) {
+        text = ((Cobjet2dVFonts *)object)->m_text;
       }
-    } else if (e->m_flags & 0x40) {
-      t = ((CobjetVFonts *)e)->m_text;
+    } else if (object->m_flags & 0x40) {
+      text = ((CobjetVFonts *)object)->m_text;
     }
     b = Vrm::FindChunk(id);
     if (b && b->m_tag == VRM_TAG_BLKS) {
-      t->m_sprite = (int)(gVrmData + b->m_offset);
+      text->m_sprite = (int)(gVrmData + b->m_offset);
     }
   }
 }
@@ -1501,76 +1543,78 @@ Widget *ScenePage::FindWidget(const char *name) {
   int i;
   int j;
   int k;
-  Widget *r = 0;
+  Widget *widget = 0;
 
   for (i = 0; i < (((int)(this->Bits() << 2) >> 30) + 1) * 3; i++) {
-    if (r) {
+    if (widget) {
       break;
     }
     for (j = 0; j < m_groups[i].m_count; j++) {
       if (m_groups[i].m_lists) {
-        WidgetList *t = &m_groups[i].m_lists[j];
+        WidgetList *list = &m_groups[i].m_lists[j];
 
-        for (k = 0; k < t->m_count; k++) {
-          if (!stricmp(t->m_widgets[k]->m_name, name)) {
-            r = t->m_widgets[k];
+        for (k = 0; k < list->m_count; k++) {
+          if (!stricmp(list->m_widgets[k]->m_name, name)) {
+            widget = list->m_widgets[k];
             break;
           }
         }
       }
     }
   }
-  return r;
+  return widget;
 }
 
-int ScenePage::WidgetTextSelect(const char *name, int a, int b) {
-  int r = 0;
-  Widget *p = FindWidget(name);
+int ScenePage::WidgetTextSelect(const char *name, int select, int save) {
+  int found = 0;
+  Widget *widget = FindWidget(name);
 
-  if (p && p->m_action == Widget::ACTION_TEXT) {
-    int v = 0;
+  if (widget && widget->m_action == Widget::ACTION_TEXT) {
+    int selected = 0;
 
-    if (!a) {
-      v = -1;
+    if (!select) {
+      selected = -1;
     }
-    ((WidgetText *)p)->Select(v, m_scene, this);
-    if (b) {
-      ((WidgetText *)p)->m_saved = v;
+    ((WidgetText *)widget)->Select(selected, m_scene, this);
+    if (save) {
+      ((WidgetText *)widget)->m_saved = selected;
     }
-    r = 1;
+    found = 1;
   }
-  return r;
+  return found;
 }
 
 SceneList *ScenePage::FindList(const char *name) {
-  SceneList *r = 0;
+  SceneList *names = 0;
   SceneList *l;
 
   for (l = m_lists; l; l = l->m_next) {
     if (!stricmp(l->m_name, name)) {
-      r = l;
+      names = l;
       break;
     }
   }
-  if (!r) {
-    r = m_scene->FindList(name);
+  if (!names) {
+    names = m_scene->FindList(name);
   }
-  return r;
+  return names;
 }
 
-WidgetList *ScenePage::GroupShow(int g, int a, int b, int c, int d, int e) {
-  WidgetList *p = GroupList(g, 0);
+WidgetList *ScenePage::GroupShow(int group, int mode, int keepFocused,
+                                 int initFocus, int focus, int force) {
+  WidgetList *list = GroupList(group, 0);
   int j;
 
-  for (j = 0; j < m_groups[g].m_count; j++) {
-    if (c) {
-      m_groups[g].m_lists[j].m_focus = m_groups[g].m_lists[j].m_init.Eval();
+  for (j = 0; j < m_groups[group].m_count; j++) {
+    if (initFocus) {
+      m_groups[group].m_lists[j].m_focus =
+          m_groups[group].m_lists[j].m_init.Eval();
     }
-    if (m_groups[g].m_lists && p == &m_groups[g].m_lists[j]) {
-      p->Show(this, a, b, c, d, e);
+    if (m_groups[group].m_lists && list == &m_groups[group].m_lists[j]) {
+      list->Show(this, mode, keepFocused, initFocus, focus, force);
     }
   }
-  return p;
+  return list;
 }
 
 void ScenePage::GroupsInit() {
@@ -1582,15 +1626,15 @@ void ScenePage::GroupsInit() {
     m_groups[i].m_value = 0;
     if (m_groups[i].m_lists) {
       for (j = 0; j < m_groups[i].m_count; j++) {
-        WidgetList *t = &m_groups[i].m_lists[j];
+        WidgetList *list = &m_groups[i].m_lists[j];
 
-        if (t) {
-          for (k = 0; k < t->m_count; k++) {
-            short cur = t->m_focus;
+        if (list) {
+          for (k = 0; k < list->m_count; k++) {
+            short cur = list->m_focus;
 
-            t->m_focus = k;
-            t->m_widgets[k]->ControlsLeave(this, t, 0);
-            t->m_focus = cur;
+            list->m_focus = k;
+            list->m_widgets[k]->ControlsLeave(this, list, 0);
+            list->m_focus = cur;
           }
         }
       }
@@ -1599,66 +1643,66 @@ void ScenePage::GroupsInit() {
   for (i = 0; i < (((int)(this->Bits() << 2) >> 30) + 1) * 3; i++) {
     if (m_groups[i].m_lists) {
       for (j = 0; j < m_groups[i].m_count; j++) {
-        WidgetList *t = &m_groups[i].m_lists[j];
+        WidgetList *list = &m_groups[i].m_lists[j];
         int one = 1;
         int none = -1;
 
-        if (t && (t->m_flags & 0x400)) {
+        if (list && (list->m_flags & WidgetList::FLAG_INIT_FOCUS)) {
           m_groups[i].m_value = j;
-          t->m_focus = t->m_init.Eval();
-          t->Show(this, 0, 0, one, none, 0);
+          list->m_focus = list->m_init.Eval();
+          list->Show(this, WidgetList::SHOW_FOCUSED, 0, one, none, 0);
         }
       }
     }
   }
   for (i = 0; i < (((int)(this->Bits() << 2) >> 30) + 1) * 3; i++) {
-    GroupShow(i, 0, 0, 1, -1, 0);
+    GroupShow(i, WidgetList::SHOW_FOCUSED, 0, 1, -1, 0);
   }
   for (i = 0; i < (((int)(this->Bits() << 2) >> 30) + 1) * 3; i++) {
     if (m_groups[i].m_lists) {
       for (j = 0; j < m_groups[i].m_count; j++) {
-        WidgetList *t = &m_groups[i].m_lists[j];
+        WidgetList *list = &m_groups[i].m_lists[j];
 
-        if (t) {
-          t->m_flags &= ~0x800;
+        if (list) {
+          list->m_flags &= ~WidgetList::FLAG_SHOWN;
         }
       }
     }
   }
 }
 
-WidgetList *ScenePage::GroupList(int g, int a) {
-  WidgetList *r = 0;
+WidgetList *ScenePage::GroupList(int group, int player) {
+  WidgetList *list = 0;
   int k = (int)(this->Bits() << 2) >> 30;
   int i;
   int j;
 
-  a--;
+  player--;
   if (!k) {
-    a = -1;
+    player = -1;
   }
-  if (a >= 0) {
-    g += a * 3;
+  if (player >= 0) {
+    group += player * 3;
   }
-  if (m_groups[g].m_lists) {
-    if (m_groups[g].m_value >= 0) {
+  if (m_groups[group].m_lists) {
+    if (m_groups[group].m_value >= 0) {
       for (i = 0; i < (k + 1) * 3; i++) {
         int any;
         int same;
 
-        if (i == g) {
+        if (i == group) {
           continue;
         }
         any = 0;
         same = 0;
         if (m_groups[i].m_lists && m_groups[i].m_value >= 0) {
-          for (j = 0; j < m_groups[g].m_count; j++) {
-            if (m_groups[g].m_lists[j].m_forFocus != -1 &&
-                m_groups[g].m_lists[j].m_forValue == m_groups[i].m_value) {
+          for (j = 0; j < m_groups[group].m_count; j++) {
+            if (m_groups[group].m_lists[j].m_forFocus != -1 &&
+                m_groups[group].m_lists[j].m_forValue == m_groups[i].m_value) {
               any = 1;
-              if (m_groups[g].m_lists[j].m_forFocus ==
+              if (m_groups[group].m_lists[j].m_forFocus ==
                   m_groups[i]
-                      .m_lists[m_groups[g].m_lists[j].m_forValue]
+                      .m_lists[m_groups[group].m_lists[j].m_forValue]
                       .m_focus) {
                 same = 1;
                 break;
@@ -1667,18 +1711,18 @@ WidgetList *ScenePage::GroupList(int g, int a) {
           }
         }
         if (!any) {
-          r = &m_groups[g].m_lists[m_groups[g].m_value];
+          list = &m_groups[group].m_lists[m_groups[group].m_value];
         } else if (same) {
-          r = &m_groups[g].m_lists[j];
+          list = &m_groups[group].m_lists[j];
         }
       }
     }
   }
-  return r;
+  return list;
 }
 
 PageEvent *ScenePage::FindEvent(int kind, const s8 *name) {
-  PageEvent *r = 0;
+  PageEvent *event = 0;
   int i;
 
   if (name) {
@@ -1687,38 +1731,38 @@ PageEvent *ScenePage::FindEvent(int kind, const s8 *name) {
         for (i = 0; i < m_eventCount; i++) {
           if (!m_events[i].m_name[0] && m_events[i].m_type == kind &&
               m_events[i].m_cond && m_events[i].m_cond->Eval()) {
-            r = &m_events[i];
+            event = &m_events[i];
             break;
           }
         }
       }
-      if (!r) {
+      if (!event) {
         for (i = 0; i < m_eventCount; i++) {
           if (!stricmp((char *)m_events[i].m_name, (const char *)name) &&
               m_events[i].m_type == kind) {
-            r = &m_events[i];
+            event = &m_events[i];
             break;
           }
         }
       }
     } else {
-      r = FindEventSeq((const char *)name);
+      event = FindEventSeq((const char *)name);
     }
   }
-  return r;
+  return event;
 }
 
 PageEvent *ScenePage::FindEventSeq(const char *name) {
   int i;
-  PageEvent *r = 0;
+  PageEvent *event = 0;
 
   for (i = 0; i < m_eventCount; i++) {
     if (m_events[i].m_seq && !stricmp(m_events[i].m_seq->Get(), name)) {
-      r = &m_events[i];
+      event = &m_events[i];
       break;
     }
   }
-  return r;
+  return event;
 }
 
 void Scene::SetupEnd() {}
@@ -1807,16 +1851,16 @@ void Scene::Free(int a, int copy) {
 void Scene::SaveState() { memcpy(m_sharedSrc, m_shared, m_sharedWords * 4); }
 
 SceneList *Scene::FindList(const char *name) {
-  SceneList *r = 0;
+  SceneList *names = 0;
   SceneList *l;
 
   for (l = m_lists; l; l = l->m_next) {
     if (!stricmp(l->m_name, name)) {
-      r = l;
+      names = l;
       break;
     }
   }
-  return r;
+  return names;
 }
 
 // The file's data, each piece before the first function that reads it. The
@@ -1827,32 +1871,32 @@ int gSceneOverlayOn = 1;
 char gCamMotionName[] = "CamMotion";
 
 void Scene::Draw(int state) {
-  Display *ot;
+  Display *display;
 
   if (m_flags & FLAG_FREED) {
     return;
   }
-  ot = gDisplayTable.GetDisplay(state);
-  if (ot) {
+  display = gDisplayTable.GetDisplay(state);
+  if (display) {
     Screen *cam = (Screen *)gDisplay->SelectScreen(m_screen);
     Camera *v = cam->m_camera;
-    ScenePage *it;
+    ScenePage *page;
 
     if (m_state == STATE_CLOSING || m_state == STATE_OPEN_DONE) {
-      it = m_prev;
+      page = m_prev;
     } else {
-      it = m_page;
+      page = m_page;
     }
-    if (it && v) {
+    if (page && v) {
       CobjetCameraMotion *p =
-          (CobjetCameraMotion *)it->m_objects->Find(gCamMotionName, 9);
-      Cobjet *q;
+          (CobjetCameraMotion *)page->m_objects->Find(gCamMotionName, 9);
+      Cobjet *object;
       CobjetList *l;
       Vector3 *fp;
       int d;
 
       m_frustum->SetLens(&cam->m_lens);
-      q = p;
+      object = p;
       m_frustum->SetView(m_fog << 12, p->m_lensAngle * 326 / 4096, 0x800, 0);
       cam->UpdateLens();
       if (p->m_matp) {
@@ -1875,9 +1919,9 @@ void Scene::Draw(int state) {
         SVector r;
         Vector3 t;
 
-        q->GetAngles(&r);
+        object->GetAngles(&r);
         v->m_matrix.RotationYXZ(&r);
-        t = (q)->m_pos;
+        t = (object)->m_pos;
         fp = &v->m_pos;
         fp->Set(t);
       }
@@ -1889,12 +1933,12 @@ void Scene::Draw(int state) {
         ((Vector3 *)m.t)->Set(v->m_pos);
         m_frustum->Transform(&m);
       }
-      if (it->m_onDraw) {
-        it->m_onDraw(this);
+      if (page->m_onDraw) {
+        page->m_onDraw(this);
       }
       gDisplay->SelectScreen(m_screen);
-      l = it->m_objects;
-      d = it->m_flat;
+      l = page->m_objects;
+      d = page->m_flat;
       if (d) {
         int n = (l)->m_count;
         Cobjet **o = (l)->m_items;
@@ -1945,8 +1989,8 @@ void Scene::Draw(int state) {
         l->SetFlags(0x10, 0, 0, 0x10000);
       }
       l->Draw(0, (l)->m_count);
-      if (it->m_onEndDraw) {
-        it->m_onEndDraw(this);
+      if (page->m_onEndDraw) {
+        page->m_onEndDraw(this);
       }
       if (m_overlay && gSceneOverlayOn && m_overlay->m_count) {
         m_overlay->SetFlags(0x10, 0, 0, 0x10000);
@@ -1955,14 +1999,14 @@ void Scene::Draw(int state) {
     }
   }
   m_layer.Draw();
-  ot->SelectScreen(0);
+  display->SelectScreen(0);
   DrawButtons();
   gBlinkTime += gTimer.m_elapsed;
 }
 
 /* The colour zone off (0), set from the table (1) or fading (2, 3). */
-void Scene::SetLayer(int mode, SceneLayerSet *p) {
-  SceneLayer *k;
+void Scene::SetLayer(int mode, SceneLayerSet *set) {
+  SceneLayer *layer;
 
   switch (mode) {
   case SceneLayer::MODE_OFF:
@@ -1970,56 +2014,56 @@ void Scene::SetLayer(int mode, SceneLayerSet *p) {
     break;
   case SceneLayer::MODE_TILES:
     if (m_colours) {
-      int a = 0;
-      int b = 0;
-      int c = 0;
-      int d = 0;
+      int topLeft = 0;
+      int topRight = 0;
+      int bottomLeft = 0;
+      int bottomRight = 0;
 
-      if (p->m_colour0 >= 0 && p->m_colour0 < m_colourCount) {
-        a = m_colours[p->m_colour0];
+      if (set->m_colour0 >= 0 && set->m_colour0 < m_colourCount) {
+        topLeft = m_colours[set->m_colour0];
       }
-      if (p->m_colour1 >= 0 && p->m_colour1 < m_colourCount) {
-        b = m_colours[p->m_colour1];
+      if (set->m_colour1 >= 0 && set->m_colour1 < m_colourCount) {
+        topRight = m_colours[set->m_colour1];
       }
-      if (p->m_colour2 >= 0 && p->m_colour2 < m_colourCount) {
-        c = m_colours[p->m_colour2];
+      if (set->m_colour2 >= 0 && set->m_colour2 < m_colourCount) {
+        bottomLeft = m_colours[set->m_colour2];
       }
-      if (p->m_colour3 >= 0 && p->m_colour3 < m_colourCount) {
-        d = m_colours[p->m_colour3];
+      if (set->m_colour3 >= 0 && set->m_colour3 < m_colourCount) {
+        bottomRight = m_colours[set->m_colour3];
       }
-      k = &m_layer;
-      k->SetTiles(a, b, c, d);
+      layer = &m_layer;
+      layer->SetTiles(topLeft, topRight, bottomLeft, bottomRight);
       {
-        int x = p->m_speedX;
-        int y = p->m_speedY;
+        int x = set->m_speedX;
+        int y = set->m_speedY;
 
-        k->m_speedX = x;
-        k->m_speedY = y;
+        layer->m_speedX = x;
+        layer->m_speedY = y;
       }
     }
     break;
   case SceneLayer::MODE_COLOURS:
   case SceneLayer::MODE_COLOURS_UNDRAWN: {
-    int v[4];
+    int colours[4];
 
-    v[0] = p->m_colour0;
-    v[1] = p->m_colour1;
-    v[2] = p->m_colour2;
-    v[3] = p->m_colour3;
-    k = &m_layer;
-    k->SetColours(mode, &v[0], &v[1], &v[2], &v[3]);
+    colours[0] = set->m_colour0;
+    colours[1] = set->m_colour1;
+    colours[2] = set->m_colour2;
+    colours[3] = set->m_colour3;
+    layer = &m_layer;
+    layer->SetColours(mode, &colours[0], &colours[1], &colours[2], &colours[3]);
     {
-      int a = p->m_speedX;
-      int b = p->m_speedY;
+      int topLeft = set->m_speedX;
+      int topRight = set->m_speedY;
 
-      k->m_speedX = a;
-      k->m_speedY = b;
+      layer->m_speedX = topLeft;
+      layer->m_speedY = topRight;
       {
-        int x = p->m_cellW;
-        int y = p->m_cellH;
+        int x = set->m_cellW;
+        int y = set->m_cellH;
 
-        k->m_cellW = x;
-        k->m_cellH = y;
+        layer->m_cellW = x;
+        layer->m_cellH = y;
       }
     }
     break;
@@ -2071,7 +2115,7 @@ char gHookOpenFormat[] = "%sOPEN";
 char gHookStartFormat[] = "%sSTART";
 
 void Scene::Frame() {
-  ScenePage *it;
+  ScenePage *page;
   SceneLayer *k;
   ScenePage *cur;
   int started;
@@ -2081,9 +2125,9 @@ void Scene::Frame() {
     return;
   }
   if (m_state == STATE_CLOSING) {
-    it = this->m_prev;
+    page = this->m_prev;
   } else {
-    it = this->m_page;
+    page = this->m_page;
   }
   if (m_state == STATE_SHOWN) {
     m_page->RunRules(PageRule::PHASE_FRAME);
@@ -2101,7 +2145,7 @@ void Scene::Frame() {
   case STATE_SHOWN:
   case STATE_TYPING:
     if (m_page == m_prev) {
-      m_state = it->m_state;
+      m_state = page->m_state;
     }
     break;
   case STATE_LEFT:
@@ -2119,7 +2163,7 @@ void Scene::Frame() {
     }
   }
   if (m_light != -1) {
-    Cobjet *e = it->m_objects->Find(gLightMotionName, 11);
+    Cobjet *object = page->m_objects->Find(gLightMotionName, 11);
     Vector3 p;
 
     {
@@ -2128,7 +2172,7 @@ void Scene::Frame() {
       gEnvMap.m_index = i;
       gEnvMap.m_texture = (VrmTexture *)Vrm::s_table[i];
     }
-    p = e->m_pos;
+    p = object->m_pos;
     gEnvMap.m_light.Set(p);
   }
   cur = m_page;
@@ -2141,17 +2185,17 @@ void Scene::Frame() {
       if (m_prev) {
         int kind;
         const s8 *name;
-        PageEvent *el;
+        PageEvent *event;
 
         ((&this->m_prev->m_seqs)->Find(this->m_prev->m_name))->ResetLinks(-1);
         char n[0x40];
-        SceneHook *h;
+        SceneHook *hook;
 
         sprintf(n, gHookCloseFormat, this->m_prev->m_name);
-        h = 0;
-        m_bindings->FindHook(n, &h);
-        if (h && h->m_fn) {
-          h->m_fn(this, (m_flags ^ FLAG_BACK_ONE) & FLAG_BACK_ONE);
+        hook = 0;
+        m_bindings->FindHook(n, &hook);
+        if (hook && hook->m_fn) {
+          hook->m_fn(this, (m_flags ^ FLAG_BACK_ONE) & FLAG_BACK_ONE);
         }
         if ((m_flags & FLAG_BACK_ONE) == 0) {
           kind = PageEvent::TYPE_CLOSE_FORWARD;
@@ -2160,21 +2204,22 @@ void Scene::Frame() {
           kind = PageEvent::TYPE_CLOSE_BACK;
           name = this->m_prev->m_caller;
         }
-        el = m_prev->FindEvent(kind, name);
-        if (!el) {
-          el = m_prev->FindEvent(kind, gEmptyName);
+        event = m_prev->FindEvent(kind, name);
+        if (!event) {
+          event = m_prev->FindEvent(kind, gEmptyName);
         }
         m_flags &= ~FLAG_OPEN_SEQ;
-        if (el && stricmp(el->m_seq->Get(), gNullSeqName)) {
-          (&this->m_prev->m_seqs)->Start(el->m_seq, el->m_cont, el->m_back, -1);
+        if (event && stricmp(event->m_seq->Get(), gNullSeqName)) {
+          (&this->m_prev->m_seqs)
+              ->Start(event->m_seq, event->m_cont, event->m_back, -1);
           started = 1;
-          el->m_seq->Step();
+          event->m_seq->Step();
           m_flags |= FLAG_OPEN_SEQ;
         }
-        if ((u32)(this->m_prev->m_layer - 2) < 2 && el) {
+        if ((u32)(this->m_prev->m_layer - 2) < 2 && event) {
           int a, b, c, d;
 
-          k->m_fadeTime = el->m_seq->m_duration;
+          k->m_fadeTime = event->m_seq->m_duration;
           k->m_fade = 0;
           a = this->m_prev->m_layerSet->m_colour0;
           b = this->m_prev->m_layerSet->m_colour1;
@@ -2199,8 +2244,8 @@ void Scene::Frame() {
       }
     }
     case STATE_CLOSING: {
-      PageEvent *el;
-      SceneHook *h;
+      PageEvent *event;
+      SceneHook *hook;
 
       if (m_prev && this->m_prev->m_seqs.m_results) {
         break;
@@ -2216,25 +2261,25 @@ void Scene::Frame() {
         m_page->GroupsInit();
       }
       if (m_prev && this->m_prev->m_seqName) {
-        Seq *q = m_seqs.Find(this->m_prev->m_seqName);
+        Seq *seq = m_seqs.Find(this->m_prev->m_seqName);
 
-        q->TurnLinks(1, -1);
-        q->FlagObjects(0x180000, 0);
+        seq->TurnLinks(1, -1);
+        seq->FlagObjects(0x180000, 0);
       }
       CobjetAngles::Clear();
       {
         char *n = HookName(gHookPreOpenFormat, this->m_page->m_name);
 
-        h = 0;
-        m_bindings->FindHook(n, &h);
-        if (h && h->m_fn) {
-          h->m_fn(this, (m_flags ^ FLAG_BACK_ONE) & FLAG_BACK_ONE);
+        hook = 0;
+        m_bindings->FindHook(n, &hook);
+        if (hook && hook->m_fn) {
+          hook->m_fn(this, (m_flags ^ FLAG_BACK_ONE) & FLAG_BACK_ONE);
         }
       }
       if (this->m_page->m_seqName) {
         m_seqs.StartNamed(this->m_page->m_seqName, 0, 0, -1);
       }
-      el = 0;
+      event = 0;
       if (!(m_flags & FLAG_LEAVE)) {
         const s8 *name = 0;
         int kind;
@@ -2249,26 +2294,27 @@ void Scene::Frame() {
           name = this->m_page->m_caller;
         }
         if (m_page) {
-          el = m_page->FindEvent(kind, name);
+          event = m_page->FindEvent(kind, name);
         }
-        if (!el) {
-          el = m_page->FindEvent(kind, gEmptyName);
+        if (!event) {
+          event = m_page->FindEvent(kind, gEmptyName);
         }
         m_flags &= ~FLAG_OPEN_SEQ;
-        if (el && stricmp(el->m_seq->Get(), gNullSeqName)) {
-          (&this->m_page->m_seqs)->Start(el->m_seq, el->m_cont, el->m_back, -1);
+        if (event && stricmp(event->m_seq->Get(), gNullSeqName)) {
+          (&this->m_page->m_seqs)
+              ->Start(event->m_seq, event->m_cont, event->m_back, -1);
           opened = 1;
-          el->m_seq->Step();
+          event->m_seq->Step();
           m_flags |= FLAG_OPEN_SEQ;
         }
       }
       m_page->RunRules(PageRule::PHASE_OPENING);
       // The layer's mode SceneLayer::MODE_COLOURS or MODE_COLOURS_UNDRAWN
       // (the two compares, or a range test, build differently)
-      if (m_page && (u32)(this->m_page->m_layer - 2) < 2 && el) {
+      if (m_page && (u32)(this->m_page->m_layer - 2) < 2 && event) {
         int a, b, c, d;
 
-        k->m_fadeTime = el->m_seq->m_duration;
+        k->m_fadeTime = event->m_seq->m_duration;
         k->m_fade = 0;
         a = this->m_page->m_layerSet->m_colour0;
         b = this->m_page->m_layerSet->m_colour1;
@@ -2287,10 +2333,10 @@ void Scene::Frame() {
       {
         char *n = HookName(gHookOpenFormat, this->m_page->m_name);
 
-        h = 0;
-        m_bindings->FindHook(n, &h);
-        if (h && h->m_fn) {
-          h->m_fn(this, (m_flags ^ FLAG_BACK_ONE) & FLAG_BACK_ONE);
+        hook = 0;
+        m_bindings->FindHook(n, &hook);
+        if (hook && hook->m_fn) {
+          hook->m_fn(this, (m_flags ^ FLAG_BACK_ONE) & FLAG_BACK_ONE);
         }
       }
       if (opened) {
@@ -2324,12 +2370,12 @@ void Scene::Frame() {
       m_flags = (m_flags & ~FLAG_NO_BACK) | (this->m_page->m_noBack << 9);
       {
         char *n = HookName(gHookStartFormat, this->m_page->m_name);
-        SceneHook *h;
+        SceneHook *hook;
 
-        h = 0;
-        m_bindings->FindHook(n, &h);
-        if (h && h->m_fn) {
-          h->m_fn(this, (m_flags ^ FLAG_BACK_ONE) & FLAG_BACK_ONE);
+        hook = 0;
+        m_bindings->FindHook(n, &hook);
+        if (hook && hook->m_fn) {
+          hook->m_fn(this, (m_flags ^ FLAG_BACK_ONE) & FLAG_BACK_ONE);
         }
       }
       m_flags &= ~FLAG_TIMED_OUT;
@@ -2352,26 +2398,26 @@ void Scene::Frame() {
     }
   }
   if (m_state == STATE_CLOSING) {
-    it = this->m_prev;
+    page = this->m_prev;
   } else {
-    it = this->m_page;
+    page = this->m_page;
   }
-  if (it) {
-    it->m_seqs.Step();
+  if (page) {
+    page->m_seqs.Step();
   }
   m_seqs.Step();
 }
 
 ScenePage *Scene::FindPage(const char *name) {
   int i = 0;
-  ScenePage *it = m_pages;
+  ScenePage *page = m_pages;
 
   do {
-    if (!stricmp(it->m_name, name)) {
-      return it;
+    if (!stricmp(page->m_name, name)) {
+      return page;
     }
     i++;
-    it++;
+    page++;
   } while (i < m_pageCount);
   return 0;
 }
@@ -2381,38 +2427,38 @@ char gEndMenuName[] = "EndMenu"; // chunk_23's too
 char gGoBackName[] = "GoBack";
 
 ScenePage *Scene::OpenPage(const char *name, int dec) {
-  ScenePage *r = 0;
+  ScenePage *page = 0;
 
   if (!stricmp(name, gEndMenuName)) {
     m_flags |= FLAG_LEAVE;
   } else if (!stricmp(name, gGoBackName)) {
     Back(1);
   } else {
-    r = FindPage(name);
+    page = FindPage(name);
     if (dec) {
       m_depth--;
     }
-    if (r) {
-      PlaySound(4, m_pageSound);
+    if (page) {
+      PlaySound(Widget::SOUND_PAGE, m_pageSound);
       m_pageSound = -1;
-      m_page = r;
+      m_page = page;
     }
   }
-  return r;
+  return page;
 }
 
-ScenePage *Scene::SetPage(ScenePage *it, int dec) {
+ScenePage *Scene::SetPage(ScenePage *page, int dec) {
   if (dec) {
     m_depth--;
   }
-  m_page = it;
-  return it;
+  m_page = page;
+  return page;
 }
 
 /* Back n items in the history. */
 void Scene::Back(int n) {
   if (!(m_flags & FLAG_BACK_JUMP)) {
-    PlaySound(6, m_backSound);
+    PlaySound(Widget::SOUND_BACK_PAGE, m_backSound);
     m_backSound = -1;
     m_depth -= n;
     if (m_depth > 0) {
@@ -2451,84 +2497,87 @@ char gCurALSelectName[] = "_CurALSelect";
 char gCurALUnSelectName[] = "_CurALUnSelect";
 char gPageCallerFormat[] = "%s@%s";
 
-void Scene::Press(WidgetList *e) {
-  ScenePage *cur;
-  Widget *m;
+void Scene::Press(WidgetList *list) {
+  ScenePage *page;
+  Widget *widget;
   int *p;
   int i;
 
   if (m_state == STATE_CLOSING || m_state == STATE_OPEN_DONE) {
-    cur = m_prev;
+    page = m_prev;
   } else {
-    cur = m_page;
+    page = m_page;
   }
   Loading::SetStartPhase(2);
-  if (!e || !e->m_count) {
+  if (!list || !list->m_count) {
     return;
   }
-  m = e->m_widgets[e->m_focus];
-  if ((m->m_flags & Widget::STATE_BITS) != Widget::STATE_PRESSABLE) {
+  widget = list->m_widgets[list->m_focus];
+  if ((widget->m_flags & Widget::STATE_BITS) != Widget::STATE_PRESSABLE) {
     return;
   }
-  m_pageSound = m->m_sounds[4];
-  m_backSound = m->m_sounds[6];
-  m->ControlsPress(cur, e, 1);
+  m_pageSound = widget->m_sounds[4];
+  m_backSound = widget->m_sounds[6];
+  widget->ControlsPress(page, list, 1);
   p = m_vars.Find(gCurALSelectName);
   m_vars.SlotOf(p)->m_set = 1;
-  *p = m->Selected();
+  *p = widget->Selected();
   p = m_vars.Find(gCurALUnSelectName);
   m_vars.SlotOf(p)->m_set = 1;
-  *p = m->Unselected();
+  *p = widget->Unselected();
   m_flags &= ~FLAG_PAGE_ASKED;
-  if (m->m_scripts) {
-    for (i = 0; i < m->m_scriptCount; i++) {
-      m->m_scripts[i].Eval();
+  if (widget->m_scripts) {
+    for (i = 0; i < widget->m_scriptCount; i++) {
+      widget->m_scripts[i].Eval();
     }
   }
   {
-    SceneAction *h = 0;
+    SceneAction *action = 0;
 
-    m_bindings->FindAction(m->m_name, &h);
-    if (h && h->m_fn) {
-      h->m_fn(this, SceneAction::WHY_PRESSED, m);
+    m_bindings->FindAction(widget->m_name, &action);
+    if (action && action->m_fn) {
+      action->m_fn(this, SceneAction::WHY_PRESSED, widget);
     }
   }
-  if (m->m_action != Widget::ACTION_SCRIPTS &&
-      m->m_action != Widget::ACTION_STEP) {
-    PlaySound(2, m->m_sounds[2]);
+  if (widget->m_action != Widget::ACTION_SCRIPTS &&
+      widget->m_action != Widget::ACTION_STEP) {
+    PlaySound(Widget::SOUND_PRESS, widget->m_sounds[Widget::SOUND_PRESS]);
   }
-  switch (m->m_action) {
+  switch (widget->m_action) {
   case Widget::ACTION_PAGE:
-    if (!cur->m_callerFromList) {
-      strcpy((char *)cur->m_caller, m->m_name);
+    if (!page->m_callerFromList) {
+      strcpy((char *)page->m_caller, widget->m_name);
     } else {
-      strcpy((char *)cur->m_caller, m->SelectedName(cur));
+      strcpy((char *)page->m_caller, widget->SelectedName(page));
     }
-    if (((WidgetPage *)m)->m_suffix) {
+    if (((WidgetPage *)widget)->m_suffix) {
       char buf[0x40];
 
-      for (i = 0; (u32)i < strlen((char *)cur->m_caller); i++) {
-        if (cur->m_caller[i] == '_') {
+      for (i = 0; (u32)i < strlen((char *)page->m_caller); i++) {
+        if (page->m_caller[i] == '_') {
           break;
         }
       }
-      sprintf(buf, gPageCallerFormat, ((WidgetPage *)m)->m_page,
-              cur->m_caller + i + 1);
-      OpenPage(buf, ((WidgetPage *)m)->m_replace);
+      sprintf(buf, gPageCallerFormat, ((WidgetPage *)widget)->m_page,
+              page->m_caller + i + 1);
+      OpenPage(buf, ((WidgetPage *)widget)->m_replace);
     } else {
-      OpenPage(((WidgetPage *)m)->m_page, ((WidgetPage *)m)->m_replace);
+      OpenPage(((WidgetPage *)widget)->m_page,
+               ((WidgetPage *)widget)->m_replace);
     }
     break;
   case Widget::ACTION_SET:
-    cur->GroupShow(((WidgetSet *)m)->m_shownGroup, 1, 0, 1, -1, 1);
-    cur->RunRules(PageRule::PHASE_LIST_CHANGED);
-    cur->m_groups[((WidgetSet *)m)->m_groupIndex].m_value =
-        ((WidgetSet *)m)->m_groupIndex;
-    cur->GroupShow(((WidgetSet *)m)->m_shownGroup, 0, 0, 1, -1, 1);
-    PlaySound(5, m->m_sounds[5]);
+    page->GroupShow(((WidgetSet *)widget)->m_shownGroup,
+                    WidgetList::SHOW_UNFOCUSED, 0, 1, -1, 1);
+    page->RunRules(PageRule::PHASE_LIST_CHANGED);
+    page->m_groups[((WidgetSet *)widget)->m_groupIndex].m_value =
+        ((WidgetSet *)widget)->m_groupIndex;
+    page->GroupShow(((WidgetSet *)widget)->m_shownGroup,
+                    WidgetList::SHOW_FOCUSED, 0, 1, -1, 1);
+    PlaySound(Widget::SOUND_SET, widget->m_sounds[Widget::SOUND_SET]);
     break;
   case Widget::ACTION_BACK:
-    Back(((WidgetBack *)m)->m_count);
+    Back(((WidgetBack *)widget)->m_count);
     break;
   case Widget::ACTION_LEAVE:
     m_flags |= FLAG_LEAVE;
@@ -2536,38 +2585,38 @@ void Scene::Press(WidgetList *e) {
   }
 }
 
-void Scene::BackKey(WidgetList *e) {
-  ScenePage *cur;
-  Widget *m;
+void Scene::BackKey(WidgetList *list) {
+  ScenePage *page;
+  Widget *widget;
   int *p;
 
   if (m_state == STATE_CLOSING || m_state == STATE_OPEN_DONE) {
-    cur = m_prev;
+    page = m_prev;
   } else {
-    cur = m_page;
+    page = m_page;
   }
-  if (!e || !e->m_count || !(m = e->m_widgets[e->m_focus])) {
+  if (!list || !list->m_count || !(widget = list->m_widgets[list->m_focus])) {
     return;
   }
   if (m_depth >= 2) {
-    PlaySound(3, m->m_sounds[3]);
+    PlaySound(Widget::SOUND_BACK, widget->m_sounds[Widget::SOUND_BACK]);
   }
   p = m_vars.Find(gCurALSelectName);
   m_vars.SlotOf(p)->m_set = 1;
-  *p = m->Selected();
+  *p = widget->Selected();
   p = m_vars.Find(gCurALUnSelectName);
   m_vars.SlotOf(p)->m_set = 1;
-  *p = m->Unselected();
-  switch (m->m_action) {
+  *p = widget->Unselected();
+  switch (widget->m_action) {
   case Widget::ACTION_SCRIPTS:
   case Widget::ACTION_PAGE:
   case Widget::ACTION_BACK:
   case Widget::ACTION_LEAVE:
     BackOne();
-    if (!cur->m_callerFromList) {
-      strcpy((char *)cur->m_caller, m->m_name);
+    if (!page->m_callerFromList) {
+      strcpy((char *)page->m_caller, widget->m_name);
     } else {
-      strcpy((char *)cur->m_caller, m->SelectedName(cur));
+      strcpy((char *)page->m_caller, widget->SelectedName(page));
     }
     break;
   case Widget::ACTION_SET:
@@ -2585,114 +2634,116 @@ extern int gSceneKeyTakenUnsized[] asm(
     "gSceneKeyTaken"); // gSceneKeyTaken without its size, not small data:
                        // Scene::KeyClear builds its address with lui
 
-int Scene::Disp(Scene *g) {
-  if (g) {
-    ScenePage *v;
+int Scene::Disp(Scene *scene) {
+  if (scene) {
+    ScenePage *page;
 
-    if (g->m_state == Scene::STATE_CLOSING ||
-        g->m_state == Scene::STATE_OPEN_DONE) {
-      v = g->m_prev;
+    if (scene->m_state == Scene::STATE_CLOSING ||
+        scene->m_state == Scene::STATE_OPEN_DONE) {
+      page = scene->m_prev;
     } else {
-      v = g->m_page;
+      page = scene->m_page;
     }
-    if (v && v->m_onDisp) {
-      v->m_onDisp(g);
+    if (page && page->m_onDisp) {
+      page->m_onDisp(scene);
     }
   }
   return 1;
 }
 
 /* An entry of a named list, by number. */
-int Scene::ScriptPageDLInt(void *ctx, int *sp, int) {
-  Scene *g = (Scene *)ctx;
-  int r = 0;
-  ScenePage *v;
+int Scene::ScriptPageDLInt(void *ctx, int *stack, int) {
+  Scene *scene = (Scene *)ctx;
+  int value = 0;
+  ScenePage *page;
   int i;
   char buf[24];
-  SceneList *it;
+  SceneList *names;
 
-  if (g->m_state == Scene::STATE_CLOSING ||
-      g->m_state == Scene::STATE_OPEN_DONE) {
-    v = g->m_prev;
+  if (scene->m_state == Scene::STATE_CLOSING ||
+      scene->m_state == Scene::STATE_OPEN_DONE) {
+    page = scene->m_prev;
   } else {
-    v = g->m_page;
+    page = scene->m_page;
   }
-  i = sp[-1];
-  sprintf(buf, "TabInt%02d", sp[-2]);
-  it = v->FindList(buf);
-  if (it) {
-    r = it->m_words[i];
+  i = stack[-1];
+  sprintf(buf, "TabInt%02d", stack[-2]);
+  names = page->FindList(buf);
+  if (names) {
+    value = names->m_words[i];
   }
-  return r;
+  return value;
 }
 
-int Scene::ScriptIf(void *, int *sp, int) { return sp[-3] ? sp[-2] : sp[-1]; }
+int Scene::ScriptIf(void *, int *stack, int) {
+  return stack[-3] ? stack[-2] : stack[-1];
+}
 
 // Read twice, stored once: a named string, not two literals, defined after
 // its readers (with -G1024, defined before them, its 9 bytes would make it
 // small data to them and its address one la; the original's lui is apart)
 extern char gPageListName[];
 
-int Scene::ScriptChangePage(void *ctx, int *sp, int) {
-  Scene *g = (Scene *)ctx;
-  ScenePage *v;
-  int f;
-  int a;
+int Scene::ScriptChangePage(void *ctx, int *stack, int) {
+  Scene *scene = (Scene *)ctx;
+  ScenePage *page;
+  int flags;
+  int condition;
   int i;
 
-  if (g->m_state == Scene::STATE_CLOSING ||
-      g->m_state == Scene::STATE_OPEN_DONE) {
-    v = g->m_prev;
+  if (scene->m_state == Scene::STATE_CLOSING ||
+      scene->m_state == Scene::STATE_OPEN_DONE) {
+    page = scene->m_prev;
   } else {
-    v = g->m_page;
+    page = scene->m_page;
   }
-  f = g->m_flags;
-  a = sp[-2];
-  i = sp[-1];
-  if (!(f & Scene::FLAG_PAGE_ASKED) && a) {
-    g->m_flags = f | Scene::FLAG_PAGE_ASKED;
+  flags = scene->m_flags;
+  condition = stack[-2];
+  i = stack[-1];
+  if (!(flags & Scene::FLAG_PAGE_ASKED) && condition) {
+    scene->m_flags = flags | Scene::FLAG_PAGE_ASKED;
     if (i == -1) {
-      g->m_flags = f | (Scene::FLAG_PAGE_ASKED | Scene::FLAG_LEAVE);
+      scene->m_flags = flags | (Scene::FLAG_PAGE_ASKED | Scene::FLAG_LEAVE);
     } else {
-      SceneList *it = v->FindList(gPageListName);
+      SceneList *names = page->FindList(gPageListName);
 
-      if (it) {
-        g->OpenPage(it->m_names[i], 0);
+      if (names) {
+        scene->OpenPage(names->m_names[i], 0);
       }
     }
   }
   return 0;
 }
 
-int Scene::ScriptCondChangePage(void *ctx, int *sp, int) {
-  Scene *g = (Scene *)ctx;
-  ScenePage *v;
-  int f;
-  int c;
+int Scene::ScriptCondChangePage(void *ctx, int *stack, int) {
+  Scene *scene = (Scene *)ctx;
+  ScenePage *page;
+  int flags;
+  int condition;
   int i;
 
-  if (g->m_state == Scene::STATE_CLOSING ||
-      g->m_state == Scene::STATE_OPEN_DONE) {
-    v = g->m_prev;
+  if (scene->m_state == Scene::STATE_CLOSING ||
+      scene->m_state == Scene::STATE_OPEN_DONE) {
+    page = scene->m_prev;
   } else {
-    v = g->m_page;
+    page = scene->m_page;
   }
-  f = g->m_flags;
-  c = sp[-3];
-  if (!(f & Scene::FLAG_PAGE_ASKED)) {
-    g->m_flags = f | Scene::FLAG_PAGE_ASKED;
-    if (c) {
-      i = sp[-2];
+  flags = scene->m_flags;
+  condition = stack[-3];
+  if (!(flags & Scene::FLAG_PAGE_ASKED)) {
+    scene->m_flags = flags | Scene::FLAG_PAGE_ASKED;
+    if (condition) {
+      i = stack[-2];
     } else {
-      i = sp[-1];
+      i = stack[-1];
     }
     if (i == -1) {
-      g->m_flags |= Scene::FLAG_LEAVE;
+      scene->m_flags |= Scene::FLAG_LEAVE;
     } else {
-      SceneList *it = v->FindList(gPageListName);
+      SceneList *names = page->FindList(gPageListName);
 
-      if (it) {
-        g->OpenPage(it->m_names[i], 0);
+      if (names) {
+        scene->OpenPage(names->m_names[i], 0);
       }
     }
   }
@@ -2701,53 +2752,53 @@ int Scene::ScriptCondChangePage(void *ctx, int *sp, int) {
 
 char gPageListName[] = "PAGELIST";
 
-int Scene::ScriptGoBackPage(void *ctx, int *sp, int) {
-  Scene *g = (Scene *)ctx;
-  int f = g->m_flags;
-  int r = sp[-1];
+int Scene::ScriptGoBackPage(void *ctx, int *stack, int) {
+  Scene *scene = (Scene *)ctx;
+  int flags = scene->m_flags;
+  int condition = stack[-1];
 
-  if (!(f & Scene::FLAG_PAGE_ASKED) && r) {
-    g->m_flags = f | Scene::FLAG_PAGE_ASKED;
-    g->Back(1);
+  if (!(flags & Scene::FLAG_PAGE_ASKED) && condition) {
+    scene->m_flags = flags | Scene::FLAG_PAGE_ASKED;
+    scene->Back(1);
   }
-  return r;
+  return condition;
 }
 
-int Scene::ScriptEndMenu(void *ctx, int *sp, int) {
-  Scene *g = (Scene *)ctx;
-  int r = sp[-1];
-  int f = g->m_flags;
+int Scene::ScriptEndMenu(void *ctx, int *stack, int) {
+  Scene *scene = (Scene *)ctx;
+  int condition = stack[-1];
+  int flags = scene->m_flags;
 
-  if (!(f & Scene::FLAG_PAGE_ASKED) && r) {
-    g->m_flags = f | (Scene::FLAG_PAGE_ASKED | Scene::FLAG_LEAVE);
+  if (!(flags & Scene::FLAG_PAGE_ASKED) && condition) {
+    scene->m_flags = flags | (Scene::FLAG_PAGE_ASKED | Scene::FLAG_LEAVE);
   }
-  return r;
+  return condition;
 }
 
-int Scene::ScriptPlaySnd(void *ctx, int *sp, int) {
-  Scene *g = (Scene *)ctx;
-  int r = sp[-2];
+int Scene::ScriptPlaySnd(void *ctx, int *stack, int) {
+  Scene *scene = (Scene *)ctx;
+  int condition = stack[-2];
 
-  if (r) {
-    g->PlaySound(-1, g->m_sounds[sp[-1]]);
+  if (condition) {
+    scene->PlaySound(-1, scene->m_sounds[stack[-1]]);
   }
-  return r;
+  return condition;
 }
 
-int Scene::ScriptCondPlaySnd(void *ctx, int *sp, int) {
-  Scene *g = (Scene *)ctx;
-  int r = sp[-3];
+int Scene::ScriptCondPlaySnd(void *ctx, int *stack, int) {
+  Scene *scene = (Scene *)ctx;
+  int condition = stack[-3];
 
-  if (r) {
-    g->PlaySound(-1, g->m_sounds[sp[-2]]);
+  if (condition) {
+    scene->PlaySound(-1, scene->m_sounds[stack[-2]]);
   } else {
-    g->PlaySound(-1, g->m_sounds[sp[-1]]);
+    scene->PlaySound(-1, scene->m_sounds[stack[-1]]);
   }
-  return r;
+  return condition;
 }
 
-void Scene::KeyClear(Ev *ev, CModule *module, ScenePlayer *p) {
-  int i = p->m_bit;
+void Scene::KeyClear(Ev *ev, CModule *module, ScenePlayer *player) {
+  int i = player->m_bit;
 
   // A workaround (docs/decomp.md, "Loop-note workarounds"): the load before the
   // table's address, as the original's, behind an empty do-while (0)'s loop
@@ -2760,449 +2811,449 @@ void Scene::KeyClear(Ev *ev, CModule *module, ScenePlayer *p) {
 /* Once per player (gSceneKeyTaken): with the key 0xFF in mode 5, the view's
  * three entries' letters stepped up; in mode 0, the entries whose number
  * is the key started. */
-void Scene::KeyPress(Ev *ev, CModule *module, ScenePlayer *c) {
-  ScenePlayer *cc = c;
-  Scene *g = cc->m_scene;
-  ScenePage *v;
+void Scene::KeyPress(Ev *ev, CModule *module, ScenePlayer *player) {
+  ScenePlayer *keyPlayer = player;
+  Scene *scene = keyPlayer->m_scene;
+  ScenePage *page;
   int i;
-  int f;
-  int k;
+  int flags;
+  int value;
 
-  if (g->m_state == Scene::STATE_CLOSING ||
-      g->m_state == Scene::STATE_OPEN_DONE) {
-    v = g->m_prev;
+  if (scene->m_state == Scene::STATE_CLOSING ||
+      scene->m_state == Scene::STATE_OPEN_DONE) {
+    page = scene->m_prev;
   } else {
-    v = g->m_page;
+    page = scene->m_page;
   }
   i = 0;
-  if (gSceneKeyTaken[cc->m_bit - 1]) {
+  if (gSceneKeyTaken[keyPlayer->m_bit - 1]) {
     return;
   }
-  f = g->m_flags;
-  k = ev->val;
-  if (f & Scene::FLAG_WAIT_RELEASE) {
-    if (k) {
+  flags = scene->m_flags;
+  value = ev->val;
+  if (flags & Scene::FLAG_WAIT_RELEASE) {
+    if (value) {
       return;
     }
-    g->m_flags = f & ~Scene::FLAG_WAIT_RELEASE;
+    scene->m_flags = flags & ~Scene::FLAG_WAIT_RELEASE;
   }
-  if (g->m_state == Scene::STATE_TYPING && k == 0xFF) {
+  if (scene->m_state == Scene::STATE_TYPING && value == 0xFF) {
     for (; i < 3; i++) {
-      WidgetList *o = v->GroupList(i, cc->m_bit);
+      WidgetList *list = page->GroupList(i, keyPlayer->m_bit);
 
-      if (o) {
-        if (!(o->m_key.m_players & cc->m_bit)) {
+      if (list) {
+        if (!(list->m_key.m_players & keyPlayer->m_bit)) {
           return;
         }
-        o->TextNext(g);
+        list->TextNext(scene);
       }
     }
   } else {
-    if (g->m_state != Scene::STATE_SHOWN) {
+    if (scene->m_state != Scene::STATE_SHOWN) {
       return;
     }
     for (i = 0; i < 3; i++) {
-      WidgetList *o = v->GroupList(i, cc->m_bit);
+      WidgetList *list = page->GroupList(i, keyPlayer->m_bit);
 
-      if (o) {
-        if (!(o->m_key.m_players & cc->m_bit)) {
+      if (list) {
+        if (!(list->m_key.m_players & keyPlayer->m_bit)) {
           return;
         }
-        if (k == (int)o->m_key.m_key) {
-          g->Press(o);
+        if (value == (int)list->m_key.m_key) {
+          scene->Press(list);
         }
       }
     }
   }
-  g->SetButtonImage();
-  gSceneKeyTaken[cc->m_bit - 1] = 1;
+  scene->SetButtonImage();
+  gSceneKeyTaken[keyPlayer->m_bit - 1] = 1;
 }
 
 /* As Scene::KeyPress, unless the flag 0x200 is set: the letters stepped
  * down, or Scene::BackKey for each entry and again for those whose number
  * (0xFE for 0xFF) is the key. */
-void Scene::KeyBack(Ev *ev, CModule *module, ScenePlayer *c) {
-  Scene *g = c->m_scene;
-  ScenePage *v;
+void Scene::KeyBack(Ev *ev, CModule *module, ScenePlayer *player) {
+  Scene *scene = player->m_scene;
+  ScenePage *page;
   int i;
-  int f;
-  int k;
+  int flags;
+  int value;
 
-  if (g->m_state == Scene::STATE_CLOSING ||
-      g->m_state == Scene::STATE_OPEN_DONE) {
-    v = g->m_prev;
+  if (scene->m_state == Scene::STATE_CLOSING ||
+      scene->m_state == Scene::STATE_OPEN_DONE) {
+    page = scene->m_prev;
   } else {
-    v = g->m_page;
+    page = scene->m_page;
   }
   i = 0;
-  f = g->m_flags;
-  k = ev->val;
-  if (f & Scene::FLAG_NO_BACK) {
+  flags = scene->m_flags;
+  value = ev->val;
+  if (flags & Scene::FLAG_NO_BACK) {
     return;
   }
-  if (gSceneKeyTaken[c->m_bit - 1]) {
+  if (gSceneKeyTaken[player->m_bit - 1]) {
     return;
   }
-  if (f & Scene::FLAG_WAIT_RELEASE) {
-    if (k) {
+  if (flags & Scene::FLAG_WAIT_RELEASE) {
+    if (value) {
       return;
     }
-    g->m_flags = f & ~Scene::FLAG_WAIT_RELEASE;
+    scene->m_flags = flags & ~Scene::FLAG_WAIT_RELEASE;
   }
-  if (g->m_state == Scene::STATE_TYPING && k == 0xFF) {
+  if (scene->m_state == Scene::STATE_TYPING && value == 0xFF) {
     for (; i < 3; i++) {
-      WidgetList *o = v->GroupList(i, c->m_bit);
+      WidgetList *list = page->GroupList(i, player->m_bit);
 
-      if (o) {
-        if (!(o->m_key.m_players & c->m_bit)) {
+      if (list) {
+        if (!(list->m_key.m_players & player->m_bit)) {
           return;
         }
-        o->TextPrev(g);
+        list->TextPrev(scene);
       }
     }
   } else {
-    if (g->m_state != Scene::STATE_SHOWN) {
+    if (scene->m_state != Scene::STATE_SHOWN) {
       return;
     }
     for (i = 0; i < 3; i++) {
-      WidgetList *o = v->GroupList(i, c->m_bit);
+      WidgetList *list = page->GroupList(i, player->m_bit);
 
-      if (o) {
+      if (list) {
         int n;
 
-        if (!(o->m_key.m_players & c->m_bit)) {
+        if (!(list->m_key.m_players & player->m_bit)) {
           return;
         }
-        g->BackKey(o);
-        n = o->m_key.m_key;
+        scene->BackKey(list);
+        n = list->m_key.m_key;
         if (n == 0xFE) {
-          n = 0xFF;
+          n = EV_PRESSED;
         }
-        if (k == n) {
-          g->BackKey(o);
+        if (value == n) {
+          scene->BackKey(list);
         }
       }
     }
   }
-  g->SetButtonImage();
-  gSceneKeyTaken[c->m_bit - 1] = 1;
+  scene->SetButtonImage();
+  gSceneKeyTaken[player->m_bit - 1] = 1;
 }
 
-void Scene::KeyLeft(Ev *ev, CModule *module, ScenePlayer *c) {
-  Scene *g = c->m_scene;
-  ScenePage *v;
-  int f;
-  int k;
-  WidgetList *o;
+void Scene::KeyLeft(Ev *ev, CModule *module, ScenePlayer *player) {
+  Scene *scene = player->m_scene;
+  ScenePage *page;
+  int flags;
+  int value;
+  WidgetList *list;
 
-  if (g->m_state == Scene::STATE_CLOSING ||
-      g->m_state == Scene::STATE_OPEN_DONE) {
-    v = g->m_prev;
+  if (scene->m_state == Scene::STATE_CLOSING ||
+      scene->m_state == Scene::STATE_OPEN_DONE) {
+    page = scene->m_prev;
   } else {
-    v = g->m_page;
+    page = scene->m_page;
   }
-  f = g->m_flags;
-  k = ev->val;
-  if (f & Scene::FLAG_WAIT_RELEASE) {
-    if (k) {
+  flags = scene->m_flags;
+  value = ev->val;
+  if (flags & Scene::FLAG_WAIT_RELEASE) {
+    if (value) {
       return;
     }
-    g->m_flags = f & ~Scene::FLAG_WAIT_RELEASE;
+    scene->m_flags = flags & ~Scene::FLAG_WAIT_RELEASE;
   }
-  if (g->m_state == 8) { // a state nothing sets (Scene::m_state)
+  if (scene->m_state == 8) { // a state nothing sets (Scene::m_state)
     return;
   }
-  if (g->m_state != Scene::STATE_SHOWN) {
+  if (scene->m_state != Scene::STATE_SHOWN) {
     return;
   }
-  o = v->GroupList(0, c->m_bit);
-  if (o) {
+  list = page->GroupList(0, player->m_bit);
+  if (list) {
     int n;
 
-    if (!(o->m_key.m_players & c->m_bit)) {
+    if (!(list->m_key.m_players & player->m_bit)) {
       return;
     }
-    n = o->m_key.m_key;
+    n = list->m_key.m_key;
     if (!n) {
-      n = 0xFF;
+      n = EV_PRESSED;
     }
-    if (k == n) {
-      o->FocusPrev(g);
+    if (value == n) {
+      list->FocusPrev(scene);
     }
   }
-  g->SetButtonImage();
+  scene->SetButtonImage();
 }
 
-void Scene::KeyRight(Ev *ev, CModule *module, ScenePlayer *c) {
-  Scene *g = c->m_scene;
-  ScenePage *v;
-  int f;
-  int k;
-  WidgetList *o;
+void Scene::KeyRight(Ev *ev, CModule *module, ScenePlayer *player) {
+  Scene *scene = player->m_scene;
+  ScenePage *page;
+  int flags;
+  int value;
+  WidgetList *list;
 
-  if (g->m_state == Scene::STATE_CLOSING ||
-      g->m_state == Scene::STATE_OPEN_DONE) {
-    v = g->m_prev;
+  if (scene->m_state == Scene::STATE_CLOSING ||
+      scene->m_state == Scene::STATE_OPEN_DONE) {
+    page = scene->m_prev;
   } else {
-    v = g->m_page;
+    page = scene->m_page;
   }
-  f = g->m_flags;
-  k = ev->val;
-  if (f & Scene::FLAG_WAIT_RELEASE) {
-    if (k) {
+  flags = scene->m_flags;
+  value = ev->val;
+  if (flags & Scene::FLAG_WAIT_RELEASE) {
+    if (value) {
       return;
     }
-    g->m_flags = f & ~Scene::FLAG_WAIT_RELEASE;
+    scene->m_flags = flags & ~Scene::FLAG_WAIT_RELEASE;
   }
-  if (g->m_state == 8) { // a state nothing sets (Scene::m_state)
+  if (scene->m_state == 8) { // a state nothing sets (Scene::m_state)
     return;
   }
-  if (g->m_state != Scene::STATE_SHOWN) {
+  if (scene->m_state != Scene::STATE_SHOWN) {
     return;
   }
-  o = v->GroupList(0, c->m_bit);
-  if (o) {
+  list = page->GroupList(0, player->m_bit);
+  if (list) {
     int n;
 
-    if (!(o->m_key.m_players & c->m_bit)) {
+    if (!(list->m_key.m_players & player->m_bit)) {
       return;
     }
-    n = o->m_key.m_key;
+    n = list->m_key.m_key;
     if (!n) {
-      n = 0xFF;
+      n = EV_PRESSED;
     }
-    if (k == n) {
-      o->FocusNext(g);
+    if (value == n) {
+      list->FocusNext(scene);
     }
   }
-  g->SetButtonImage();
+  scene->SetButtonImage();
 }
 
-void Scene::KeyUp(Ev *ev, CModule *module, ScenePlayer *c) {
-  ScenePlayer *cc = c;
-  Scene *g = cc->m_scene;
-  ScenePage *v;
-  int f;
-  int k;
+void Scene::KeyUp(Ev *ev, CModule *module, ScenePlayer *player) {
+  ScenePlayer *keyPlayer = player;
+  Scene *scene = keyPlayer->m_scene;
+  ScenePage *page;
+  int flags;
+  int value;
   int mode;
-  WidgetList *o;
+  WidgetList *list;
 
-  if (g->m_state == Scene::STATE_CLOSING ||
-      g->m_state == Scene::STATE_OPEN_DONE) {
-    v = g->m_prev;
+  if (scene->m_state == Scene::STATE_CLOSING ||
+      scene->m_state == Scene::STATE_OPEN_DONE) {
+    page = scene->m_prev;
   } else {
-    v = g->m_page;
+    page = scene->m_page;
   }
-  f = g->m_flags;
-  k = ev->val;
-  if (f & Scene::FLAG_WAIT_RELEASE) {
-    if (k) {
+  flags = scene->m_flags;
+  value = ev->val;
+  if (flags & Scene::FLAG_WAIT_RELEASE) {
+    if (value) {
       return;
     }
-    g->m_flags = f & ~Scene::FLAG_WAIT_RELEASE;
+    scene->m_flags = flags & ~Scene::FLAG_WAIT_RELEASE;
   }
-  mode = g->m_state;
+  mode = scene->m_state;
   if (mode == Scene::STATE_TYPING) {
-    o = v->GroupList(1, cc->m_bit);
-    if (o) {
-      int go;
+    list = page->GroupList(1, keyPlayer->m_bit);
+    if (list) {
+      int step;
 
-      if (!(o->m_key.m_players & cc->m_bit)) {
+      if (!(list->m_key.m_players & keyPlayer->m_bit)) {
         return;
       }
-      go = 0;
-      switch (k) {
-      case 0xFF:
-        go = 1;
-        g->m_holdTime = gTimer.m_elapsed;
+      step = 0;
+      switch (value) {
+      case EV_PRESSED:
+        step = 1;
+        scene->m_holdTime = gTimer.m_elapsed;
         break;
-      case 0xFE:
-        if (!g->m_holdTime || g->m_holdTime > 800) {
-          int t = g->m_repeatTime;
+      case EV_HELD:
+        if (!scene->m_holdTime || scene->m_holdTime > REPEAT_DELAY) {
+          int repeat = scene->m_repeatTime;
 
-          if (t > 100) {
-            g->m_repeatTime = 0;
-            go = 1;
-            t = 0;
+          if (repeat > REPEAT_RATE) {
+            scene->m_repeatTime = 0;
+            step = 1;
+            repeat = 0;
           }
           {
-            int n = t + gTimer.m_elapsed;
+            int n = repeat + gTimer.m_elapsed;
 
-            g->m_holdTime = 0;
-            g->m_repeatTime = n;
+            scene->m_holdTime = 0;
+            scene->m_repeatTime = n;
           }
         } else {
-          g->m_holdTime += gTimer.m_elapsed;
+          scene->m_holdTime += gTimer.m_elapsed;
         }
         break;
       case 0:
-        g->m_holdTime = 0;
+        scene->m_holdTime = 0;
         break;
       }
-      if (go) {
-        o->WidgetList::LetterUp(g);
-        g->SetButtonImage();
+      if (step) {
+        list->WidgetList::LetterUp(scene);
+        scene->SetButtonImage();
       }
     }
   }
   if (mode == 8) { // a state nothing sets (Scene::m_state)
     return;
   }
-  if (mode != 0) {
+  if (mode != STATE_SHOWN) {
     return;
   }
-  o = v->GroupList(1, cc->m_bit);
-  if (o) {
+  list = page->GroupList(1, keyPlayer->m_bit);
+  if (list) {
     int n;
 
-    if (!(o->m_key.m_players & cc->m_bit)) {
+    if (!(list->m_key.m_players & keyPlayer->m_bit)) {
       return;
     }
-    n = o->m_key.m_key;
+    n = list->m_key.m_key;
     if (!n) {
-      n = 0xFF;
+      n = EV_PRESSED;
     }
-    if (k == n) {
-      o->FocusPrev(g);
+    if (value == n) {
+      list->FocusPrev(scene);
     }
   }
-  g->SetButtonImage();
+  scene->SetButtonImage();
 }
 
-void Scene::KeyDown(Ev *ev, CModule *module, ScenePlayer *c) {
-  ScenePlayer *cc = c;
-  Scene *g = cc->m_scene;
-  ScenePage *v;
-  int f;
-  int k;
+void Scene::KeyDown(Ev *ev, CModule *module, ScenePlayer *player) {
+  ScenePlayer *keyPlayer = player;
+  Scene *scene = keyPlayer->m_scene;
+  ScenePage *page;
+  int flags;
+  int value;
   int mode;
-  WidgetList *o;
+  WidgetList *list;
 
-  if (g->m_state == Scene::STATE_CLOSING ||
-      g->m_state == Scene::STATE_OPEN_DONE) {
-    v = g->m_prev;
+  if (scene->m_state == Scene::STATE_CLOSING ||
+      scene->m_state == Scene::STATE_OPEN_DONE) {
+    page = scene->m_prev;
   } else {
-    v = g->m_page;
+    page = scene->m_page;
   }
-  f = g->m_flags;
-  k = ev->val;
-  if (f & Scene::FLAG_WAIT_RELEASE) {
-    if (k) {
+  flags = scene->m_flags;
+  value = ev->val;
+  if (flags & Scene::FLAG_WAIT_RELEASE) {
+    if (value) {
       return;
     }
-    g->m_flags = f & ~Scene::FLAG_WAIT_RELEASE;
+    scene->m_flags = flags & ~Scene::FLAG_WAIT_RELEASE;
   }
-  mode = g->m_state;
+  mode = scene->m_state;
   if (mode == Scene::STATE_TYPING) {
-    o = v->GroupList(1, cc->m_bit);
-    if (o) {
-      int go;
+    list = page->GroupList(1, keyPlayer->m_bit);
+    if (list) {
+      int step;
 
-      if (!(o->m_key.m_players & cc->m_bit)) {
+      if (!(list->m_key.m_players & keyPlayer->m_bit)) {
         return;
       }
-      go = 0;
-      switch (k) {
-      case 0xFF:
-        go = 1;
-        g->m_holdTime = gTimer.m_elapsed;
+      step = 0;
+      switch (value) {
+      case EV_PRESSED:
+        step = 1;
+        scene->m_holdTime = gTimer.m_elapsed;
         break;
-      case 0xFE:
-        if (!g->m_holdTime || g->m_holdTime > 800) {
-          int t = g->m_repeatTime;
+      case EV_HELD:
+        if (!scene->m_holdTime || scene->m_holdTime > REPEAT_DELAY) {
+          int repeat = scene->m_repeatTime;
 
-          if (t > 100) {
-            g->m_repeatTime = 0;
-            go = 1;
-            t = 0;
+          if (repeat > REPEAT_RATE) {
+            scene->m_repeatTime = 0;
+            step = 1;
+            repeat = 0;
           }
           {
-            int n = t + gTimer.m_elapsed;
+            int n = repeat + gTimer.m_elapsed;
 
-            g->m_holdTime = 0;
-            g->m_repeatTime = n;
+            scene->m_holdTime = 0;
+            scene->m_repeatTime = n;
           }
         } else {
-          g->m_holdTime += gTimer.m_elapsed;
+          scene->m_holdTime += gTimer.m_elapsed;
         }
         break;
       case 0:
-        g->m_holdTime = 0;
+        scene->m_holdTime = 0;
         break;
       }
-      if (go) {
-        o->WidgetList::LetterDown(g);
-        g->SetButtonImage();
+      if (step) {
+        list->WidgetList::LetterDown(scene);
+        scene->SetButtonImage();
       }
     }
   }
   if (mode == 8) { // a state nothing sets (Scene::m_state)
     return;
   }
-  if (mode != 0) {
+  if (mode != STATE_SHOWN) {
     return;
   }
-  o = v->GroupList(1, cc->m_bit);
-  if (o) {
+  list = page->GroupList(1, keyPlayer->m_bit);
+  if (list) {
     int n;
 
-    if (!(o->m_key.m_players & cc->m_bit)) {
+    if (!(list->m_key.m_players & keyPlayer->m_bit)) {
       return;
     }
-    n = o->m_key.m_key;
+    n = list->m_key.m_key;
     if (!n) {
-      n = 0xFF;
+      n = EV_PRESSED;
     }
-    if (k == n) {
-      o->FocusNext(g);
+    if (value == n) {
+      list->FocusNext(scene);
     }
   }
-  g->SetButtonImage();
+  scene->SetButtonImage();
 }
 
 void Scene::KeysInit() {
-  SetKey(0, 0, 0);
+  SetKey(KEY_MENU, 0, 0);
   m_players[0].m_bit = 1;
   m_players[0].m_scene = this;
   m_keys[0].m_player = &m_players[0];
-  SetKey(1, 0, KeyUp);
-  SetKey(2, 0, KeyDown);
-  SetKey(4, 0, KeyLeft);
-  SetKey(3, 0, KeyRight);
-  SetKey(5, 0, KeyPress);
-  SetKey(6, 0, KeyBack);
-  SetKey(21, 0, KeyClear);
-  SetKey(0, 1, 0);
+  SetKey(KEY_UP, 0, KeyUp);
+  SetKey(KEY_DOWN, 0, KeyDown);
+  SetKey(KEY_LEFT, 0, KeyLeft);
+  SetKey(KEY_RIGHT, 0, KeyRight);
+  SetKey(KEY_PRESS, 0, KeyPress);
+  SetKey(KEY_BACK, 0, KeyBack);
+  SetKey(KEY_ANY, 0, KeyClear);
+  SetKey(KEY_MENU, 1, 0);
   m_players[1].m_bit = 2;
   m_players[1].m_scene = this;
   m_keys[1].m_player = &m_players[1];
-  SetKey(1, 1, KeyUp);
-  SetKey(2, 1, KeyDown);
-  SetKey(4, 1, KeyLeft);
-  SetKey(3, 1, KeyRight);
-  SetKey(5, 1, KeyPress);
-  SetKey(6, 1, KeyBack);
-  SetKey(21, 1, KeyClear);
+  SetKey(KEY_UP, 1, KeyUp);
+  SetKey(KEY_DOWN, 1, KeyDown);
+  SetKey(KEY_LEFT, 1, KeyLeft);
+  SetKey(KEY_RIGHT, 1, KeyRight);
+  SetKey(KEY_PRESS, 1, KeyPress);
+  SetKey(KEY_BACK, 1, KeyBack);
+  SetKey(KEY_ANY, 1, KeyClear);
   SetButtonImage();
 }
 
 /* The state from the view's pairs of entries. */
 void Scene::SetButtonImage() {
-  ScenePage *v = m_page;
+  ScenePage *page = m_page;
   int i;
-  WidgetList *o;
+  WidgetList *list;
 
-  if (!v) {
+  if (!page) {
     return;
   }
   m_image = 0;
-  for (i = 0; i < v->m_views + 1; i++) {
-    o = v->GroupList(1, i + 1);
-    if (o && o->m_wrap != WidgetList::WRAP_FIXED && o->Active(1)) {
+  for (i = 0; i < page->m_views + 1; i++) {
+    list = page->GroupList(1, i + 1);
+    if (list && list->m_wrap != WidgetList::WRAP_FIXED && list->Active(1)) {
       m_image = 3;
     }
-    o = v->GroupList(0, i + 1);
-    if (o && o->m_wrap != WidgetList::WRAP_FIXED && o->Active(0)) {
+    list = page->GroupList(0, i + 1);
+    if (list && list->m_wrap != WidgetList::WRAP_FIXED && list->Active(0)) {
       if (m_image == 3) {
         m_image = 1;
       } else {
@@ -3264,14 +3315,14 @@ void Scene::DrawButtons() {
     }
     font = (Font *)m_font;
     if (font) {
-      ScenePage *v;
+      ScenePage *page;
       char *t;
       int found, i, found2;
 
       if (mode == STATE_CLOSING || mode == STATE_OPEN_DONE) {
-        v = m_prev;
+        page = m_prev;
       } else {
-        v = m_page;
+        page = m_page;
       }
       Font::s_flags = 0x100;
       if (Font::s_mode || Font::s_grey != 0x80) {
@@ -3289,11 +3340,11 @@ void Scene::DrawButtons() {
         }
       }
       found = 0;
-      for (i = 0; i < (v->m_views + 1) * 3; i++) {
-        WidgetList *o = v->GroupList(i, 0);
+      for (i = 0; i < (page->m_views + 1) * 3; i++) {
+        WidgetList *list = page->GroupList(i, 0);
 
-        if (o && o->m_count &&
-            (o->m_widgets[o->m_focus]->m_flags & Widget::STATE_BITS) ==
+        if (list && list->m_count &&
+            (list->m_widgets[list->m_focus]->m_flags & Widget::STATE_BITS) ==
                 Widget::STATE_PRESSABLE) {
           found = 1;
         }
@@ -3310,24 +3361,24 @@ void Scene::DrawButtons() {
       found2 = 0;
       if (m_state == STATE_TYPING) {
         for (i = 0; i < 3; i++) {
-          WidgetList *o = v->GroupList(i, 0);
+          WidgetList *list = page->GroupList(i, 0);
 
-          if (o) {
+          if (list) {
             int j;
 
-            for (j = 0; j < o->m_count; j++) {
-              Widget *e = o->m_widgets[j];
+            for (j = 0; j < list->m_count; j++) {
+              Widget *widget = list->m_widgets[j];
 
-              if ((e->m_flags & Widget::STATE_BITS) &&
-                  e->m_action == Widget::ACTION_TEXT) {
-                CobjetText *w;
+              if ((widget->m_flags & Widget::STATE_BITS) &&
+                  widget->m_action == Widget::ACTION_TEXT) {
+                CobjetText *text;
 
-                w = (e->m_object->m_flags & Cobjet::FLAG_FLAT)
-                        ? ((Cobjet2dVFonts *)e->m_object)->m_text
-                        : ((CobjetVFonts *)e->m_object)->m_text;
-                if ((e->m_object->m_flags & Cobjet::FLAG_SHOWN) &&
-                    (w->m_flags & CobjetText::FLAG_TYPED) &&
-                    ((WidgetText *)e)->m_which > 0) {
+                text = (widget->m_object->m_flags & Cobjet::FLAG_FLAT)
+                           ? ((Cobjet2dVFonts *)widget->m_object)->m_text
+                           : ((CobjetVFonts *)widget->m_object)->m_text;
+                if ((widget->m_object->m_flags & Cobjet::FLAG_SHOWN) &&
+                    (text->m_flags & CobjetText::FLAG_TYPED) &&
+                    ((WidgetText *)widget)->m_which > 0) {
                   found2 = 1;
                 }
               }
@@ -3339,8 +3390,8 @@ void Scene::DrawButtons() {
         if (m_images[9]) {
           ((VrmTexture *)m_images[9])->Draw(0x120, m_backX, m_buttonY);
         }
-        if (!v->m_30_9) {
-          t = gTexts->Get(v->m_title);
+        if (!page->m_30_9) {
+          t = gTexts->Get(page->m_title);
         } else {
           t = gTexts->Get(m_backText);
         }
@@ -3379,90 +3430,90 @@ void Scene::DrawButtons() {
   }
 }
 
-void Scene::SetPadTypeKey(int player, SceneKeyFn f) {
-  m_keys[player].m_padType = f;
+void Scene::SetPadTypeKey(int player, SceneKeyFn handler) {
+  m_keys[player].m_padType = handler;
 }
 
-void Scene::SetKey(int i, int set, SceneKeyFn f) {
+void Scene::SetKey(int i, int set, SceneKeyFn handler) {
   switch (i) {
   case 0:
-    m_keys[set].m_digital[0] = f;
-    m_keys[set].m_analog[0] = f;
-    m_keys[set].m_digital[1] = f;
-    m_keys[set].m_analog[1] = f;
-    m_keys[set].m_digital[2] = f;
-    m_keys[set].m_analog[2] = f;
-    m_keys[set].m_digital[3] = f;
-    m_keys[set].m_analog[3] = f;
-    m_keys[set].m_digital[5] = f;
-    m_keys[set].m_analog[5] = f;
-    m_keys[set].m_digital[4] = f;
-    m_keys[set].m_analog[4] = f;
-    m_keys[set].m_digital[6] = f;
-    m_keys[set].m_analog[6] = f;
-    m_keys[set].m_digital[7] = f;
-    m_keys[set].m_analog[7] = f;
-    m_keys[set].m_digital[13] = f;
-    m_keys[set].m_analog[13] = f;
-    m_keys[set].m_digital[8] = f;
-    m_keys[set].m_analog[8] = f;
-    m_keys[set].m_digital[12] = f;
-    m_keys[set].m_analog[12] = f;
-    m_keys[set].m_digital[14] = f;
-    m_keys[set].m_analogAny = f;
+    m_keys[set].m_digital[0] = handler;
+    m_keys[set].m_analog[0] = handler;
+    m_keys[set].m_digital[1] = handler;
+    m_keys[set].m_analog[1] = handler;
+    m_keys[set].m_digital[2] = handler;
+    m_keys[set].m_analog[2] = handler;
+    m_keys[set].m_digital[3] = handler;
+    m_keys[set].m_analog[3] = handler;
+    m_keys[set].m_digital[5] = handler;
+    m_keys[set].m_analog[5] = handler;
+    m_keys[set].m_digital[4] = handler;
+    m_keys[set].m_analog[4] = handler;
+    m_keys[set].m_digital[6] = handler;
+    m_keys[set].m_analog[6] = handler;
+    m_keys[set].m_digital[7] = handler;
+    m_keys[set].m_analog[7] = handler;
+    m_keys[set].m_digital[13] = handler;
+    m_keys[set].m_analog[13] = handler;
+    m_keys[set].m_digital[8] = handler;
+    m_keys[set].m_analog[8] = handler;
+    m_keys[set].m_digital[12] = handler;
+    m_keys[set].m_analog[12] = handler;
+    m_keys[set].m_digital[14] = handler;
+    m_keys[set].m_analogAny = handler;
     break;
   case 21:
-    m_keys[set].m_digital[14] = f;
-    m_keys[set].m_analogAny = f;
+    m_keys[set].m_digital[14] = handler;
+    m_keys[set].m_analogAny = handler;
     break;
   case 1:
-    m_keys[set].m_digital[0] = f;
-    m_keys[set].m_analog[0] = f;
+    m_keys[set].m_digital[0] = handler;
+    m_keys[set].m_analog[0] = handler;
     break;
   case 2:
-    m_keys[set].m_digital[1] = f;
-    m_keys[set].m_analog[1] = f;
+    m_keys[set].m_digital[1] = handler;
+    m_keys[set].m_analog[1] = handler;
     break;
   case 3:
-    m_keys[set].m_digital[3] = f;
-    m_keys[set].m_analog[3] = f;
+    m_keys[set].m_digital[3] = handler;
+    m_keys[set].m_analog[3] = handler;
     break;
   case 4:
-    m_keys[set].m_digital[2] = f;
-    m_keys[set].m_analog[2] = f;
+    m_keys[set].m_digital[2] = handler;
+    m_keys[set].m_analog[2] = handler;
     break;
   case 5:
-    m_keys[set].m_digital[5] = f;
-    m_keys[set].m_analog[5] = f;
+    m_keys[set].m_digital[5] = handler;
+    m_keys[set].m_analog[5] = handler;
     break;
   case 6:
-    m_keys[set].m_digital[4] = f;
-    m_keys[set].m_analog[4] = f;
+    m_keys[set].m_digital[4] = handler;
+    m_keys[set].m_analog[4] = handler;
     break;
   case 7:
-    m_keys[set].m_digital[6] = f;
-    m_keys[set].m_analog[6] = f;
+    m_keys[set].m_digital[6] = handler;
+    m_keys[set].m_analog[6] = handler;
     break;
   case 8:
-    m_keys[set].m_digital[7] = f;
-    m_keys[set].m_analog[7] = f;
+    m_keys[set].m_digital[7] = handler;
+    m_keys[set].m_analog[7] = handler;
     break;
   case 10:
-    m_keys[set].m_digital[8] = f;
-    m_keys[set].m_analog[8] = f;
+    m_keys[set].m_digital[8] = handler;
+    m_keys[set].m_analog[8] = handler;
     break;
   case 11:
-    m_keys[set].m_digital[10] = f;
-    m_keys[set].m_analog[10] = f;
+    m_keys[set].m_digital[10] = handler;
+    m_keys[set].m_analog[10] = handler;
     break;
   case 12:
-    m_keys[set].m_digital[12] = f;
-    m_keys[set].m_analog[12] = f;
+    m_keys[set].m_digital[12] = handler;
+    m_keys[set].m_analog[12] = handler;
     break;
   case 9:
   case 13:
-    m_keys[set].m_digital[13] = f;
-    m_keys[set].m_analog[13] = f;
+    m_keys[set].m_digital[13] = handler;
+    m_keys[set].m_analog[13] = handler;
     break;
   }
 }

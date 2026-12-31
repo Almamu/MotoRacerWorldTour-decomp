@@ -829,7 +829,9 @@ void StartPage::Draw(Scene *) {
   }
 }
 
-void StartPage::Start(Scene *scene, int) { scene->SetKey(0x15, 0, CheatKey); }
+void StartPage::Start(Scene *scene, int) {
+  scene->SetKey(Scene::KEY_ANY, 0, CheatKey);
+}
 
 void BonusPage::Open(Scene *, int) {
   int track;
