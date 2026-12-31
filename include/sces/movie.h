@@ -73,6 +73,18 @@ extern MovieEntry gMovies[]; /* the movies, the intro first */
  * sample's functions (str*) work on too */
 class Movie {
 public:
+  /* gMovies' entries */
+  enum {
+    MOVIE_INTRO,
+    MOVIE_PODIUM,
+    MOVIE_FINAL,
+    MOVIE_LOGO_DSI,
+    MOVIE_LOGO_EA,
+    MOVIE_COUNT
+  };
+  enum { RING_SECTORS = 32 };      /* the streaming ring buffer's */
+  enum { SKIP_AFTER_FRAMES = 60 }; /* MovieEntry::unk14's frames */
+
   static u_long *s_vlcBuf0; /* VLC buffer 0 */
   static u_long *s_vlcBuf1; /* VLC buffer 1 */
   static u_long *s_ring;    /* streaming ring buffer */
@@ -118,13 +130,17 @@ int InputBothButtons(
 
 void strKickCD(CdlLOC *loc, int mode);
 void strSync(DECENV *dec, int mode);
+/* strNextVlc's results; Play also tests STR_SKIP and STR_STOP, which it
+ * never returns in this build */
+enum { STR_OK, STR_NO_FRAME = -1, STR_SKIP = -2, STR_STOP = -3 };
 int strNextVlc(DECENV *dec);
 /* The decoder callback; one type for the declaration and the definition
  * (a function pointer type spelled inside extern "C" is a different type). */
 typedef void (*StrCallback)(void);
 
 void strInit(CdlLOC *loc, int unused, StrCallback callback, int mode);
-void strSetDefDecEnv(DECENV *dec, int x0, int y0, int x1, int y1, int w, int h);
+void strSetDefDecEnv(DECENV *dec, int x0, int y0, int x1, int y1, int width,
+                     int height);
 u_long *strNext(DECENV *dec);
 void strCallback(void);
 #ifdef __cplusplus

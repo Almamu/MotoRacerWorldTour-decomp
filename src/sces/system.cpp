@@ -134,11 +134,11 @@ void CdDaStart(int arg) {}
 void LzssDecompress(u8 *src, u8 *dst) {
   int bits = 0;
   int flags = 0;
-  int off;
-  int len;
-  int k;
+  int offset;
+  int length;
+  int count;
   u8 *from;
-  u32 w;
+  u32 word;
 
   do {
     flags >>= 1;
@@ -149,42 +149,42 @@ void LzssDecompress(u8 *src, u8 *dst) {
     bits--;
     if (flags & 1) {
       *dst++ = *src++;
-      off = 1;
+      offset = 1;
     } else {
-      len = src[0] | (src[1] << 8);
-      off = len & 0xFFF;
+      length = src[0] | (src[1] << 8);
+      offset = length & 0xFFF;
       src += 2;
-      if (off == 0) {
+      if (offset == 0) {
         return;
       }
-      len = (len >> 12) + 3;
-      from = dst - off;
-      k = (u32)from & 3;
-      if (k) {
-        k = 4 - k;
-        len -= k;
+      length = (length >> 12) + 3;
+      from = dst - offset;
+      count = (u32)from & 3;
+      if (count) {
+        count = 4 - count;
+        length -= count;
         do {
           *dst++ = *from++;
-        } while (--k);
+        } while (--count);
       }
-      k = len;
-      if (off >= 5) {
-        k &= 3;
-        len >>= 2;
-        while (len) {
-          w = *(u32 *)from;
+      count = length;
+      if (offset >= 5) {
+        count &= 3;
+        length >>= 2;
+        while (length) {
+          word = *(u32 *)from;
           from += 4;
-          STORE_UNALIGNED(dst, w);
+          STORE_UNALIGNED(dst, word);
           dst += 4;
-          len--;
+          length--;
         }
       }
-      while (k) {
+      while (count) {
         *dst++ = *from++;
-        k--;
+        count--;
       }
     }
-  } while (off);
+  } while (offset);
 }
 
 /* Reads a file of MR3.DAT into dest, or into a new block when dest is 0, and
@@ -192,55 +192,55 @@ void LzssDecompress(u8 *src, u8 *dst) {
  * first when dest is given) and decompressed towards its start. */
 u8 *Archive::LoadFile(const char *name, u8 *dest, u32 *sizeOut) {
   int allocated;
-  ArchiveEntry *e;
+  ArchiveEntry *entry;
   u32 size;
   u32 unpacked;
   u32 avail;
-  u8 *buf;
-  u8 *d, *s, *to;
-  u32 n;
+  u8 *buffer;
+  u8 *packed, *from, *to;
+  u32 count;
 
-  e = s_main->FindEntry(name);
+  entry = s_main->FindEntry(name);
   allocated = 0;
-  size = e->size;
+  size = entry->size;
   if (dest == 0) {
     allocated = 1;
     avail = HeapLargestFree() - 0x10;
-    buf = (u8 *)malloc(avail);
-    dest = (u8 *)((u32)(buf + avail - size - 0x800) & ~3);
+    buffer = (u8 *)malloc(avail);
+    dest = (u8 *)((u32)(buffer + avail - size - 0x800) & ~3);
   }
   s_main->LoadEntry(name, dest, 0);
   if (*(u32 *)dest == LZSS_MAGIC) {
     if (allocated) {
       size = ((u32 *)dest)[1];
-      LzssDecompress(dest + 8, buf);
+      LzssDecompress(dest + LZSS_HEADER_SIZE, buffer);
     } else {
-      n = size;
-      s = dest + size;
+      count = size;
+      from = dest + size;
       unpacked = ((u32 *)dest)[1];
       /* The packed data is moved to end 0x1400 bytes past where the
        * unpacked data will, so decompressing never overtakes it */
       {
         u32 margin = size - 0x1400;
-        d = dest + ((unpacked - margin) & ~3);
+        packed = dest + ((unpacked - margin) & ~3);
       }
-      to = d + size;
-      for (; n != 0; n--) {
-        *--to = *--s;
+      to = packed + size;
+      for (; count != 0; count--) {
+        *--to = *--from;
       }
-      LzssDecompress(d + 8, dest);
+      LzssDecompress(packed + LZSS_HEADER_SIZE, dest);
       size = unpacked;
     }
   } else if (allocated) {
-    memcpy(buf, dest, size);
+    memcpy(buffer, dest, size);
   }
   if (allocated) {
-    buf = (u8 *)realloc(buf, size);
+    buffer = (u8 *)realloc(buffer, size);
   }
   if (sizeOut) {
     *sizeOut = size;
   }
-  return buf;
+  return buffer;
 }
 
 /* Reads size bytes at loc into dest (allocated when 0), at double speed,
@@ -253,17 +253,17 @@ void *Cd::ReadSectors(int mode, CdlLOC *loc, u32 size, void *dest) {
   int allocated = 0;
   u32 sectors;
   int retries;
-  int n;
-  u8 *p;
-  int r;
-  u32 esize;
+  int left;
+  u8 *out;
+  int status;
+  u32 entrySize;
 
   pos = *loc;
   s_reading = 1;
   VSync(0);
-  sectors = (size + 0x7FF) >> 11;
+  sectors = (size + SECTOR_SIZE - 1) >> SECTOR_SHIFT;
   if (dest == 0) {
-    dest = (void *)malloc(sectors << 11);
+    dest = (void *)malloc(sectors << SECTOR_SHIFT);
     allocated = 1;
     if (dest == 0) {
       goto end;
@@ -271,14 +271,14 @@ void *Cd::ReadSectors(int mode, CdlLOC *loc, u32 size, void *dest) {
   }
   retries = 2;
 retry:
-  n = sectors;
-  p = (u8 *)dest;
+  left = sectors;
+  out = (u8 *)dest;
   param[0] = CdlModeSpeed;
   CdControlB(CdlSetmode, param, 0);
   CdControl(CdlReadN, (u_char *)&pos, 0);
-  while (--n != -1) {
-    r = CdReady(0, 0);
-    if (r == CdlDiskError) {
+  while (--left != -1) {
+    status = CdReady(0, 0);
+    if (status == CdlDiskError) {
     error:
       if (retries == 0) {
         break;
@@ -287,27 +287,27 @@ retry:
       retries--;
       goto retry;
     }
-    if (r == CdlDataReady) {
-      if (CdGetSector(p, 0x200) != r) {
+    if (status == CdlDataReady) {
+      if (CdGetSector(out, SECTOR_SIZE / 4) != status) {
         goto error;
       }
-      if (mode == READ_ARCHIVE && p == dest) {
-        esize = 0;
+      if (mode == READ_ARCHIVE && out == dest) {
+        entrySize = 0;
         if (dest) {
-          esize = ((Archive *)dest)->entrySize;
-          if (esize == 0) {
-            esize = Archive::ENTRY_SIZE_DEFAULT;
+          entrySize = ((Archive *)dest)->entrySize;
+          if (entrySize == 0) {
+            entrySize = Archive::ENTRY_SIZE_DEFAULT;
           }
         }
-        size = ((Archive *)dest)->count * esize + 0x10;
-        sectors = (size + 0x7FF) >> 11;
+        size = ((Archive *)dest)->count * entrySize + Archive::HEADER_SIZE;
+        sectors = (size + SECTOR_SIZE - 1) >> SECTOR_SHIFT;
         if (allocated) {
-          realloc(dest, sectors << 11);
+          realloc(dest, sectors << SECTOR_SHIFT);
         }
-        p = (u8 *)dest;
-        n = sectors - 1;
+        out = (u8 *)dest;
+        left = sectors - 1;
       }
-      p += 0x800;
+      out += SECTOR_SIZE;
     }
   }
   CdControlB(CdlPause, 0, 0);
@@ -326,67 +326,67 @@ end:
 /* Looks an entry up by name: a leading backslash dropped, upper-cased,
  * CRC-32 hashed, then a binary search when the entries are sorted. */
 ArchiveEntry *Archive::FindEntry(const char *name) {
-  char buf[512];
+  char upper[512]; // a name's copy
   ArchiveEntry *found = 0;
-  ArchiveEntry *e;
-  ArchiveEntry *p;
-  u32 n;
-  u32 esize;
+  ArchiveEntry *entry;
+  ArchiveEntry *probe;
+  u32 left;
+  u32 size;
   u32 stride;
   u32 hash;
-  u32 lo;
-  u32 hi;
+  u32 low;
+  u32 high;
   u32 mid;
 
   if (this) {
-    esize = entrySize;
-    e = entries;
-    if (esize == 0) {
-      esize = Archive::ENTRY_SIZE_DEFAULT;
+    size = entrySize;
+    entry = entries;
+    if (size == 0) {
+      size = Archive::ENTRY_SIZE_DEFAULT;
     }
-    stride = esize;
-    n = count;
+    stride = size;
+    left = count;
     if (*name == '\\') {
       name++;
     }
-    if (n) {
-      strcpy(buf, name);
-      StrUpper(buf);
-      hash = Crc32((u8 *)buf, strlen(name), 0);
+    if (left) {
+      strcpy(upper, name);
+      StrUpper(upper);
+      hash = Crc32((u8 *)upper, strlen(name), 0);
       if (flags & Archive::FLAG_SORTED) {
-        hi = n - 1;
-        lo = 0;
-        p = (ArchiveEntry *)((u8 *)e + hi * esize);
-        if (hash >= e->hash && p->hash >= hash) {
-          mid = hi >> 1;
-          p = (ArchiveEntry *)((u8 *)e + mid * esize);
+        high = left - 1;
+        low = 0;
+        probe = (ArchiveEntry *)((u8 *)entry + high * size);
+        if (hash >= entry->hash && probe->hash >= hash) {
+          mid = high >> 1;
+          probe = (ArchiveEntry *)((u8 *)entry + mid * size);
           for (;;) {
-            if (hash == p->hash) {
-              found = p;
+            if (hash == probe->hash) {
+              found = probe;
               break;
             }
-            if (p->hash < hash) {
-              lo = mid + 1;
+            if (probe->hash < hash) {
+              low = mid + 1;
             } else {
-              hi = mid - 1;
+              high = mid - 1;
             }
-            if (hi < lo) {
+            if (high < low) {
               goto end;
             }
-            mid = lo + ((hi - lo) >> 1);
-            p = (ArchiveEntry *)((u8 *)e + mid * stride);
+            mid = low + ((high - low) >> 1);
+            probe = (ArchiveEntry *)((u8 *)entry + mid * stride);
           }
         }
       } else {
         for (;;) {
-          if (hash == e->hash) {
-            found = e;
+          if (hash == entry->hash) {
+            found = entry;
             break;
           }
-          if (--n == 0) {
+          if (--left == 0) {
             break;
           }
-          e = (ArchiveEntry *)((u8 *)e + esize);
+          entry = (ArchiveEntry *)((u8 *)entry + size);
         }
       }
     }
@@ -399,37 +399,39 @@ end:
  * a CdlLOC. */
 Archive *Archive::Open(char *path, void *dest) {
   CdlFILE file;
-  CdlFILE *fp = &file;
+  CdlFILE *filePtr = &file;
   Archive *arc = 0;
   int tries;
   CdlFILE *found;
-  u32 esize;
+  u32 entrySize;
   u32 i;
-  ArchiveEntry *e;
+  ArchiveEntry *entry;
 
   Cd::s_reading = 1;
   VSync(0);
   tries = 2;
   do {
-    found = CdSearchFile(fp, path);
+    found = CdSearchFile(filePtr, path);
     tries--;
   } while (found == 0 && tries != 0);
   Cd::s_reading = 0;
   VSync(0);
   if (found) {
-    arc = (Archive *)Cd::ReadSectors(Cd::READ_ARCHIVE, &file.pos, 0x800, dest);
-    esize = 0;
-    e = arc->entries;
+    arc = (Archive *)Cd::ReadSectors(Cd::READ_ARCHIVE, &file.pos,
+                                     Cd::SECTOR_SIZE, dest);
+    entrySize = 0;
+    entry = arc->entries;
     if (arc) {
-      esize = arc->entrySize;
-      if (esize == 0) {
-        esize = Archive::ENTRY_SIZE_DEFAULT;
+      entrySize = arc->entrySize;
+      if (entrySize == 0) {
+        entrySize = Archive::ENTRY_SIZE_DEFAULT;
       }
     }
     for (i = 0; i < arc->count; i++) {
-      CdIntToPos(CdPosToInt(&file.pos) + ((e->loc + 0x7FF) >> 11),
-                 (CdlLOC *)&e->loc);
-      e = (ArchiveEntry *)((u8 *)e + esize);
+      CdIntToPos(CdPosToInt(&file.pos) +
+                     ((entry->loc + Cd::SECTOR_SIZE - 1) >> Cd::SECTOR_SHIFT),
+                 (CdlLOC *)&entry->loc);
+      entry = (ArchiveEntry *)((u8 *)entry + entrySize);
     }
   }
   if (arc) {
@@ -441,17 +443,18 @@ Archive *Archive::Open(char *path, void *dest) {
 /* Reads an entry into dest (allocated when 0), checking its CRC;
  * one retry. */
 void *Archive::LoadEntry(const char *name, void *dest, u32 *size) {
-  ArchiveEntry *e;
+  ArchiveEntry *entry;
   int retries;
   int allocated;
 
-  e = FindEntry(name);
+  entry = FindEntry(name);
   retries = 1;
-  if (e) {
+  if (entry) {
     allocated = dest == 0;
   retry:
-    dest = Cd::ReadSectors(Cd::READ_DATA, (CdlLOC *)&e->loc, e->size, dest);
-    if (e->crc != Crc32((u8 *)dest, e->size, 0)) {
+    dest = Cd::ReadSectors(Cd::READ_DATA, (CdlLOC *)&entry->loc, entry->size,
+                           dest);
+    if (entry->crc != Crc32((u8 *)dest, entry->size, 0)) {
       if (retries) {
         if (allocated) {
           free(dest);
@@ -463,7 +466,7 @@ void *Archive::LoadEntry(const char *name, void *dest, u32 *size) {
       printf("Unrecoverable CRC error on block load.\n");
     }
     if (size) {
-      *size = e->size;
+      *size = entry->size;
     }
   }
   return dest;
@@ -484,56 +487,56 @@ int Cd::Start(int arg) {
 
 /* CRC-32 of len bytes at p, continuing from crc: bytes up to a word
  * boundary, then whole words, then the rest of the last word. */
-u32 Crc32(u8 *p, s32 len, u32 crc) {
+u32 Crc32(u8 *data, s32 len, u32 crc) {
   u32 *table = Crc32Table;
-  s32 n;
-  s32 w;
+  s32 count;
+  s32 word;
 
-  if ((s32)p & 3) {
-    n = 4 - ((s32)p & 3);
+  if ((s32)data & 3) {
+    count = 4 - ((s32)data & 3);
     while (len != 0) {
-      if (n == 0)
+      if (count == 0)
         break;
-      n--;
-      crc = table[(*p++ ^ crc) & 0xFF] ^ (crc >> 8);
+      count--;
+      crc = table[(*data++ ^ crc) & 0xFF] ^ (crc >> 8);
       len--;
     }
   }
-  n = len & 3;
+  count = len & 3;
   len >>= 2;
   while (len != 0) {
-    w = *(s32 *)p;
-    p += 4;
+    word = *(s32 *)data;
+    data += 4;
     len--;
-    crc = table[(crc ^ w) & 0xFF] ^ (crc >> 8);
-    w >>= 8;
-    crc = table[(crc ^ w) & 0xFF] ^ (crc >> 8);
-    w >>= 8;
-    crc = table[(crc ^ w) & 0xFF] ^ (crc >> 8);
-    w >>= 8;
-    crc = table[(crc ^ w) & 0xFF] ^ (crc >> 8);
+    crc = table[(crc ^ word) & 0xFF] ^ (crc >> 8);
+    word >>= 8;
+    crc = table[(crc ^ word) & 0xFF] ^ (crc >> 8);
+    word >>= 8;
+    crc = table[(crc ^ word) & 0xFF] ^ (crc >> 8);
+    word >>= 8;
+    crc = table[(crc ^ word) & 0xFF] ^ (crc >> 8);
   }
-  if (n != 0) {
-    w = *(s32 *)p;
+  if (count != 0) {
+    word = *(s32 *)data;
     do {
-      crc = table[(crc ^ w) & 0xFF] ^ (crc >> 8);
-      w >>= 8;
-    } while (--n);
+      crc = table[(crc ^ word) & 0xFF] ^ (crc >> 8);
+      word >>= 8;
+    } while (--count);
   }
   return crc;
 }
 
 /* Upper-cases s in place. */
-char *StrUpper(char *s) {
-  char *p = s;
+char *StrUpper(char *str) {
+  char *c = str;
 
-  while (*p) {
-    if (*p >= 'a' && *p <= 'z') {
-      *p -= 0x20;
+  while (*c) {
+    if (*c >= 'a' && *c <= 'z') {
+      *c -= 'a' - 'A';
     }
-    p++;
+    c++;
   }
-  return s;
+  return str;
 }
 
 /* Sound off: reverb, master volume, the menu bank, then libsnd. */
@@ -575,7 +578,7 @@ int Sound::Init(void) {
 }
 
 /* Master volume to full. */
-void Sound::VolumeMax(void) { SsSetMVol(127, 127); }
+void Sound::VolumeMax(void) { SsSetMVol(VOLUME_MAX, VOLUME_MAX); }
 
 /* Reverb on: type 5, depth 32. */
 void Sound::ReverbOn(void) {
@@ -614,7 +617,7 @@ int Sound::MenuVabTransfer(void) {
  * the other unless h > 256), PAL/NTSC, the screen position (-1: default),
  * then the ordering table and the primitive buffer. 0 if out of memory.
  * The unused RECT is in the original's frame too. */
-int Graphics::Init(int x, int y, int w, int h, int mode, int otSize,
+int Graphics::Init(int x, int y, int width, int height, int mode, int otSize,
                    int primCount, int clear) {
   RECT unused UNUSED;
   DRAWENV *draw;
@@ -627,17 +630,17 @@ int Graphics::Init(int x, int y, int w, int h, int mode, int otSize,
   ExitCriticalSection();
   InitGeom();
   SetGeomScreen(256);
-  if (h <= 256) {
-    SetDefDrawEnv(&s_drawEnv[0], 0, 0, w, h);
-    SetDefDrawEnv(&s_drawEnv[1], 0, 256, w, h);
-    SetDefDispEnv(&s_dispEnv[0], 0, 256, w, h);
-    SetDefDispEnv(&s_dispEnv[1], 0, 0, w, h);
+  if (height <= 256) {
+    SetDefDrawEnv(&s_drawEnv[0], 0, 0, width, height);
+    SetDefDrawEnv(&s_drawEnv[1], 0, 256, width, height);
+    SetDefDispEnv(&s_dispEnv[0], 0, 256, width, height);
+    SetDefDispEnv(&s_dispEnv[1], 0, 0, width, height);
     s_interlaced = 0;
   } else {
-    SetDefDrawEnv(&s_drawEnv[0], 0, 0, w, h);
-    SetDefDrawEnv(&s_drawEnv[1], 0, 0, w, h);
-    SetDefDispEnv(&s_dispEnv[0], 0, 0, w, h);
-    SetDefDispEnv(&s_dispEnv[1], 0, 0, w, h);
+    SetDefDrawEnv(&s_drawEnv[0], 0, 0, width, height);
+    SetDefDrawEnv(&s_drawEnv[1], 0, 0, width, height);
+    SetDefDispEnv(&s_dispEnv[0], 0, 0, width, height);
+    SetDefDispEnv(&s_dispEnv[1], 0, 0, width, height);
     s_interlaced = 1;
   }
   s_drawEnv[0].isbg = s_drawEnv[1].isbg = 0;
