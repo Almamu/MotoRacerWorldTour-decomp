@@ -43,7 +43,7 @@ struct Shadow {
   SVector *Points() { return m_mesh.m_points; }
 
 private:
-  // Place's body: its matrix unturned, at pos (racepanel.cpp)
+  // Place's body: its matrix unturned, at pos (shadow.cpp)
   void UnturnedAt(Vector3 *pos);
 };
 
