@@ -4,6 +4,7 @@
  * (docs/libraries.md). */
 
 #include "pad2.h"
+#include <libpad.h>
 
 void InputStartCom(void) { PadStartCom(); }
 

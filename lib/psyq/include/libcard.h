@@ -7,6 +7,13 @@
 extern "C" {
 #endif
 
+/* The memory cards' driver started (val: also the pads' interrupts' sharing),
+ * run and stopped, and the BIOS's "bu" device started */
+void InitCARD(long val);
+long StartCARD(void);
+long StopCARD(void);
+void _bu_init(void);
+
 int _card_info(int chan);
 int _card_clear(int chan);
 int _card_load(int chan);

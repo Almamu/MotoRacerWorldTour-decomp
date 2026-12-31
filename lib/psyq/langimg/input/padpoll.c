@@ -5,6 +5,7 @@
  * (docs/libraries.md). */
 
 #include "pad2.h"
+#include <libpad.h>
 
 int InputPoll(H *h, int arg) {
   Ev ev;
@@ -40,9 +41,9 @@ int InputPoll(H *h, int arg) {
       }
       if (gInputPads.state[i] == 0) {
         state = PadGetState(gInputPorts[i]);
-        if (state == 2) {
+        if (state == PadStateFindCTP1) {
           gInputPads.state[i] = 1;
-        } else if (state == 6) {
+        } else if (state == PadStateStable) {
           ok = PadSetActAlign(gInputPorts[i], gInputActAlign) != 0;
           gInputPortModes[i] = InputPortMode(i);
           if (gInputMainModes[i] != -1 &&
