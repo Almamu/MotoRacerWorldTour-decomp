@@ -4,7 +4,7 @@
 #include <libetc.h>
 #include <sys/types.h>
 
-/* The stack moved to the scratchpad (0x1F800000) around calls that use a
+/* The stack moved to the scratchpad (getScratchAddr) around calls that use a
  * lot of it: $sp saved in gSpadStackSave, set to a place in the scratchpad
  * (SPAD_STACK_TOP, SPAD_STACK_TOP_END), then read back.
  *
@@ -14,12 +14,9 @@
  * scheduler can move other instructions around it but GCC can't split the
  * constant (chunk_35's CModuleMr3::BikesFrame, docs/matching_techniques.md). */
 
-// The scratchpad's address (1 KB of fast RAM)
-#define SCRATCHPAD 0x1F800000
-
 // The stack's tops in the scratchpad: the usual one, the world's drawing's
-// (CModuleMr3::DrawView's MarkCells and World::Draw), the HUD's update's and
-// the scratchpad's end (the skid marks' drawing)
+// (CModuleMr3::DrawView's MarkCells, World::Draw, Model::Draw), the HUD's
+// update's and the scratchpad's end (the skid marks' drawing)
 #define SPAD_STACK_TOP ((long)getScratchAddr(0xFE))       // 0x1F8003F8
 #define SPAD_STACK_TOP_WORLD ((long)getScratchAddr(0xFC)) // 0x1F8003F0
 #define SPAD_STACK_TOP_HUD ((long)getScratchAddr(0xC0))   // 0x1F800300
