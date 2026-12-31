@@ -1,21 +1,24 @@
 #ifndef LANGIMG_UNITS_H
 #define LANGIMG_UNITS_H
 
+#include <libgte.h>
+
 // The game's units: conversions from the unit a person thinks in to the
 // game's internal scales. Each is a constant expression (it folds to the same
 // constant, so it works in initialisers and case labels and the bytes don't
 // change). Use one only where it gives the original's value exactly; where
 // the value isn't a whole number of the unit, keep the number and say why.
 
-// 12-bit fixed point (4.12, 4096 = 1.0, libgte's ONE): FIXED(0.7) == 0xB33.
-// The game's tuning values are these truncated decimals (0x599, 0x666, 0xB33,
-// 0x1E66, 0x2999 are 0.35, 0.4, 0.7, 1.9, 2.6: bikesound.cpp's pitches), so
-// the cast truncates as theirs did.
-#define FIXED(x) ((int)((x) * 4096))
+// 12-bit fixed point: the SDK's 4.12 (libgte's ONE is 1.0), FIXED(0.7) ==
+// 0xB33. The game's tuning values are these truncated decimals (0x599, 0x666,
+// 0xB33, 0x1E66, 0x2999 are 0.35, 0.4, 0.7, 1.9, 2.6: bikesound.cpp's pitches),
+// so the cast truncates as theirs did.
+#define FIXED(x) ((int)((x) * ONE))
 
-// Angles: 4096 to the turn (rcossin_tbl's index, a & 0xFFF), 0x400 a right
-// angle: DEGREES(90) == 0x400. Exact for multiples of 45 degrees.
-#define DEGREES(d) ((d) * 4096 / 360)
+// Angles: the SDK's, ONE to the turn (rsin/rcos and rcossin_tbl's index,
+// a & 0xFFF), 0x400 a right angle: DEGREES(90) == 0x400. Exact for multiples
+// of 45 degrees.
+#define DEGREES(d) ((d) * ONE / 360)
 
 // The engine's revs (MotoBase::m_revs, m_revsShown, m_idleRevs): 4.12, a
 // fraction of the rev counter's full scale (Dashboard::SetRevs: 4096 puts the
