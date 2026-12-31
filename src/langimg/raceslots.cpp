@@ -803,7 +803,7 @@ void Track::DrawRecords(int a) {
       font = (Font *)gVrmTable[19];
     }
     d->Flip();
-    ShowPicture(0, name);
+    Loading::ShowPicture(0, name);
     d->BeginFrame();
     if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE) {
       b = &((TrackRecords *)&gGameState.m_records[0])[gGameState.m_track];
@@ -867,7 +867,7 @@ void Track::DrawRecords(int a) {
     d->Render();
     d->Flip();
   } else {
-    ShowPicture(1, 0);
+    Loading::ShowPicture(1, 0);
   }
 }
 

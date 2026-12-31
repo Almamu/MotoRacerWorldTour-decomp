@@ -36,7 +36,7 @@ void RaceFlagsClear(u32 *p) { *p = 0; }
 
 /* The loading spinner: 32 lines out from (460, 425), their length
  * swinging between 11 and 16. */
-void LoadingSpinnerDraw(void) {
+void Loading::DrawSpinner(void) {
   LineG3Words p;
   LineG3Words *l = &p;
   int a, r;
@@ -46,7 +46,7 @@ void LoadingSpinnerDraw(void) {
   l->m_colour1 = 0x7F;
   l->m_colour2 = 0x7F;
   l->m_xy0 = 0x01A901CC;
-  r = 16 - gSpinnerSize;
+  r = 16 - s_spinnerSize;
   for (a = 0; a < 0x1000;) {
     int n;
 
@@ -58,18 +58,18 @@ void LoadingSpinnerDraw(void) {
     DrawPrim(l);
     a = n;
   }
-  gSpinnerSize += gSpinnerStep;
-  if (gSpinnerStep > 0) {
-    if (gSpinnerSize >= 5) {
-      gSpinnerStep = -1;
+  s_spinnerSize += s_spinnerStep;
+  if (s_spinnerStep > 0) {
+    if (s_spinnerSize >= 5) {
+      s_spinnerStep = -1;
     }
-  } else if (gSpinnerSize <= 0) {
-    gSpinnerStep = 1;
+  } else if (s_spinnerSize <= 0) {
+    s_spinnerStep = 1;
   }
 }
 
 /* A picture shown full screen: the named one, or the default one. */
-void ShowPicture(int x, const char *name) {
+void Loading::ShowPicture(int x, const char *name) {
   WorkBuf b;
   RECT r;
   void *work;
@@ -86,7 +86,7 @@ void ShowPicture(int x, const char *name) {
       img = 0;
     }
     if (!img) {
-      img = (u8 *)Archive::LoadFile(gDefaultPicture, 0, 0);
+      img = (u8 *)Archive::LoadFile(s_defaultPicture, 0, 0);
     }
     r.w = 512;
     r.h = 512;
@@ -104,7 +104,7 @@ void ShowPicture(int x, const char *name) {
     if (img) {
       free(img);
     }
-    CdDaSetWaitCallback((void (*)(int))LoadingSpinnerDraw);
+    CdDaSetWaitCallback((void (*)(int))DrawSpinner);
     if (work) {
       free(work);
     }
@@ -127,7 +127,7 @@ int GameInit(void) {
   InputSetModes(0x16);
   InputSetRumbleModes(1);
   Cd::Start(0);
-  CdDaSetWaitCallback((void (*)(int))LoadingSpinnerDraw);
+  CdDaSetWaitCallback((void (*)(int))Loading::DrawSpinner);
   gGameInitDone = on;
   gMr3ModuleRunner.Tick(1);
   g = new DisplayHolder(-1, -1, 0x200, 0x100, DisplayBase::KIND_PLAYSTATION);
@@ -164,11 +164,11 @@ void VrmTableFill(void) {
 
 /* The loading screen's .data (0x800C9F14): the spinner's state, the default
  * picture, then two words chunk_72b and chunk_72c read too */
-int gSpinnerSize = 0;
-int gSpinnerStep = 1;
-char gDefaultPicture[] = "data\\Final\\fl256.bs";
+int Loading::s_spinnerSize = 0;
+int Loading::s_spinnerStep = 1;
+char Loading::s_defaultPicture[] = "data\\Final\\fl256.bs";
 int *gVrmTableHashes = 0;
-int gStartPhase = 1;
+int Loading::s_startPhase = 1;
 
 /* This file's .sbss (0x800CC030; docs/data_map.md, ".bss"): the VRAM bank's
  * chunks by id (VrmTableFill fills the first 163), 0x490 bytes, all that's

@@ -2463,7 +2463,7 @@ void Scene::Press(WidgetList *e) {
   } else {
     cur = m_page;
   }
-  StartPhaseSet(2);
+  Loading::SetStartPhase(2);
   if (!e || !e->m_count) {
     return;
   }
