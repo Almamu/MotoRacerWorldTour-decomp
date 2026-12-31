@@ -282,9 +282,9 @@ struct ModelMesh {
 // The scratchpad (getScratchAddr(0)) as the drawers use it: Model::DrawFaces's
 // and Model::DrawCopies's copy of the points and faces from its start,
 // Model::DrawCells's table, the matrix Model::SetMatrix builds and the stack
-// Model::Draw moves there (its top inside the matrix: the GTE holds it by then)
+// Model::Draw moves there (SPAD_STACK_TOP_WORLD, inside the matrix: the GTE
+// holds it by then)
 #define MODEL_SCRATCH_COPY_SIZE 0x378 // the copy's room, before the matrix
-#define MODEL_SCRATCH_STACK ((long)getScratchAddr(0xFC)) // 0x1F8003F0
 
 // Model::DrawCells's table: the cells' ordering table, its shift and the
 // cells' visible flags. The cells' drawers read the shift and the table

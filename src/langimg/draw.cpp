@@ -1739,7 +1739,7 @@ void Model::Draw(Matrix *matrix) {
                      m_mesh->m_pointCount);
   }
   Model::SetMatrix(matrix, m_scale);
-  savedSp = SetSp(MODEL_SCRATCH_STACK);
+  savedSp = SetSp(SPAD_STACK_TOP_WORLD);
   if (m_mesh->m_flags & ModelMesh::FLAG_CELLS) {
     gModelInScratch = 0;
     DrawCells();
