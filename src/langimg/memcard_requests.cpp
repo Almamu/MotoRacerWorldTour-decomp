@@ -45,12 +45,12 @@ int Card::FileSave(int slot, char *name, char *title, u8 *hdr, int size,
     titleChar = header->m_title;
     MemFill(titleChar, 0, sizeof(header->m_title));
     MemFill(header->m_reserved, 0, sizeof(header->m_reserved));
-    blocks = (size + BLOCK_SIZE - 1) / BLOCK_SIZE;
+    blocks = (size + CARD_BLOCK_SIZE - 1) / CARD_BLOCK_SIZE;
     header->m_magic[0] = 'S';
     header->m_magic[1] = 'C';
-    header->m_iconFlag = s_icon[0]->m_frames + ICON_FLAG;
-    blocks *= BLOCK_SIZE;
-    header->m_blocks = blocks / BLOCK_SIZE;
+    header->m_iconFlag = s_icon[0]->m_frames + CARD_ICON_FLAG;
+    blocks *= CARD_BLOCK_SIZE;
+    header->m_blocks = blocks / CARD_BLOCK_SIZE;
     while (*textChar) {
       int glyph = CharToSjis((u8)*textChar++);
 
@@ -97,13 +97,14 @@ int Card::FileReadAll(char *name, int *buf, int size, int flags) {
   case FILE_START:
     file = s_allFd;
     if ((*file = open(name, O_RDONLY | O_NOBUF | O_NOWAIT)) >= 0) {
-      s_allSize[0] = (size + FRAME_SIZE - 1) / FRAME_SIZE * FRAME_SIZE;
+      s_allSize[0] =
+          (size + CARD_FRAME_SIZE - 1) / CARD_FRAME_SIZE * CARD_FRAME_SIZE;
       s_allBuf[0] = (u8 *)buf;
-      s_allEvents[0] = s_allSize[0] / FRAME_SIZE;
+      s_allEvents[0] = s_allSize[0] / CARD_FRAME_SIZE;
       if (!(flags & FILE_KEEP_EVENTS)) {
         EventsClear();
       }
-      s_allTries[0] = FILE_TRIES;
+      s_allTries[0] = CARD_FILE_TRIES;
     again:
       SwReset();
       lseek(s_allFd[0], 0, SEEK_SET);
@@ -125,7 +126,7 @@ int Card::FileReadAll(char *name, int *buf, int size, int flags) {
       result = CardSlot::RESULT_ERROR;
       if (s_allTries[0]) {
         s_allTries[0]--;
-        s_allEvents[0] += s_allSize[0] / FRAME_SIZE;
+        s_allEvents[0] += s_allSize[0] / CARD_FRAME_SIZE;
         goto again;
       }
       break;
@@ -137,7 +138,7 @@ int Card::FileReadAll(char *name, int *buf, int size, int flags) {
       break;
     }
     if (buf) {
-      *buf = Card::s_hwCounts[CardSlot::EVENT_IOE] * PROGRESS_SCALE /
+      *buf = Card::s_hwCounts[CardSlot::EVENT_IOE] * CARD_PROGRESS_SCALE /
              Card::s_allEvents[0];
     }
     break;
@@ -173,7 +174,8 @@ int Card::FileErase(int slot, char *name) {
       } else {
         s_slots[slot].m_count--;
         s_slots[slot].m_free +=
-            (entry->m_entry.size + BLOCK_SIZE - 1) / BLOCK_SIZE << BLOCK_SHIFT;
+            (entry->m_entry.size + CARD_BLOCK_SIZE - 1) / CARD_BLOCK_SIZE
+            << CARD_BLOCK_SHIFT;
         erased = 1;
       }
     }
@@ -232,7 +234,8 @@ int Card::DirRead(int slot, int *out, int mode) {
     if (firstfile(pattern, &entry->m_entry) == &entry->m_entry) {
       do {
         s_slots[slot].m_free -=
-            (entry->m_entry.size + BLOCK_SIZE - 1) / BLOCK_SIZE << BLOCK_SHIFT;
+            (entry->m_entry.size + CARD_BLOCK_SIZE - 1) / CARD_BLOCK_SIZE
+            << CARD_BLOCK_SHIFT;
         if (s_gameOnly[0]) {
           if (!strncmp(entry->m_entry.name, s_prefix[0], strlen(s_prefix[0]))) {
             entry->m_title.m_c[0] = 0;
@@ -248,7 +251,7 @@ int Card::DirRead(int slot, int *out, int mode) {
         }
         s_slots[slot].m_count++;
       } while (nextfile(&entry->m_entry) == &entry->m_entry &&
-               s_slots[slot].m_count != MAX_FILES);
+               s_slots[slot].m_count != CARD_MAX_FILES);
     }
     s_dirIndex[0] = 0;
     if (s_gameOnly[0]) {
@@ -259,7 +262,7 @@ int Card::DirRead(int slot, int *out, int mode) {
           s_dirCount[0] = s_slots[slot].m_gameCount;
           result = FileReadAll(
               pattern, (int *)s_slots[slot].m_dir[s_dirIndex[0]].m_header,
-              HEADER_READ, FILE_START);
+              CARD_HEADER_READ, FILE_START);
         } else {
           result = CardSlot::RESULT_DIR_READ;
         }
@@ -274,7 +277,7 @@ int Card::DirRead(int slot, int *out, int mode) {
           s_dirCount[0] = s_slots[slot].m_count;
           result = FileReadAll(
               pattern, (int *)s_slots[slot].m_dir[s_dirIndex[0]].m_header,
-              HEADER_READ, FILE_START);
+              CARD_HEADER_READ, FILE_START);
         } else {
           result = CardSlot::RESULT_DIR_READ;
         }
@@ -303,7 +306,7 @@ int Card::DirRead(int slot, int *out, int mode) {
                   s_slots[slot].m_dir[s_dirIndex[0]].m_entry.name);
           result = FileReadAll(
               pattern, (int *)s_slots[slot].m_dir[s_dirIndex[0]].m_header,
-              HEADER_READ, FILE_KEEP_EVENTS);
+              CARD_HEADER_READ, FILE_KEEP_EVENTS);
         } else {
           result = CardSlot::RESULT_DIR_READ;
         }
@@ -324,7 +327,7 @@ int Card::DirRead(int slot, int *out, int mode) {
                   s_slots[slot].m_dir[s_dirIndex[0]].m_entry.name);
           result = FileReadAll(
               pattern, (int *)s_slots[slot].m_dir[s_dirIndex[0]].m_header,
-              HEADER_READ, FILE_KEEP_EVENTS);
+              CARD_HEADER_READ, FILE_KEEP_EVENTS);
         } else {
           result = CardSlot::RESULT_DIR_READ;
         }
@@ -332,7 +335,7 @@ int Card::DirRead(int slot, int *out, int mode) {
     }
     if (out) {
       // (four events a header)
-      *out = Card::s_hwCounts[CardSlot::EVENT_IOE] / 4 * PROGRESS_SCALE /
+      *out = Card::s_hwCounts[CardSlot::EVENT_IOE] / 4 * CARD_PROGRESS_SCALE /
              Card::s_dirCount[0];
     }
     break;
@@ -348,7 +351,7 @@ extern const char gCardDirPathFormat[8] __attribute__((section(".rodata"))) =
 int Card::Init(void) {
   int i;
 
-  for (i = 0; i < SLOTS_USED; i++) {
+  for (i = 0; i < CARD_SLOTS_USED; i++) {
     s_slots[i].m_state = CardSlot::STATE_IDLE;
     s_slots[i].m_result = CardSlot::RESULT_BUSY;
     s_slots[i].m_status = CardSlot::EVENT_NONE;
@@ -453,7 +456,7 @@ int Card::Update(int slot, int *out) {
   switch (s_slots[slot].m_state) {
   case CardSlot::STATE_CHECK:
     SwReset();
-    s_infoTries[0] = INFO_TRIES;
+    s_infoTries[0] = CARD_INFO_TRIES;
     if (!_card_info(s_ports[slot])) {
       s_slots[slot].m_result = CardSlot::RESULT_ERROR;
       s_slots[slot].m_state = CardSlot::STATE_IDLE;
@@ -703,9 +706,9 @@ int Card::Update(int slot, int *out) {
     result = s_slots[slot].m_result;
     break;
   case CardSlot::STATE_IDLE:
-    if (s_pollFrames[0] > POLL_FRAMES) {
+    if (s_pollFrames[0] > CARD_POLL_FRAMES) {
       s_pollFrames[0] = 0;
-      s_infoWait[0] = INFO_TRIES;
+      s_infoWait[0] = CARD_INFO_TRIES;
       SwReset();
       _card_info(s_ports[slot]);
     } else {

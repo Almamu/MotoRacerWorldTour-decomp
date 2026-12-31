@@ -151,12 +151,12 @@ int Card::HwResult(void) { return s_hwResult[0]; }
 char gCardSlotFileFormat[] __attribute__((section(".rodata"))) = "bu%02x:%s%s";
 char gUnreadCardEmptyString[] __attribute__((section(".rodata"))) = "";
 
-/* A file read from a card slot, a sector of SECTOR_SIZE bytes at a time, each
- * ending with the sum of what came before: flags 0 opens it and starts on the
- * first sector; flags 1 polls the sector's read, checks its sum, starts on the
- * next (or tries again up to four times) and gives the progress in thousandths.
- * Returns a CardSlot::RESULT_*: BUSY while reading, DONE, NO_CARD, ERROR,
- * BAD_SUM or NOT_OPENED. */
+/* A file read from a card slot, a sector of CARD_SECTOR_SIZE bytes at a time,
+ * each ending with the sum of what came before: flags 0 opens it and starts on
+ * the first sector; flags 1 polls the sector's read, checks its sum, starts on
+ * the next (or tries again up to four times) and gives the progress in
+ * thousandths. Returns a CardSlot::RESULT_*: BUSY while reading, DONE, NO_CARD,
+ * ERROR, BAD_SUM or NOT_OPENED. */
 int Card::FileRead(int slot, char *name, int *buf, int size, int flags) {
   char path[0x20];
   int result = CardSlot::RESULT_BUSY;
@@ -170,11 +170,11 @@ int Card::FileRead(int slot, char *name, int *buf, int size, int flags) {
     HwReset();
     file = s_readFd;
     if ((*file = open(path, O_RDONLY | O_NOBUF | O_NOWAIT)) >= 0) {
-      int sectors = (size + SECTOR_SIZE - 1) / SECTOR_SIZE;
+      int sectors = (size + CARD_SECTOR_SIZE - 1) / CARD_SECTOR_SIZE;
 
       s_readLeft[0] = sectors;
       s_readBuf[0] = (u8 *)buf;
-      s_readEvents[0] = sectors * READ_SECTOR_EVENTS;
+      s_readEvents[0] = sectors * CARD_READ_SECTOR_EVENTS;
       s_readPos[0] = 0;
       EventsClear();
       s_sum[0] = 0;
@@ -197,7 +197,7 @@ int Card::FileRead(int slot, char *name, int *buf, int size, int flags) {
       result = CardSlot::RESULT_NO_CARD;
       break;
     case CardSlot::EVENT_IOE: {
-      sum = Crc32(s_readBuf[0], SECTOR_DATA, s_sum[0]);
+      sum = Crc32(s_readBuf[0], CARD_SECTOR_DATA, s_sum[0]);
 
       if (sum != ((CardSector *)s_readBuf[0])->m_sum) {
         result = CardSlot::RESULT_BAD_SUM;
@@ -209,16 +209,16 @@ int Card::FileRead(int slot, char *name, int *buf, int size, int flags) {
         }
       } else if (--s_readLeft[0]) {
         s_sum[0] = sum;
-        s_readBuf[0] += SECTOR_DATA;
-        s_readPos[0] += SECTOR_SIZE;
+        s_readBuf[0] += CARD_SECTOR_DATA;
+        s_readPos[0] += CARD_SECTOR_SIZE;
       next:
-        s_readTries[0] = FILE_TRIES;
+        s_readTries[0] = CARD_FILE_TRIES;
       again:
         SwReset();
         s_readStart[0] = s_hwCounts[CardSlot::EVENT_IOE];
         lseek(s_readFd[0], s_readPos[0], SEEK_SET);
         result = CardSlot::RESULT_BUSY;
-        read(s_readFd[0], s_readBuf[0], SECTOR_SIZE);
+        read(s_readFd[0], s_readBuf[0], CARD_SECTOR_SIZE);
       } else {
         result = CardSlot::RESULT_DONE;
       }
@@ -226,7 +226,7 @@ int Card::FileRead(int slot, char *name, int *buf, int size, int flags) {
     }
     }
     if (buf) {
-      *buf = Card::s_hwCounts[CardSlot::EVENT_IOE] * PROGRESS_SCALE /
+      *buf = Card::s_hwCounts[CardSlot::EVENT_IOE] * CARD_PROGRESS_SCALE /
              Card::s_readEvents[0];
     }
     break;
@@ -237,10 +237,10 @@ int Card::FileRead(int slot, char *name, int *buf, int size, int flags) {
   return result;
 }
 
-/* A file written to a card slot, SECTOR_DATA bytes at a time, each block with
- * the sum of what came before and read back to check it: flags 0 opens it and
- * starts on the first block; flags 1 polls the write or the read, moves on (or
- * tries again up to four times) and gives the progress in thousandths.
+/* A file written to a card slot, CARD_SECTOR_DATA bytes at a time, each block
+ * with the sum of what came before and read back to check it: flags 0 opens it
+ * and starts on the first block; flags 1 polls the write or the read, moves on
+ * (or tries again up to four times) and gives the progress in thousandths.
  * Returns a CardSlot::RESULT_*: BUSY while writing, DONE, NO_CARD, ERROR,
  * BAD_SUM or NOT_OPENED. */
 int Card::FileWrite(int slot, char *path, u8 *hdr, int size, int flags) {
@@ -256,8 +256,8 @@ int Card::FileWrite(int slot, char *path, u8 *hdr, int size, int flags) {
     if ((*file = open(path, O_RDWR | O_NOBUF | O_NOWAIT)) >= 0) {
       s_writeSrc[0] = hdr;
       s_writePos[0] = 0;
-      s_writeLeft[0] = (size + SECTOR_DATA - 4) / SECTOR_DATA;
-      s_writeEvents[0] = s_writeLeft[0] * WRITE_BLOCK_EVENTS;
+      s_writeLeft[0] = (size + CARD_SECTOR_DATA - 4) / CARD_SECTOR_DATA;
+      s_writeEvents[0] = s_writeLeft[0] * CARD_WRITE_BLOCK_EVENTS;
       EventsClear();
       s_sum[0] = 0;
       goto next;
@@ -280,17 +280,18 @@ int Card::FileWrite(int slot, char *path, u8 *hdr, int size, int flags) {
       break;
     case CardSlot::EVENT_IOE:
       if (!s_writeCheck[0]) {
-        s_writeTries[0] = FILE_TRIES;
+        s_writeTries[0] = CARD_FILE_TRIES;
       reread:
         SwReset();
         s_writeStart[0] = s_hwCounts[CardSlot::EVENT_IOE];
         lseek(s_writeFd[0], s_writePos[0], SEEK_SET);
         result = CardSlot::RESULT_BUSY;
-        read(s_writeFd[0], s_slots[slot].m_block.m_sector.m_data, SECTOR_SIZE);
+        read(s_writeFd[0], s_slots[slot].m_block.m_sector.m_data,
+             CARD_SECTOR_SIZE);
         s_writeCheck[0] = 1;
       } else {
-        sum =
-            Crc32(s_slots[slot].m_block.m_sector.m_data, SECTOR_DATA, s_sum[0]);
+        sum = Crc32(s_slots[slot].m_block.m_sector.m_data, CARD_SECTOR_DATA,
+                    s_sum[0]);
         if (sum != s_slots[slot].m_block.m_sector.m_sum) {
           result = CardSlot::RESULT_BAD_SUM;
         retry:
@@ -307,11 +308,11 @@ int Card::FileWrite(int slot, char *path, u8 *hdr, int size, int flags) {
           }
         } else if (--s_writeLeft[0]) {
           s_sum[0] = s_slots[slot].m_block.m_sector.m_sum;
-          s_writeSrc[0] += SECTOR_DATA;
-          s_writePos[0] += SECTOR_SIZE;
+          s_writeSrc[0] += CARD_SECTOR_DATA;
+          s_writePos[0] += CARD_SECTOR_SIZE;
         next:
-          s_writeTries[0] = FILE_TRIES;
-          sum = Crc32(s_writeSrc[0], SECTOR_DATA, s_sum[0]);
+          s_writeTries[0] = CARD_FILE_TRIES;
+          sum = Crc32(s_writeSrc[0], CARD_SECTOR_DATA, s_sum[0]);
         rewrite: {
           u32 *dst = s_slots[slot].m_block.m_sector.m_data;
           u32 *src = (u32 *)s_writeSrc[0];
@@ -327,7 +328,7 @@ int Card::FileWrite(int slot, char *path, u8 *hdr, int size, int flags) {
           s_writeStart[0] = s_hwCounts[CardSlot::EVENT_IOE];
           lseek(s_writeFd[0], s_writePos[0], SEEK_SET);
           write(s_writeFd[0], s_slots[slot].m_block.m_sector.m_data,
-                SECTOR_SIZE);
+                CARD_SECTOR_SIZE);
         } else {
           result = CardSlot::RESULT_DONE;
         }
@@ -335,8 +336,8 @@ int Card::FileWrite(int slot, char *path, u8 *hdr, int size, int flags) {
       break;
     }
     if (hdr) {
-      *(int *)hdr = Card::s_hwCounts[CardSlot::EVENT_IOE] * PROGRESS_SCALE /
-                    Card::s_writeEvents[0];
+      *(int *)hdr = Card::s_hwCounts[CardSlot::EVENT_IOE] *
+                    CARD_PROGRESS_SCALE / Card::s_writeEvents[0];
     }
     break;
   }
