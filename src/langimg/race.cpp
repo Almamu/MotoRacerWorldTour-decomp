@@ -478,7 +478,7 @@ int Race::EntryRecord(int k) {
         set = m_record->SetOne(value, initials, -1 /* no grid place */,
                                entry->m_index);
         if (set && m_updateTop5) {
-          m_updateTop5 = 1;
+          m_updateTop5 = TOP5_UPDATED;
         }
       }
     }

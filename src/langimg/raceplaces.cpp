@@ -687,7 +687,7 @@ void CModuleMr3::ResetEntry(RaceEntry *b, int n, int k) {
   PlaceBike(n);
   if (!(m_race->m_mode & Race::MODES_STUNTS)) {
     RaceEntryFindSection(b);
-    b->m_pointsRun = -0x7FFF; // not known yet
+    b->m_pointsRun = RACE_ENTRY_POINTS_RUN_UNKNOWN;
     b->m_toLine = 0;
   }
   bike->PlaceColl(m_coll);

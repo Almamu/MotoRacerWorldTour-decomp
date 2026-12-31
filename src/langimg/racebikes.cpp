@@ -314,7 +314,8 @@ void CModuleMr3::ReplayCheck() {
 // (0x80 level), x and z by 512 units (the point's in 32nds of the world's)
 inline int CModuleMr3::BumpAt(CollPos *coll, Vector3 *point) {
   int surface = coll->m_face->m_surface;
-  u8 *map = m_bumps->m_maps[m_bumps->m_bySurface[surface & 7] & 7];
+  u8 *map =
+      m_bumps->m_maps[m_bumps->m_bySurface[surface & COLL_SURFACE_MASK] & 7];
 
   int height;
 
@@ -2352,12 +2353,13 @@ void CModuleMr3::BikeDraw(int index, RaceEntry *entry, Camera *eye,
         // variable for both: the 0x9E then takes $a0 and the texture $v1, as
         // the original's)
         if ((unsigned int)(m_race->m_trackKind - Race::TRACK_SPEED) < 2) {
-          surface = ((MotoBase *)entry->m_bike)->RearSurface() & 7;
+          surface =
+              ((MotoBase *)entry->m_bike)->RearSurface() & COLL_SURFACE_MASK;
           switch (surface) {
-          case 7:
+          case CollFace::SURFACE_SHADED_LIGHT:
             colour = RGB(0x7E, 0x79, 0x6A);
             break;
-          case 6:
+          case CollFace::SURFACE_SHADED:
             colour = RGB(0x7C, 0x6A, 0x34);
             break;
           }
@@ -2416,13 +2418,14 @@ void CModuleMr3::BikeDraw(int index, RaceEntry *entry, Camera *eye,
       lodIndex =
           lod * 2 + detail; // the object's lods: two (the far ones) by detail
       if ((unsigned int)(m_race->m_trackKind - Race::TRACK_SPEED) < 2) {
-        int surface = ((MotoBase *)entry->m_bike)->RearSurface() & 7;
+        int surface =
+            ((MotoBase *)entry->m_bike)->RearSurface() & COLL_SURFACE_MASK;
 
         switch (surface) {
-        case 7:
+        case CollFace::SURFACE_SHADED_LIGHT:
           colour = RGB(0x7E, 0x79, 0x6A);
           break;
-        case 6:
+        case CollFace::SURFACE_SHADED:
           colour = RGB(0x7C, 0x6A, 0x34);
           break;
         }
@@ -2562,7 +2565,7 @@ void RaceEntry::CrashEnd() {
       bike->m_pos.Set(m_startPos);
       m_bike->m_angles = m_startAngles;
       if (!m_checkpoint) {
-        ((CobjetMotoHumain *)bike)->m_surface6Armed = 0;
+        ((CobjetMotoHumain *)bike)->m_runEndArmed = 0;
       }
     } else if (module) {
       Track *track = module->m_track;

@@ -33,13 +33,37 @@ struct CollEdge {
 #define COLL_FACE_EDGE_NONE 0x8000  // m_edges[3]'s, m_split's bit 15: none
 #define COLL_FACE_ANGLE_MASK 0xFFF  // an edge's angle (rcossin_tbl's index)
 #define COLL_FACE_LOCAL_SHIFT 5 // a local position: a position's offset >> 5
+// CollFace::m_surface's low bits: the ground's kind, SURFACE_*
+#define COLL_SURFACE_MASK 7
 
 struct CollFace {
+  // The ground's kinds (m_surface & COLL_SURFACE_MASK; MotoBase::FrontSurface,
+  // RearSurface). The data's names aren't known: these say what the code does
+  // with each (CobjetMotoHumain::SurfaceGrip, MotoAi's line, the rolling and
+  // skid sounds, the shades)
+  enum {
+    SURFACE_TRACK,    // the track: full grip, the AI on its line
+    SURFACE_LOW_GRIP, // off it: the road bikes' grip 0.3, the speed tracks'
+                      // earth sound, the crash's dust
+    SURFACE_LOOSE,    // off it, loose: the road bikes' grip 0.2, earth sound
+    SURFACE_ROUGH,    // off it, loose and low grip (but on track 8); the
+                      // motocross tracks' wooden bridge sound
+    SURFACE_KERB,     // full grip, the speed tracks' vibration sound; the
+                  // supercross AI neither jumps nor leans on it, the others'
+                  // bikes hold their speed
+    SURFACE_SOFT,   // loose, silent
+    SURFACE_SHADED, // the track in shade (the bikes and cars darker, the road
+                    // bikes' sounds with reverb); on the trial tracks the
+                    // ground that ends a run (a wheel low on it)
+    SURFACE_SHADED_LIGHT // the same, a lighter shade
+  };
+
   int m_x;
   union {
     int m_y;      // 24.8: the origin's height, the surface type in the low byte
-    s8 m_surface; // that byte (chunk_41)
+    s8 m_surface; // that byte (chunk_41): SURFACE_*
   };
+
   int m_z;
   short m_nb[COLL_FACE_EDGE_COUNT]; // 0x0C: the neighbours behind each edge, as
                                     // offsets

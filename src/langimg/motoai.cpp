@@ -1247,7 +1247,7 @@ void MotoAi::SetHitVelocity(Vector3 *vel, int crash) {
   m_pos.Copy(m_lastPos + step);
   m_hit = 1;
   if (crash) {
-    m_entry->m_crashAsk = -3;
+    m_entry->m_crashAsk = RaceEntry::CRASH_THROWN;
   } else {
     m_hitFrames = MOTO_AI_HIT_FRAMES;
   }
@@ -1839,21 +1839,25 @@ void MotoAi::Behave(MotoAi *bike, RaceEntry *entry, CModuleMr3 *module,
     if (settings->m_discipline == RaceSettings::DISCIPLINE_SPEED) {
       u32 k = bike->m_surface;
 
-      if (k && k != 4 && k != 6 && k != 7) {
+      if (k != CollFace::SURFACE_TRACK && k != CollFace::SURFACE_KERB &&
+          k != CollFace::SURFACE_SHADED &&
+          k != CollFace::SURFACE_SHADED_LIGHT) {
         bike->m_driveFlags |= (DRIVE_HALF_LINE | DRIVE_SLOWED);
       }
     } else if (settings->m_discipline == RaceSettings::DISCIPLINE_MOTOCROSS) {
       u32 k = bike->m_surface;
 
-      if (k && k != 6 && k != 7) {
+      if (k != CollFace::SURFACE_TRACK && k != CollFace::SURFACE_SHADED &&
+          k != CollFace::SURFACE_SHADED_LIGHT) {
         bike->m_driveFlags |= DRIVE_HALF_LINE;
       }
     } else if (settings->m_discipline == RaceSettings::DISCIPLINE_SUPERCROSS) {
       u32 k = bike->m_surface;
 
-      if (k >= 2 && k != 6 && k != 7 && k != 4) {
+      if (k >= CollFace::SURFACE_LOOSE && k != CollFace::SURFACE_SHADED &&
+          k != CollFace::SURFACE_SHADED_LIGHT && k != CollFace::SURFACE_KERB) {
         bike->m_driveFlags |= DRIVE_HALF_LINE;
-      } else if (k == 4) {
+      } else if (k == CollFace::SURFACE_KERB) {
         bike->m_driveFlags |= (DRIVE_NO_JUMP | DRIVE_NO_LEAN);
       }
     }
@@ -2026,7 +2030,7 @@ void MotoAi::Ground(MotoAi *bike, CollSurface *surface, CModuleMr3 *module) {
       // before the height map's pointer
       kind = bike->m_bodyColl->m_face->m_surface;
       h = module->m_bumps;
-      p = h->m_maps[h->m_bySurface[kind & 7] & 7];
+      p = h->m_maps[h->m_bySurface[kind & COLL_SURFACE_MASK] & 7];
       // pos set before the branch (D88): CSE folds vx's read into 0x64($s1),
       // but vz's stays through pos (in another block, combine can't fold it),
       // the original's $s2, set in the bnez's slot

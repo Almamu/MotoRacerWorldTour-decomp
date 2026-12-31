@@ -174,8 +174,8 @@ public:
   int m_lean;
   int m_lastLean;    // m_lean in the last frame
   s8 m_airBraked;    // braked in the air: a landing soon after loses speed
-  s8 m_briefOffRoad; // the front off road (surfaces 1-3) within 300 ms of the
-                     // road
+  s8 m_briefOffRoad; // the front off road (CollFace::SURFACE_LOW_GRIP to
+                     // SURFACE_ROUGH) within 300 ms of the road
   int m_sinceRoad;   // ms since the front was last on the road
                      // (CobjetMotoHumain::Landing, the road bikes)
   int m_yawStep; // this frame's turn (CobjetMotoHumain::TurnMove turns a slow
@@ -202,11 +202,11 @@ public:
   int m_unused408;  // no use as a field (only its place in the struct)
   s8 m_holdStill; // braked to a stop (or placed): the brakes held on until the
                   // throttle
-  s8 m_frontOnSurface1; // the front on surface 1 (MotoBase::FrontSurface): no
-                        // turned move
-  u8 m_lastFrontOnSurface1; // in the last frame (never read)
-  s8 m_frontOnSurface4;     // the front on surface 4
-                        // (CobjetMotoHumain::SurfaceGrip): flat, its speed held
+  s8 m_frontOnLowGrip;     // the front on CollFace::SURFACE_LOW_GRIP
+                           // (MotoBase::FrontSurface): no turned move
+  u8 m_lastFrontOnLowGrip; // in the last frame (never read)
+  s8 m_frontOnKerb;        // the front on CollFace::SURFACE_KERB
+                    // (CobjetMotoHumain::SurfaceGrip): flat, its speed held
   s8 m_flatTakeoff;    // left the ground with no crouch rate, on the supercross
                        // bikes: its drag changed
   s8 m_crouchReleased; // the 0x200 button let go since the ground: the air
@@ -222,7 +222,7 @@ public:
                      // slow)
   int m_sideLook;    // the trial bikes: +-0x2AA, set and cleared by the shift
                      // buttons (chunk_30's camera)
-  int m_surface4Speed; // the speed along that surface 4 holds it to (-1 off it)
+  int m_kerbSpeed;   // the speed along that the kerb holds it to (-1 off it)
   int m_sideSlope; // the ground's slope across the front wheel's move, past its
                    // limit
   short m_throttle;
@@ -295,20 +295,20 @@ public:
   Vector3 m_highsideDir; // the side it's thrown to
   s8 m_faceHeight; // the wheels take their face's height (chunk_38; else pushed
                    // out of it)
-  s8 m_onSurface6; // the trial bikes: a wheel on surface 6, low (under 0x1000):
-                   // put back after a while
-  s8 m_surface6Armed; // set once off surface 6, cleared when chunk_32 puts the
-                      // bike back
-  s8 m_inSlipstream;  // behind another bike (CobjetMotoHumain::Slipstream;
-                      // chunk_35 clears it each frame)
+  s8 m_onRunEnd;   // the trial bikes: a wheel on the ground ending a run
+                 // (SURFACE_SHADED), low (under 0x1000): put back after a while
+  s8 m_runEndArmed;  // set once off it, cleared when chunk_32 puts the
+                     // bike back
+  s8 m_inSlipstream; // behind another bike (CobjetMotoHumain::Slipstream;
+                     // chunk_35 clears it each frame)
   union {
     s8 m_falls[4]; // 0x52C/0x52D: a fall on the front/back wheel's landing;
                    // 0x52E/0x52F: held at a wall
     u16 m_landingFalls; // the two landing falls, tested together
     int m_fallsWord;    // all four, tested together
   };
-  int m_surface6Time; // ms on surface 6 (chunk_32: put back past 2.2 s, or 0.5
-                      // s)
+  int m_runEndTime; // ms on it (chunk_32: put back past 2.2 s, or 0.5
+                    // s)
   // The crouch, by the 0x200 button: 0x1000 up, eased down to 0 while it's held
   // (or m_crouchForced) and back up; chunk_08's rider crouches by it, and
   // chunk_33 reads it, its rate and the rate at the take-off

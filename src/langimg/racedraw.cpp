@@ -97,7 +97,8 @@ int RaceEntry::PassCheckpoint(CModuleMr3 *o) {
         ok = 0;
       }
       if (ok) {
-        if (m_bike->m_frontColl->m_face->m_surface == 6 &&
+        if (m_bike->m_frontColl->m_face->m_surface ==
+                CollFace::SURFACE_SHADED &&
             m_checkpoint < m_path->m_count - 2) {
           ok = 0;
         }
@@ -123,13 +124,13 @@ int RaceEntry::PassCheckpoint(CModuleMr3 *o) {
 void RaceEntry::Respawn() {
   CobjetMotoHumain *bike = (CobjetMotoHumain *)m_bike;
 
-  if (bike && bike->m_onSurface6 && bike->m_surface6Armed && !PathDone()) {
+  if (bike && bike->m_onRunEnd && bike->m_runEndArmed && !PathDone()) {
     // more than 2.2 s on it, or 0.5 s stopped (ms)
-    if (bike->m_surface6Time > 2200 ||
-        (bike->m_surface6Time > 500 && !bike->m_moveSpeed)) {
+    if (bike->m_runEndTime > 2200 ||
+        (bike->m_runEndTime > 500 && !bike->m_moveSpeed)) {
       bike->PlaceAt(&m_startPos, &m_startAngles);
       if (!m_checkpoint) {
-        bike->m_surface6Armed = 0;
+        bike->m_runEndArmed = 0;
       }
       m_penaltyOn = 1;
     }

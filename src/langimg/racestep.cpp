@@ -475,7 +475,7 @@ void CModuleMr3::BikeEffects() {
     if (entry->Racing()) {
       bike = entry->m_bike;
       matrix = bike->m_matp;
-      surface = bike->RearSurface() & 7;
+      surface = bike->RearSurface() & COLL_SURFACE_MASK;
       if (entry->m_crashStart) {
         int particle;
 
@@ -483,7 +483,7 @@ void CModuleMr3::BikeEffects() {
         // m_motorKind tested twice: the original's second test (bnez) after
         // the 5
         particle = bike->m_motorKind ? 5 : 6;
-        if (bike->m_motorKind || surface == 1) {
+        if (bike->m_motorKind || surface == CollFace::SURFACE_LOW_GRIP) {
           gParticles.Emit(particle, &bike->m_pos, &bike->m_pos, &point,
                           METRES_PER_SECOND(1));
         }

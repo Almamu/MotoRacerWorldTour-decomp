@@ -293,10 +293,10 @@ void CobjetMotoHumain::Reset() {
   m_crashed = 0;
   m_frontNormal.Set(0, ONE, 0);
   m_rearNormal.Set(0, ONE, 0);
-  m_frontOnSurface1 = 0;
-  m_lastFrontOnSurface1 = 0;
-  m_frontOnSurface4 = 0;
-  m_surface4Speed = 0;
+  m_frontOnLowGrip = 0;
+  m_lastFrontOnLowGrip = 0;
+  m_frontOnKerb = 0;
+  m_kerbSpeed = 0;
   m_sideSlope = 0;
   m_sideSlopeOn = 0;
   m_holdStill = 0;
@@ -311,9 +311,9 @@ void CobjetMotoHumain::Reset() {
   m_drifting = 0;
   m_unused458 = 0;
   m_faceHeight = 1;
-  m_onSurface6 = 0;
-  m_surface6Armed = 0;
-  m_surface6Time = 0;
+  m_onRunEnd = 0;
+  m_runEndArmed = 0;
+  m_runEndTime = 0;
   m_falls[0] = 0;
   m_falls[1] = 0;
   m_falls[2] = 0;
@@ -2205,7 +2205,7 @@ void CobjetMotoHumain::DriveStep(int stick, int analog) {
 
         drive = m_heading;
         normal = m_rearNormal;
-        if (m_frontOnSurface4) {
+        if (m_frontOnKerb) {
           Vector3 up;
 
           up.Set(0, ONE, 0);
@@ -2698,7 +2698,7 @@ void CobjetMotoHumain::Move() {
   move.vx = move.vx / 10 * m_frameMs / 100;
   move.vy = move.vy / 10 * m_frameMs / 100;
   move.vz = move.vz / 10 * m_frameMs / 100;
-  if (!m_frontOnSurface1) {
+  if (!m_frontOnLowGrip) {
     TurnMove(&move);
   }
   if (m_speed > METRES_PER_SECOND(2)) {
@@ -2914,7 +2914,7 @@ void CobjetMotoHumain::GroundForce() {
     return;
   }
   grip = 98;
-  if (m_frontOnSurface4 && !m_crouchRate) {
+  if (m_frontOnKerb && !m_crouchRate) {
     int share;
 
     if (m_speed > METRES_PER_SECOND(5)) {
@@ -3323,18 +3323,18 @@ void CobjetMotoHumain::GroundContacts(Vector3 *frontPos,
           sideSlope = sideSlope / 2;
         }
       }
-      m_lastFrontOnSurface1 = m_frontOnSurface1;
+      m_lastFrontOnLowGrip = m_frontOnLowGrip;
       {
         int surface = FrontSurface();
 
         slopeSize = sideSlope >= 0 ? sideSlope : -sideSlope;
-        if (surface == 1) {
-          m_frontOnSurface1 = surface;
+        if (surface == CollFace::SURFACE_LOW_GRIP) {
+          m_frontOnLowGrip = surface;
         } else {
-          m_frontOnSurface1 = 0;
+          m_frontOnLowGrip = 0;
         }
       }
-      if (m_frontOnSurface1) {
+      if (m_frontOnLowGrip) {
         sideSlope = slopeSize * 3 / 2;
       } else if (m_motorKind == MOTOR_DIRT) {
         if (slopeSize > FIXED(0.4)) {
@@ -4116,8 +4116,9 @@ void CobjetMotoHumain::Landing(int pitchInput, int analog) {
   if (m_motorKind == MOTOR_ROAD) {
     int surface;
 
-    // surfaces 1 to 3: off the road
-    if ((surface = FrontSurface()) < 4 && surface > 0) {
+    // off the road (SURFACE_LOW_GRIP to SURFACE_ROUGH)
+    if ((surface = FrontSurface()) < CollFace::SURFACE_KERB &&
+        surface > CollFace::SURFACE_TRACK) {
       if (m_sinceRoad < 301) {
         m_briefOffRoad = 1;
       } else {
@@ -4287,8 +4288,10 @@ void CobjetMotoHumain::Landing(int pitchInput, int analog) {
         crashKind = m_velocity.Dot(m_heading, 26) > 0
                         ? RaceEntry::CRASH_FRONT_WHEEL
                         : RaceEntry::CRASH_BACK_WHEEL;
-        // surface 6: m_surface6Armed's (its meaning isn't known)
-        if (!m_surface6Armed || (FrontSurface() != 6 && RearSurface() != 6) ||
+        // the trial ground that ends a run: m_runEndArmed's
+        if (!m_runEndArmed ||
+            (FrontSurface() != CollFace::SURFACE_SHADED &&
+             RearSurface() != CollFace::SURFACE_SHADED) ||
             m_entry->PathDone()) {
           crash = 0;
         }
@@ -4665,30 +4668,30 @@ void CobjetMotoHumain::VelocityStep() {
         sideSpeed = m_topSpeed << 5;
       }
     }
-    if (m_frontOnSurface4) {
-      if (m_surface4Speed < 0) {
-        m_surface4Speed = forwardSpeed;
+    if (m_frontOnKerb) {
+      if (m_kerbSpeed < 0) {
+        m_kerbSpeed = forwardSpeed;
         if (forwardSpeed > METRES_PER_SECOND(9) << 5) {
-          m_surface4Speed = METRES_PER_SECOND(9) << 5;
+          m_kerbSpeed = METRES_PER_SECOND(9) << 5;
         }
-      } else if (forwardSpeed < m_surface4Speed ||
-                 (m_surface4Speed < METRES_PER_SECOND(4) << 5 &&
-                  m_surface4Speed < forwardSpeed)) {
-        m_surface4Speed = forwardSpeed;
+      } else if (forwardSpeed < m_kerbSpeed ||
+                 (m_kerbSpeed < METRES_PER_SECOND(4) << 5 &&
+                  m_kerbSpeed < forwardSpeed)) {
+        m_kerbSpeed = forwardSpeed;
       }
-      if (m_surface4Speed < METRES_PER_SECOND(3) << 5) {
-        m_surface4Speed = METRES_PER_SECOND(3) << 5;
+      if (m_kerbSpeed < METRES_PER_SECOND(3) << 5) {
+        m_kerbSpeed = METRES_PER_SECOND(3) << 5;
       }
-      if (m_surface4Speed < forwardSpeed) {
-        forwardSpeed -= (forwardSpeed - m_surface4Speed) / 3;
+      if (m_kerbSpeed < forwardSpeed) {
+        forwardSpeed -= (forwardSpeed - m_kerbSpeed) / 3;
       }
     } else {
-      m_surface4Speed = -1;
+      m_kerbSpeed = -1;
     }
     forwardPart.Set(forward);
     forwardPart.MulShift(forwardSpeed, 26);
     turning = 0;
-    if (!m_frontOnSurface1 &&
+    if (!m_frontOnLowGrip &&
         (m_motorKind != MOTOR_DIRT || m_speed <= METRES_PER_SECOND(10))) {
       turning = 1;
     }
@@ -5073,7 +5076,7 @@ void CobjetMotoHumain::PitchStep() {
   }
   motor = m_motor;
   inertia = motor->m_pitchInertia >> 12;
-  if (m_frontOnSurface4) {
+  if (m_frontOnKerb) {
     driven = MULSHIFT(inertia, FIXED(0.4), 12);
   }
   driven = m_pitchRate + m_pitchTorque.vx * m_dt / inertia;
@@ -5166,29 +5169,28 @@ void CobjetMotoHumain::SurfaceGrip() {
   int kind = m_motorKind;
 
   if (kind == MOTOR_ROAD) {
-    // The surfaces' numbers are the ground faces' (MotoBase::RearSurface), what
-    // each is isn't known beyond its grip here; track 8 is the data's
+    // The ground faces' kinds (MotoBase::RearSurface); track 8 is the data's
     int surface = RearSurface();
     int grip = ONE;
 
     switch (surface) {
-    case 1:
+    case CollFace::SURFACE_LOW_GRIP:
       m_offRoad = OFF_ROAD_LOW_GRIP;
       grip = FIXED(0.3);
       break;
-    case 3:
+    case CollFace::SURFACE_ROUGH:
       if (gGameState.m_track != 8) {
         m_offRoad = OFF_ROAD_LOW_GRIP | OFF_ROAD_LOOSE;
         grip = FIXED(0.2);
         break;
       }
-    case 0:
-    case 4:
+    case CollFace::SURFACE_TRACK:
+    case CollFace::SURFACE_KERB:
       m_offRoad = 0;
       grip = ONE;
       break;
-    case 2:
-    case 5:
+    case CollFace::SURFACE_LOOSE:
+    case CollFace::SURFACE_SOFT:
       m_offRoad = OFF_ROAD_LOOSE;
       grip = FIXED(0.2);
       break;
@@ -5203,30 +5205,32 @@ void CobjetMotoHumain::SurfaceGrip() {
     int rear = RearSurface();
 
     m_offRoad = 0;
-    m_onSurface6 = 0;
-    if ((front == 6 || rear == 6) && m_pos.vy < METRES(1)) {
-      m_onSurface6 = 1;
-      m_surface6Time += m_frameMs;
+    m_onRunEnd = 0;
+    if ((front == CollFace::SURFACE_SHADED ||
+         rear == CollFace::SURFACE_SHADED) &&
+        m_pos.vy < METRES(1)) {
+      m_onRunEnd = 1;
+      m_runEndTime += m_frameMs;
     }
-    if (!m_onSurface6) {
-      m_surface6Time = 0;
-      if (!m_surface6Armed) {
-        m_surface6Armed = 1;
+    if (!m_onRunEnd) {
+      m_runEndTime = 0;
+      if (!m_runEndArmed) {
+        m_runEndArmed = 1;
       }
     }
   } else {
     int surface = FrontSurface();
 
     m_faceHeight = 1;
-    m_frontOnSurface4 = 0;
+    m_frontOnKerb = 0;
     m_offRoad = 0;
     switch (surface) {
-    case 3:
+    case CollFace::SURFACE_ROUGH:
       break;
-    case 4:
-      m_frontOnSurface4 = 1;
+    case CollFace::SURFACE_KERB:
+      m_frontOnKerb = 1;
       break;
-    case 5:
+    case CollFace::SURFACE_SOFT:
       m_offRoad = OFF_ROAD_LOOSE;
       break;
     }
@@ -5459,7 +5463,7 @@ int CobjetMotoHumain::Wobble() {
     } else if (m_braking) {
       wobble = m_wobble.m_value * m_speed / m_topSpeed / 16;
     }
-  } else if (m_frontOnSurface4) {
+  } else if (m_frontOnKerb) {
     wobble = m_wobble.m_value / 3;
   } else if (m_groundTime < 600) { // ms
     if (m_landingJolt) {
