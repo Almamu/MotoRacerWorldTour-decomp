@@ -15,6 +15,9 @@
 // unset and, at most 1.0 (16.16), a fraction of the area; then its margins
 // give its inner edges. Its depth is placed after the one before it
 // (Screen::PlaceDepth). A setter clears m_placed.
+// A screen rectangle's least width and height
+#define SCREEN_MIN_SIZE 2
+
 struct Screen {
   enum { UNSET = 0x7FFFFFFF };          // a position or size not set
   enum { WHOLE = 0x10000 };             // 1.0 (16.16): the whole area
@@ -73,9 +76,9 @@ struct Screen {
     Init();
   }
   ~Screen() { Delete(); }
-  void Init();          // chunk_65's: its fields (its lens set up before)
-  void Delete();        // chunk_60's: its ordering tables freed (FreeOt)
-  int GetRect(RECT *r); // its rectangle, if it's placed
+  void Init();             // chunk_65's: its fields (its lens set up before)
+  void Delete();           // chunk_60's: its ordering tables freed (FreeOt)
+  int GetRect(RECT *rect); // its rectangle, if it's placed
   // Where it was placed: its position and size, its inner edges and centre
   int X() { return x; }
   int Width() { return w; }
@@ -86,35 +89,36 @@ struct Screen {
   int Bottom() { return m_bottom; }
   int CentreX() { return m_cx; }
   int CentreY() { return m_cy; }
-  int SetArea(int w, int h); // if both are at least 2
+  int SetArea(int width, int height); // if both are at least SCREEN_MIN_SIZE
   int SetLeft(Screen *nb, int gap);
   int SetRight(Screen *nb, int gap);
   int SetAbove(Screen *nb, int gap);
   int SetBelow(Screen *nb, int gap);
   int SetPrev(Screen *prev);
-  int SetWidth(int v);
-  int SetHeight(int v);
-  int SetX(int v);
-  int SetY(int v);
-  int SetMarginLeft(int v);
-  int SetMarginRight(int v);
-  int SetMarginTop(int v);
-  int SetMarginBottom(int v);
+  int SetWidth(int width);
+  int SetHeight(int height);
+  int SetX(int posX);
+  int SetY(int posY);
+  int SetMarginLeft(int margin);
+  int SetMarginRight(int margin);
+  int SetMarginTop(int margin);
+  int SetMarginBottom(int margin);
   int PlaceNop(); // returns 1
   int PlaceDepth();
   int Place();
   // A size or position: absolute above 1.0 (16.16), else a fraction of the
   // whole less d; stored in *out, or returned (render_world.cpp's inlines)
-  static inline void SizeStore(short *out, int v, int *whole, int d);
-  static inline int SizeFrom(int v, int *whole, int d);
+  static inline void SizeStore(short *out, int size, int *whole, int inset);
+  static inline int SizeFrom(int size, int *whole, int inset);
   void UpdateLens(); // the lens's projection for its size, given to its camera
   // The lens's scale set; for n > 0, its ordering tables (made if it has
   // none) given n and x
-  int AllocOt(int a, int n, int x);
+  int AllocOt(int kind, int length, int margin);
   void FreeOt(); // its ordering tables deleted
   int SetDepth(int depth);
 
-  static void RectMin(RECT *r); // a rectangle made at least 2 by 2
+  static void
+  RectMin(RECT *rect); // a rectangle made at least SCREEN_MIN_SIZE square
 };
 
 #endif

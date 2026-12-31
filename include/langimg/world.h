@@ -16,6 +16,7 @@
 // calls need it: docs/decomp.md, "C++ names")
 // WorldCell::m_sector: none
 #define WORLD_SECTOR_NONE (-1)
+#define WORLD_FACE_TWO_SIDED_SHIFT 8 // WorldFace::FLAG_TWO_SIDED's bit
 // A face's size (WorldFace), and with its colour word (WorldFaceSet::m_wide)
 #define WORLD_FACE_SIZE 8
 #define WORLD_WIDE_FACE_SIZE 12
@@ -143,7 +144,7 @@ struct World {
   // its first point in the mesh's points
   static void Draw();
   static void DrawObjects();
-  static SVector *SetAnchor(int i, SVector *points);
+  static SVector *SetAnchor(int block, SVector *points);
 };
 
 // Each player's view of the ground (chunks 60b-61, 0x74 bytes; the two of them
