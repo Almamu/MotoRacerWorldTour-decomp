@@ -67,7 +67,7 @@ void CModuleGameMenu::OptionKey(Ev *ev, CModule *module, ScenePlayer *player) {
       for (i = 0;
            i < (int)(sizeof(scene->m_players) / sizeof(*scene->m_players));
            i++) {
-        scene->SetKey(Scene::KEY_OPTIONS, i, 0);
+        scene->SetKey(Scene::KEY_OPTION, i, 0);
       }
       vars->m_resume = 1;
       scene->m_flags |= Scene::FLAG_LEAVE;
@@ -81,7 +81,7 @@ void CModuleGameMenu::ClearKeys(int count) {
   m_keysCleared = 1;
   m_keysToSet = count;
   for (i = 0; i < m_keysSet; i++) {
-    m_scene->SetKey(Scene::KEY_OPTIONS, i, 0);
+    m_scene->SetKey(Scene::KEY_OPTION, i, 0);
   }
 }
 
@@ -501,7 +501,7 @@ int CModuleGameMenu::Frame() {
       int i;
 
       for (i = 0; i < m_keysSet; i++) {
-        m_scene->SetKey(Scene::KEY_OPTIONS, i, OptionKey);
+        m_scene->SetKey(Scene::KEY_OPTION, i, OptionKey);
       }
       m_keysSet = 0;
       m_keysDelay = -1;
@@ -615,8 +615,8 @@ int CModuleGameMenu::Frame() {
     m_scene->m_prev = 0;
     m_scene->ClearHistory();
     m_shown = SHOWN_NONE;
-    m_scene->SetKey(Scene::KEY_ALL, 0, 0);
-    m_scene->SetKey(Scene::KEY_ALL, 1, 0);
+    m_scene->SetKey(Scene::KEY_MENU, 0, 0);
+    m_scene->SetKey(Scene::KEY_MENU, 1, 0);
     test = 0;
     restart = 0;
     changeTrack = 0;

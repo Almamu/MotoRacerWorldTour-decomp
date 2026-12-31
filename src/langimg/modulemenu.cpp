@@ -703,7 +703,7 @@ int CModuleMenu::Frame() {
           Quit();
           m_endCine = 1;
           m_endCineCheat = 0;
-          gMr3ModuleRunner.Post(2, -1, ModuleMsg::WHAT_CREATE,
+          gMr3ModuleRunner.Post(2, MODULEMSG_NO_DELAY, ModuleMsg::WHAT_CREATE,
                                 CModule::KIND_MENU, 2, &gMr3RaceArgs,
                                 CModule::FLAG_ACTIVE | CModule::FLAG_VISIBLE |
                                     CModule::FLAG_INPUT);
@@ -731,9 +731,10 @@ int CModuleMenu::Frame() {
       Race::Start();
     } else {
       Quit();
-      gMr3ModuleRunner.Post(
-          2, -1, ModuleMsg::WHAT_CREATE, CModule::KIND_MENU, 2, &gMr3RaceArgs,
-          CModule::FLAG_ACTIVE | CModule::FLAG_VISIBLE | CModule::FLAG_INPUT);
+      gMr3ModuleRunner.Post(2, MODULEMSG_NO_DELAY, ModuleMsg::WHAT_CREATE,
+                            CModule::KIND_MENU, 2, &gMr3RaceArgs,
+                            CModule::FLAG_ACTIVE | CModule::FLAG_VISIBLE |
+                                CModule::FLAG_INPUT);
     }
     break;
   }
@@ -744,7 +745,7 @@ int CModuleMenu::Frame() {
 }
 
 void CModuleMenu::Quit() {
-  gMr3ModuleRunner.Post(0, -1, ModuleMsg::WHAT_DELETE, this);
+  gMr3ModuleRunner.Post(0, MODULEMSG_NO_DELAY, ModuleMsg::WHAT_DELETE, this);
   if (m_scene) {
     m_scene->Free(1, 1);
   }

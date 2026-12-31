@@ -344,18 +344,6 @@ struct Scene {
     STATE_LEFT,      // the scene left (FLAG_LEAVE)
     STATE_TIMED_OUT  // its time limit ran out (FLAG_TIMED_OUT)
   };
-  // The keys (SetKey's, GetKey's): KEY_ALL every button's handler
-  enum {
-    KEY_ALL,
-    KEY_UP,
-    KEY_DOWN,
-    KEY_RIGHT,
-    KEY_LEFT,
-    KEY_PRESS,
-    KEY_BACK,
-    KEY_OPTIONS = 12, // the game menu's options (CModuleGameMenu::OptionKey)
-    KEY_CLEAR = 21
-  };
   // The sounds (PlaySound): a widget's sound, an index into m_sounds, or the
   // event's (m_eventSounds); a table's entry, the sound's id or none
   enum { SOUND_OF_EVENT = -1, SOUND_NONE = -1 };
