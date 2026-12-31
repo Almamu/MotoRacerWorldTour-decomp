@@ -1,18 +1,12 @@
-#include "common.h"
-#include "langimg/anim.h"
 #include "langimg/display.h"
-#include "langimg/frame.h"
-#include "langimg/mesh.h"
 #include "langimg/scene.h"
 #include "langimg/timer.h"
 #include "langimg/ui.h"
-#include "langimg/vecmath.h"
-#include <libgpu.h>
 
-/* What follows the static initializer that ends chunk_61b's file: the layers
- * (called from the scene's code), a rectangle and the copies the poses use (the
- * old chunk_61b's tail; docs/matching/issue-62-langimg-chunk61.md). Nothing
- * marks where its file ends. */
+/* What follows the static initializer that ends chunk_61b's file: the scene's
+ * layers (called from the scene's code; the old chunk_61b's tail,
+ * docs/matching/issue-62-langimg-chunk61.md). A mesh face's helpers
+ * (meshface.cpp) and the poses' copies (pose.cpp) follow it. */
 
 void SceneLayer::SetTiles(int topLeft, int topRight, int bottomLeft,
                           int bottomRight) {
@@ -276,51 +270,5 @@ void SceneLayer::Fade() {
           m_from[i].c[2] + ((m_to[i].c[2] - m_from[i].c[2]) * progress >> 16);
     }
     m_fade += gTimer.m_elapsed << 16;
-  }
-}
-
-MeshFace MeshFace::Quad(int code, const MeshColour *col, u16 p0, u16 p1, u16 p2,
-                        u16 p3) {
-  return MeshFace(code, col, p0, p1, p2, p3);
-}
-
-void MeshFace::SetPoints(u16 p0, u16 p1, u16 p2, u16 p3) {
-  m_points[0] = p0;
-  m_points[1] = p1;
-  m_points[2] = p2;
-  m_points[3] = p3;
-  m_flags |= LAST_POINT_QUAD;
-}
-
-// x and y copied as one word
-void Pose::CopyPositions(PosePosition *to, PosePosition *from, int count) {
-  for (; count != 0; count--) {
-    int xy = *(int *)&from->vx;
-    u16 z = from->vz;
-
-    *(int *)&to->vx = xy;
-    to->vz = z;
-    to++;
-    from++;
-  }
-}
-
-void Pose::ClearPositions(PosePosition *to, int count) {
-  for (; count != 0; count--) {
-    *(int *)&to->vx = 0;
-    to->vz = 0;
-    to++;
-  }
-}
-
-void Pose::CopyAngles(PoseAngles *to, PoseAngles *from, int count) {
-  for (; count != 0; count--) {
-    *to++ = *from++;
-  }
-}
-
-void Pose::ClearAngles(PoseAngles *to, int count) {
-  for (; count != 0; count--) {
-    *(int *)to++ = 0;
   }
 }

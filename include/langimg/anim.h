@@ -277,7 +277,7 @@ struct Pose {
   // defaults
   void CopyFrom(Pose *source);
   // count position or angles entries copied, or cleared (CopyFrom's;
-  // scenelayer.cpp)
+  // pose.cpp)
   static void CopyPositions(PosePosition *to, PosePosition *from, int count);
   static void ClearPositions(PosePosition *to, int count);
   static void CopyAngles(PoseAngles *to, PoseAngles *from, int count);
