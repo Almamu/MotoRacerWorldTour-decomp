@@ -3,7 +3,7 @@
 
 // The HUD's texts and sprites (chunks 44-45): an item drawn on a screen, at a
 // place given in pixels or as a fraction of the screen's size, moved there
-// over a number of frames; texts (their strings kept in a shared buffer,
+// over a time; texts (their strings kept in a shared buffer,
 // gHudTextObjects) and sprites on it. The list of the items shown
 // (gHudVisibleList, made by chunk_71), and the feeds: a row of texts per player
 // that slide in, stay a while and slide out, the ones behind moving up, over a
@@ -29,7 +29,7 @@ public:
   int m_added; // 0x08: when it was added
 
   virtual void Reset() = 0;
-  virtual void Update(int now) = 0;  // the move, at frame now
+  virtual void Update(int now) = 0;  // the move, at time now
   virtual int Draw(Screen *s) = 0;   // placed and drawn, if shown
   virtual void Added() = 0;          // when it's put in the list
   virtual void Release() = 0;        // when it's taken out
@@ -40,13 +40,14 @@ public:
 // An item (0x48 bytes)
 class HudItem : public HudObject {
 public:
-  // 0x10: its place (within 0x1FF: pixels; else a fraction of the screen's
-  // size, << 12)
+  // 0x10: its place (within PIXELS_MAX: pixels; else a fraction of the
+  // screen's size, << 12)
+  enum { PIXELS_MAX = 0x1FF };
   int m_x, m_y;
   int m_fromX,
       m_fromY; // 0x18: a move's start and end, shifted left by m_moveShift
   int m_toX, m_toY;
-  int m_moveStart, m_moveEnd; // 0x28: a move's first and last frames
+  int m_moveStart, m_moveEnd; // 0x28: a move's start and end times (ms)
   int m_moveShift;            // 0x30
   short m_sx, m_sy;           // 0x34: its place on the screen
   int m_colour;               // 0x38
@@ -59,8 +60,8 @@ public:
               // m_flags)
 
   HudItem(); // Reset
-  void MoveTo(int x, int y, int t,
-              short d); // to (x, y) from t frames on, over d
+  // To (x, y) from delay on, over duration (ms, gTimer.m_runTime)
+  void MoveTo(int x, int y, int delay, short duration);
   virtual void Reset();
   virtual void Place(Screen *s);
   virtual void Added();
@@ -79,13 +80,13 @@ public:
 
   HudText(); // HudItem's, Reset
   virtual void Reset();
-  // Drawn with its font, h given its rectangle; 0 without a font
-  virtual int DrawAt(Screen *s, RECT *h);
+  // Drawn with its font, rect given its rectangle; 0 without a font
+  virtual int DrawAt(Screen *s, RECT *rect);
   virtual int Draw(Screen *s); // DrawAt, virtually, without a rectangle
   virtual void Release();      // its string out of gHudTextObjects
   virtual int IsUsed() { return m_text != 0; }
 
-  static int FirstUnused(HudText *o, int n); // of n texts, or -1
+  static int FirstUnused(HudText *texts, int count); // or -1
 };
 
 // A sprite (0x4C bytes)
@@ -112,20 +113,22 @@ struct HudTextPool {
   ~HudTextPool(); // Free
   void Free();
   void Alloc(int n, short size);
-  int Add(const char *t, int len); // a text's index, or -1
-  void Remove(int k);
+  int Add(const char *text, int len); // a text's index, or -1
+  void Remove(int index);
 };
 
 // The list of the items shown (gHudVisibleList, up to 16)
 struct HudList {
+  enum { MAX_ITEMS = 16 };
   HudItem **m_items;
   int m_count;
   int m_free; // the first free place, or -1
 
   HudList();
   void Alloc(int n);
-  int Add(int screen, HudItem *s, short id);
-  HudText *AddText(int screen, const char *t, int x, int y, int col, short id);
+  int Add(int screen, HudItem *item, short id);
+  HudText *AddText(int screen, const char *text, int x, int y, int col,
+                   short id);
   void Remove(int i);
   void RemoveId(int id);
   int HasId(int id);
@@ -159,6 +162,10 @@ struct HudFeedSlot {
 
 // A feed: a player's row of texts (0x20 bytes)
 struct HudFeed {
+  enum {
+    MAX_SLOTS = 16,
+    TEXT_GAP = 10 // pixels between two texts
+  };
   int m_count;          // places
   int m_screen;         // the player's
   int m_serial;         // the next text's number
@@ -178,8 +185,8 @@ struct HudFeed {
   void SlotShown(HudFeedSlot *s, int now);
   void SlotOut(HudFeedSlot *s, int now);
   void Update();
-  int Add(const char *text, int life, int font, int col, int align, int d,
-          int mask);
+  int Add(const char *text, int life, int font, int col, int align,
+          int duration, int mask);
   void Remove(HudFeedSlot *s);
   void Clear();
   int FirstFree();
@@ -187,6 +194,7 @@ struct HudFeed {
 
 extern HudList *gHudVisibleList;
 extern HudTextPool gHudTextObjects;
-extern HudSprite gHudSprites[4];
+const int HUD_SPRITES = 4;
+extern HudSprite gHudSprites[HUD_SPRITES];
 
 #endif

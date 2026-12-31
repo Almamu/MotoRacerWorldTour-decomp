@@ -28,9 +28,9 @@ HudItem::HudItem() { Reset(); }
 
 void HudItem::Reset() {
   m_kind = KIND_TEXT;
-  m_colour = 0xFFFF;
+  m_colour = 0xFFFF; // yellow (red and green full)
   m_align = 0;
-  m_drawMode = 8;
+  m_drawMode = Font::MODE_COLOUR;
   m_drawLevel = 0;
   m_mask = -1;
   m_moveStart = 0;
@@ -39,106 +39,106 @@ void HudItem::Reset() {
 
 /* The item's place on the screen: its own in pixels, or a fraction of the
  * screen's inner size, from its inner corner. */
-void HudItem::Place(Screen *x) {
-  int a = m_x;
-  int b = m_y;
-  int sa = x->m_innerW;
-  int sb = x->m_innerH;
-  int ob = x->m_top;
-  int oa = x->m_left;
+void HudItem::Place(Screen *screen) {
+  int placeX = m_x;
+  int placeY = m_y;
+  int innerW = screen->m_innerW;
+  int innerH = screen->m_innerH;
+  int top = screen->m_top;
+  int left = screen->m_left;
 
-  if ((u32)(a + 0x1FF) >= 0x3FF) {
-    a = ((a >> 12) * sa) >> 12;
+  if ((u32)(placeX + PIXELS_MAX) >= 2 * PIXELS_MAX + 1) {
+    placeX = ((placeX >> 12) * innerW) >> 12;
   }
   {
-    int c; // the second in a variable of its own (scaled in place, b's copy is
-           // missing)
+    int screenY; // in a variable of its own (scaled in place, placeY's copy
+                 // is missing)
 
-    if ((u32)(b + 0x1FF) >= 0x3FF) {
-      c = ((b >> 12) * sb) >> 12;
+    if ((u32)(placeY + PIXELS_MAX) >= 2 * PIXELS_MAX + 1) {
+      screenY = ((placeY >> 12) * innerH) >> 12;
     } else {
-      c = b;
+      screenY = placeY;
     }
 
-    a += oa;
-    c += ob;
-    m_sx = a;
-    m_sy = c;
+    placeX += left;
+    screenY += top;
+    m_sx = placeX;
+    m_sy = screenY;
   }
 }
 
-/* A move from the position to (x, y) set up over d frames from frame t: both
- * ends shifted left as far as the larger distance's leading zeros allow
+/* A move from the position to (x, y) set up over duration ms from delay ms on:
+ * both ends shifted left as far as the larger distance's leading zeros allow
  * (GTE_LZC). One variable for both distances (a global pseudo: x's distance and
  * the 30 then share $v0) and a count of each branch's own (local to its block,
  * $v1). */
-void HudItem::MoveTo(int x, int y, int t, short d) {
-  int sx = 0;
-  int sy = 0;
-  int ox = m_x;
-  int oy = m_y;
-  int dd;
-  int s;
+void HudItem::MoveTo(int x, int y, int delay, short duration) {
+  int shiftX = 0;
+  int shiftY = 0;
+  int fromX = m_x;
+  int fromY = m_y;
+  int distance;
+  int shift;
 
-  m_moveStart = gTimer.m_runTime + t;
-  m_moveEnd = m_moveStart + d;
-  if (x != ox) {
-    int lz;
+  m_moveStart = gTimer.m_runTime + delay;
+  m_moveEnd = m_moveStart + duration;
+  if (x != fromX) {
+    int leadingZeros;
 
-    dd = x - ox;
-    GTE_LZC(lz, dd);
-    sx = 30 - lz;
+    distance = x - fromX;
+    GTE_LZC(leadingZeros, distance);
+    shiftX = 30 - leadingZeros;
   }
-  dd = y - oy;
-  if (y != oy) {
-    int lz;
+  distance = y - fromY;
+  if (y != fromY) {
+    int leadingZeros;
 
-    GTE_LZC(lz, dd);
-    sy = 30 - lz;
+    GTE_LZC(leadingZeros, distance);
+    shiftY = 30 - leadingZeros;
   }
-  s = sy;
-  if (s < sx) {
-    s = sx;
+  shift = shiftY;
+  if (shift < shiftX) {
+    shift = shiftX;
   }
-  m_fromX = ox << s;
-  m_fromY = oy << s;
-  m_toX = x << s;
-  m_toY = y << s;
-  m_moveShift = s;
+  m_fromX = fromX << shift;
+  m_fromY = fromY << shift;
+  m_toX = x << shift;
+  m_toY = y << shift;
+  m_moveShift = shift;
 }
 
 void HudItem::Added() {}
 
-/* The move set up by HudItem::MoveTo at frame now: the position between its
+/* The move set up by HudItem::MoveTo at time now: the position between its
  * ends, or the end once it's past (the move then over). */
 void HudItem::Update(int now) {
   int last = m_moveEnd;
   int first = m_moveStart;
-  int s = m_moveShift;
-  int x0 = m_fromX;
-  int x1 = m_toX;
-  int y0 = m_fromY;
-  int y1 = m_toY;
-  int f;
+  int shift = m_moveShift;
+  int fromX = m_fromX;
+  int toX = m_toX;
+  int fromY = m_fromY;
+  int toY = m_toY;
+  int progress;
 
   if (first < last && now >= first) {
     if (last < now) {
-      m_x = x1 >> s;
-      m_y = y1 >> s;
+      m_x = toX >> shift;
+      m_y = toY >> shift;
       m_moveStart = 0;
       m_moveEnd = 0;
       return;
     }
-    f = ((now - first) << 16) / (last - first);
-    m_x = (x0 >> s) + MULSHIFT(x1 - x0, f, s + 16);
-    m_y = (y0 >> s) + MULSHIFT(y1 - y0, f, s + 16);
+    progress = ((now - first) << 16) / (last - first);
+    m_x = (fromX >> shift) + MULSHIFT(toX - fromX, progress, shift + 16);
+    m_y = (fromY >> shift) + MULSHIFT(toY - fromY, progress, shift + 16);
   }
 }
 
-int HudItem::Draw(Screen *s) {
+int HudItem::Draw(Screen *screen) {
   if (m_mask & gModuleAdding->m_frames) {
-    m_colour &= 0xFFFFFF;
-    Place(s);
+    m_colour &= 0xFFFFFF; // its code byte dropped
+    Place(screen);
     return 1;
   }
   return 0;
@@ -151,20 +151,20 @@ HudText::HudText() { Reset(); }
 void HudText::Reset() {
   HudItem::Reset();
   m_kind = KIND_TEXT;
-  m_font = 0x12;
+  m_font = 0x12; // Vrm::s_table's font
   m_text = 0;
   m_slot = -1;
 }
 
 /* A text drawn: its colour and its mode set when they changed, then its text
  * with the font picked by the value at 0x4A; 0 without a font. */
-int HudText::DrawAt(Screen *a, RECT *h) {
-  int r = 0;
+int HudText::DrawAt(Screen *screen, RECT *rect) {
+  int drawable = 0;
   Font *font = (Font *)Vrm::s_table[m_font];
 
   if (font) {
-    r = 1;
-    if (HudItem::Draw(a)) {
+    drawable = 1;
+    if (HudItem::Draw(screen)) {
       Font::s_flags = m_align;
       if (m_colour != Font::s_colour) {
         Font::s_colour = m_colour;
@@ -175,13 +175,13 @@ int HudText::DrawAt(Screen *a, RECT *h) {
         Font::s_grey = m_drawLevel;
         Font::SetColour();
       }
-      font->Draw(m_text, m_sx, m_sy, h);
+      font->Draw(m_text, m_sx, m_sy, rect);
     }
   }
-  return r;
+  return drawable;
 }
 
-int HudText::Draw(Screen *s) { return DrawAt(s, 0); }
+int HudText::Draw(Screen *screen) { return DrawAt(screen, 0); }
 
 void HudText::Release() {
   gHudTextObjects.Remove(m_slot);
@@ -212,63 +212,64 @@ void HudTextPool::Free() {
   m_end = 0;
 }
 
-void HudTextPool::Alloc(int n, short m) {
-  HudText *a;
-  short k = n;
+void HudTextPool::Alloc(int count, short size) {
+  HudText *texts;
+  short textCount = count;
 
-  m_count = n;
-  m_size = m;
-  a = new HudText[k];
-  m_items = a;
+  m_count = count;
+  m_size = size;
+  texts = new HudText[textCount];
+  m_items = texts;
   m_end = m_buf = new char[m_size];
 }
 
 /* A text kept for the first text whose virtual function 6 returns 0: copied
  * into the buffer's free space when it fits; the text's index, or -1. */
-int HudTextPool::Add(const char *t, int len) {
-  int r = -1;
+int HudTextPool::Add(const char *text, int len) {
+  int index = -1;
 
-  if (t && m_buf) {
-    r = HudText::FirstUnused(m_items, m_count);
+  if (text && m_buf) {
+    index = HudText::FirstUnused(m_items, m_count);
     if (len == -1) {
-      len = strlen(t);
+      len = strlen(text);
     }
-    if (r != -1 && len < (int)(m_buf + m_size - m_end)) {
-      HudText *s = &m_items[r];
+    if (index != -1 && len < (int)(m_buf + m_size - m_end)) {
+      HudText *item = &m_items[index];
 
-      s->m_text = m_end;
-      strcpy(m_end, t);
+      item->m_text = m_end;
+      strcpy(m_end, text);
       m_end += len + 1;
     }
   }
-  return r;
+  return index;
 }
 
 /* A text's string taken out of the buffer: the strings after it moved down over
  * it and their texts' pointers moved with them. */
-void HudTextPool::Remove(int k) {
-  if (k >= 0 && k < m_count) {
-    HudText *s = &m_items[k];
-    int n = 0;
+void HudTextPool::Remove(int index) {
+  if (index >= 0 && index < m_count) {
+    HudText *item = &m_items[index];
+    int length = 0;
 
-    if (s->m_text) {
+    if (item->m_text) {
       int i;
-      HudText *e;
-      char *d, *f;
+      HudText *other;
+      char *dest, *src;
 
-      n = strlen(s->m_text) + 1;
-      for (i = 0, e = m_items; i < m_count; i++, e++) {
-        if (i != k && s->m_text < e->m_text) {
-          e->m_text -= n;
+      length = strlen(item->m_text) + 1;
+      for (i = 0, other = m_items; i < m_count; i++, other++) {
+        if (i != index && item->m_text < other->m_text) {
+          other->m_text -= length;
         }
       }
-      for (d = s->m_text, f = d + n; d < m_end; d++, f++) {
-        *d = *f;
+      for (dest = item->m_text, src = dest + length; dest < m_end;
+           dest++, src++) {
+        *dest = *src;
       }
     }
-    s->m_text = 0;
-    s->m_slot = -1;
-    m_end -= n;
+    item->m_text = 0;
+    item->m_slot = -1;
+    m_end -= length;
   }
 }
 
@@ -280,19 +281,19 @@ void HudSprite::Reset() {
   m_image = -1;
 }
 
-int HudSprite::Draw(Screen *a) {
-  int r = 0;
+int HudSprite::Draw(Screen *screen) {
+  int drawn = 0;
 
-  if (HudItem::Draw(a)) {
+  if (HudItem::Draw(screen)) {
     gSpriteMode = m_drawMode;
     gSpriteLevel = m_drawLevel;
     gSpriteColour.m_word = m_colour;
-    r = ((VrmTexture *)Vrm::s_table[m_image])->Draw(m_align, m_sx, m_sy);
-    if (!r) {
+    drawn = ((VrmTexture *)Vrm::s_table[m_image])->Draw(m_align, m_sx, m_sy);
+    if (!drawn) {
       Release();
     }
   }
-  return r;
+  return drawn;
 }
 
 HudList::HudList() {
@@ -301,72 +302,72 @@ HudList::HudList() {
   m_free = -1;
 }
 
-void HudList::Alloc(int n) {
-  if (n > 0) {
-    if (n > 16) {
-      n = 16;
+void HudList::Alloc(int count) {
+  if (count > 0) {
+    if (count > MAX_ITEMS) {
+      count = MAX_ITEMS;
     }
-    m_items = new HudItem *[n];
-    m_count = n;
-    memset(m_items, 0, n * 4);
+    m_items = new HudItem *[count];
+    m_count = count;
+    memset(m_items, 0, count * sizeof(HudItem *));
     HudList::Clear();
     m_free = HudList::FirstFree();
   }
 }
 
 /* s put in the first free place, with its kind and id; its index, or -1. */
-int HudList::Add(int a, HudItem *s, short b) {
-  int r = -1;
+int HudList::Add(int screen, HudItem *item, short id) {
+  int index = -1;
 
-  if (m_free != -1 && s) {
-    r = m_free;
-    m_items[r] = s;
-    s->m_added = gTimer.m_runTime;
-    s->m_screen = a;
-    s->m_id = b;
-    s->Added();
+  if (m_free != -1 && item) {
+    index = m_free;
+    m_items[index] = item;
+    item->m_added = gTimer.m_runTime;
+    item->m_screen = screen;
+    item->m_id = id;
+    item->Added();
     m_free = HudList::FirstFree();
   }
-  return r;
+  return index;
 }
 
 /* A text shown: its string kept in gHudTextObjects' buffer, the text added to
  * the list, given its position and colour; 0 when either is full. */
-HudText *HudList::AddText(int a, const char *t, int x, int y, int col,
-                          short h) {
-  HudText *s = 0;
-  int r = -1;
+HudText *HudList::AddText(int screen, const char *text, int x, int y, int col,
+                          short id) {
+  HudText *item = 0;
+  int index = -1;
 
-  if (t) {
-    int k = gHudTextObjects.Add(t, -1);
+  if (text) {
+    int slot = gHudTextObjects.Add(text, -1);
 
-    if (k != -1) {
-      s = &gHudTextObjects.m_items[k];
-      r = HudList::Add(a, s, h);
-      if (r != -1) {
-        s->m_x = x;
-        s->m_y = y;
-        s->m_colour = col;
-        s->m_life = -1;
-        s->m_slot = k;
+    if (slot != -1) {
+      item = &gHudTextObjects.m_items[slot];
+      index = HudList::Add(screen, item, id);
+      if (index != -1) {
+        item->m_x = x;
+        item->m_y = y;
+        item->m_colour = col;
+        item->m_life = -1;
+        item->m_slot = slot;
       } else {
-        gHudTextObjects.Remove(k);
+        gHudTextObjects.Remove(slot);
       }
     }
   }
-  if (r == -1) {
-    s = 0;
+  if (index == -1) {
+    item = 0;
   }
-  return s;
+  return item;
 }
 
 /* The item at i released and its place freed. */
 void HudList::Remove(int i) {
   if (i >= 0 && i < m_count) {
-    HudItem *s = m_items[i];
+    HudItem *item = m_items[i];
 
-    if (s) {
-      s->Release();
+    if (item) {
+      item->Release();
     }
     m_items[i] = 0;
     m_free = i;
@@ -376,14 +377,14 @@ void HudList::Remove(int i) {
 /* The items with this id removed. */
 void HudList::RemoveId(int id) {
   int i = m_count - 1;
-  HudItem **p = &m_items[i];
+  HudItem **entry = &m_items[i];
 
   if (i > 0) {
     do {
-      if (*p && (*p)->m_id == id) {
+      if (*entry && (*entry)->m_id == id) {
         HudList::Remove(i);
       }
-      p--;
+      entry--;
     } while (--i >= 0);
   }
 }
@@ -391,14 +392,14 @@ void HudList::RemoveId(int id) {
 /* An item with this id in the list. */
 int HudList::HasId(int id) {
   int i = m_count - 1;
-  HudItem **p = &m_items[i];
+  HudItem **entry = &m_items[i];
 
   if (i > 0) {
     do {
-      if (*p && (*p)->m_id == id) {
+      if (*entry && (*entry)->m_id == id) {
         return 1;
       }
-      p--;
+      entry--;
     } while (--i >= 0);
   }
   return 0;
@@ -418,29 +419,29 @@ void HudList::Clear() {
 
 /* The first free place in the list, or -1. */
 int HudList::FirstFree() {
-  int r = -1;
+  int index = -1;
 
   if (m_items) {
-    int n = m_count;
+    int left = m_count;
     int i = 0;
-    HudItem **p = m_items;
+    HudItem **entry = m_items;
 
-    if (n > 0) {
-      if (!*p++) {
-        r = 0;
+    if (left > 0) {
+      if (!*entry++) {
+        index = 0;
         goto done;
       }
       do {
-        if (--n == 0) {
+        if (--left == 0) {
           goto done;
         }
         i++;
-      } while (*p++);
-      r = i;
+      } while (*entry++);
+      index = i;
     }
   }
 done:
-  return r;
+  return index;
 }
 
 /* Each item from the last: removed when forced, or when its time is up (-1
@@ -449,21 +450,22 @@ void HudList::Update(int force) {
   if (m_items) {
     int now = gTimer.m_runTime;
     int i = m_count - 1;
-    HudItem **p = &m_items[i];
+    HudItem **entry = &m_items[i];
 
     do {
-      HudItem *o = *p;
+      HudItem *item = *entry;
 
-      if (o) {
-        int t = o->m_life;
+      if (item) {
+        int life = item->m_life;
 
-        if (force || (t != 0 && (t == -1 || o->m_added + t < now))) {
+        if (force ||
+            (life != 0 && (life == -1 || item->m_added + life < now))) {
           HudList::Remove(i);
         } else {
-          o->Update(now);
+          item->Update(now);
         }
       }
-      p--;
+      entry--;
     } while (--i >= 0);
   }
 }
@@ -476,28 +478,28 @@ void HudList::Draw(int id) {
   int set = 0;
 
   if (m_items) {
-    HudItem **p = m_items;
-    int n = m_count - 1;
+    HudItem **entry = m_items;
+    int left = m_count - 1;
 
     do {
-      HudItem *o = *p;
+      HudItem *item = *entry;
 
-      if (o && o->IsUsed() && (s8)o->m_screen == id) {
-        Screen *v;
+      if (item && item->IsUsed() && (s8)item->m_screen == id) {
+        Screen *view;
 
         if (!set) {
-          Camera::SetGteMatrix(0, 0x80000);
+          Camera::SetGteMatrix(0, Camera::SCALE_ONE / 2);
           set = 1;
         }
         if (cam != id) {
-          v = gDisplay->SelectScreen(id);
+          view = gDisplay->SelectScreen(id);
         } else {
-          v = gScreen;
+          view = gScreen;
         }
-        o->Draw(v);
+        item->Draw(view);
       }
-      p++;
-    } while (--n);
+      entry++;
+    } while (--left);
   }
 }
 
@@ -510,7 +512,7 @@ HudFeedSlot::HudFeedSlot() {
   m_life = 0;
 }
 
-void HudFeedSlot::Draw(Screen *s) { m_item->DrawAt(s, &m_rect); }
+void HudFeedSlot::Draw(Screen *screen) { m_item->DrawAt(screen, &m_rect); }
 
 HudFeed::HudFeed() {
   m_screen = -1;
@@ -532,19 +534,19 @@ void HudFeed::Free() {
   }
 }
 
-void HudFeed::Alloc(int n) {
-  HudFeedSlot *a;
+void HudFeed::Alloc(int count) {
+  HudFeedSlot *slots;
 
-  if (n > 16) {
-    n = 16;
+  if (count > MAX_SLOTS) {
+    count = MAX_SLOTS;
   }
-  m_count = n;
-  a = new HudFeedSlot[n];
-  m_slots = a;
+  m_count = count;
+  slots = new HudFeedSlot[count];
+  m_slots = slots;
 }
 
-void HudFeed::SetScreen(int a) {
-  m_screen = a;
+void HudFeed::SetScreen(int screen) {
+  m_screen = screen;
   m_view = 0;
 }
 
@@ -552,69 +554,70 @@ void HudFeed::SetScreen(int a) {
  * it (one shown only when its mask is on), then a dark box over the view's area
  * (gouraud, semi-transparent) and its mode. */
 void HudFeed::Draw() {
-  HudFeedSlot *e = m_first;
+  HudFeedSlot *slot = m_first;
 
-  if (e) {
-    Screen *h = gDisplay->SelectScreen(m_screen);
-    RECT r;
-    u32 *p;
+  if (slot) {
+    Screen *screen = gDisplay->SelectScreen(m_screen);
+    RECT rect;
+    u32 *packet;
     u32 grey;
-    u32 *q;
+    u32 *modePacket;
 
     if (!m_view) {
-      m_view = h;
+      m_view = screen;
     }
     do {
-      int k = e->m_state;
+      int state = slot->m_state;
 
-      if (k) {
-        if (k != HudFeedSlot::STATE_SHOWN ||
-            (e->m_item->m_mask & gModuleAdding->m_frames)) {
-          e->Draw(h);
+      if (state) {
+        if (state != HudFeedSlot::STATE_SHOWN ||
+            (slot->m_item->m_mask & gModuleAdding->m_frames)) {
+          slot->Draw(screen);
         }
       }
-      e = e->m_next;
-    } while (e);
-    h->GetRect(&r);
-    r.h += r.y;
-    r.w = m_last->m_rect.x + m_last->m_rect.w;
-    p = (u32 *)gPacketNext;
+      slot = slot->m_next;
+    } while (slot);
+    screen->GetRect(&rect);
+    rect.h += rect.y;
+    rect.w = m_last->m_rect.x + m_last->m_rect.w;
+    packet = (u32 *)gPacketNext;
     grey = 0x808080; // in a variable: loaded before the code word
-    p[0] = 0x08000000;
-    p[1] = 0x3A808080;
-    p[3] = 0;
-    p[5] = grey;
-    p[7] = 0;
-    p[2] = (u16)r.x | (r.y << 16);
-    p[4] = (u16)r.w | (r.y << 16);
-    p[6] = (u16)r.x | (r.h << 16);
-    p[8] = (u16)r.w | (r.h << 16);
+    packet[0] = 8 << GPU_TAG_LEN_SHIFT;
+    packet[1] = ((GPU_POLY_G4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) | 0x808080;
+    packet[3] = 0;
+    packet[5] = grey;
+    packet[7] = 0;
+    packet[2] = (u16)rect.x | (rect.y << 16);
+    packet[4] = (u16)rect.w | (rect.y << 16);
+    packet[6] = (u16)rect.x | (rect.h << 16);
+    packet[8] = (u16)rect.w | (rect.h << 16);
     ADD_PRIM(gOt + 1, gPacketNext);
     // The mode packet through a pointer of its own, copied from the reloaded
     // global
-    q = (u32 *)gPacketNext;
-    q[9] = 0x01000000;
-    q += 9;
-    q[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER |
-            2 << GPU_DRAW_RATE_SHIFT);
-    gPacketNext = (u8 *)q;
-    ADD_PRIM(gOt + 1, q);
+    modePacket = (u32 *)gPacketNext;
+    modePacket[9] = 1 << GPU_TAG_LEN_SHIFT; // after the quad (9 words)
+    modePacket += 9;
+    // Rate 2: the box subtracted from what's behind
+    modePacket[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER |
+                     2 << GPU_DRAW_RATE_SHIFT);
+    gPacketNext = (u8 *)modePacket;
+    ADD_PRIM(gOt + 1, modePacket);
     // A workaround: the step in a do { } while (0), whose loop weight gives
     // the pointer $v0 (19 off without)
     // (docs/decomp.md, "Steering that stays")
     do {
-      q += 2;
+      modePacket += 2;
     } while (0);
-    gPacketNext = (u8 *)q;
+    gPacketNext = (u8 *)modePacket;
   }
 }
 
-void HudFeed::SlotIn(HudFeedSlot *r, int a) {
-  r->m_item->Update(a);
-  if (r->m_item->m_moveEnd == r->m_item->m_moveStart) {
-    r->m_item->m_added = a;
-    r->m_item->m_life = r->m_life;
-    r->m_state = HudFeedSlot::STATE_SHOWN;
+void HudFeed::SlotIn(HudFeedSlot *slot, int now) {
+  slot->m_item->Update(now);
+  if (slot->m_item->m_moveEnd == slot->m_item->m_moveStart) {
+    slot->m_item->m_added = now;
+    slot->m_item->m_life = slot->m_life;
+    slot->m_state = HudFeedSlot::STATE_SHOWN;
   }
 }
 
@@ -623,148 +626,150 @@ void HudFeed::SlotIn(HudFeedSlot *r, int a) {
 
 /* A shown text past its time: it slides down and out, the ones after it move up
  * into its place. */
-void HudFeed::SlotShown(HudFeedSlot *s, int x) {
-  HudText *v;
-  HudFeedSlot *p;
+void HudFeed::SlotShown(HudFeedSlot *slot, int now) {
+  HudText *item;
+  HudFeedSlot *next;
 
-  s->m_item->Update(x);
-  v = s->m_item;
-  if (v->m_added + v->m_life < x) {
-    s->m_state = HudFeedSlot::STATE_OUT;
-    v->MoveTo(v->m_x, v->m_y + 30, 0, 150);
-    for (p = s->m_next; p; p = p->m_next) {
-      if (p->m_state >= HudFeedSlot::STATE_IN &&
-          p->m_state <= HudFeedSlot::STATE_SHOWN) {
-        HudText *w = p->m_item;
+  slot->m_item->Update(now);
+  item = slot->m_item;
+  if (item->m_added + item->m_life < now) {
+    slot->m_state = HudFeedSlot::STATE_OUT;
+    item->MoveTo(item->m_x, item->m_y + 30, 0, 150); // 30 down over 150 ms
+    for (next = slot->m_next; next; next = next->m_next) {
+      if (next->m_state >= HudFeedSlot::STATE_IN &&
+          next->m_state <= HudFeedSlot::STATE_SHOWN) {
+        HudText *text = next->m_item;
 
-        p->m_x = p->m_x - (10 + s->m_rect.w);
-        p->m_item->MoveTo(p->m_x, w->m_y, 0, 90);
+        next->m_x = next->m_x - (TEXT_GAP + slot->m_rect.w);
+        next->m_item->MoveTo(next->m_x, text->m_y, 0, 90); // over 90 ms
       }
     }
-    if (s == m_last && s == m_first) {
+    if (slot == m_last && slot == m_first) {
       m_nextX = 0;
     } else {
-      m_nextX = m_nextX - (10 + s->m_rect.w);
+      m_nextX = m_nextX - (TEXT_GAP + slot->m_rect.w);
     }
   }
 }
 
-void HudFeed::SlotOut(HudFeedSlot *s, int a) {
-  s->m_item->Update(a);
-  if (s->m_item->m_moveEnd == s->m_item->m_moveStart) {
-    HudFeed::Remove(s);
+void HudFeed::SlotOut(HudFeedSlot *slot, int now) {
+  slot->m_item->Update(now);
+  if (slot->m_item->m_moveEnd == slot->m_item->m_moveStart) {
+    HudFeed::Remove(slot);
   }
 }
 
 /* Each slot updated by its state. */
 void HudFeed::Update() {
-  int n = m_count;
-  HudFeedSlot *p;
-  int x;
+  int left = m_count;
+  HudFeedSlot *slot;
+  int now;
 
-  if (n > 0) {
-    p = m_slots;
-    x = gTimer.m_runTime;
+  if (left > 0) {
+    slot = m_slots;
+    now = gTimer.m_runTime;
     do {
-      switch (p->m_state) {
+      switch (slot->m_state) {
       case HudFeedSlot::STATE_FREE:
         break;
       case HudFeedSlot::STATE_IN:
-        SlotIn(p, x);
+        SlotIn(slot, now);
         break;
       case HudFeedSlot::STATE_SHOWN:
-        SlotShown(p, x);
+        SlotShown(slot, now);
         break;
       case HudFeedSlot::STATE_OUT:
-        SlotOut(p, x);
+        SlotOut(slot, now);
         break;
       }
-      p++;
-    } while (--n);
+      slot++;
+    } while (--left);
   }
 }
 
 /* A text added at the end of the feed (its string kept in gHudTextObjects),
- * sliding in from the screen's right edge over d frames; its number, or -1. */
-int HudFeed::Add(const char *a, int b, int c, int d, int e, int f, int g) {
-  int r = -1;
+ * sliding in from the screen's right edge over duration ms; its number, or -1.
+ */
+int HudFeed::Add(const char *text, int life, int font, int col, int align,
+                 int duration, int mask) {
+  int number = -1;
   int i = HudFeed::FirstFree();
-  HudFeedSlot *s;
-  HudFeedSlot *p;
-  HudText *v;
-  int len;
+  HudFeedSlot *slot;
+  HudFeedSlot *last;
+  HudText *item;
+  int startX;
   int x;
-  int k;
+  int index;
 
   if (i != -1) {
-    s = &m_slots[i];
-    len = 0x200;
+    slot = &m_slots[i];
+    startX = 0x200; // the screen's width without a view yet
     x = m_nextX;
     if (m_view) {
-      len = m_view->w;
+      startX = m_view->w;
     }
-    k = gHudTextObjects.Add(a, -1);
-    if (k != -1) {
-      v = &gHudTextObjects.m_items[k];
-      v->m_x = len;
-      v->m_y = 0;
-      v->m_colour = d;
-      v->m_life = r;
-      v->m_slot = k;
-      v->m_font = c;
-      v->m_align = e;
-      v->m_mask = g;
-      s->m_item = v;
-      r = m_serial++;
-      s->m_number = r;
-      s->m_x = x;
-      s->m_state = HudFeedSlot::STATE_IN;
-      s->m_life = b;
-      s->m_rect.h = 0;
-      s->m_rect.w = 0;
-      s->m_rect.y = 0;
-      s->m_rect.x = 0;
-      s->m_next = 0;
-      s->m_prev = m_last;
+    index = gHudTextObjects.Add(text, -1);
+    if (index != -1) {
+      item = &gHudTextObjects.m_items[index];
+      item->m_x = startX;
+      item->m_y = 0;
+      item->m_colour = col;
+      item->m_life = number;
+      item->m_slot = index;
+      item->m_font = font;
+      item->m_align = align;
+      item->m_mask = mask;
+      slot->m_item = item;
+      number = m_serial++;
+      slot->m_number = number;
+      slot->m_x = x;
+      slot->m_state = HudFeedSlot::STATE_IN;
+      slot->m_life = life;
+      slot->m_rect.h = 0;
+      slot->m_rect.w = 0;
+      slot->m_rect.y = 0;
+      slot->m_rect.x = 0;
+      slot->m_next = 0;
+      slot->m_prev = m_last;
       if (m_last) {
-        m_last->m_next = s;
+        m_last->m_next = slot;
       }
-      m_last = s;
+      m_last = slot;
       if (!m_first) {
-        m_first = s;
+        m_first = slot;
       }
-      p = m_last;
-      if (f < 0) {
-        f = 0;
+      last = m_last;
+      if (duration < 0) {
+        duration = 0;
       }
-      s->m_item->MoveTo(x, s->m_item->m_y, 0, (short)f);
-      p->m_rect.w = ((Font *)Vrm::s_table[p->m_item->m_font])
-                        ->TextWidth(p->m_item->m_text);
+      slot->m_item->MoveTo(x, slot->m_item->m_y, 0, (short)duration);
+      last->m_rect.w = ((Font *)Vrm::s_table[last->m_item->m_font])
+                           ->TextWidth(last->m_item->m_text);
       m_nextX = 0;
-      if (p) {
-        m_nextX = p->m_x + p->m_rect.w + 10;
+      if (last) {
+        m_nextX = last->m_x + last->m_rect.w + TEXT_GAP;
       }
     }
   }
-  return r;
+  return number;
 }
 
 /* A slot released and taken out of the list. */
-void HudFeed::Remove(HudFeedSlot *s) {
-  if (s->m_state) {
-    s->m_state = HudFeedSlot::STATE_FREE;
-    s->m_item->Release();
-    if (s->m_prev) {
-      s->m_prev->m_next = s->m_next;
+void HudFeed::Remove(HudFeedSlot *slot) {
+  if (slot->m_state) {
+    slot->m_state = HudFeedSlot::STATE_FREE;
+    slot->m_item->Release();
+    if (slot->m_prev) {
+      slot->m_prev->m_next = slot->m_next;
     }
-    if (s->m_next) {
-      s->m_next->m_prev = s->m_prev;
+    if (slot->m_next) {
+      slot->m_next->m_prev = slot->m_prev;
     }
-    if (!s->m_prev) {
-      m_first = s->m_next;
+    if (!slot->m_prev) {
+      m_first = slot->m_next;
     }
-    if (!s->m_next) {
-      m_last = s->m_prev;
+    if (!slot->m_next) {
+      m_last = slot->m_prev;
     }
   }
 }
@@ -772,20 +777,20 @@ void HudFeed::Remove(HudFeedSlot *s) {
 /* Every slot released. */
 void HudFeed::Clear() {
   int i;
-  int n = m_count;
-  HudFeedSlot *p;
+  int count = m_count;
+  HudFeedSlot *slot;
 
-  if (n > 0) {
-    p = m_slots;
+  if (count > 0) {
+    slot = m_slots;
     i = 0;
     do {
-      if (p->m_item) {
-        p->m_item->Release();
+      if (slot->m_item) {
+        slot->m_item->Release();
       }
-      p->m_state = 0;
+      slot->m_state = HudFeedSlot::STATE_FREE;
       i++;
-      p++;
-    } while (i < n);
+      slot++;
+    } while (i < count);
   }
   m_first = 0;
   m_last = 0;
@@ -795,42 +800,42 @@ void HudFeed::Clear() {
 /* The first free slot, or -1. */
 int HudFeed::FirstFree() {
   int i;
-  int n = m_count;
-  HudFeedSlot *p;
+  int count = m_count;
+  HudFeedSlot *slot;
 
-  if (n > 0) {
-    p = m_slots;
+  if (count > 0) {
+    slot = m_slots;
     i = 0;
     do {
-      if (!p->m_state) {
+      if (!slot->m_state) {
         return i;
       }
       i++;
-      p++;
-    } while (i < n);
+      slot++;
+    } while (i < count);
   }
   return -1;
 }
 
 /* The first of n texts not in use (their virtual function 6), or -1. */
-int HudText::FirstUnused(HudText *o, int n) {
-  int r = -1;
+int HudText::FirstUnused(HudText *texts, int count) {
+  int index = -1;
   int i = 0;
-  int k = n;
-  HudText *p = o;
+  int left = count;
+  HudText *text = texts;
 
-  if (k > 0) {
-    while (p->IsUsed()) {
+  if (left > 0) {
+    while (text->IsUsed()) {
       i++;
-      p++;
-      if (--k == 0) {
+      text++;
+      if (--left == 0) {
         goto done;
       }
     }
-    r = i;
+    index = i;
   }
 done:
-  return r;
+  return index;
 }
 
 /* The HUD's file's .sbss (0x800CB478; docs/data_map.md, ".bss"): the file is
@@ -842,4 +847,4 @@ done:
  * sentry, gHudSprites, the texts' sentry, the objects on 8. */
 HudList *gHudVisibleList; // the items shown
 HudTextPool gHudTextObjects;
-HudSprite gHudSprites[4];
+HudSprite gHudSprites[HUD_SPRITES];
