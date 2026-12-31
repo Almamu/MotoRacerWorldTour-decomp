@@ -190,28 +190,32 @@ extern char gVabTransBodyFailedMessage[]; /* "VAB trans body failed\n" */
 
 /* The graphics (system.cpp): double-buffered environments, an ordering
  * table and a primitive buffer. */
-extern int gDrawStartTime;     /* the frame's start (vblanks); never set */
-extern int gDrawSyncTime;      /* vblanks the last frame's drawing took */
-extern volatile int gBufferId; /* the buffer being shown */
-/* Placeholders: cleared by GraphicsEnd (DA68 by GraphicsInit too), nothing
- * reads them */
+class Graphics {
+public:
+  static int s_drawStartTime;     /* the frame's start (vblanks); never set */
+  static int s_drawSyncTime;      /* vblanks the last frame's drawing took */
+  static volatile int s_bufferId; /* the buffer being shown */
+  static void *s_otBuf;
+  static void *s_primBuf;
+  static DRAWENV s_drawEnv[2];
+  static DISPENV s_dispEnv[2];
+  static int s_interlaced; /* 1: interlaced (h > 256) */
+  static int s_otSize;     /* the ordering table's size */
+
+  static int Init(int x, int y, int w, int h, int mode, int otSize,
+                  int primCount, int clear);
+  static void Flip(void);
+  static int End(void);
+  static void ClearVram(void);
+  static void DrawSyncCb(void);
+  static void VSyncCb(void);
+};
+/* Placeholders: cleared by Graphics::End (DA68 by Graphics::Init too),
+ * nothing reads them */
 extern int D_8019DA60;
 extern int D_8019DA64;
 extern int D_8019DA68;
-extern void *gOtBuf;
-extern void *gPrimBuf;
-extern DRAWENV gDrawEnv[2];
-extern DISPENV gDispEnv[2];
-extern int gInterlaced;  /* 1: interlaced (h > 256) */
-extern int gOtSize;      /* the ordering table's size */
-extern void *D_8019DA70; /* placeholder: a copy of gOtBuf nothing reads */
-int GraphicsInit(int x, int y, int w, int h, int mode, int otSize,
-                 int primCount, int clear);
-void GraphicsFlip(void);
-int GraphicsEnd(void);
-void VramClear(void);
-void GraphicsDrawSyncCb(void);
-void GraphicsVSyncCb(void);
+extern void *D_8019DA70; /* placeholder: a copy of s_otBuf nothing reads */
 #ifdef __cplusplus
 extern "C" {
 #endif
