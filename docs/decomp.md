@@ -333,7 +333,7 @@ read it through `$gp`, another as a plain global. When one chunk needs the
 same global both ways (it's one of the chunk's `--small-externs` for most
 functions, but one reads it with `lui`/`lw`), the functions that read it the
 other way are another file: trackmap.cpp (`TrackMap::Draw` reads `gPacketNext`
-with `lui`, screenlist.cpp's ordering tables with `$gp`), split from
+with `lui`, otbufferbase.cpp's ordering tables with `$gp`), split from
 screenlist.cpp in #1617, where it was a second name, `gPacketNext_far`.
 raceslots' `gBikeSuffix_far` was the only way that file read `gBikeSuffix`:
 it is plain `gBikeSuffix`, out of the file's small externs (#1617).

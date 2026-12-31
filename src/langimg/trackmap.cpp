@@ -9,8 +9,8 @@
 #include <libgpu.h>
 
 /* The texts' lookup and the track's map (the head of the old chunk_58's tail,
- * before screenlist.cpp). This file reads gPacketNext with lui/lw: it isn't
- * one of its small externs, as it is screenlist.cpp's (the ordering tables'
+ * before workbuf.cpp). This file reads gPacketNext with lui/lw: it isn't
+ * one of its small externs, as it is otbufferbase.cpp's (the ordering tables'
  * code reads it with $gp). */
 
 char *Texts::Get(int id) { return m_byId[id]; }

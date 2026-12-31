@@ -520,10 +520,16 @@ langimg.racehud_SMALL := gDashboard,gHudContext,gProgressGauge,gProgressGaugeX1,
 langimg.mapmarker_SMALL := gDashboard,gHudContext,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gStartLightSteps
 langimg.startlights_SMALL := gDashboard,gHudContext,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gStartLightSteps
 langimg.mr3pic_SMALL := gDashboard,gHudContext,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gStartLightSteps
+langimg.workbuf_SMALL := gStartLightSteps,gHudContext,gPacketStart,gPacketNext,gUnreadPacketWord,gPacketSize
+langimg.models_SMALL := gStartLightSteps,gHudContext,gPacketStart,gPacketNext,gUnreadPacketWord,gPacketSize
 langimg.screenlist_SMALL := gStartLightSteps,gHudContext,gPacketStart,gPacketNext,gUnreadPacketWord,gPacketSize
+langimg.otbufferbase_SMALL := gStartLightSteps,gHudContext,gPacketStart,gPacketNext,gUnreadPacketWord,gPacketSize
 # The screens' list at -G5956 to cc1, without -fwritable-strings: the
 # languages' names literals (docs/decomp.md, "Small data")
+langimg.workbuf_CFLAGS := -fmove-all-movables -G5956
+langimg.models_CFLAGS := -fmove-all-movables -G5956
 langimg.screenlist_CFLAGS := -fmove-all-movables -G5956
+langimg.otbufferbase_CFLAGS := -fmove-all-movables -G5956
 langimg.trackmap_CFLAGS := -fmove-all-movables -G5956
 langimg.worldview_SMALL := gPacketStart,gPacketNext,gUnreadPacketWord,gPacketSize,gWorldViewFrameLines,gWorldViewFrames,gWorldViewFramesRace2P
 langimg.worldview_cam_SMALL := _8TrackCam.s_prevLens,_8TrackCam.s_lensAngle,_8TrackCam.s_sinceChange,_8TrackCam.s_previousEye,_8TrackCam.s_eyeMove,_8TrackCam.s_eyeEaseA,_8TrackCam.s_eyeEaseB,_8TrackCam.s_eyeEaseC,_8TrackCam.s_eyeEaseD,_8TrackCam.s_viewPosition
@@ -951,7 +957,10 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/startlights.o \
 	$(BUILD)/langimg/src/langimg/mr3pic.o \
 	$(BUILD)/langimg/src/langimg/trackmap.o \
+	$(BUILD)/langimg/src/langimg/workbuf.o \
+	$(BUILD)/langimg/src/langimg/models.o \
 	$(BUILD)/langimg/src/langimg/screenlist.o \
+	$(BUILD)/langimg/src/langimg/otbufferbase.o \
 	$(BUILD)/langimg/src/langimg/otbuffer.o \
 	$(BUILD)/langimg/src/langimg/worldview.o \
 	$(BUILD)/langimg/src/langimg/worldview_draw.o \

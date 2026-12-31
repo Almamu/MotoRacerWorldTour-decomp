@@ -4,7 +4,7 @@
 #include <stdlib.h>
 
 /* The ordering tables that allocate their tables (OtBuffer; chunk_60's, after
- * the base class's screenlist.cpp): its constructor, its sizes set and its
+ * the base class's otbufferbase.cpp): its constructor, its sizes set and its
  * frame's table cleared. A file of its own: its vtable, GCC's, ends its data
  * after OtBufferBase's (docs/source_files.md). Then its .sbss, gOt and
  * gOtBuffer. */
@@ -34,7 +34,7 @@ int OtBuffer::SetSize(int len, int margin) {
 }
 
 /* The frame's ordering table cleared; whether a packet is left. gPacketNext
- * is screenlist.cpp's, not one of this file's small globals: lui and lw. The
+ * is otbufferbase.cpp's, not one of this file's small globals: lui and lw. The
  * register variable gives the original's $v1 for it; GCC takes $v0 otherwise
  * (docs/decomp.md, "What stays"). */
 int OtBuffer::Clear() {

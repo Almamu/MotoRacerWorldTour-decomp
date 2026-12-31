@@ -10,7 +10,7 @@
 // swaps gDrawBuffer. The ordering tables are classes (OtBufferBase, OtBuffer:
 // placeholder names); the packets' functions are plain.
 
-// The ordering tables' vtables are GCC's: OtBufferBase's in screenlist.cpp,
+// The ordering tables' vtables are GCC's: OtBufferBase's in otbufferbase.cpp,
 // OtBuffer's in otbuffer.cpp (where their destructor and SetSize, their key
 // functions, are).
 
@@ -45,7 +45,7 @@ public:
   int SizeOk(int len, int margin); // a table of len and margin has entries
 
   // The frame's packets' buffer (gPacketStart) set to size bytes at start
-  // (none if 0), and emptied (screenlist.cpp)
+  // (none if 0), and emptied (otbufferbase.cpp)
   static int SetPackets(u8 *start, int size);
   static int ResetPackets();
 };
@@ -66,7 +66,7 @@ public:
   static inline u8 *AddPrim(u_long *ot, u8 *p);
 };
 
-// The GPU packets as the game writes them (draw_env.cpp, screenlist.cpp):
+// The GPU packets as the game writes them (draw_env.cpp, otbufferbase.cpp):
 // libgpu's POLY_* with each colour a word, the code in its top byte. A texture
 // word is a UV pair (u low, v high) with the CLUT, the texture page or padding
 // above it: copied whole from a face's packed words, or set by halves or bytes.
