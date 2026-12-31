@@ -18,6 +18,7 @@
 #include "common.h"
 #include "langimg/motor.h"
 #include "langimg/singleton.h"
+#include "memmap.h"
 
 #define RECORD_NAME_LENGTH 4 // Record::m_name's size: three initials, the end
 
@@ -486,10 +487,9 @@ private:
   static TrackList *s_instance;
 };
 
-// What the boot executable (sces's Startup) leaves at 0x80010000 for the game:
-// a magic, then the language chosen on its menu (the archive's state follows,
-// at 0x80010008)
-#define BOOT_INFO_MAGIC 0x12345670 // BootInfo::m_magic
+// What the boot executable (sces's Startup) leaves at RAM_BOOT_INFO for the
+// game: a magic (BOOT_INFO_MAGIC), then the language chosen on its menu (the
+// archive's header follows, at RAM_MAIN_ARCHIVE)
 struct BootInfo {
   int m_magic; // BOOT_INFO_MAGIC once the boot executable has run
   union {
@@ -499,7 +499,7 @@ struct BootInfo {
 
 private:
   friend struct Singleton<BootInfo>;
-  // At 0x80010000, where the boot executable leaves it
+  // At RAM_BOOT_INFO, where the boot executable leaves it
   static BootInfo *s_instance;
 };
 // [0]: the language when the boot executable hasn't run (database.cpp's; the

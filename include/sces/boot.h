@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "input.h"
+#include "memmap.h"
 #include <libcd.h>
 #include <libgpu.h>
 
@@ -111,11 +112,11 @@ extern u8 gWorkBuf1[];
 /* The game's entry point: LANGIMG.DAT's first word. The game loads at a
  * fixed address and main reads it through this constant pointer (an extern
  * symbol puts the address in another register). */
-void (**const gGameEntry)(void) = (void (**)(void))0x800117F0;
+void (**const gGameEntry)(void) = (void (**)(void))RAM_GAME_LOAD;
 
 /* The language choice (movie.cpp, main.cpp): the picture, the frame moved
  * over its 3x2 grid by the pad's callbacks, and where the choice is written
- * for the game (0x80010004). An object is the choice being made: the pad
+ * for the game (RAM_BOOT_LANGUAGE). An object is the choice being made: the pad
  * layer passes it to the callbacks (Up...), which step the column and the
  * row. */
 /* The language grid's size, and the menu bank's note its sounds play */
@@ -138,7 +139,7 @@ struct LanguageChoice {
   }
 
   static InputHandler s_pad; /* the choice's pad handler */
-  static u32 *s_out;         /* where the choice goes (0x80010004) */
+  static u32 *s_out;         /* where the choice goes (RAM_BOOT_LANGUAGE) */
 
   /* Opens MR3.DAT and loads the game first, then runs the choice */
   static void Run(void);

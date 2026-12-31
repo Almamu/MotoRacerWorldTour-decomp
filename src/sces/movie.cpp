@@ -785,8 +785,8 @@ void LanguageChoice::Run(void) {
   int count = 1000;
 
   Cd::Start(0);
-  Archive::s_main = Archive::Open("\\MR3.DAT;1", (void *)0x80010008);
-  Archive::LoadFile("data\\LANGIMG.DAT", (u8 *)0x800117F0, &size);
+  Archive::s_main = Archive::Open("\\MR3.DAT;1", (void *)RAM_MAIN_ARCHIVE);
+  Archive::LoadFile("data\\LANGIMG.DAT", (u8 *)RAM_GAME_LOAD, &size);
   gPictureBuf.DecodePicture((BsPicture *)(gLanguageBs + 4),
                             WorkBuf::DECODE_24BIT, 0, 0);
   rect.x = 0;
@@ -794,8 +794,8 @@ void LanguageChoice::Run(void) {
   rect.w = 640;
   rect.h = 256;
   StoreImage(&rect, (u_long *)gWorkBuf0);
-  *(u32 *)0x80010000 = 0x12345670;
-  s_out = (u32 *)0x80010004;
+  *(u32 *)RAM_BOOT_INFO = BOOT_INFO_MAGIC;
+  s_out = (u32 *)RAM_BOOT_LANGUAGE;
   do {
     InputEvents::Poll(&s_pad, &choice);
     DrawSync(0);
