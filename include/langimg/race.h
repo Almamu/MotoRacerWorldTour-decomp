@@ -496,6 +496,8 @@ struct RaceSettings {
   char *m_lengthMiles; // and in miles
 };
 struct Race {
+  // The race's entries (m_entries) and so its bikes
+  enum { MAX_ENTRIES = 5 };
   // The discipline in the game's numbering (m_trackKind; Race::KindOfType maps
   // RaceSettings' to it); speed and dragster pick the cameras' tables
   enum {
