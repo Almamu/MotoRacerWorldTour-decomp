@@ -122,6 +122,18 @@ public:
 
 // LZSS data unpacked (from after its header: LZSS_MAGIC, the unpacked size)
 enum { LZSS_MAGIC = 0x53535A4C }; // "LZSS"
+// Its codes: a byte of 8 flags (1 a literal byte, 0 a copy) before each 8
+// codes; a copy is a 16-bit word, the distance back in its low 12 bits (0 the
+// end), the length less LZSS_MIN_LENGTH in its high 4
+#define LZSS_FLAGS_PER_BYTE 8
+#define LZSS_DISTANCE_MASK 0xFFF
+#define LZSS_LENGTH_SHIFT 12
+#define LZSS_MIN_LENGTH 3
+// Archive::LoadFile's margins: the bytes left free of the largest heap block,
+// and how far above the unpacked data's end packed data is moved to unpack in
+// place (the unpacking may write past its source's start by up to it)
+#define ARCHIVE_HEAP_SLACK 16
+#define LZSS_IN_PLACE_SLACK 0x1400
 void LzssDecompress(u8 *src, u8 *dst);
 // count bytes copied backwards (the packed data moved up to unpack in place)
 void MemCopyBack(u8 *dst, u8 *src, int count);
