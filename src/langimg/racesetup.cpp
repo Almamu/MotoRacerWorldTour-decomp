@@ -69,31 +69,31 @@ void Race::LoadSounds() {
 // The race's length: the lap's points times the laps (one fewer when the run
 // from the grid is lap 0)
 inline void Race::LengthFromLaps() {
-  int n = m_laps;
+  int laps = m_laps;
 
   if (m_mode != Race::MODE_TRAINING_SHADOW && m_settings->m_gridLap) {
-    n--;
+    laps--;
   }
-  m_length *= n;
+  m_length *= laps;
 }
 
 // The race started: the sprites' flags by mode, the laps to run, the bikes
 // numbered
 int CModuleMr3::RaceInit() {
-  int r0 = 0;
+  int recorded = 0; // not a demo: the entries' order kept
   int i;
   Race *run; // the run once more: the original's copy of it for the laps
   int j, k;
-  Race *r;
+  Race *race;
 
   m_race->m_kind = Race::STATE_INTRO;
   m_steps->m_idx = 0;
   if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
-    m_steps->m_idx = 7;
+    m_steps->m_idx = 7; // the intro's last sequence alone
   }
   gGameState.m_soloRecords.Clear();
   SetVar("BonusTrack", &gGameState.m_raceVarBonusTrack, -1);
-  if (gGameState.m_demo == 2) {
+  if (gGameState.m_demo == 2) { // StartDemo's
     m_replaying = 1;
   } else {
     if (gGameState.m_mode != GameState::MODE_CHAMPIONSHIP ||
@@ -101,74 +101,79 @@ int CModuleMr3::RaceInit() {
       gGameState.ClearPlaces();
     }
     StoreEntryOrder();
-    r0 = 1;
+    recorded = 1;
   }
   m_race->m_settings->m_trackName = TrackName(gGameState.m_track);
-  for (i = 1; i >= 0; i--) {
-    for (j = 0; j < 9; j++) {
-      HudLayout *e = gHudLayouts->Find(m_race->m_mode, j, i);
+  // each player's layouts' labels (a bit each) hidden by the mode: 0-4 for
+  // the two trial players on split screens, 7 and 8 with a lap alone or a
+  // shadow, 0 and 1 (the best lap's) in the trial
+  for (i = Race::MAX_PLAYERS - 1; i >= 0; i--) {
+    for (j = 0; j < Race::STATE_COUNT; j++) {
+      HudLayout *layout = gHudLayouts->Find(m_race->m_mode, j, i);
 
-      if (e) {
+      if (layout) {
         if (gGameState.m_settings.m_splitMode == 1 &&
             m_race->m_mode == Race::MODE_TRIAL_2P) {
-          int f = e->m_shownU;
+          int f = layout->m_shownU;
 
           f &= ~4;
           f &= ~8;
           f &= ~0x10;
           f &= ~1;
           f &= ~2;
-          e->m_shown = f;
-          e->m_shown0Word = (short)f;
+          layout->m_shown = f;
+          layout->m_shown0Word = (short)f;
         }
         if (m_race->m_laps == 1 ||
             (m_race->m_mode & Race::MODE_TRAINING_SHADOW)) {
-          int f = e->m_shownU;
+          int f = layout->m_shownU;
 
           f &= ~0x80;
           f &= ~0x100;
-          e->m_shown = f;
-          e->m_shown0Word = (short)f;
+          layout->m_shown = f;
+          layout->m_shown0Word = (short)f;
         }
         if (gGameState.m_mode == GameState::MODE_TRIAL) {
-          int f = e->m_shownU;
+          int f = layout->m_shownU;
 
           f &= ~1;
           f &= ~2;
-          e->m_shown = f;
-          e->m_shown0Word = (short)f;
+          layout->m_shown = f;
+          layout->m_shown0Word = (short)f;
         }
-        e->Inherit();
+        layout->Inherit();
       }
     }
   }
+  // track 2's shadow training starts behind the line
   if (gGameState.m_track == 2 && m_race->m_mode == Race::MODE_TRAINING_SHADOW) {
     m_race->m_settings->m_gridLap = 0;
   }
   m_race->m_length = 0;
-  r = m_race;
-  if (r->m_sections.m_count > 0) {
-    TrackSection *h = r->m_sections.SectionAt(r->m_sections.m_gates[0].m_sec);
-    TrackSection *e = h;
+  race = m_race;
+  if (race->m_sections.m_count > 0) {
+    TrackSection *first =
+        race->m_sections.SectionAt(race->m_sections.m_gates[0].m_sec);
+    TrackSection *section = first;
 
     do {
-      m_race->m_length += e->m_pointCountH;
-      e = e->m_next;
-    } while (e != h);
-    r = run = m_race;
-    r->LengthFromLaps();
-    r = m_race;
+      m_race->m_length += section->m_pointCountH;
+      section = section->m_next;
+    } while (section != first);
+    race = run = m_race;
+    race->LengthFromLaps();
+    race = m_race;
   }
   {
     RaceEntry *b;
 
-    k = 4;
-    b = &r->m_entries[4];
+    k = Race::MAX_ENTRIES - 1;
+    b = &race->m_entries[Race::MAX_ENTRIES - 1];
     for (; k >= 0; k--, b--) {
       b->m_playerIndex = k;
     }
   }
-  return r0;
+  return recorded;
 }
 
 // The race display's layout (groups D3b, D10). The two non-split arms' z and x
@@ -187,12 +192,12 @@ int CModuleMr3::RaceInit() {
 // in its delay slot).
 void CModuleMr3::PlacesLayout() {
   int i;
-  char *s;
-  Screen *t =
+  char *title;
+  Screen *screen =
       (&gDisplayTable.GetDisplay(m_display)->m_screens)->Get(m_hudScreen[0]);
-  u8 *g = (u8 *)Vrm::s_table[22];
+  u8 *signImage = (u8 *)Vrm::s_table[22]; // its first bytes: u0, then u1
 
-  m_signX = 0x800000;
+  m_signX = 0x800000; // centred (as m_signY below)
   if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE ||
       gGameState.m_mode == GameState::MODE_TRIAL ||
       gGameState.m_mode == GameState::MODE_FREESTYLE) {
@@ -200,18 +205,18 @@ void CModuleMr3::PlacesLayout() {
   } else {
     m_signY = 0x20;
   }
-  for (i = 2; i >= 0; i--) {
+  for (i = 2; i >= 0; i--) { // the first three places' boxes: their aspects
     gRacePicAspects[i] = (m_pics[i].m_w << 12) / -m_pics[i].m_h;
   }
   if (m_race->m_mode == Race::MODE_TRAINING_SHADOW) {
-    m_picTo.pad = t->m_innerH >> 1;
-    m_picTo.vy = t->m_innerH >> 2;
+    m_picTo.pad = screen->m_innerH >> 1;
+    m_picTo.vy = screen->m_innerH >> 2;
     m_picFrom.pad = 4;
-    m_picFrom.vy = t->m_innerH >> 1;
+    m_picFrom.vy = screen->m_innerH >> 1;
     m_picTo.vx = 0;
     m_picFrom.vz = 0;
     m_picFrom.vx = 0;
-    m_picTo.vz = (m_picTo.pad << 13) / 3 >> 12;
+    m_picTo.vz = (m_picTo.pad << 13) / 3 >> 12; // two thirds of its height
   } else {
     if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
       if (gGameState.m_settings.m_splitMode == 1) {
@@ -220,36 +225,36 @@ void CModuleMr3::PlacesLayout() {
         } else {
           m_crouchY = 0x54;
         }
-        m_picTo.pad = t->m_innerH >> 1;
-        m_picTo.vy = t->m_innerH >> 2;
+        m_picTo.pad = screen->m_innerH >> 1;
+        m_picTo.vy = screen->m_innerH >> 2;
         m_picFrom.pad = 4;
-        m_picFrom.vy = t->m_innerH >> 1;
+        m_picFrom.vy = screen->m_innerH >> 1;
       } else {
         m_crouchY = 0x54;
-        m_picTo.pad = ((t->m_innerH * 3) << 12 >> 14) - 8;
+        m_picTo.pad = ((screen->m_innerH * 3) << 12 >> 14) - 8;
         m_picTo.vy = 8;
         m_picFrom.pad = 2;
-        m_picFrom.vy = t->m_innerH >> 1;
+        m_picFrom.vy = screen->m_innerH >> 1;
         m_signY = 0x800000;
-        m_signX = (g[4] - g[0]) >> 1;
+        m_signX = (signImage[4] - signImage[0]) >> 1;
       }
     } else {
       m_crouchY = 0x49;
-      m_picTo.pad = t->m_innerH >> 1;
+      m_picTo.pad = screen->m_innerH >> 1;
       m_picTo.vy = 0;
       m_picFrom.pad = 4;
-      m_picFrom.vy = t->m_innerH >> 1;
+      m_picFrom.vy = screen->m_innerH >> 1;
     }
     m_picFrom.vz = 0;
-    m_picFrom.vx = t->m_innerW >> 1;
+    m_picFrom.vx = screen->m_innerW >> 1;
   }
   m_picFont1 = 2;
   m_picFont2 = 2;
-  s = Text(0x37);
+  title = Text(0x37); // the boxes' title, then the places' (0x33 on)
   {
-    Font **f = &gRaceFont0[m_picFont1];
+    Font **font = &gRaceFont0[m_picFont1];
 
-    m_picLinesFrom.vx = -(*f)->TextWidth(s);
+    m_picLinesFrom.vx = -(*font)->TextWidth(title);
   }
   i = 2;
   m_picLinesFrom.vy = m_picLinesTo.vy = m_picTo.vy + m_picTo.pad + 2;
@@ -258,7 +263,7 @@ void CModuleMr3::PlacesLayout() {
   for (; i >= 0; i--) {
     m_pics[i].m_font1 = gRaceFont0[m_picFont1];
     m_pics[i].m_font2 = gRaceFont0[m_picFont2];
-    m_pics[i].m_line1 = s;
+    m_pics[i].m_line1 = title;
     m_pics[i].m_line2Dx = 0;
     if (i >= 3) {
       m_pics[i].m_line2 = Text(0x36);
@@ -282,23 +287,23 @@ inline u32 *CModuleMr3::ReplayWords() { return m_replayWords->m_words; }
 // the original; the tables stored in every arm, the last too, so that
 // cross-jumping merges the stores alone.
 int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
-  int i, f;
+  int i, split;
 
   m_race->m_mode = c->m_mode;
   m_race->m_trackKind = c->m_kind;
   m_race->m_laps = c->m_laps;
-  for (i = 0; i < 2; i++) {
+  for (i = 0; i < Race::MAX_PLAYERS; i++) {
     m_cameras[i] = new Camera;
   }
-  for (i = 0; i < 3; i++) {
+  for (i = 0; i < 3; i++) { // the places' boxes'
     m_hudCameras[i] = new Camera;
   }
-  f = 0;
+  split = 0; // two players' screens one above the other (split mode 0)
   if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
-    f = !gGameState.m_settings.m_splitMode;
+    split = !gGameState.m_settings.m_splitMode;
   }
   if (m_race->m_settings->m_discipline == RaceSettings::DISCIPLINE_TRIAL) {
-    if (f) {
+    if (split) {
       gCameraViewDistances = gCamTrial2PDist;
       gCamViewHeights = gCamTrial2PHeights;
     } else {
@@ -307,7 +312,7 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
     }
   } else if (m_race->m_settings->m_discipline ==
              RaceSettings::DISCIPLINE_FREESTYLE) {
-    if (f) {
+    if (split) {
       gCameraViewDistances = gCamFree2PDist;
       gCamViewHeights = gCamFree2PHeights;
     } else {
@@ -316,7 +321,7 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
     }
   } else if (m_race->m_trackKind == Race::TRACK_SPEED ||
              m_race->m_trackKind == Race::TRACK_DRAGSTER) {
-    if (f) {
+    if (split) {
       gCameraViewDistances = gCamSpeed2PDist;
       gCamViewHeights = gCamSpeedHeights;
     } else {
@@ -324,7 +329,7 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
       gCamViewHeights = gCamSpeedHeights;
     }
   } else {
-    if (f) {
+    if (split) {
       gCameraViewDistances = gCamCross2PDist;
       gCamViewHeights = gCamCrossHeights;
     } else {
@@ -332,21 +337,23 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
       gCamViewHeights = gCamCrossHeights;
     }
   }
-  for (i = 0; i < 2; i++) {
-    Camera *p = m_cameras[i];
+  for (i = 0; i < Race::MAX_PLAYERS; i++) {
+    Camera *camera = m_cameras[i];
 
-    p->SetMotion(m_race->m_settings->m_camMotion, gCamViewHeights,
-                 gCameraViewDistances, 4);
+    camera->SetMotion(m_race->m_settings->m_camMotion, gCamViewHeights,
+                      gCameraViewDistances, 4);
     m_focal = m_race->m_settings->m_focal;
     m_unused454 = m_race->m_settings->m_unused558;
-    m_camPitch[i] = p->m_pitch;
-    m_camYaw[i] = p->m_yaw;
-    m_camDistance[i] = -p->m_offset.vz;
+    m_camPitch[i] = camera->m_pitch;
+    m_camYaw[i] = camera->m_yaw;
+    m_camDistance[i] = -camera->m_offset.vz;
   }
   SetupRaceEnd();
-  m_world->m_visA = (WorldCell **)new u8[0x12C];
-  m_world->m_visB = (WorldCell **)new u8[0xAF0];
-  m_world->m_visC = (WorldCell **)new u8[0x14];
+  // the visible cells' lists: 75, 700 and 5 of them
+  m_world->m_visA = (WorldCell **)new u8[75 * sizeof(WorldCell *)];
+  m_world->m_visB = (WorldCell **)new u8[700 * sizeof(WorldCell *)];
+  m_world->m_visC = (WorldCell **)new u8[5 * sizeof(WorldCell *)];
+  // the buffer's sizes in 8-byte units (Mr3BufferSizes)
   if (!(m_race->m_mode & Race::MODES_TWO_PLAYERS)) {
     SkidMarks::Get()->Alloc((SkidNode *)m_buffer,
                             gMr3BufferSizes->m_skidMarks << 3);
@@ -368,15 +375,15 @@ int CModuleMr3::Create(int *args) {
 }
 int CModuleMr3::Start(int *args) {
   Mr3RaceArgs *c = (Mr3RaceArgs *)args;
-  int r = 1;
-  int n;
+  int ok = 1;
+  int aiCount;
   Race *run;
 
   gRace = (CModuleMr3 *)gModuleAdding;
-  if (gGameState.m_demo == 2) {
+  if (gGameState.m_demo == 2) { // StartDemo's
     if (m_demo && Race::SettingsRestore(m_demo) && ReplayRestore(m_demo)) {
       m_replayInput->m_recorded = m_demo->m_frames;
-      m_replaying = r;
+      m_replaying = ok;
     }
     c->m_mode = m_demo->m_raceMode;
     c->m_kind = Race::TrackKind(gGameState.m_track);
@@ -392,14 +399,15 @@ int CModuleMr3::Start(int *args) {
   gLevelRoot4 = m_levelRoot4;
   CModuleKeep::Start(args);
   m_race->m_laps = c->m_laps;
-  r = SetupRace(c);
+  ok = SetupRace(c);
   m_keptView = -1;
+  // the places' boxes' cameras at the intro's third character
   if (((Cobjet **)m_chars)[2]) {
     Matrix *src = ((Cobjet **)m_chars)[2]->m_matp;
     int k;
 
     for (k = 2; k >= 0; k--) {
-      Vector3 v;
+      Vector3 pos;
       int x, y, z;
 
       m_hudCameras[k]->m_matrix = *src;
@@ -408,10 +416,10 @@ int CModuleMr3::Start(int *args) {
       x = src->t[0];
       y = src->t[1];
       z = src->t[2];
-      v.vx = x;
-      v.vy = y;
-      v.vz = z;
-      m_hudCameras[k]->m_pos.Set(v);
+      pos.vx = x;
+      pos.vy = y;
+      pos.vz = z;
+      m_hudCameras[k]->m_pos.Set(pos);
     }
   }
   m_race->m_updateTop5 = 0;
@@ -429,7 +437,7 @@ int CModuleMr3::Start(int *args) {
         } else {
           run->m_record = &gGameState.m_records[gGameState.m_track].m_b;
         }
-        m_race->m_updateTop5 = 2;
+        m_race->m_updateTop5 = 2; // a record table
       }
       run = m_race;
     } while (0);
@@ -445,25 +453,26 @@ int CModuleMr3::Start(int *args) {
     s_recordingPath.Clear();
   }
   m_race->SetupSeats(c);
+  // no AI without the track's gates (m_bits.m_racing cleared)
   if (!m_track->HasGates()) {
     int k = 0;
     RaceEntry *b = m_race->m_entries;
 
-    for (; k < 5; k++, b++) {
+    for (; k < Race::MAX_ENTRIES; k++, b++) {
       if (b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_AI) {
         b->m_flags &= ~0x40;
       }
     }
   }
   m_race->MakeBikes();
-  for (int i = 0; i < 5; i++) {
+  for (int i = 0; i < Race::MAX_ENTRIES; i++) {
     char name[] = "n_curmotoX";
-    void *x;
+    void *object;
     CobjetMotoHumain *m;
 
-    name[9] = '1' + i;
-    x = m_objects->Find(name, 10);
-    if (x) {
+    name[9] = '1' + i; // the X
+    object = m_objects->Find(name, sizeof(name) - 1);
+    if (object) {
       RaceEntry *b;
 
       // m's 0 set here, not before the test: see the comment above
@@ -474,7 +483,7 @@ int CModuleMr3::Start(int *args) {
         m = b->RiderBike();
       }
       if (m) {
-        ((Cobjet *)x)->SetMatrix(m->m_matp, 0);
+        ((Cobjet *)object)->SetMatrix(m->m_matp, 0);
       }
     }
   }
@@ -482,7 +491,7 @@ int CModuleMr3::Start(int *args) {
   {
     RaceEntry *b = run->m_entries;
 
-    for (int i = 0; i < 5; i++, b++) {
+    for (int i = 0; i < Race::MAX_ENTRIES; i++, b++) {
       if (((u32)b->m_flags >> 6) & 1) {
         ResetBike(i);
       }
@@ -492,20 +501,22 @@ int CModuleMr3::Start(int *args) {
     int i = 0;
 
     run = m_race;
-    for (; i < 2; i++) {
+    for (; i < Race::MAX_PLAYERS; i++) {
       RaceEntry *b = run->EntryAt(run->m_humanEntries[i]);
 
       if (b) {
-        CobjetMotoHumain *m = b->RiderBike();
+        CobjetMotoHumain *bike = b->RiderBike();
 
+        // the gears the player's (GearType 0 automatic) but on the dragster's
+        // tracks (16, 17) and in the quick arcade
         if (run->m_settings->m_discipline >=
                 RaceSettings::DISCIPLINE_MOTOCROSS &&
             run->m_settings->m_discipline <= RaceSettings::DISCIPLINE_SPEED &&
             gGameState.m_track != 16 && gGameState.m_track != 17 &&
             gGameState.m_mode != GameState::MODE_QUICK_ARCADE) {
-          m->m_automatic = gGameState.m_settings.m_gear[i] == 0;
+          bike->m_automatic = gGameState.m_settings.m_gear[i] == 0;
         } else {
-          m->m_automatic = 1;
+          bike->m_automatic = 1;
         }
         run = m_race;
       }
@@ -515,7 +526,8 @@ int CModuleMr3::Start(int *args) {
     RaceEntry *b = run->EntryAt(run->m_humanEntries[0]);
 
     ((CobjetMotoHumain *)run->m_ghostBike)->m_entry = b;
-    SetupBike((CobjetMotoHumain *)m_race->m_ghostBike, 2, b->m_grid);
+    SetupBike((CobjetMotoHumain *)m_race->m_ghostBike, RaceEntry::KIND_AI,
+              b->m_grid);
     run = m_race;
   }
   {
@@ -523,16 +535,16 @@ int CModuleMr3::Start(int *args) {
     Motor *motor;
     RaceEntry *b;
 
-    RaceEntry *e = run->EntryAt(run->m_humanEntries[0]);
+    RaceEntry *player = run->EntryAt(run->m_humanEntries[0]);
 
-    n = 0;
+    aiCount = 0;
     i = 0;
-    motor = e->RiderBike()->m_motor;
+    motor = player->RiderBike()->m_motor;
     b = run->m_entries;
-    for (; i < 5; b++, i++) {
+    for (; i < Race::MAX_ENTRIES; b++, i++) {
       if (b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_AI) {
-        ((MotoAi *)b->m_bike)->Setup(this, b, n);
-        n++;
+        ((MotoAi *)b->m_bike)->Setup(this, b, aiCount);
+        aiCount++;
         b->RiderBike()->m_topSpeed = motor->m_topSpeed;
       }
     }
@@ -548,7 +560,7 @@ int CModuleMr3::Start(int *args) {
   {
     RaceEntry *b = m_race->m_entries;
 
-    for (int i = 0; i < 5; i++, b++) {
+    for (int i = 0; i < Race::MAX_ENTRIES; i++, b++) {
       if (b->m_bike) {
         m_objects->Set(m_freeSlot, (Cobjet *)b->m_bike);
         m_freeSlot = m_objects->FreeSlot();
@@ -567,7 +579,7 @@ int CModuleMr3::Start(int *args) {
     int i = 0;
     RaceEntry *b = m_race->m_entries;
 
-    for (; i < 5; i++, b++) {
+    for (; i < Race::MAX_ENTRIES; i++, b++) {
       if (((u32)b->m_flags >> 6) & 1) {
         SetBikeLods(i);
       }
@@ -580,57 +592,57 @@ int CModuleMr3::Start(int *args) {
     int i = 0;
     RaceEntry *b = m_race->m_entries;
 
-    for (; i < 5; i++, b++) {
+    for (; i < Race::MAX_ENTRIES; i++, b++) {
       BikeSounds::SetupBike(i, b);
     }
   }
   InitShadows();
   {
     int i = 0;
-    int n = 0;
+    int player = 0;
     RaceEntry *b = m_race->m_entries;
 
-    for (; i < 5; i++, b++) {
+    for (; i < Race::MAX_ENTRIES; i++, b++) {
       if (b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_PLAYER) {
-        b->m_controls = &m_controls[n];
-        n++;
+        b->m_controls = &m_controls[player];
+        player++;
       }
     }
   }
-  for (int i = 1; i >= 0; i--) {
+  for (int i = Race::MAX_PLAYERS - 1; i >= 0; i--) {
     m_playerEntry[i] = -1;
   }
   RaceInit();
   m_restart = 1;
   {
-    Display *h = gDisplay;
-    u8 *col = h->m_bg;
+    Display *display = gDisplay;
+    u8 *colour = display->m_bg;
 
-    col[0] = m_race->m_settings->m_bgColour[0];
-    col[1] = m_race->m_settings->m_bgColour[1];
-    col[2] = m_race->m_settings->m_bgColour[2];
-    h->m_draw[0].r0 = col[0];
-    h->m_draw[0].g0 = col[1];
-    h->m_draw[0].b0 = col[2];
-    h->m_draw[1].r0 = col[0];
-    h->m_draw[1].g0 = col[1];
-    h->m_draw[1].b0 = col[2];
+    colour[0] = m_race->m_settings->m_bgColour[0];
+    colour[1] = m_race->m_settings->m_bgColour[1];
+    colour[2] = m_race->m_settings->m_bgColour[2];
+    display->m_draw[0].r0 = colour[0];
+    display->m_draw[0].g0 = colour[1];
+    display->m_draw[0].b0 = colour[2];
+    display->m_draw[1].r0 = colour[0];
+    display->m_draw[1].g0 = colour[1];
+    display->m_draw[1].b0 = colour[2];
   }
   {
     RaceEntry *b = m_race->m_entries;
 
-    for (int i = 0; i < 5; i++, b++) {
+    for (int i = 0; i < Race::MAX_ENTRIES; i++, b++) {
       b->SetCockpit(this);
     }
   }
   CountEntries();
   if (m_map) {
-    m_map->Init(20, 150);
+    m_map->Init(20, 150); // the map's place on the screen
   }
   gRace = 0;
   ApplyOptions();
   SceneSounds::ResolveNames();
-  return r;
+  return ok;
 }
 
 /* The file's .sbss (0x800CB3C8-0x800CB410; docs/data_map.md, ".bss"), commons
