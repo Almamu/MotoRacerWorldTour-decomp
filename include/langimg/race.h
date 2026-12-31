@@ -158,6 +158,17 @@ struct RaceEntry {
   // Its team (SetTeam's, an index of gTeams): Race::MakeBikes gives each kind's
   // entries the teams from these on, in their order
   enum { TEAM_NONE = -1, TEAM_PLAYER = 0, TEAM_GHOST = 2, TEAM_AI = 4 };
+  // m_crashAsk: a fall of a kind (RaceEntry's step picks CrashBody::FALL_*
+  // by it: on the ground or in the air for the wheels', thrown, sliding), or
+  // a crash at once (above 0)
+  enum {
+    CRASH_SLIDE = -4,  // sliding sideways
+    CRASH_THROWN,      // thrown off
+    CRASH_BACK_WHEEL,  // landed on the back wheel
+    CRASH_FRONT_WHEEL, // and on the front
+    CRASH_NONE
+  };
+
   union {
     int m_flags; // & 0x7E: its kind
     struct RaceEntryBits {
@@ -222,8 +233,8 @@ struct RaceEntry {
   s8 m_riderShadowOn;           // m_riderShadow placed (read signed)
   s8 m_putBack;    // put back on the track this frame (its pose held)
   u8 m_airFrames;  // frames its bike has been off the ground
-  s8 m_crashAsk;   // a crash asked for: > 0 at once, -1 to -4 its fall's kind
-                   // (chunk_38 starts it), 0 none
+  s8 m_crashAsk;   // a crash asked for: > 0 at once, CRASH_* its fall's kind
+                   // (chunk_38 starts it)
   s8 m_crashStart; // the crash starts this frame (CobjetMotoHumain::Crash,
                    // MotoAi::Crash)
   s8 m_crashing;   // the rider is thrown off (m_crash); -1 to -3 getting up

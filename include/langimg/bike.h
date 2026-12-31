@@ -114,8 +114,8 @@ public:
   s8 m_lastThrottleHeld; // m_throttleHeld, m_braking and m_boost in the last
                          // frame
   s8 m_lastBraking;
-  s8 m_boostButton; // the 0x80 button without the boost, in mode 3: the front
-                    // steps up higher
+  s8 m_boostButton; // BUTTON_BOOST without the boost, on the trial bikes: the
+                    // front steps up higher
   s8 m_boost;   // the boost: the 0x80 button ("BOOST" in the menus' controls)
                 // with the throttle
   s8 m_wheelie; // the boost lifting the front wheel
@@ -157,7 +157,7 @@ public:
   s8 m_briefOffRoad; // the front off road (surfaces 1-3) within 300 ms of the
                      // road
   int m_sinceRoad;   // ms since the front was last on the road
-                     // (CobjetMotoHumain::Landing, mode 0)
+                     // (CobjetMotoHumain::Landing, the road bikes)
   int m_yawStep; // this frame's turn (CobjetMotoHumain::TurnMove turns a slow
                  // bike's move by it)
   int m_pitch;
@@ -187,21 +187,21 @@ public:
   u8 m_lastFrontOnSurface1; // in the last frame (never read)
   s8 m_frontOnSurface4;     // the front on surface 4
                         // (CobjetMotoHumain::SurfaceGrip): flat, its speed held
-  s8 m_flatTakeoff; // left the ground with no crouch rate, in mode 2: its drag
-                    // changed
+  s8 m_flatTakeoff;    // left the ground with no crouch rate, on the supercross
+                       // bikes: its drag changed
   s8 m_crouchReleased; // the 0x200 button let go since the ground: the air
                        // pitch follows it
   s8 m_leanStepHeld;   // the steering held since m_cheatLean's last step
   u8 m_unused413[0x1];
   s8 m_shiftHeld;    // a shift button held since m_sideLook's last toggle
-  s8 m_crouchForced; // braking on a slope (modes 1 and 2): m_crouch held on
+  s8 m_crouchForced; // braking on a slope (the dirt bikes): m_crouch held on
   s8 m_sideSlopeOn;  // m_sideSlope pushed the front this frame
   s8 m_leanStepped;  // cheat 8's lean stepped (chunk_30's camera swings while
                      // it's set)
   int m_cheatLean;   // the lean stepped by the steering (GameState::CHEAT_LEAN,
                      // slow)
-  int m_sideLook;    // mode 3: +-0x2AA, set and cleared by the shift buttons
-                     // (chunk_30's camera)
+  int m_sideLook;    // the trial bikes: +-0x2AA, set and cleared by the shift
+                     // buttons (chunk_30's camera)
   int m_surface4Speed; // the speed along that surface 4 holds it to (-1 off it)
   int m_sideSlope; // the ground's slope across the front wheel's move, past its
                    // limit
@@ -246,7 +246,8 @@ public:
   short m_leanStateFrames; // the frames in it
   int m_leanStateTime;     // ms in it
   int m_leanDriftRange;    // the drift's range in a lean state
-                           // (CobjetMotoHumain::Drift: FLAG_LEAN_KICK, mode 0)
+                           // (CobjetMotoHumain::Drift: FLAG_LEAN_KICK, the road
+                           // bikes)
   int m_leanKick;          // the lean added at full m_leanKickEase
   Ease m_leanKickEase;
   Ease m_drift; // the drift: CobjetMotoHumain::Turn slides along m_turnDir by
@@ -274,8 +275,8 @@ public:
   Vector3 m_highsideDir; // the side it's thrown to
   s8 m_faceHeight; // the wheels take their face's height (chunk_38; else pushed
                    // out of it)
-  s8 m_onSurface6; // mode 3: a wheel on surface 6, low (under 0x1000): put back
-                   // after a while
+  s8 m_onSurface6; // the trial bikes: a wheel on surface 6, low (under 0x1000):
+                   // put back after a while
   s8 m_surface6Armed; // set once off surface 6, cleared when chunk_32 puts the
                       // bike back
   s8 m_inSlipstream;  // behind another bike (CobjetMotoHumain::Slipstream;
@@ -344,9 +345,9 @@ public:
   void CrashedStep();
   void PutBack();
   int DriveForce();
-  int EngineTorque(int x);
-  int EngineSpeedAt(int x);
-  int WheelSpeedAt(int x);
+  int EngineTorque(int revs);
+  int EngineSpeedAt(int speed);
+  int WheelSpeedAt(int revs);
   void ClutchStep();
   void EngineSpeedStep();
   void GearboxStep();
@@ -359,15 +360,15 @@ public:
   void Gearbox();
   void SpeedTimers();
   void ControlsStep();
-  void DriveStep(int x, int y);
-  void SimpleDrive(int x, int y);
+  void DriveStep(int stick, int analog);
+  void SimpleDrive(int stick, int analog);
   void AirDrag();
-  void Slipstream(CobjetMotoHumain *o, int again);
+  void Slipstream(CobjetMotoHumain *ahead, int again);
   void GroundDrag();
   // Empty, a step of the frame's physics (after CobjetMotoHumain::SteerHeading,
   // CModuleMr3::RaceEntryStep)
   void StepAfterHeading();
-  void TurnMove(Vector3 *v);
+  void TurnMove(Vector3 *move);
   // The steering (CModuleMr3::RaceEntryStep): the stick's or the buttons' (x,
   // f), then the turn it makes
   void Steer(int x, int f);
@@ -381,19 +382,19 @@ public:
   void GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1);
   int FollowGround(Vector3 *v, Vector3 n, int k, int f);
   int FollowGround1(Vector3 *v, Vector3 n);
-  // m_crouch stepped by the 0x200 button (not in mode 0), its state and rate
+  // m_crouch stepped by BUTTON_DOWN (not on the road bikes), its state and rate
   // (CobjetMotoHumain::Landing)
   void CrouchStep(int a, int c);
   void Landing(int a1, int a2);
   void UpdateSpeed();
   int ForwardSpeed(MotoState *m);
   void SetForwardSpeed(int v);
-  // m_steerHeading: the heading, turned by the steering in modes 1 and 2
+  // m_steerHeading: the heading, turned by the steering on the dirt bikes
   // (CModuleMr3::RaceEntryStep)
   void SteerHeading();
   void GroundAxes(Vector3 *a, Vector3 *c);
   // *p brought towards 0 by |k|, scaled by the ground's side slope
-  // (CobjetMotoHumain::VelocityStep, modes 1-3)
+  // (CobjetMotoHumain::VelocityStep, not the road bikes)
   void SlopeDamp(int *p, int k);
   void VelocityStep();
   void AccelPitch();
