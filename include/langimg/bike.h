@@ -136,18 +136,18 @@ public:
   s8 m_lastBraking;
   s8 m_boostButton; // BUTTON_BOOST without the boost, on the trial bikes: the
                     // front steps up higher
-  s8 m_boost;   // the boost: the 0x80 button ("BOOST" in the menus' controls)
-                // with the throttle
-  s8 m_wheelie; // the boost lifting the front wheel
+  s8 m_boost;       // the boost: BUTTON_BOOST ("BOOST" in the menus' controls)
+                    // with the throttle
+  s8 m_wheelie;     // the boost lifting the front wheel
   s8 m_lastBoost;
   s8 m_brakeThrottle; // the throttle pressed with the brake held: full throttle
                       // at once
   s8 m_wheelspin; // the clutch slipping at high revs in the throttle's first 3
                   // s: a drift
-  int m_heat; // the engine's heat, 0x333-0x1000, up with the boost and the revs
-              // (the dashboard's bar, chunk_57)
-  int m_overheated; // from 0x1000 until under 0xCCC: the torque / 8, the boost
-                    // off, the alarm
+  int m_heat; // the engine's heat, 0.2 to 1 (4.12), up with the boost and the
+              // revs (the dashboard's bar, chunk_57)
+  int m_overheated;   // from 1 until under 0.8: the torque / 8, the boost
+                      // off, the alarm
   int m_throttleTime; // ms the throttle has been held
   int m_torqueBoost;  // the torque's factor (4.12): 2 with the boost, less at
                       // speed
@@ -209,7 +209,7 @@ public:
                     // (CobjetMotoHumain::SurfaceGrip): flat, its speed held
   s8 m_flatTakeoff;    // left the ground with no crouch rate, on the supercross
                        // bikes: its drag changed
-  s8 m_crouchReleased; // the 0x200 button let go since the ground: the air
+  s8 m_crouchReleased; // BUTTON_DOWN let go since the ground: the air
                        // pitch follows it
   s8 m_leanStepHeld;   // the steering held since m_cheatLean's last step
   u8 m_unused413[0x1];
@@ -220,8 +220,8 @@ public:
                      // it's set)
   int m_cheatLean;   // the lean stepped by the steering (GameState::CHEAT_LEAN,
                      // slow)
-  int m_sideLook;    // the trial bikes: +-0x2AA, set and cleared by the shift
-                     // buttons (chunk_30's camera)
+  int m_sideLook;    // the trial bikes: +-DEGREES(60), set and cleared by the
+                     // shift buttons (chunk_30's camera)
   int m_kerbSpeed;   // the speed along that the kerb holds it to (-1 off it)
   int m_sideSlope; // the ground's slope across the front wheel's move, past its
                    // limit
@@ -235,7 +235,7 @@ public:
   s8 m_inAir;          // in the air, until both wheels land
   s8 m_airPitch;       // the pitch left to follow the flight
                        // (CobjetMotoHumain::AirPitch)
-  short m_slipstream;  // the slipstream's build-up (0-0x1000;
+  short m_slipstream;  // the slipstream's build-up (0 to ONE;
                        // CobjetMotoHumain::Slipstream, less air drag)
   int m_slide;         // its turned velocity across the heading
                        // (CobjetMotoHumain::Turn)
@@ -257,12 +257,12 @@ public:
   int m_randomDrift; // a random drift above the top speed (a motor with
                      // Motor::FLAG_RANDOM_DRIFT)
   int m_randomDriftTimer; // ms until m_randomDrift is drawn again
-  int m_offRoadTime;      // ms off the road (any m_offRoad): a drift past 0x97
-  int m_offWheelsTime;    // ms not on both wheels
-  int m_dragScale;        // m_drag.vx's scale (CobjetMotoHumain::Turn)
-  s8 m_leanState;         // CobjetMotoHumain::LeanStep (Motor::FLAG_LEAN_KICK):
-                          // LEAN_*
-  s8 m_lastLeanState;     // the last one
+  int m_offRoadTime;   // ms off the road (any m_offRoad): a drift past 0.15 s
+  int m_offWheelsTime; // ms not on both wheels
+  int m_dragScale;     // m_drag.vx's scale (CobjetMotoHumain::Turn)
+  s8 m_leanState;      // CobjetMotoHumain::LeanStep (Motor::FLAG_LEAN_KICK):
+                       // LEAN_*
+  s8 m_lastLeanState;  // the last one
   short m_leanStateFrames; // the frames in it
   int m_leanStateTime;     // ms in it
   int m_leanDriftRange;    // the drift's range in a lean state
@@ -283,7 +283,7 @@ public:
                       // fall past it)
   Ease m_wobble;
   int m_wobbleTime;
-  int m_tyreGrip;     // -0x1000 to 0x1000, by the tyres and the time
+  int m_tyreGrip;     // -ONE to ONE, by the tyres and the time
                       // (CobjetMotoHumain::TyreWear)
   int m_tyreTime;     // ms ridden faster than 3 m/s
   int m_takeoffPitch; // m_lastPitch at the take-off
@@ -309,7 +309,7 @@ public:
   };
   int m_runEndTime; // ms on it (chunk_32: put back past 2.2 s, or 0.5
                     // s)
-  // The crouch, by the 0x200 button: 0x1000 up, eased down to 0 while it's held
+  // The crouch, by BUTTON_DOWN: ONE up, eased down to 0 while it's held
   // (or m_crouchForced) and back up; chunk_08's rider crouches by it, and
   // chunk_33 reads it, its rate and the rate at the take-off
   Ease m_crouch;
