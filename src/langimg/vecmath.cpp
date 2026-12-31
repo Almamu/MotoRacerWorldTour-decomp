@@ -5,9 +5,7 @@
 #include "langimg/frame.h"
 #include "langimg/loading.h"
 #include "langimg/script.h"
-#include "langimg/strutil.h"
 #include "langimg/timer.h"
-#include "match.h"
 #include "mulshift.h"
 #include <inline_c.h>
 #include <libgte.h>

@@ -23,7 +23,6 @@
 #include "langimg/skidmark.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
-#include "langimg/track.h"
 #include "langimg/traffic.h"
 #include "langimg/vecmath.h"
 #include <libgte.h>

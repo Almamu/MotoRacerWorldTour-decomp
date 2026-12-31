@@ -4,12 +4,9 @@
 #include "langimg/camera.h"
 #include "langimg/frame.h"
 #include "langimg/mesh.h"
-#include "langimg/music.h"
 #include "langimg/screen.h"
 #include "langimg/ui.h"
 #include "langimg/vecmath.h"
-#include "mulshift.h"
-#include <inline_c.h>
 #include <libapi.h>
 #include <libetc.h>
 #include <libgpu.h>

@@ -2,17 +2,10 @@
 #include "langimg/backdrop.h"
 #include "langimg/canim.h"
 #include "langimg/cobjet.h"
-#include "langimg/cobjetmotion.h"
 #include "langimg/display.h"
 #include "langimg/mesh.h"
-#include "langimg/screen.h"
 #include "langimg/timer.h"
-#include "langimg/ui.h"
 #include "langimg/vecmath.h"
-#include "match.h"
-#include "mulshift.h"
-#include <inline_c.h>
-#include <stdarg.h>
 
 /* The animations' third file (canim.cpp): CanimSide, a model's polygons'
  * texture coordinates and colours; its data is its vtable. */

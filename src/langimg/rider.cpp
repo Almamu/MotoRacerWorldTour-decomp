@@ -6,7 +6,6 @@
 #include "langimg/race.h"
 #include "langimg/timer.h"
 #include "langimg/vecmath.h"
-#include "mulshift.h"
 #include <libgte.h>
 #include <stdlib.h>
 

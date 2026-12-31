@@ -1,11 +1,6 @@
 #include "langimg/memcard.h"
 #include "common.h"
-#include "langimg/archive.h"
-#include "langimg/display.h"
-#include "langimg/gamestate.h"
-#include "langimg/loading.h"
 #include "langimg/strutil.h"
-#include "langimg/vrm.h"
 #include <libapi.h>
 #include <libcard.h>
 #include <stdio.h>

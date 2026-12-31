@@ -2,7 +2,6 @@
 #include "langimg/hud.h"
 #include "langimg/mr3.h"
 #include "langimg/race.h"
-#include "langimg/strutil.h"
 
 /* chunk_36's CModuleMr3::EndUpdate, built with -fno-gcse (GCC 2.91.66, -G8,
  * split addresses; docs/matching/issue-37-langimg-chunk36.md); chunk_36c goes

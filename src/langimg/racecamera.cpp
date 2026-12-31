@@ -16,7 +16,6 @@
 #include "langimg/frustum.h"
 #include "langimg/gamestate.h"
 #include "langimg/hud.h"
-#include "langimg/loading.h"
 #include "langimg/mr3.h"
 #include "langimg/screen.h"
 #include "langimg/strutil.h"
@@ -25,7 +24,6 @@
 #include "langimg/units.h"
 #include "langimg/vecmath.h"
 #include "match.h"
-#include "mulshift.h"
 #include <libgte.h>
 #include <stdlib.h>
 

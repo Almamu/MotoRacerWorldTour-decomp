@@ -2,12 +2,9 @@
 #include "common.h"
 #include "langimg/archive.h"
 #include "langimg/display.h"
-#include "langimg/keyseq.h"
-#include "langimg/sdf.h"
 #include "langimg/strutil.h"
 #include "match.h"
 #include <memory.h>
-#include <stdarg.h>
 
 /* The timer: the clock, gTimer and its frames' times, up to the file's
  * static initializer, GCC's (docs/source_files.md). Built with -G0, as the

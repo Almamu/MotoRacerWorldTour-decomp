@@ -3,7 +3,6 @@
 
 #include "common.h"
 #include "langimg/svector.h"
-#include "langimg/vector.h"
 #include <libgte.h>
 #include <sys/types.h>
 

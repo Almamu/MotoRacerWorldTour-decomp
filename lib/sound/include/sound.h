@@ -4,9 +4,7 @@
 #include "common.h"
 #include "langimg/vector.h"
 #include "sndworld.h"
-#include <libetc.h>
 #include <libspu.h>
-#include <string.h>
 
 /* The game's sound code (sndengine.cpp): the SPU's 24 voices, the 30 sound
  * slots that hold them, the bank (its directory, the VAB and its notes,

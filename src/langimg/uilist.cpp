@@ -1,7 +1,6 @@
 #include "common.h"
 #include "langimg/backdrop.h"
 #include "langimg/cobjet.h"
-#include "langimg/loading.h"
 #include "langimg/screen.h"
 #include "langimg/ui.h"
 #include "langimg/vrm.h"

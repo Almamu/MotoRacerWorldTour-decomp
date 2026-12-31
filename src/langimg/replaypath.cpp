@@ -1,13 +1,10 @@
-#include "cdaudio.h"
 #include "common.h"
 #include "langimg/bikesound.h"
 #include "langimg/replay.h"
 #include "langimg/scenesound.h"
 #include "langimg/sfx.h"
 #include "langimg/timer.h"
-#include "langimg/track.h"
 #include "langimg/vecmath.h"
-#include "match.h"
 #include "mulshift.h"
 #include <inline_c.h>
 #include <libgte.h>

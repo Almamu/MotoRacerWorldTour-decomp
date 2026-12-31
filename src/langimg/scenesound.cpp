@@ -12,9 +12,6 @@
 #include "langimg/sfx.h"
 #include "langimg/timer.h"
 #include "langimg/vecmath.h"
-#include "match.h"
-#include "mulshift.h"
-#include <inline_c.h>
 #include <memory.h>
 #include <stdio.h>
 #include <stdlib.h>

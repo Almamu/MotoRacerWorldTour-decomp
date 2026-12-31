@@ -24,13 +24,11 @@
 #include "langimg/rumble.h"
 #include "langimg/scene.h"
 #include "langimg/screen.h"
-#include "langimg/sdf.h"
 #include "langimg/sfx.h"
 #include "langimg/skidmark.h"
 #include "langimg/timer.h"
 #include "langimg/vrm.h"
 #include "langimg/world.h"
-#include "match.h"
 
 #include <libetc.h>
 #include <memory.h>

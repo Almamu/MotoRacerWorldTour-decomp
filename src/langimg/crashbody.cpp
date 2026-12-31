@@ -13,7 +13,6 @@
 #include "langimg/vecmath.h"
 #include "langimg/world.h"
 #include "match.h"
-#include "mulshift.h"
 #include <libgte.h>
 
 /* The track's visibility sections (trackvis.h) and the crash body (crashbody.h)

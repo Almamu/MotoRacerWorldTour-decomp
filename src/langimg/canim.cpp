@@ -1,17 +1,11 @@
 #include "langimg/canim.h"
 #include "common.h"
 #include "langimg/cobjet.h"
-#include "langimg/cobjetmotion.h"
-#include "langimg/display.h"
 #include "langimg/mesh.h"
 #include "langimg/screen.h"
 #include "langimg/timer.h"
 #include "langimg/ui.h"
 #include "langimg/vecmath.h"
-#include "match.h"
-#include "mulshift.h"
-#include <inline_c.h>
-#include <stdarg.h>
 #include <stdlib.h>
 
 /* The scene's animations (canim.h), the first of their four files

@@ -5,13 +5,10 @@
 #include "langimg/camera.h"
 #include "langimg/envmap.h"
 #include "langimg/faceanim.h"
-#include "langimg/loading.h"
 #include "langimg/racepanel.h"
 #include "langimg/sfx.h"
-#include "langimg/strutil.h"
 #include "langimg/timer.h"
 #include "langimg/vecmath.h"
-#include "mulshift.h"
 #include <libgte.h>
 #include <string.h>
 

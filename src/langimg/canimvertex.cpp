@@ -8,11 +8,7 @@
 #include "langimg/timer.h"
 #include "langimg/ui.h"
 #include "langimg/vecmath.h"
-#include "match.h"
-#include "mulshift.h"
-#include <inline_c.h>
 #include <libgte.h>
-#include <stdarg.h>
 
 /* The animations' last file (canim.cpp): CanimVertex, a model's points;
  * its data is its vtable, and SVector::FromVector's copy (a deferred inline)

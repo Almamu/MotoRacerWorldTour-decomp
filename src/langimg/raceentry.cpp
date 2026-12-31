@@ -7,9 +7,7 @@
 #include "langimg/motobase.h"
 #include "langimg/mr3.h"
 #include "langimg/screen.h"
-#include "langimg/track.h"
 #include "langimg/vecmath.h"
-#include "match.h"
 #include "mulshift.h"
 #include <libgte.h>
 #include <memory.h>
