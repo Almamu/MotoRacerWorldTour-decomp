@@ -460,7 +460,7 @@ int ModuleRunner::Frame() {
     } while ((n = n->m_next));
   }
   i = 0;
-  SfxUpdate();
+  Sfx::Update();
   {
     ModuleNode *last = Last();
     DisplayHolder *sc = gDisplayTable.m_items[i];

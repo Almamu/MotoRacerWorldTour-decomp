@@ -58,7 +58,7 @@ void Cockpit::Update(RaceEntry *r) {
       beep = c == 0;
     }
     if (beep) {
-      SfxPlay(0x44, 0x7F);
+      Sfx::Play(0x44, 0x7F);
     }
     m_overheatLight->SetFrame(k);
     {

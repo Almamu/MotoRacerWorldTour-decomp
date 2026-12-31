@@ -1062,15 +1062,15 @@ void SndPreview::Update(void) {
       if (!s_master) {
         vol = s_volume * 63 / 100;
       }
-      SfxSetVolume(4, vol);
+      Sfx::SetVolume(4, vol);
       h = s_handle;
       if (h == -1) {
-        h = s_handle = SfxPlay(10, 0x7F);
+        h = s_handle = Sfx::Play(10, 0x7F);
       }
       gSndWorld.SetVolume(h, 0x7F);
     }
   } else {
-    SfxStop(s_handle);
+    Sfx::Stop(s_handle);
     s_handle = -1;
     s_stopTime = t;
   }
@@ -1081,7 +1081,7 @@ void SndPreview::Update(void) {
 void SndPreview::Stop(void) {
   s_master = 0;
   s_on = 0;
-  SfxStop(s_handle);
+  Sfx::Stop(s_handle);
   s_handle = -1;
 }
 
@@ -1284,7 +1284,7 @@ void WorldPage::TrafficOpen(Scene *m, int) {
 int GameSetup(void) {
   int r;
 
-  SfxInit();
+  Sfx::Init();
   CobjetAngles::Clear();
   gUnreadGameSetupWord = 0;
   gHudVisibleList = new HudList;

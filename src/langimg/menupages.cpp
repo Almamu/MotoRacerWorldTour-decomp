@@ -626,7 +626,7 @@ void CardTask::LectureClose(Scene *o, int) {
   Music::Play(11, 1);
   o->ClearHistory();
   o->m_flags |= Scene::FLAG_BUTTONS;
-  SfxPlay(12, 0x7F);
+  Sfx::Play(12, 0x7F);
 }
 
 void NewChampPage::ActionClear(Scene *o, int s, Widget *) {
@@ -704,7 +704,7 @@ void StartPage::CheatKey(Ev *it, CModule *module, ScenePlayer *c) {
     o->m_layer.m_from[3].w = lo;
     f->m_fadeTime = 500;
     f->m_fade = 0;
-    SfxPlay(6, 127);
+    Sfx::Play(6, 127);
   }
 }
 

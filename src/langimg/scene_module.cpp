@@ -93,12 +93,12 @@ void Scene::PlaySound(int i, int j) {
   if (j == -1) {
     s = b[i];
     if (s != -1) {
-      SfxPlay(s, 0x7F);
+      Sfx::Play(s, 0x7F);
     }
   } else if (j) {
     s = a[j];
     if (s != -1) {
-      SfxPlay(s, 0x7F);
+      Sfx::Play(s, 0x7F);
     }
   }
 }

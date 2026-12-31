@@ -1772,7 +1772,7 @@ void RaceEntry::Animate(Pose *p) {
 
       if (!still) {
         if (el > len >> 1 && !m_trickSfx) {
-          SfxPlay(t->m_sfx, 0x7F);
+          Sfx::Play(t->m_sfx, 0x7F);
           m_trickSfx = 1;
         }
         if (done) {

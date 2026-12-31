@@ -155,13 +155,13 @@ void Seat::Clear() {
 
 /* The sound's settings applied: a mode, then six volumes in percent. */
 void SoundSettingsApply(SoundSettings *s) {
-  SfxSetOutput(s->m_mode);
-  SfxSetVolume(5, s->m_volume[0] * 63 / 100);
-  SfxSetVolume(0, s->m_volume[1] * 63 / 100);
-  SfxSetVolume(2, s->m_volume[3] * 63 / 100);
-  SfxSetVolume(3, s->m_volume[4] * 63 / 100);
-  SfxSetVolume(1, s->m_volume[2] * 63 / 100);
-  SfxSetVolume(6, s->m_volume[5] * 63 / 100);
+  Sfx::SetOutput(s->m_mode);
+  Sfx::SetVolume(5, s->m_volume[0] * 63 / 100);
+  Sfx::SetVolume(0, s->m_volume[1] * 63 / 100);
+  Sfx::SetVolume(2, s->m_volume[3] * 63 / 100);
+  Sfx::SetVolume(3, s->m_volume[4] * 63 / 100);
+  Sfx::SetVolume(1, s->m_volume[2] * 63 / 100);
+  Sfx::SetVolume(6, s->m_volume[5] * 63 / 100);
 }
 
 /* The player's setup saved for the current cell, or 0 (when racing, or past the

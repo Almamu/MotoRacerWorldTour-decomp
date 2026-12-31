@@ -275,7 +275,7 @@ Each file's data has to be exactly the original's bytes there, in order.
   (the `"n_curmotoX"` a local of `CModuleMr3::Start` is initialized
   from, a writable string, ends chunk_37b's); each defines `static int
   sColours[4]` first. The others say the same for files not yet split
-  so: chunk_46's run starts at 0x800C7F90 with `gSceneSoundPlayer`, which
+  so: chunk_46's run starts at 0x800C7F90 with `SceneSounds::s_player`, which
   by the colours at 0x800C7F94 is the last global of the file before
   (chunk_45c's, whose run ends there); chunk_60b's `gUnreadColours` (chunk_60's then) is the
   colours, so the next file starts there; `gRace` (0x800C5E14) is the last global of
@@ -600,7 +600,7 @@ the game's own classes (MotoBase, MotoAi):
   section by section with the aliases gone): cobjet, draw_env, scene,
   scenesound and uilist match from -G1024 (cobjet's matrix stack, 1024
   bytes; draw_env, scene from 12: `gEnvMapLight`; scenesound from 1024:
-  `gSfxRaceNames`; uilist from 56: `gFaceTextures`) and take it. So does
+  `Sfx::s_raceNames`; uilist from 56: `gFaceTextures`) and take it. So does
   anim (#1617): from -G56 `Anim::DrawKind1Lit` reads `gEnvMap`'s fields
   (`gEnvMap.m_uv.t[0]`, ...) each with its own `lui`, in the source's
   order, where at -G8 GCC shares `gEnvMap`'s address and second names
@@ -940,7 +940,7 @@ played and stopped, the volumes; and the engine's functions as the game calls
 them, `sound.h`'s own declarations clashing with vecmath.h's) and `replay.h` (chunks
 45c and 47's recorders of a bike's controls and of its path, `ReplayInput` and
 `ReplayPath`, each on `bitstream.h`'s `BitStream`, chunk_65's bit stream: values of a
-few bits packed into words) and `scenesound.h` (chunks 45c-46's scene's sounds: `gSceneSounds`,
+few bits packed into words) and `scenesound.h` (chunks 45c-46's scene's sounds: `SceneSounds::s_sounds`,
 its players' sets, the sounds playing and their voices) and `bikesound.h` (chunks
 46-47's bikes' sounds: `BikeSound` and its two kinds, `gSfxMotoSounds`) and `track.h` (the track's sections' points, race.h's `TrackPathPoint`: their edges and directions, a section's points, `TrackSection::Walk`) and `ease.h` (chunk_45b's eased value: `Ease`, a value moved towards its target, `Ease::Step`) and `rumble.h`
 (chunk_44's pad vibration: `Rumble`, the pads' patterns and strengths, `Rumble::Update`) and
@@ -1462,7 +1462,7 @@ These stay (instructions off without the workaround; what was tried):
 Gone, as what they stood for:
 
 - **Duplicated tails.** `Scene::PlaySound` plays its sound in each arm
-  (`if (s != -1) SfxPlay(s, 0x7F);` twice) and `ModelTable::SetZScales`
+  (`if (s != -1) Sfx::Play(s, 0x7F);` twice) and `ModelTable::SetZScales`
   divides in each arm (`0x8000000 / (k * 3)`, `0x8000000 / (k * 4)`): GCC's
   cross-jumping makes one tail of the two, and the references counted in
   both arms give the original's registers. SetZScales' two nested

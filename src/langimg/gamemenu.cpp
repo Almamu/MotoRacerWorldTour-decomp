@@ -13,6 +13,7 @@
 #include "langimg/rumble.h"
 #include "langimg/scene.h"
 #include "langimg/screen.h"
+#include "langimg/sfx.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
 #include "langimg/trackvis.h"
@@ -432,13 +433,13 @@ int CModuleGameMenu::Frame() {
     GameMenuKeys *l;
 
     if (m_shown == SHOWN_MENU) {
-      SfxStopRace();
+      Sfx::StopRace();
     }
     if (m_shown == SHOWN_KEYS) {
       GameMenuKey *c = m_keys.Current();
 
       if (c && (c->m_word & ~0xFFF) == 0x4000) {
-        SfxStopRace();
+        Sfx::StopRace();
       }
     }
     l = &m_keys;
@@ -455,7 +456,7 @@ int CModuleGameMenu::Frame() {
       m_scene->Reset();
       r->m_timeLeft = r->m_length;
       if (r->m_word & 0xC00) {
-        SfxStopRace();
+        Sfx::StopRace();
       }
       if (r->m_word & 3) {
         if (r->m_sound == -1) {
@@ -585,7 +586,7 @@ int CModuleGameMenu::Frame() {
       }
       if (done) {
         if (on) {
-          SfxRestartRace();
+          Sfx::RestartRace();
         }
         m_mr3->SetActive(1);
         m_scene->Reset();
@@ -662,7 +663,7 @@ void CModuleGameMenu::ShowResults(Race *r) {
   RecordTable *res;
   int f;
 
-  SfxStopRace();
+  Sfx::StopRace();
   Rumble::s_motorsOn = 0;
   m_shown = SHOWN_KEYS;
   if (m_keys.FindFrom(0)) {
@@ -1152,7 +1153,7 @@ void CModuleGameMenu::OpenPage(const char *name, int idx) {
   f &= ~4;
   f &= ~8;
   s->m_flags = f;
-  SfxStopRace();
+  Sfx::StopRace();
   Rumble::s_motorsOn = 0;
   TakeInput(1);
   SetActive(1);
@@ -1162,7 +1163,7 @@ void CModuleGameMenu::OpenPage(const char *name, int idx) {
 void CModuleGameMenu::OpenMenu(const char *name, int idx, int unused) {
   OpenPage(name, idx);
   m_shown = SHOWN_MENU;
-  SfxStopRace();
+  Sfx::StopRace();
 }
 
 /* As CModuleGameMenu::OpenPage, from outside: skipped within 2000 of the last

@@ -203,7 +203,7 @@ int RaceSlots::Load() {
         &a->m_cockpit,
         &gLevelRoot11,
         &SkidMarks::s_instance,
-        &gSceneSounds,
+        &SceneSounds::s_sounds,
         &gVrmTableHashes,
         &a->m_race,
         &a->m_trackCams,
@@ -301,7 +301,7 @@ int RaceSlots::Start() {
 int RaceSlots::Stop() {
   Music::Stop(0);
   free((void *)m_level);
-  SfxUnloadRace();
+  Sfx::UnloadRace();
   return 1;
 }
 

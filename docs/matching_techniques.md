@@ -903,7 +903,7 @@ with sizes, so this isn't the compiler's doing.
 Under split addresses a global declared with a size of 8 bytes or less
 (`extern int gHudTextObjects;`) is still one `la`, which stays out of delay
 slots; declared as an array of unknown size it's split and scheduled.
-chunk_45 has both (`HudStaticFini`, `SfxQuit`). A call whose
+chunk_45 has both (`HudStaticFini`, `Sfx::Quit`). A call whose
 delay slot is a `nop` after an address argument built with `lui`/`addiu`
 is the sign (chunk_35's `CModuleMr3::RaceStart`: `extern int gMr3PlaybackPath;` passed
 as `&gMr3PlaybackPath`). chunk_33 passes
@@ -2538,7 +2538,7 @@ at the cost of a second test.
   the next entry, tests it and copies it: `t = *r; e = t; } while (t !=
   -1);`. Loading into `e` itself tested `e`.
 
-- **Two cases with the same body.** chunk_46's `SfxSetOutput` tests
+- **Two cases with the same body.** chunk_46's `Sfx::SetOutput` tests
   `== 1`, `< 2`, `== 0`, `== 2`: cases 1 and 2 written apart, with the same
   code, merged by cross-jumping after the tests. `case 1: case 2:` became a
   range test (`bltz`, `slti 3`).
@@ -4428,10 +4428,10 @@ D71d).
   the index's shift before the address's `lui`. That's GCC with the
   address as one `la` (`-mno-split-addresses` code), which this chunk
   isn't; here it came from declaring the table a scalar (`extern short
-  gSfxVolumes;`) and indexing by bytes (`*(short *)((u8 *)&gSfxVolumes +
+  Sfx::s_volumes;`) and indexing by bytes (`*(short *)((u8 *)&Sfx::s_volumes +
   (i << 1))`). The same scalar declarations put two vtables' and an
   array's addresses in the registers the original loads them into
-  (`SfxStopRace`, `SfxStaticInit`). chunk_37's tables too:
+  (`Sfx::StopRace`, `SfxStaticInit`). chunk_37's tables too:
   `(&gGameEntryOrder)[n++]` (`CModuleMr3::StoreEntryOrder`), and, in a product, only by
   bytes after the other factor: `o->m_3C4.pad * *(int *)((u8
   *)&gRacePicAspects + (i << 2))` (`CModuleMr3::ShowPlace`).
@@ -8998,8 +8998,8 @@ two (or two merged into one).
   *)&D_800CB498_la`) makes it small for that use, one `la` each time;
   `extern int D_800D13D8_a[] __asm__("D_800D13D8");` makes a 4-byte global
   that isn't one of the chunk's small globals a split `lui`/`sw %lo`, not
-  maspsx's `$at` form. chunk_45's `HudStaticInit`, `SfxLoadMenu`,
-  `SfxFindBank` and `SfxLoadRace` matched with them.
+  maspsx's `$at` form. chunk_45's `HudStaticInit`, `Sfx::LoadMenu`,
+  `Sfx::FindBank` and `Sfx::LoadRace` matched with them.
   An array alias declared small fixes a loop's table too: chunk_38's
   `BikeControls::Combos` reads its `u16 [][9]` table in a loop where
   `-fmove-all-movables` hoisted the array's `%hi` out of the loop (then
@@ -10487,7 +10487,7 @@ cygnus-2.7.2's cc1:
   `addiu` does and CSE leaves them. `SndFreeAll` matches, and
   `SndSlotsCollect` and `SndVoicesCollect` match too (a pointer biv stepped
   first, Loops; `-fmove-all-movables`), and so does `SndVoicesReset`. chunk_45's
-  `SfxFindBank` and `SfxLoadRace` may be worth a `-G` try.
+  `Sfx::FindBank` and `Sfx::LoadRace` may be worth a `-G` try.
 - **Stack addresses kept in registers**: largely solved, see "Stack
   addresses kept or recomputed: inline functions" under Register
   allocation. chunk_03's `Cobjet::ScreenPosition` matches (group D25c).
@@ -10644,8 +10644,8 @@ cygnus-2.7.2's cc1:
   local or not. The roles come out swapped, though: here 0x13C goes
   through the first load and 0x120 through the copy, where the original
   reads 0x13C (both times) through the copy.
-- **A constant argument after an address** (chunk_45: `SfxLoadMenu`,
-  `SfxLoadRace`): the original sets a call's third argument (a table's
+- **A constant argument after an address** (chunk_45: `Sfx::LoadMenu`,
+  `Sfx::LoadRace`): the original sets a call's third argument (a table's
   address) before its second (the table's count); GCC sets them in
   order. Not the parameters' types, a variadic declaration, or the
   tables' types and sizes.

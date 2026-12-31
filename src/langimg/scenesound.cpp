@@ -287,12 +287,12 @@ int ReplayInput::CheckParity(CobjetMotoHumain *s) {
 
 /* The sound effects' names by bank: the names every race adds, the bikes'
    two sets, the menu's, and the banks. Some names are in several tables
-   (gSfxMenuNames has most of gSfxRaceNames' first names, the bike sets share
-   "accel" and "decel") or twice in one (gSfxBanks' "traffic"): one object
-   each, as the file is built without -fwritable-strings (identical literals
-   merged, written where first used). */
+   (Sfx::s_menuNames has most of Sfx::s_raceNames' first names, the bike sets
+   share "accel" and "decel") or twice in one (Sfx::s_banks' "traffic"): one
+   object each, as the file is built without -fwritable-strings (identical
+   literals merged, written where first used). */
 // clang-format off
-NoteDef gSfxRaceNames[94] = {
+NoteDef Sfx::s_raceNames[94] = {
     {"back", 0},
     {"cancel", 1},
     {"clack", 2},
@@ -388,14 +388,14 @@ NoteDef gSfxRaceNames[94] = {
     {"a55", 64},
     {"a59", 65},
 };
-NoteDef gSfxDirtBikeNames[5] = {
+NoteDef Sfx::s_dirtBikeNames[5] = {
     {"accel", 74},
     {"decel", 78},
     {"accel2", 75},
     {"decel2", 79},
     {"freeWheel", 83},
 };
-NoteDef gSfxRoadBikeNames[8] = {
+NoteDef Sfx::s_roadBikeNames[8] = {
     {"accel", 74},
     {"acc2", 75},
     {"acc3", 76},
@@ -405,7 +405,7 @@ NoteDef gSfxRoadBikeNames[8] = {
     {"dec3", 80},
     {"dec4", 81},
 };
-NoteDef gSfxMenuNames[13] = {
+NoteDef Sfx::s_menuNames[13] = {
     {"back", 0},
     {"cancel", 1},
     {"clack", 2},
@@ -420,123 +420,124 @@ NoteDef gSfxMenuNames[13] = {
     {"tictic", 10},
     {"mrwt", 12},
 };
-SfxBank gSfxBanks[11] = {
-    {(int)"traffic", 5, 0, 14, 8, gSfxRoadBikeNames},
-    {(int)"traffic", 5, 0, 15, 8, gSfxRoadBikeNames},
-    {(int)"cross1", 1, 0, -1, 5, gSfxDirtBikeNames},
-    {(int)"cross2", 1, 1, -1, 5, gSfxDirtBikeNames},
-    {(int)"scross1", 2, 0, -1, 5, gSfxDirtBikeNames},
-    {(int)"scross2", 2, 1, -1, 5, gSfxDirtBikeNames},
-    {(int)"fstyle", 4, 0, -1, 5, gSfxDirtBikeNames},
-    {(int)"trial", 3, 0, -1, 5, gSfxDirtBikeNames},
-    {(int)"speed1", 5, 0, -1, 8, gSfxRoadBikeNames},
-    {(int)"speed2", 5, 1, -1, 8, gSfxRoadBikeNames},
-    {(int)"dragster", 6, 0, -1, 8, gSfxRoadBikeNames},
+SfxBank Sfx::s_banks[11] = {
+    {(int)"traffic", 5, 0, 14, 8, Sfx::s_roadBikeNames},
+    {(int)"traffic", 5, 0, 15, 8, Sfx::s_roadBikeNames},
+    {(int)"cross1", 1, 0, -1, 5, Sfx::s_dirtBikeNames},
+    {(int)"cross2", 1, 1, -1, 5, Sfx::s_dirtBikeNames},
+    {(int)"scross1", 2, 0, -1, 5, Sfx::s_dirtBikeNames},
+    {(int)"scross2", 2, 1, -1, 5, Sfx::s_dirtBikeNames},
+    {(int)"fstyle", 4, 0, -1, 5, Sfx::s_dirtBikeNames},
+    {(int)"trial", 3, 0, -1, 5, Sfx::s_dirtBikeNames},
+    {(int)"speed1", 5, 0, -1, 8, Sfx::s_roadBikeNames},
+    {(int)"speed2", 5, 1, -1, 8, Sfx::s_roadBikeNames},
+    {(int)"dragster", 6, 0, -1, 8, Sfx::s_roadBikeNames},
 };
 // clang-format on
 
 // The channels' volumes (bikesound.cpp reads and writes them)
-short gSfxVolumes[8] = {0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0};
-SceneSounds *gSceneSounds = 0;
-s8 gSfxHorn = 0;
-s8 gSfxTwoPlayers = 0;
-s8 gSfxFlagEmitters =
+short Sfx::s_volumes[8] = {0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0};
+SceneSounds *SceneSounds::s_sounds = 0;
+s8 Sfx::s_horn = 0;
+s8 Sfx::s_twoPlayers = 0;
+s8 Sfx::s_flagEmitters =
     0; // the track's reverb entry's first byte (sfx.h's SfxReverb)
 
-void SfxInit(void) {
+void Sfx::Init(void) {
   gSndWorld.InitSpu();
   CdDaSetFadeSteps(5);
 }
 
-void SfxQuit(void) { gSndWorld.Quit(); }
+void Sfx::Quit(void) { gSndWorld.Quit(); }
 
-void SfxUpdate(void) { gSndWorld.Frame(gTimer.m_frameRate); }
+void Sfx::Update(void) { gSndWorld.Frame(gTimer.m_frameRate); }
 
-// gSfxMenuNames declared small: its address is one la
+// Sfx::s_menuNames declared small: its address is one la
 
-void SfxLoadMenu(void) {
+void Sfx::LoadMenu(void) {
   if (gSndWorld.LoadBank("data\\sounds\\menu.snd")) {
-    gSndWorld.AddNotes(13, gSfxMenuNames);
+    gSndWorld.AddNotes(13, s_menuNames);
     SndSetReverb(4, 40);
     gSndWorld.unk3 = 1;
   }
 }
 
-void SfxUnloadMenu(void) {
+void Sfx::UnloadMenu(void) {
   gSndWorld.FreeBank();
   gSndWorld.unk3 = 0;
 }
 
 // The sound table declared small: each address built from it is one la
-static inline SfxBank *SfxBanks(void) { return gSfxBanks; }
+inline SfxBank *Sfx::Banks(void) { return s_banks; }
 
-SfxBank *SfxFindBank(int a, int b, int c) {
+SfxBank *Sfx::FindBank(int a, int b, int c) {
   SfxBank *r = 0;
   u32 i;
 
   for (i = 0; i < 11; i++) {
-    if (SfxBanks()[i].m_kind == a && SfxBanks()[i].m_bike == b &&
-        (SfxBanks()[i].m_track == -1 || SfxBanks()[i].m_track == c)) {
-      r = &SfxBanks()[i];
+    if (Banks()[i].m_kind == a && Banks()[i].m_bike == b &&
+        (Banks()[i].m_track == -1 || Banks()[i].m_track == c)) {
+      r = &Banks()[i];
       break;
     }
   }
   return r;
 }
 
-// gSfxRaceNames and gSfxReverbs declared small: their addresses are one la
-static inline SfxReverb *SfxReverbs(void) { return gSfxReverbs; }
+// Sfx::s_raceNames and Sfx::s_reverbs declared small: their addresses are one
+// la
+inline SfxReverb *Sfx::Reverbs(void) { return s_reverbs; }
 
-void SfxLoadRace(int a, int b, int c) {
+void Sfx::LoadRace(int a, int b, int c) {
   char buf[256];
-  SfxBank *d = SfxFindBank(a, b, c);
+  SfxBank *d = FindBank(a, b, c);
   u32 i;
 
   if (d) {
     sprintf(buf, "data\\sounds\\%s.snd", (char *)d->m_name);
     if (gSndWorld.LoadBank(buf)) {
       gSndWorld.AddNotes(d->m_count, d->m_names);
-      gSndWorld.AddNotes(0x5E, gSfxRaceNames);
+      gSndWorld.AddNotes(0x5E, s_raceNames);
     }
   }
-  SfxAddVolume(0, 0);
+  AddVolume(0, 0);
   gSndWorld.nListeners = 2;
-  gSfxFlagEmitters = 0;
+  s_flagEmitters = 0;
   for (i = 0; i < 10; i++) {
-    if (c == SfxReverbs()[i].m_track || a == SfxReverbs()[i].m_kind) {
-      gSfxFlagEmitters = SfxReverbs()[i].m_flagEmitters;
-      SndSetReverb(SfxReverbs()[i].m_type, SfxReverbs()[i].m_depth);
+    if (c == Reverbs()[i].m_track || a == Reverbs()[i].m_kind) {
+      s_flagEmitters = Reverbs()[i].m_flagEmitters;
+      SndSetReverb(Reverbs()[i].m_type, Reverbs()[i].m_depth);
       break;
     }
   }
-  gSfxRaceSelectedBike = b;
-  gSfxRaceKind = a;
-  gSfxRaceTrack = c;
-  gSfxHorn = (u32)(c - 14) < 2;
+  s_raceBike = b;
+  s_kind = a;
+  s_track = c;
+  s_horn = (u32)(c - 14) < 2;
 }
 
-// The reverb by race kind or track (SfxLoadRace)
+// The reverb by race kind or track (Sfx::LoadRace)
 // clang-format off
-SfxReverb gSfxReverbs[10] = {
+SfxReverb Sfx::s_reverbs[10] = {
     {1, 0, 0, 3, 20}, {1, 0, 2, 3, 40}, {1, 0, 3, 3, 40}, {1, 0, 4, 2, 10}, {0, 0, 5, 0, 10},
     {1, 0, 11, 3, 20}, {1, 0, 12, 3, 40}, {1, 0, 13, 3, 15}, {0, 5, -1, 4, 60}, {0, 6, -1, 4, 60},
 };
 // clang-format on
 
-void SfxUnloadRace(void) {
-  gSceneSounds = 0;
+void Sfx::UnloadRace(void) {
+  SceneSounds::s_sounds = 0;
   gSndWorld.FreeBank();
 }
 
-void SfxSetTwoPlayers(u8 c) { gSfxTwoPlayers = c; }
+void Sfx::SetTwoPlayers(u8 c) { s_twoPlayers = c; }
 
 /* A sound started: on the banks if they have it, else on the channels. */
-int SfxPlay(int id, int a) {
+int Sfx::Play(int id, int a) {
   int r = -1;
 
   if (id != -1) {
-    if (gSceneSounds && gSceneSounds->m_byId[id] != -1) {
-      gSceneSounds->SceneSounds::Trigger(id);
+    if (SceneSounds::s_sounds && SceneSounds::s_sounds->m_byId[id] != -1) {
+      SceneSounds::s_sounds->Trigger(id);
     } else {
       r = gSndWorld.Play(id, 0);
       gSndWorld.SetVolume(r, a);
@@ -546,14 +547,14 @@ int SfxPlay(int id, int a) {
   return r;
 }
 
-void SfxStop(int id) {
+void Sfx::Stop(int id) {
   if (id != -1) {
     gSndWorld.Stop(id);
   }
 }
 
 /* One of up to five sounds (the list ends at -1), picked at random. */
-int SfxPlayRandom(int vol, int a, int b, int c, int d, int e) {
+int Sfx::PlayRandom(int vol, int a, int b, int c, int d, int e) {
   short ids[5];
   int n = 0;
   int h;
@@ -804,9 +805,9 @@ void SceneSounds::Free(Cobjet *a) {
 }
 
 void SceneSounds::Update(int i, Camera *cam) {
-  gSceneSoundPlayer = i;
+  s_player = i;
   m_sets[i].SceneSoundSet::Update(cam);
-  gSceneSoundPlayer = -1;
+  s_player = -1;
 }
 
 void SceneSounds::Trigger(int k) {
@@ -982,7 +983,8 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
     if (d->m_flags & SceneSoundVoiceDef::FLAG_NEAR) {
       // the entry as a sum (indexed, the registers differ)
       Vector3 u =
-          (gRace->m_race->m_entries + gSceneSoundPlayer)->m_bike->m_pos - *pos;
+          (gRace->m_race->m_entries + SceneSounds::s_player)->m_bike->m_pos -
+          *pos;
 
       near = u.Length();
     }
@@ -1154,20 +1156,18 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
   }
 }
 
-void SceneSoundResolve(void) { gSceneSounds->Resolve(&gSndWorld); }
+void SceneSounds::ResolveNames(void) { s_sounds->Resolve(&gSndWorld); }
 
-void SceneSoundSetupAll(void) { gSceneSounds->Setup(); }
+void SceneSounds::SetupAll(void) { s_sounds->Setup(); }
 
-void SceneSoundStopAll(void) { gSceneSounds->Stop(); }
+void SceneSounds::StopAll(void) { s_sounds->Stop(); }
 
-void SceneSoundUpdate(int i, Camera *cam) {
-  gSceneSounds->SceneSounds::Update(i, cam);
-}
+void SceneSounds::UpdatePlayer(int i, Camera *cam) { s_sounds->Update(i, cam); }
 
-void SceneSoundStart(Cobjet *a) { gSceneSounds->SceneSounds::Start(a); }
+void SceneSounds::StartFor(Cobjet *a) { s_sounds->Start(a); }
 
-void SceneSoundStop(Cobjet *a) { gSceneSounds->SceneSounds::Free(a); }
+void SceneSounds::StopFor(Cobjet *a) { s_sounds->Free(a); }
 
 /* The file's last data (0x800C7F90): the scene's sounds' player. The next
  * file's colours follow. */
-int gSceneSoundPlayer = -1;
+int SceneSounds::s_player = -1;

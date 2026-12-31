@@ -2,10 +2,10 @@
 #define LANGIMG_SCENESOUND_H
 
 // The scene's sounds (chunks 45c-46): sounds defined by the scene's data
-// (gSceneSounds, one of chunk_28's SDF roots), started for an object
-// (Cobjet::m_sound is the one it makes, cobjet.h's SceneSoundStart and
-// SceneSoundStop) or on their own, in each of the two players' sets. A sound
-// playing is a list of voices, each going through its definitions in turn
+// (SceneSounds::s_sounds, one of chunk_28's SDF roots), started for an object
+// (Cobjet::m_sound is the one it makes, SceneSounds::StartFor and
+// SceneSounds::StopFor) or on their own, in each of the two players' sets. A
+// sound playing is a list of voices, each going through its definitions in turn
 // with their values spread at random, and stepped each frame through its
 // attack, hold, release and repeats, its volume and pitch from its distance
 // to the listener. SceneSounds, SceneSoundSet and SceneSoundList are
@@ -193,16 +193,19 @@ struct SceneSounds {
   void Free(Cobjet *a);
   void Update(int i, Camera *cam);
   void Trigger(int k);
+
+  // On s_sounds, the scene's (loaded with the track, an SDF root)
+  static void ResolveNames(void); // its groups' names to gSndWorld's handles
+  static void SetupAll(void);
+  static void StopAll(void);
+  // Set i's sounds placed for the camera that hears them (a player's)
+  static void UpdatePlayer(int i, Camera *cam);
+  // An object's sounds started (Start) and stopped (Free)
+  static void StartFor(Cobjet *o);
+  static void StopFor(Cobjet *o);
+
+  static SceneSounds *s_sounds;
+  static int s_player; // the set being updated, or -1
 };
-
-extern SceneSounds *gSceneSounds;
-extern int gSceneSoundPlayer; // the set being updated, or -1
-
-// On gSceneSounds (SceneSoundStart and SceneSoundStop are declared in cobjet.h)
-void SceneSoundResolve(void);
-void SceneSoundSetupAll(void);
-void SceneSoundStopAll(void);
-// Set i's sounds placed for the camera that hears them (a player's)
-void SceneSoundUpdate(int i, Camera *cam);
 
 #endif

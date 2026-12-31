@@ -65,7 +65,7 @@ void RaceEntry::ReachCheckpoint(int n, CModuleMr3 *o) {
 
   if (!(r->m_mode & Race::MODES_TWO_PLAYERS) && m_path) {
     r->m_timeLimit = m_path->m_points[n].m_timeLimits[gGameState.m_difficulty];
-    SfxPlay(0x45, 0x7F);
+    Sfx::Play(0x45, 0x7F);
   }
 }
 
@@ -260,7 +260,7 @@ int Mr3Script::Start(CModuleMr3 *o, int i) {
             r = 1;
             o->m_cameras[0]->m_swingState = Camera::SWING_WON;
             o->m_bikesState = 0;
-            SfxStopRace();
+            Sfx::StopRace();
           }
         }
         break;
@@ -369,7 +369,7 @@ int Mr3Script::Update(CModuleMr3 *o) {
       if (p->m_left < 0) {
         done = 1;
         o->m_bikesState = -1;
-        SfxStopRace();
+        Sfx::StopRace();
       }
       break;
     case Mr3ScriptStep::KIND_WAIT:

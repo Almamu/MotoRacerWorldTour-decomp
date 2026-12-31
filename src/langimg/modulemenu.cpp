@@ -302,7 +302,7 @@ int CModuleMenu::Start(int *a) {
   delete c2;
   delete c5;
   Load(1);
-  SfxLoadMenu();
+  Sfx::LoadMenu();
   m_camera = new Camera;
   void *out[15] = {&m_scene,      &m_models,     &m_anims,        &m_levelRoot3,
                    &m_levelRoot4, &m_unreadRoot, &m_motors,       &gMotosPage,
@@ -520,7 +520,7 @@ void CModuleMenu::Destroy() {
   Scene *a;
 
   Music::Stop(0);
-  SfxUnloadMenu();
+  Sfx::UnloadMenu();
   if ((b = gWorldPage)) {
     b->m_work.Free();
     b->m_work.~WorkBuf();

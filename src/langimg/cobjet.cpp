@@ -4,6 +4,7 @@
 #include "langimg/envmap.h"
 #include "langimg/font.h"
 #include "langimg/mesh.h"
+#include "langimg/scenesound.h"
 #include "langimg/screen.h"
 #include "langimg/seq.h"
 #include "langimg/strutil.h"
@@ -910,18 +911,19 @@ Model *Cobjet::GetModel() {
   return r;
 }
 
-/* Sets m_3F, through SceneSoundStop and SceneSoundStart; -1 clears it. */
+/* Sets m_3F, through SceneSounds::StopFor and SceneSounds::StartFor; -1 clears
+ * it. */
 void Cobjet::SetSound(int v) {
   if (v == -1) {
     if (m_sound != v) {
-      SceneSoundStop(this);
+      SceneSounds::StopFor(this);
     }
   } else if (m_sound != v) {
     if (m_sound != -1) {
-      SceneSoundStop(this);
+      SceneSounds::StopFor(this);
     }
     m_sound = v;
-    SceneSoundStart(this);
+    SceneSounds::StartFor(this);
   }
 }
 

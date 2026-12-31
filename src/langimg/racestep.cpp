@@ -242,7 +242,7 @@ int CModuleMr3::RaceStart() {
   return 1;
 }
 
-void CModuleMr3::RestartSounds() { SfxRestartRace(); }
+void CModuleMr3::RestartSounds() { Sfx::RestartRace(); }
 
 // A unit vector turned by the matrix and moved by its translation
 static inline void TransformAxis(Matrix *m, Vector3 *tr, Vector3 *u, Vector3 *w,
@@ -283,8 +283,8 @@ void CModuleMr3::SoundsUpdate(int all) {
       t.Set(0, 0x1000, 0);
       TransformAxis(&m, tr, &t, &w, &c);
     }
-    SfxSetListener(i, &pos, &a, &b, &c);
-    SceneSoundUpdate(i, ob);
+    Sfx::SetListener(i, &pos, &a, &b, &c);
+    SceneSounds::UpdatePlayer(i, ob);
     if (all) {
       int j;
       RaceEntry *p = m_race->m_entries;
@@ -296,7 +296,7 @@ void CModuleMr3::SoundsUpdate(int all) {
           w.SetDiff(p->m_bike->m_pos, pos);
           d = w.Length();
           if (n == 1 || (n == 2 && i == j)) {
-            SfxBikeUpdate(j, p, d);
+            BikeSounds::UpdateBike(j, p, d);
           }
         }
       }

@@ -693,7 +693,7 @@ void CModuleMr3::ResetEntry(RaceEntry *b, int n, int k) {
     h->m_pos.Set(v);
   }
   b->Restart();
-  SfxBikeReset(n, b);
+  BikeSounds::ResetBike(n, b);
   m_track->PlaceBike(n, this, 1);
 }
 

@@ -14,6 +14,7 @@
 
 #include "common.h"
 #include "langimg/race.h"
+#include "langimg/sfx.h"
 
 // The base (0x10 bytes): the rolling sound, by the surface
 // under the rear wheel (gBikeSurfaceSounds and the race kinds' tables)
@@ -95,21 +96,19 @@ struct BikeSounds {
   void Stop();
   void Reset();
   void Update(RaceEntry *b);
+
+  // Player i's bike sound set up for the race; b is its entry, which it
+  // doesn't read
+  static void SetupBike(int i, RaceEntry *b);
+  // Bike i's sounds reset (Reset), and its frame: d, its distance from the
+  // listener, stops them past 0x96000
+  static void ResetBike(int i, RaceEntry *b);
+  static void UpdateBike(int i, RaceEntry *b, int d);
 };
 
-// chunk_46's .sbss, in this order (docs/data_map.md, ".bss")
-// The race's bikes' (five)
+// The race's bikes' (five). A global, not BikeSounds' static member: as
+// one (its own type incomplete in the class) GCC builds s_bikes[i]'s address
+// another way, 27 of UpdateBike's 54 instructions differ
 extern BikeSounds gSfxMotoSounds[5];
-extern int gSfxRaceSelectedBike; // the race's bike, as SfxLoadRace was given it
-
-void SfxRestartRace(void);
-void SfxStopRace(void);
-// Player i's bike sound set up for the race; b is its entry, which it
-// doesn't read
-void SfxBikeSetup(int i, RaceEntry *b);
-// Bike i's sounds reset (BikeSounds::Reset), and its frame: d, its distance
-// from the listener, stops them past 0x96000
-void SfxBikeReset(int i, RaceEntry *b);
-void SfxBikeUpdate(int i, RaceEntry *b, int d);
 
 #endif
