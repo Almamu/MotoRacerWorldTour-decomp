@@ -82,7 +82,7 @@ void Scene::BindScript() {
 }
 
 /* A widget's sound from the first table, or the event's from the second when
- * the widget's is SOUND_OF_EVENT, played unless SOUND_NONE. */
+ * the widget's is SCENE_SOUND_OF_EVENT, played unless SCENE_SOUND_NONE. */
 void Scene::PlaySound(int event, int sound) {
   int *sounds = m_sounds;
   int *eventSounds;
@@ -91,14 +91,14 @@ void Scene::PlaySound(int event, int sound) {
   if (!sounds || !(eventSounds = m_eventSounds)) {
     return;
   }
-  if (sound == SOUND_OF_EVENT) {
+  if (sound == SCENE_SOUND_OF_EVENT) {
     id = eventSounds[event];
-    if (id != SOUND_NONE) {
+    if (id != SCENE_SOUND_NONE) {
       Sfx::Play(id, VOLUME(100));
     }
   } else if (sound) {
     id = sounds[sound];
-    if (id != SOUND_NONE) {
+    if (id != SCENE_SOUND_NONE) {
       Sfx::Play(id, VOLUME(100));
     }
   }

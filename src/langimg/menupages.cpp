@@ -640,7 +640,7 @@ void FirstPage::Disp(Scene *scene) {
 
 void FirstPage::Close(Scene *scene, int) {
   scene->SaveState();
-  scene->m_timeLimit = Scene::NO_TIME_LIMIT;
+  scene->m_timeLimit = SCENE_NO_TIME_LIMIT;
   scene->m_time = 0;
   Music::Stop(1);
 }

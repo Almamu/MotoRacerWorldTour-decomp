@@ -340,6 +340,19 @@ struct SceneStart {
 #define SCENE_EVENT_SOUND_COUNT 9
 
 // The scene (at least 0xAC0 bytes)
+// Scene::PlaySound's sounds: a widget's sound is an index into m_sounds, or
+// SCENE_SOUND_OF_EVENT for the event's (m_eventSounds); a table's entry is the
+// sound's id, or SCENE_SOUND_NONE
+#define SCENE_SOUND_OF_EVENT (-1)
+#define SCENE_SOUND_NONE (-1)
+// Scene::m_timeLimit: none
+#define SCENE_NO_TIME_LIMIT (-1)
+
+// Typing (Scene::KeyUp, KeyDown): a held key repeats after
+// SCENE_REPEAT_DELAY ms, then every SCENE_REPEAT_RATE ms
+#define SCENE_REPEAT_DELAY 800
+#define SCENE_REPEAT_RATE 100
+
 struct Scene {
   // Where it is in showing its pages (m_state, and ScenePage::m_state)
   enum {
@@ -353,10 +366,6 @@ struct Scene {
     STATE_LEFT,      // the scene left (FLAG_LEAVE)
     STATE_TIMED_OUT  // its time limit ran out (FLAG_TIMED_OUT)
   };
-  // The sounds (PlaySound): a widget's sound, an index into m_sounds, or the
-  // event's (m_eventSounds); a table's entry, the sound's id or none
-  enum { SOUND_OF_EVENT = -1, SOUND_NONE = -1 };
-  enum { NO_TIME_LIMIT = -1 }; // m_timeLimit: none
   // The keys SetKey sets a handler for: KEY_MENU every direction, press and
   // back; KEY_ANY any button (the pad layer's analog "any")
   enum {
@@ -372,9 +381,6 @@ struct Scene {
   };
   // The pad layer's events (Ev::val)
   enum { EV_RELEASED = 0, EV_HELD = 0xFE, EV_PRESSED = 0xFF };
-  // Typing (KeyUp, KeyDown): a held key repeats after REPEAT_DELAY ms, every
-  // REPEAT_RATE ms
-  enum { REPEAT_DELAY = 800, REPEAT_RATE = 100 };
   // m_flags' bits
   enum {
     FLAG_BACK_ONE = 1,        // back one page (BackOne): the variables restored
@@ -431,7 +437,7 @@ struct Scene {
   int m_pageSound;    // 0x164: the page opened's (from the widget pressed)
   int m_backSound;    // 0x168: going back's
   SceneList *m_lists; // 0x16C
-  int m_timeLimit;    // 0x170: or NO_TIME_LIMIT
+  int m_timeLimit;    // 0x170: or SCENE_NO_TIME_LIMIT
   int m_time;         // 0x174
   int m_image;        // 0x178: which of m_images is the OK button's
   u8 m_pad17C[0x8F4];
