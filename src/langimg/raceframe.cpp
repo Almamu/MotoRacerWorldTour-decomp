@@ -122,7 +122,7 @@ void CModuleMr3::DrawPoints(int a, RaceEntry *l) {
     IntToStr(buf, l->m_pointsToAdd);
     gRaceFont0[1]->Draw(buf, x, y, &h);
   }
-  gTrickMsg->Draw(a, l);
+  TrickMsg::Get()->Draw(a, l);
 }
 
 // The table row read through one pointer bumped between its two words keeps GCC
@@ -640,20 +640,22 @@ int CModuleMr3::Frame() {
         SPAD_STACK(0x1F8003F8);
         ((Traffic *)m_traffic)->Update(m_track);
         SPAD_STACK_END();
-        if (gRaceGap) {
+        if (RaceGap::Get()) {
           int k;
 
           k = two;
           do {
-            gRaceGap->Slide(k);
+            RaceGap::Get()->Slide(k);
           } while (--k >= 0);
         }
-        if (gTrickMsg) {
+        if (TrickMsg::Get()) {
           int k;
 
           k = two;
           do {
-            gTrickMsg->Update(k, m_race->EntryAt(m_playerEntry[k]));
+            RaceEntry *e = m_race->EntryAt(m_playerEntry[k]);
+
+            TrickMsg::Get()->Update(k, e);
           } while (--k >= 0);
         }
         if (two) {

@@ -112,8 +112,6 @@ char *CModuleMr3::LevelFileName(int i, int x, int f) {
 }
 
 extern int gLevelRoot21, gMr3BufferSizes;
-struct HudUnits;
-extern HudUnits *gHudUnits; // racepanel.cpp's
 
 /* The level file's data, then the loader's: its literals (the classes' names)
  * follow it in .data. */
@@ -209,12 +207,12 @@ int RaceSlots::Load() {
         &a->m_trackCams,
         &a->m_trackCam,
         &a->m_drawCount,
-        &gRacePanel,
-        &gHudUnits,
+        &RacePanel::s_instance,
+        &HudUnits::s_instance,
         &gLevelRoot21,
         &gHudLayouts,
-        &gRaceGap,
-        &gTrickMsg,
+        &RaceGap::s_instance,
+        &TrickMsg::s_instance,
         &a->m_bumps,
         &a->m_steps,
         &a->m_backdrop,
