@@ -17,7 +17,7 @@
  * (docs/matching/issue-61-langimg-chunk60.md). */
 
 // Four colours nothing reads, and the author's name
-int D_800C8D0C[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
+int gUnreadColours[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 char *gAuthorName = "C.LOISEL";
 
 // The view's load (WorldView::Draw): the lines a frame may take (the frames it

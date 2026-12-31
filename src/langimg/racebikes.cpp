@@ -1991,7 +1991,7 @@ PadHandlers gMr3PadHandlers[2] = {
        PadFrame}}},
 };
 // The word after the second table (nothing here reads it)
-void *D_800C72EC[1] = {(void *)2};
+void *gPadTableTail[1] = {(void *)2};
 char gTrickSplitName[] = "SPLIT";
 char gTrickSplitXName[] = "SPLIT X";
 char gTrickTailstandName[] = "TAILSTAND";
@@ -2042,7 +2042,7 @@ TrickName gTrickMessages[24] = {
     {gTrickSupermanSeatGrabName, 1200, -1, 0x100},
 };
 // clang-format on
-int D_800C7518 = 24; // the count
+int gTrickMessageCount = 24; // the count
 
 /* Was chunk_40 (docs/matching/issue-41-langimg-chunk40.md) */
 

@@ -246,8 +246,8 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
   first after the others. Only one of them volatile is 6 off.
 - `HudLayout::Draw` matches (31 off before), from five changes, each found
   by a small sweep over the last one:
-  - the colour table declared small (`extern int D_800C8A04;`, read
-    through `&D_800C8A04`). The original builds its address with one `la`
+  - the colour table declared small (`extern int gHudColours;`, read
+    through `&gHudColours`). The original builds its address with one `la`
     in place; as an array GCC split it and hoisted the `lui` into a saved
     register (31 to 88 alone, as the branch layout was still wrong).
   - the timer's two outcomes laid out as the original's: the untimed

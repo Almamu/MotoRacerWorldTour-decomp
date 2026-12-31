@@ -33,7 +33,7 @@
 /* The file's .data (0x800C675C): a header's colours nothing reads, then a
  * word this file reads with $gp; chunk_33's data follows (one file?) */
 static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
-int D_800C676C = 0;
+int gCheatBitsCounter = 0;
 
 int RaceEntry::Checkpoints(CModuleMr3 *o) {
   int n = PassCheckpoint(o);
@@ -583,7 +583,7 @@ int CModuleMr3::Draw() {
  */
 void Mr3DrawCheatBits(void) {
   if (gGameState.m_cheats & (1 << GameState::CHEAT_DEBUG_BITS)) {
-    int c = ++D_800C676C;
+    int c = ++gCheatBitsCounter;
     int m;
     int i;
 

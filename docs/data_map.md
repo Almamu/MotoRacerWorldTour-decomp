@@ -106,7 +106,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
     words chunk_37 reads and `"NOTHING TO TRACK"`, which chunk_29's tail reads:
     the data of chunk_29's tail and chunk_30, one file (chunk_30 now);
   - chunk_31's data (0x800C66EC-0x800C675C) ends before the colours at
-    0x800C675C, which start chunk_32's file (`D_800C676C`); chunk_33's data
+    0x800C675C, which start chunk_32's file (`gCheatBitsCounter`); chunk_33's data
     follows (both read theirs with $gp), but they are two files: their jump
     tables are on two 8-byte grids (docs/source_files.md). chunk_32 defines
     the colours and its word;
@@ -140,7 +140,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
     word before the colours) end chunk_45c's file; the bike sounds
     (0x8006E054-0x8006FC70, to its static initializer) are chunk_46, their data
     0x800C7F94-0x800C8450 (the colours to their vtables); the replay paths
-    after the static initializer are chunk_46b, with `D_800C8450`, a word
+    after the static initializer are chunk_46b, with `gReplayPathSpare`, a word
     nothing reads after the vtables;
   - the trick names (0x800C72F0-0x800C751C, read by chunk_57's
     `TrickMsg::Show`) are chunk_38's file's (above), defined there;
@@ -540,7 +540,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   three objects for their flags, the data defined by chunk_73), chunk_74b
   (the timer, to its static initializer `_GLOBAL_.I.__5Timer`) and chunk_74c (the
   strings, CRC-32 and the rest after it; chunk_74's SDF reader, with
-  `"SDF0"` in `.sdata`, stays chunk_74). `D_800D11CC` (the rumble's)
+  `"SDF0"` in `.sdata`, stays chunk_74). `gRumbleBssPad` (the rumble's)
   and `D_800D6004` (the CD reader's) only pad their file's `.bss` to 8 and
   stay placeholders ("Alignment", above).
 - **The game state is large.** `gGameState` (0x800D4898) is one struct of

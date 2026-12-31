@@ -35,7 +35,7 @@ One file, `src/langimg/chunk_32.cpp`, 0x800514F4-0x800536F4.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals `D_800C676C` and `D_800CB374`.
+globals `gCheatBitsCounter` and `D_800CB374`.
 
 ## Notes
 

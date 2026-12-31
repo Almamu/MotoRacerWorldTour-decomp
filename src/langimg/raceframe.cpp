@@ -47,7 +47,7 @@ int CModuleMr3::s_slipstreamImage0 = 0;
 int CModuleMr3::s_slipstreamImage1 = 0;
 int CModuleMr3::s_slipstreamImage2 = 0;
 int CModuleMr3::s_slipstreamImage3 = 0;
-int D_800C67AC[8] = {3, 10, 27, 28, 29, 30, 5, 7};
+int gUnreadCornerChannels[8] = {3, 10, 27, 28, 29, 30, 5, 7};
 
 void CModuleMr3::ShowDashboard(int i, HudLayout *layout) {
   if (!m_reset) {

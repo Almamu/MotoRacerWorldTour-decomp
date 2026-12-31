@@ -548,8 +548,6 @@ void HudLayout::Inherit() {
   }
 }
 
-extern int D_800C8A04;
-
 /* Labels first to last of the list drawn: placed by their parents and
  * alignment (unless stored), their frame and colour (timed, then not) set.
  * The colour table is declared small (one la), both parents' indices are
@@ -630,7 +628,7 @@ void HudLayout::Draw(int first, int last, int stored) {
       continue;
     }
     {
-      int *tab = &D_800C8A04;
+      int *tab = gHudColours;
       u32 c, rgb;
 
       if (o->m_timing.timer > 0) {

@@ -1521,7 +1521,7 @@ hazard`). Group 3u's readings:
   When the original has `lw`, `lui`, `addiu` for an index's reload and
   an address, look for an unsplit `la`. It matched (group D6b) with the
   table declared small through an asm label (`extern int D_800C68DC_s
-  asm("D_800C68DC");`, read as `(&D_800C68DC_s)[kind]`): cc1 doesn't
+  asm("gEngineSounds");`, read as `(&D_800C68DC_s)[kind]`): cc1 doesn't
   split a small symbol's address (mips.md's `movsi` checks
   `mips_check_split`, which refuses `SYMBOL_REF_FLAG` symbols), and the
   chunk's `--small-externs` keeps maspsx from reaching it through `$gp`,
@@ -10057,14 +10057,14 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   `langimg_MASPSXFLAGS`) writes the file's `.data` as `.sdata`
   (docs/decomp.md, "Data"; chunk_14, chunk_19).
 - **A table defined in the chunk but reached as small data.** Once a
-  table is defined (chunk_56's `int D_800C8AC4[18] = {...}`), GCC knows
+  table is defined (chunk_56's `int gTrackSpeedLimits[18] = {...}`), GCC knows
   it's 72 bytes, not small, and with split addresses builds its address
   as `lui %hi` and `addiu %lo` apart, where the original has an unsplit
   `la` (as for a 4-byte `extern int`). The function reads it through
-  `extern int D_800C8AC4_la __asm__("D_800C8AC4");`, a one-int
+  `extern int D_800C8AC4_la __asm__("gTrackSpeedLimits");`, a one-int
   declaration of the same symbol (`RacePanel::SetTopSpeed`). Since
   racepanel is built at -G5956 the table itself is small data, and the
-  function indexes it (`D_800C8AC4[gGameState.m_track]`).
+  function indexes it (`gTrackSpeedLimits[gGameState.m_track]`).
 - **A table built in a temporary and copied is one initializer.** When
   an array's initializer reads memory through pointers and the array's
   address is taken, GCC builds it in a stack temporary and copies it in

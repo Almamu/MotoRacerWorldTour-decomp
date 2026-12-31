@@ -25,7 +25,7 @@ One file, `src/langimg/chunk_35.cpp`, 0x800574EC-0x800593CC.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals `D_800C68BC` and `gReplayCaptionEntry`.
+globals `gSkidSounds` and `gReplayCaptionEntry`.
 
 ## Notes
 
@@ -161,9 +161,9 @@ parked. For each bike in the race: a crash's sound (5, or 6 for the
 bike of kind 1), then, unless it has crashed, the point ahead and the
 point behind and below (a 30-degree turn, `MatRotationSV_37`), the skid
 when braking hard (by the race's kind: sound 4 above some revs, or
-`D_800C68BC` for the kind-0 bike), the smoke (`gSkidMarks`'s particles,
+`gSkidSounds` for the kind-0 bike), the smoke (`gSkidMarks`'s particles,
 the handle in the bike's 0x538), and the engine by its revs (sounds 4
-and 9, or `D_800C68DC` by the bike's kind at a random pitch). It
+and 9, or `gEngineSounds` by the bike's kind at a random pitch). It
 needed `Body35` and `Bike35` split into the fields it uses (offsets
 unchanged).
 
@@ -364,8 +364,8 @@ block's `&d` kept in `$s0`; the kind's reload two insns later.
   delay slot), so seven insns there are scheduled differently; a load of
   `m_114` into `dr` before the call and the subtraction after is 20.
 Left: that schedule, and the kind's reload (`lw $t1, 0xB4($sp)`) after
-the table's `lui` instead of before (index forms `kind[D_800C68DC]`,
-`*(D_800C68DC + kind)`, an unsigned index: no change). The skid's two
+the table's `lui` instead of before (index forms `kind[gEngineSounds]`,
+`*(gEngineSounds + kind)`, an unsigned index: no change). The skid's two
 identical arms are still the workaround.
 
 ## Group 3t's pass
@@ -411,10 +411,10 @@ identical arms are still the workaround.
   the same cycle and places the load later (the hazard tie-break), so
   the output is still `lui`, `lw`, `addiu`, `sll` (5 aligned: the
   registers move too). A pointer to the table set at the top
-  (`int *tab = D_800C68DC;`) is rematerialized by reload next to the
+  (`int *tab = gEngineSounds;`) is rematerialized by reload next to the
   `addu`, after the `sll` and into `$t1`, the reload register of `kind`
   (6 aligned). Also no change: the table as a struct member
-  (`D_800C68DC.a[kind]`) or a row of a 2-D array (`[0][kind]`).
+  (`gEngineSounds.a[kind]`) or a row of a 2-D array (`[0][kind]`).
 - `CModuleMr3::LapRestart` (2 aligned): `PairClear35(&o->m_378->m_1A8[n][j])` in
   the restart loop gives `(plus run (j * 8))`, and local alloc ties the
   sum to the run's register (`$v0`). The loop's `slt` also wants `$v0`,
@@ -551,7 +551,7 @@ write-up).
   right after the `sll` and the reload after it, which is the original's
   order. In this split-address chunk (2.91.66), only reload makes such a
   `la`, when it puts a pseudo's equivalent constant back in. A pointer
-  to the table set once per bike (`tab = D_800C68DC;` after `m =
+  to the table set once per bike (`tab = gEngineSounds;` after `m =
   BIKE35(b);`, `tab[kind]` in the case) is spilled with `REG_EQUIV`
   (no saved register is free), and reload puts the `la` back in. It
   goes into `$t1`, though, the function's only spill register (`Spilling
@@ -567,10 +567,10 @@ write-up).
 - `CModuleMr3::BikeEffects` matches (1 aligned before). Group D6 found that only a
   one-insn `la` of the engine's table lets sched2 put the kind's reload
   above the address. Declaring the table small to cc1 gives that `la`
-  without reload: `extern int D_800C68DC_s asm("D_800C68DC");`, read as
+  without reload: `extern int D_800C68DC_s asm("gEngineSounds");`, read as
   `(&D_800C68DC_s)[kind]`. mips.md's `movsi` only splits an address that
   `mips_check_split` accepts, and it refuses small-data symbols. The
-  chunk's `--small-externs=D_800C68BC,gReplayCaptionEntry` keeps maspsx from
+  chunk's `--small-externs=gSkidSounds,gReplayCaptionEntry` keeps maspsx from
   putting the alias in `$gp`, so the assembler expands the `la` to the
   original's `lui`/`addiu` in `$v1`. The chunk's cc1 `-G` is unchanged
   (the alias does it for this one table).

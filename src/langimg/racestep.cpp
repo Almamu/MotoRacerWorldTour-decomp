@@ -418,8 +418,8 @@ void CModuleMr3::Slipstream(RaceEntry *a, RaceEntry *b, int d) {
 
 // The sounds by kind: the skid's (only the first read), then the engine's by
 // the bike's kind
-int D_800C68BC[8] = {0, -1, -1, -1, -1, -1, -1, -1};
-int D_800C68DC[8] = {0, 2, 10, 10, -1, -1, -1, -1};
+int gSkidSounds[8] = {0, -1, -1, -1, -1, -1, -1, -1};
+int gEngineSounds[8] = {0, 2, 10, 10, -1, -1, -1, -1};
 
 /* The bikes' sounds and smoke: a crash's sound, the skid when braking hard (by
  * the race's kind), the smoke behind, and the engine by its revs. */
@@ -534,7 +534,7 @@ void CModuleMr3::BikeEffects() {
         case RaceSettings::DISCIPLINE_DRAGSTER:
         case RaceSettings::DISCIPLINE_TRAFFIC:
           if (dr < -0x1000 && !kind) {
-            int s = D_800C68BC[0];
+            int s = gSkidSounds[0];
 
             // The original's dead `andi $v0, $v0, 0x3` after the call: two
             // identical arms that jump2 cross-jumps (a workaround; the source's
@@ -631,7 +631,7 @@ void CModuleMr3::BikeEffects() {
         case 4:
         case RaceSettings::DISCIPLINE_DRAGSTER:
         case RaceSettings::DISCIPLINE_TRAFFIC: {
-          int id = D_800C68DC[kind];
+          int id = gEngineSounds[kind];
 
           if (id < 0) {
             continue;

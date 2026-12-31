@@ -22,9 +22,9 @@ small globals.
   the top: `while (r == -1) { if (i >= l->m_08) break; ... i++; }`, the
   array indexed (`l->m_00[i]`) so that strength reduction makes the
   pointer.
-- **A table as a scalar.** `RacePanel::SetTopSpeed` reads `D_800C8AC4` with the
+- **A table as a scalar.** `RacePanel::SetTopSpeed` reads `gTrackSpeedLimits` with the
   index's shift before the address; it's declared `extern int` and read
-  through `&D_800C8AC4` and a byte offset, as in chunk_47.
+  through `&gTrackSpeedLimits` and a byte offset, as in chunk_47.
 - **A binary search with two returns.** `KernTable::Get` returns 3 from
   two `if`s in a row and its result once at the end.
 - **Allocated or freed by kind.** `ModelMesh::Part` has a jump table per
