@@ -9,11 +9,12 @@
 // placeholder name.
 
 #include "common.h"
+#include <libgte.h>
 
-// An eased value (0x1C bytes); the values are in 4096ths
+// An eased value (0x1C bytes); the values are in 4096ths (libgte's ONE is 1.0,
+// the value's limit either way)
 struct Ease {
   enum {
-    ONE = 0x1000,         // 1.0: the value's limit either way
     DEFAULT_RATE = 0x3AE, // Reset's rate
     DEFAULT_LEAD = 0x333  // Reset's lead, 0.2 of the way
   };
