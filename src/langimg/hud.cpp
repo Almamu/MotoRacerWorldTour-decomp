@@ -10,6 +10,7 @@
 #include "langimg/sprite.h"
 #include "langimg/timer.h"
 #include "langimg/ui.h"
+#include "langimg/units.h"
 #include "langimg/vecmath.h"
 #include "mulshift.h"
 #include <inline_c.h>
@@ -28,7 +29,7 @@ HudItem::HudItem() { Reset(); }
 
 void HudItem::Reset() {
   m_kind = KIND_TEXT;
-  m_colour = 0xFFFF; // yellow (red and green full)
+  m_colour = RGB(0xFF, 0xFF, 0); // yellow
   m_align = 0;
   m_drawMode = Font::MODE_COLOUR;
   m_drawLevel = 0;
@@ -581,9 +582,10 @@ void HudFeed::Draw() {
     rect.h += rect.y;
     rect.w = m_last->m_rect.x + m_last->m_rect.w;
     packet = (u32 *)gPacketNext;
-    grey = 0x808080; // in a variable: loaded before the code word
+    grey = RGB(0x80, 0x80, 0x80); // in a variable: loaded before the code word
     packet[0] = 8 << GPU_TAG_LEN_SHIFT;
-    packet[1] = ((GPU_POLY_G4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) | 0x808080;
+    packet[1] = ((GPU_POLY_G4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) |
+                RGB(0x80, 0x80, 0x80);
     packet[3] = 0;
     packet[5] = grey;
     packet[7] = 0;
@@ -634,14 +636,14 @@ void HudFeed::SlotShown(HudFeedSlot *slot, int now) {
   item = slot->m_item;
   if (item->m_added + item->m_life < now) {
     slot->m_state = HudFeedSlot::STATE_OUT;
-    item->MoveTo(item->m_x, item->m_y + 30, 0, 150); // 30 down over 150 ms
+    item->MoveTo(item->m_x, item->m_y + 30, 0, SECONDS(0.15)); // 30 down
     for (next = slot->m_next; next; next = next->m_next) {
       if (next->m_state >= HudFeedSlot::STATE_IN &&
           next->m_state <= HudFeedSlot::STATE_SHOWN) {
         HudText *text = next->m_item;
 
         next->m_x = next->m_x - (HUD_FEED_TEXT_GAP + slot->m_rect.w);
-        next->m_item->MoveTo(next->m_x, text->m_y, 0, 90); // over 90 ms
+        next->m_item->MoveTo(next->m_x, text->m_y, 0, SECONDS(0.09));
       }
     }
     if (slot == m_last && slot == m_first) {

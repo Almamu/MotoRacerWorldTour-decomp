@@ -281,17 +281,17 @@ void Cockpit::Draw(RaceEntry *entry, Camera *cam) {
 
       switch (surface) {
       case CollFace::SURFACE_SHADED_LIGHT:
-        m_model.m_color = 0x6A797E;
+        m_model.m_color = RGB(0x7E, 0x79, 0x6A);
         break;
       case CollFace::SURFACE_SHADED:
-        m_model.m_color = 0x346A7C;
+        m_model.m_color = RGB(0x7C, 0x6A, 0x34);
         break;
       default:
         goto grey;
       }
     } else {
     grey:
-      m_model.m_color = 0x808080;
+      m_model.m_color = RGB(0x80, 0x80, 0x80);
     }
     gAnimDrawByKind[1] = &Anim::DrawKind1Lit;
     // The animation again, not anim: the copy the original makes in $s0
