@@ -172,7 +172,7 @@ struct Mr3Static {
   u8 m_pad0C[0x1C];
   void *m_buffer; // only freed (and cleared): nothing allocates it by name
 
-  Mr3Static();  // chunk_58 (screenlist.cpp)
+  Mr3Static();  // chunk_58 (models.cpp)
   ~Mr3Static(); // its mesh and buffer freed
 };
 
