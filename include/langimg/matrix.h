@@ -145,7 +145,7 @@ struct Matrix : MATRIX {
   // first (draw.cpp's)
   inline void ViewOf(Matrix *m, Matrix *s);
   // This times m, m's translation through it added to this one's
-  // (racepanel.cpp's)
+  // (shadow.cpp's)
   inline void ComposeWith(Matrix *m);
   // raceentry.cpp's (RaceEntry::Box): in turned into w and moved by the
   // translation, whose address goes to *tr after the turn, and w copied to
