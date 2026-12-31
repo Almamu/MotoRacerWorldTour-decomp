@@ -14,6 +14,7 @@
 #include "langimg/screen.h"
 #include "langimg/shadow.h"
 #include "langimg/strutil.h"
+#include "langimg/units.h"
 #include "langimg/vecmath.h"
 #include "langimg/vrm.h"
 #include "match.h"
@@ -62,10 +63,10 @@ DashboardDef gDashboardDef = {
 // The file's own helpers, not layouts (only this file uses them): a colour
 // stored where it isn't aligned, and four characters copied as a word
 struct PackedWord {
-  int v;
+  int word;
 } __attribute__((packed));
 struct Str4 {
-  char c[4];
+  char chars[4];
 };
 // What ModelMesh::Part allocates its cells' arrays as (mesh.h's ModelCells;
 // only this file makes them, by size and whether they have a constructor, which
@@ -81,83 +82,83 @@ struct Ctor12 {
 
 /* key's index in the list, or -1. */
 int KeyTable::Find(Font *key) {
-  int r = -1;
+  int index = -1;
   int i;
 
   if (m_keys) {
     i = 0;
-    while (r == -1) {
+    while (index == -1) {
       if (i >= m_count) {
         break;
       }
       if (m_keys[i] == key) {
-        r = i;
+        index = i;
       }
       i++;
     }
   }
-  return r;
+  return index;
 }
 
 /* The list's first empty place, or -1. */
 int KeyTable::FirstFree() {
-  int r = -1;
+  int index = -1;
   int i;
 
   if (m_keys) {
     i = 0;
-    while (r == -1) {
+    while (index == -1) {
       if (i >= m_count) {
         break;
       }
       if (!m_keys[i]) {
-        r = i;
+        index = i;
       }
       i++;
     }
   }
-  return r;
+  return index;
 }
 
 Font *KeyTable::Key(int i) { return m_keys[i]; }
 
 /* The value at (x, y): a binary search of x's spans for y. */
-int KernTable::Get(short x, short y) {
-  KernSpan *s;
-  int r = 0;
-  int lo;
-  int hi;
+int KernTable::Get(short first, short second) {
+  KernSpan *spans;
+  int kerning = 0;
+  int low;
+  int high;
   int mid;
-  int v;
+  int spanChar;
 
-  if (x >= 32 && y >= 32) {
-    s = m_spans[x - 32];
-    if (s) {
-      if (x > 224) {
-        return 3;
+  if (first >= KERN_FIRST_CHAR && second >= KERN_FIRST_CHAR) {
+    spans = m_spans[first - KERN_FIRST_CHAR];
+    if (spans) {
+      if (first > KERN_LAST_CHAR) {
+        return KERN_OUTSIDE;
       }
-      if (y > 224) {
-        return 3;
+      if (second > KERN_LAST_CHAR) {
+        return KERN_OUTSIDE;
       }
-      lo = 0;
-      hi = m_counts[x - 32] - 1;
-      if (y >= s[0].m_char && s[hi].m_char >= y) {
+      low = 0;
+      high = m_counts[first - KERN_FIRST_CHAR] - 1;
+      if (second >= spans[0].m_char && spans[high].m_char >= second) {
         do {
-          mid = (lo + hi) >> 1;
-          v = s[mid].m_char;
-          if (y < v) {
-            hi = mid - 1;
-          } else if (v < y) {
-            lo = mid + 1;
+          mid = (low + high) >> 1;
+          spanChar = spans[mid].m_char;
+          if (second < spanChar) {
+            high = mid - 1;
+          } else if (spanChar < second) {
+            low = mid + 1;
           } else {
-            r = s[mid].m_kern * 125 >> 5;
+            kerning = spans[mid].m_kern * 125 >> 5; // 125 / 32ths
             break;
           }
-        } while (lo <= hi);
+        } while (low <= high);
       }
     }
   }
-  return r;
+  return kerning;
 }
 
 ModelCells::ModelCells() { memset(this, 0, sizeof(ModelCells)); }
@@ -208,7 +209,7 @@ ModelCells::~ModelCells() {
 ModelMesh::ModelMesh() { Reset(); }
 
 void ModelMesh::Reset() {
-  Vector3 z;
+  Vector3 zero;
 
   m_flags = FLAG_OWN_FACES;
   m_faces = 0;
@@ -216,8 +217,8 @@ void ModelMesh::Reset() {
   m_points = 0;
   m_faceCount = 0;
   m_pointCount = 0;
-  z.Zero();
-  m_unusedCentre.Copy(z);
+  zero.Zero();
+  m_unusedCentre.Copy(zero);
   m_radius = 0;
   m_unused20 = 0;
   m_cells = 0;
@@ -231,7 +232,7 @@ void ModelMesh::Free() {
     }
     m_flags &= ~FLAG_OWN_FACES;
   }
-  Part(0, 0);
+  Part(PART_CELLS, 0);
   if (m_unused24) {
     delete[] m_unused24;
     m_unused24 = 0;
@@ -244,109 +245,109 @@ ModelMesh::~ModelMesh() { Free(); }
 /* One of the mesh's cells' arrays allocated, or freed (by kind: mesh.h). */
 void ModelMesh::Part(int kind, int alloc) {
   if (alloc) {
-    ModelCells *m;
+    ModelCells *cells;
 
     if (!m_cells) {
       m_cells = new ModelCells;
     }
     switch (kind) {
-    case 1:
-      m = m_cells;
-      if (!m->m_unusedKind1 && m_faceCount) {
-        m->m_unusedKind1 = new Pod12[m_faceCount];
+    case PART_KIND1:
+      cells = m_cells;
+      if (!cells->m_unusedKind1 && m_faceCount) {
+        cells->m_unusedKind1 = new Pod12[m_faceCount];
       }
       break;
-    case 2:
-      m = m_cells;
-      if (!m->m_unusedKind2 && m_faceCount) {
-        m->m_unusedKind2 = new int[m_faceCount];
+    case PART_KIND2:
+      cells = m_cells;
+      if (!cells->m_unusedKind2 && m_faceCount) {
+        cells->m_unusedKind2 = new int[m_faceCount];
       }
       break;
-    case 3:
-      m = m_cells;
-      if (!m->m_unusedKind3 && m_faceCount) {
-        m->m_unusedKind3 = new Pod12[m_faceCount];
+    case PART_KIND3:
+      cells = m_cells;
+      if (!cells->m_unusedKind3 && m_faceCount) {
+        cells->m_unusedKind3 = new Pod12[m_faceCount];
       }
       break;
-    case 5:
-      m = m_cells;
-      if (!m->m_copyPositions && m->m_copyCount) {
-        m->m_copyPositions = new Ctor12[m->m_copyCount];
+    case PART_COPY_POSITIONS:
+      cells = m_cells;
+      if (!cells->m_copyPositions && cells->m_copyCount) {
+        cells->m_copyPositions = new Ctor12[cells->m_copyCount];
       }
       break;
-    case 4:
-      m = m_cells;
-      if (!m->m_spheres && m->m_sphereCount) {
-        m->m_spheres = new Sphere[m->m_sphereCount];
+    case PART_SPHERES:
+      cells = m_cells;
+      if (!cells->m_spheres && cells->m_sphereCount) {
+        cells->m_spheres = new Sphere[cells->m_sphereCount];
       }
       break;
-    case 6:
-      m = m_cells;
-      if (!m->m_envUVs && m_pointCount) {
-        m->m_envUVs = new u32[m_pointCount];
+    case PART_ENV_UVS:
+      cells = m_cells;
+      if (!cells->m_envUVs && m_pointCount) {
+        cells->m_envUVs = new u32[m_pointCount];
       }
       break;
-    case 7:
+    case PART_KIND7:
       break;
-    case 8:
+    case PART_KIND8:
       break;
     }
   } else {
-    ModelCells *m = m_cells;
+    ModelCells *cells = m_cells;
 
-    if (m) {
+    if (cells) {
       switch (kind) {
-      case 0:
+      case PART_CELLS:
         if (m_cells) {
           delete m_cells;
           m_cells = 0;
         }
         break;
-      case 1:
-        if (m->m_unusedKind1) {
-          delete[] (u8 *)m->m_unusedKind1;
+      case PART_KIND1:
+        if (cells->m_unusedKind1) {
+          delete[] (u8 *)cells->m_unusedKind1;
           m_cells->m_unusedKind1 = 0;
         }
         break;
-      case 2:
-        if (m->m_unusedKind2) {
-          delete[] (u8 *)m->m_unusedKind2;
+      case PART_KIND2:
+        if (cells->m_unusedKind2) {
+          delete[] (u8 *)cells->m_unusedKind2;
           m_cells->m_unusedKind2 = 0;
         }
         break;
-      case 3:
-        if (m->m_unusedKind3) {
-          delete[] (u8 *)m->m_unusedKind3;
+      case PART_KIND3:
+        if (cells->m_unusedKind3) {
+          delete[] (u8 *)cells->m_unusedKind3;
           m_cells->m_unusedKind3 = 0;
         }
         break;
-      case 5:
-        if (m->m_copyPositions) {
-          delete[] (u8 *)m->m_copyPositions;
+      case PART_COPY_POSITIONS:
+        if (cells->m_copyPositions) {
+          delete[] (u8 *)cells->m_copyPositions;
           m_cells->m_copyPositions = 0;
         }
         break;
-      case 4:
-        if (m->m_spheres) {
-          delete[] m->m_spheres;
+      case PART_SPHERES:
+        if (cells->m_spheres) {
+          delete[] cells->m_spheres;
           m_cells->m_spheres = 0;
         }
         break;
-      case 6:
-        if (m->m_envUVs) {
-          delete[] m->m_envUVs;
+      case PART_ENV_UVS:
+        if (cells->m_envUVs) {
+          delete[] cells->m_envUVs;
           m_cells->m_envUVs = 0;
         }
         break;
-      case 7:
-        if (m->m_unusedKind7) {
-          delete[] (u8 *)m->m_unusedKind7;
+      case PART_KIND7:
+        if (cells->m_unusedKind7) {
+          delete[] (u8 *)cells->m_unusedKind7;
           m_cells->m_unusedKind7 = 0;
         }
         break;
-      case 8:
-        if (m->m_unusedKind8) {
-          delete[] (u8 *)m->m_unusedKind8;
+      case PART_KIND8:
+        if (cells->m_unusedKind8) {
+          delete[] (u8 *)cells->m_unusedKind8;
           m_cells->m_unusedKind8 = 0;
         }
         break;
@@ -356,34 +357,34 @@ void ModelMesh::Part(int kind, int alloc) {
 }
 
 // The camera at p, unturned (Shadow::Place's body)
-inline void Shadow::UnturnedAt(Vector3 *p) {
-  m_mat.m[0][0] = 0x1000;
+inline void Shadow::UnturnedAt(Vector3 *pos) {
+  m_mat.m[0][0] = ONE;
   m_mat.t[0] = 0;
   m_mat.m[0][2] = 0;
   m_mat.m[0][1] = 0;
-  m_mat.m[1][1] = 0x1000;
+  m_mat.m[1][1] = ONE;
   m_mat.t[1] = 0;
   m_mat.m[1][2] = 0;
   m_mat.m[1][0] = 0;
-  m_mat.m[2][2] = 0x1000;
+  m_mat.m[2][2] = ONE;
   m_mat.t[2] = 0;
   m_mat.m[2][1] = 0;
   m_mat.m[2][0] = 0;
   {
-    int x = p->vx;
-    int y = p->vy;
-    int z = p->vz;
+    int x = pos->vx;
+    int y = pos->vy;
+    int z = pos->vz;
 
     m_mat.t[0] = x;
     m_mat.t[1] = y;
     m_mat.t[2] = z;
   }
   {
-    CollPos *u = &m_coll;
+    CollPos *coll = &m_coll;
 
-    memset(u, 0, sizeof(*u));
-    u->m_lastFace = (CollFace *)-1;
-    m_coll.m_pos.Set(*p);
+    memset(coll, 0, sizeof(*coll));
+    coll->m_lastFace = (CollFace *)-1;
+    m_coll.m_pos.Set(*pos);
   }
 }
 
@@ -393,60 +394,61 @@ inline void Shadow::UnturnedAt(Vector3 *p) {
 // frame, 0x40, above the calls' returned temporary at 0x20, as in the original.
 // As a u8[4] (BLKmode) it gets its slot at its declaration, 0x20, and every
 // copy's offsets move (51 aligned; group D19).
-int Shadow::Init(Vector3 *p, int n) {
-  MeshColour col;
-  VrmTexture *t;
-  int w, h, wp, hp;
+int Shadow::Init(Vector3 *pos, int grey) {
+  MeshColour colour;
+  VrmTexture *texture;
+  int halfWidth, halfHeight, cellWidth, cellHeight;
   int i, j, k, x, y;
 
-  UnturnedAt(p);
-  m_mesh.m_pointCount = 9;
-  m_mesh.m_faceCount = 4;
-  m_mesh.m_faces = new ShadowQuad[4];
+  UnturnedAt(pos);
+  m_mesh.m_pointCount = SHADOW_GRID_POINTS;
+  m_mesh.m_faceCount = SHADOW_GRID_QUADS;
+  m_mesh.m_faces = new ShadowQuad[SHADOW_GRID_QUADS];
   m_mesh.m_points = new ShadowPoint[m_mesh.m_pointCount];
   if (!m_mesh.m_faces || !m_mesh.m_points) {
     Free();
     return 0;
   }
-  col.SetGrey(n, 0x2E);
+  colour.SetGrey(grey, GPU_POLY_FT4 | GPU_SEMI_TRANS);
   {
     // A workaround: the last argument pinned to $v1, the original's (it reuses
     // the register of the 1 stored before it; as a pseudo the 3 takes $v0, free
     // after the colour's bytes).
-    register int h asm("$3") = 3;
+    register int lastPoint asm("$3") = 3;
 
-    Quads()[0] = MeshFace::Quad(0x51, &col, 0, 1, 4, h);
+    Quads()[0] = MeshFace::Quad(0x51, &colour, 0, 1, 4, lastPoint);
   }
-  Quads()[1] = MeshFace::Quad(0x51, &col, 1, 2, 5, 4);
-  Quads()[2] = MeshFace::Quad(0x51, &col, 3, 4, 7, 6);
-  Quads()[3] = MeshFace::Quad(0x51, &col, 4, 5, 8, 7);
-  t = (VrmTexture *)Vrm::s_table[37];
+  Quads()[1] = MeshFace::Quad(0x51, &colour, 1, 2, 5, 4);
+  Quads()[2] = MeshFace::Quad(0x51, &colour, 3, 4, 7, 6);
+  Quads()[3] = MeshFace::Quad(0x51, &colour, 4, 5, 8, 7);
+  texture = (VrmTexture *)Vrm::s_table[37]; // the shadow's
   k = 0;
-  w = ((t->m_u3 - t->m_u0 + 1) << 8) / 2;
-  h = ((t->m_v3 - t->m_v0 + 1) << 8) / 2;
-  wp = w >> 8;
-  hp = h >> 8;
-  for (j = 0; j < 2; j++) {
-    for (i = 0; i < 2; k++, i++) {
-      x = t->m_u0 + ((i * w) >> 8);
-      y = t->m_v0 + ((j * h) >> 8);
-      Quads()[k].m_tex.m_tpage = t->m_tpage + 0x40;
-      Quads()[k].m_tex.m_clut = t->m_clut;
+  halfWidth = ((texture->m_u3 - texture->m_u0 + 1) << 8) / 2;
+  halfHeight = ((texture->m_v3 - texture->m_v0 + 1) << 8) / 2;
+  cellWidth = halfWidth >> 8;
+  cellHeight = halfHeight >> 8;
+  for (j = 0; j < SHADOW_GRID_SIZE; j++) {
+    for (i = 0; i < SHADOW_GRID_SIZE; k++, i++) {
+      x = texture->m_u0 + ((i * halfWidth) >> 8);
+      y = texture->m_v0 + ((j * halfHeight) >> 8);
+      // subtracted from what's behind (rate 2)
+      Quads()[k].m_tex.m_tpage = texture->m_tpage + (2 << GPU_DRAW_RATE_SHIFT);
+      Quads()[k].m_tex.m_clut = texture->m_clut;
       Quads()[k].m_tex.m_u0 = x;
       Quads()[k].m_tex.m_v0 = y;
-      Quads()[k].m_tex.m_u1 = x + wp - 1;
+      Quads()[k].m_tex.m_u1 = x + cellWidth - 1;
       Quads()[k].m_tex.m_v1 = y;
-      Quads()[k].m_tex.m_u2 = x + wp - 1;
+      Quads()[k].m_tex.m_u2 = x + cellWidth - 1;
       {
         // A workaround: the quads' pointer, loaded again for this store, pinned
         // to $v0 as the original's (as a pseudo, $a0 and the next two loads
         // rotate).
-        register MeshFace *q asm("$2") = Quads();
+        register MeshFace *quads asm("$2") = Quads();
 
-        q[k].m_tex.m_v2 = y + hp - 1;
+        quads[k].m_tex.m_v2 = y + cellHeight - 1;
       }
       Quads()[k].m_tex.m_u3 = x;
-      Quads()[k].m_tex.m_v3 = y + hp - 1;
+      Quads()[k].m_tex.m_v3 = y + cellHeight - 1;
     }
   }
   return 1;
@@ -466,70 +468,70 @@ void Shadow::Free() {
 }
 
 /* The camera at p, unturned. */
-void Shadow::Place(Vector3 *p) {
-  m_mat.m[0][0] = 0x1000;
+void Shadow::Place(Vector3 *pos) {
+  m_mat.m[0][0] = ONE;
   m_mat.t[0] = 0;
   m_mat.m[0][2] = 0;
   m_mat.m[0][1] = 0;
-  m_mat.m[1][1] = 0x1000;
+  m_mat.m[1][1] = ONE;
   m_mat.t[1] = 0;
   m_mat.m[1][2] = 0;
   m_mat.m[1][0] = 0;
-  m_mat.m[2][2] = 0x1000;
+  m_mat.m[2][2] = ONE;
   m_mat.t[2] = 0;
   m_mat.m[2][1] = 0;
   m_mat.m[2][0] = 0;
   {
-    int x = p->vx;
-    int y = p->vy;
-    int z = p->vz;
+    int x = pos->vx;
+    int y = pos->vy;
+    int z = pos->vz;
 
     m_mat.t[0] = x;
     m_mat.t[1] = y;
     m_mat.t[2] = z;
   }
   {
-    CollPos *u = &m_coll;
+    CollPos *coll = &m_coll;
 
-    memset(u, 0, sizeof(*u));
-    u->m_lastFace = (CollFace *)-1;
-    m_coll.m_pos.Set(*p);
+    memset(coll, 0, sizeof(*coll));
+    coll->m_lastFace = (CollFace *)-1;
+    m_coll.m_pos.Set(*pos);
   }
 }
 
 // This times m, with m's translation through it added to this one's
-inline void Matrix::ComposeWith(Matrix *m) {
-  Matrix q;
+inline void Matrix::ComposeWith(Matrix *other) {
+  Matrix product;
 
-  Mul(m, &q);
-  ((Vector3 *)m->t)->RotateGte((Vector3 *)q.t);
-  *((Vector3 *)q.t) += *((Vector3 *)t);
-  *this = q;
+  Mul(other, &product);
+  ((Vector3 *)other->t)->RotateGte((Vector3 *)product.t);
+  *((Vector3 *)product.t) += *((Vector3 *)t);
+  *this = product;
 }
 
 /* The camera turned to m's heading and placed at its point, when a racer
  * stands on it: its grid set to the box lo..hi seen through it. */
-void Shadow::Update(Matrix *m, Vector3 *lo, Vector3 *hi) {
+void Shadow::Update(Matrix *place, Vector3 *boxMin, Vector3 *boxMax) {
   int seen = 0;
   int hit = 0;
-  int n = 1;
+  int players = 1;
   int i;
   int depth;
 
   if (gRace->m_race->m_mode & Race::MODES_TWO_PLAYERS) {
-    n = 2;
+    players = 2;
   }
   {
     Vector3 pos;
 
-    m->GetTrans(pos);
-    for (i = 0; i < n; i++) {
+    place->GetTrans(pos);
+    for (i = 0; i < players; i++) {
       seen |= m_visible[i];
       {
-        int *pd = &depth;
+        int *depthOut = &depth;
 
         m_visible[i] = gRace->m_frustums[i].Frustum::Contains(
-            &pos, 0x3000, gRace->m_world->m_viewDistance, pd);
+            &pos, 0x3000, gRace->m_world->m_viewDistance, depthOut);
       }
       if (m_visible[i]) {
         hit = 1;
@@ -537,31 +539,32 @@ void Shadow::Update(Matrix *m, Vector3 *lo, Vector3 *hi) {
     }
   }
   if (hit) {
-    int cs, sn;
-    int l;
+    int cosine, sine;
+    int length;
 
-    sn = m->m[0][2];
-    cs = m->m[2][2];
-    l = MathSqrt(sn * sn + cs * cs);
-    int x0, x1, x2, z0, z1, z2, mx, mz, sx, sz, v;
+    sine = place->m[0][2];
+    cosine = place->m[2][2];
+    length = MathSqrt(sine * sine + cosine * cosine);
+    int reachX0, reachX1, reachX2, reachZ0, reachZ1, reachZ2, centreX, centreZ,
+        reachX, reachZ, leftX;
 
-    if (l) {
-      l = 0x1000000 / l;
+    if (length) {
+      length = ONE * ONE / length; // its inverse, in 4.12
     }
     m_mat.m[1][0] = 0;
     m_mat.m[0][1] = 0;
-    m_mat.m[1][1] = 0x1000;
+    m_mat.m[1][1] = ONE;
     m_mat.m[2][1] = 0;
     m_mat.m[1][2] = 0;
-    sn = (sn * l) >> 12;
-    m_mat.m[2][0] = -sn;
-    m_mat.m[0][2] = sn;
-    cs = (cs * l) >> 12;
-    m_mat.m[0][0] = cs;
-    m_mat.m[2][2] = cs;
-    m_mat.t[0] = m->t[0];
-    m_mat.t[1] = m->t[1] & 0xFFFF0000;
-    m_mat.t[2] = m->t[2];
+    sine = (sine * length) >> 12;
+    m_mat.m[2][0] = -sine;
+    m_mat.m[0][2] = sine;
+    cosine = (cosine * length) >> 12;
+    m_mat.m[0][0] = cosine;
+    m_mat.m[2][2] = cosine;
+    m_mat.t[0] = place->t[0];
+    m_mat.t[1] = place->t[1] & 0xFFFF0000; // whole units
+    m_mat.t[2] = place->t[2];
     // The box's centre a vector of its own, built straight into the frustum
     // test's freed slot (r, declared here, is too big for it).
     // Workarounds, four register pins (group D19): &r in $s0, the original's
@@ -569,88 +572,88 @@ void Shadow::Update(Matrix *m, Vector3 *lo, Vector3 *hi) {
     // vectors rotate with it), the GTE's first input in $v0, the z difference
     // in $a3 and the first vertex pointer's load in $a0. Each is needed:
     // dropping any one is 6 to 47 off.
-    Matrix r;
-    register Matrix *pr asm("$16") = &r;
+    Matrix boxView;
+    register Matrix *boxViewPtr asm("$16") = &boxView;
 
-    pr->Transpose(&m_mat);
-    pr->ComposeWith(m);
+    boxViewPtr->Transpose(&m_mat);
+    boxViewPtr->ComposeWith(place);
     {
-      Vector3 pos = (*hi + *lo) >> 5;
-      Vector3 a = (*hi - *lo) >> 5;
-      GTE_SET_ROT_V(pr);
+      Vector3 pos = (*boxMax + *boxMin) >> 5;
+      Vector3 halfSize = (*boxMax - *boxMin) >> 5;
+      GTE_SET_ROT_V(boxViewPtr);
       {
-        register long *pp asm("$2") = &pos.vx;
+        register long *centreXPtr asm("$2") = &pos.vx;
 
-        GTE_LWC2(9, 0, pp);
+        GTE_LWC2(9, 0, centreXPtr);
       }
       GTE_LWC2(10, 0, &pos.vy);
       GTE_LWC2(11, 0, &pos.vz);
       GTE_MVMVA(1, 0, 3, 3, 0);
-      GTE_GET_MAC13(mx, mz);
-      GTE_LWC2(9, 0, &a.vx);
+      GTE_GET_MAC13(centreX, centreZ);
+      GTE_LWC2(9, 0, &halfSize.vx);
       GTE_MTC2(0, 10);
       GTE_MTC2(0, 11);
       GTE_MVMVA(1, 0, 3, 3, 0);
-      GTE_GET_MAC13(x0, z0);
+      GTE_GET_MAC13(reachX0, reachZ0);
       GTE_MTC2(0, 9);
-      GTE_LWC2(10, 0, &a.vy);
+      GTE_LWC2(10, 0, &halfSize.vy);
       GTE_MTC2(0, 11);
       GTE_MVMVA(1, 0, 3, 3, 0);
-      GTE_GET_MAC13(x1, z1);
+      GTE_GET_MAC13(reachX1, reachZ1);
       GTE_MTC2(0, 9);
       GTE_MTC2(0, 10);
-      GTE_LWC2(11, 0, &a.vz);
+      GTE_LWC2(11, 0, &halfSize.vz);
       GTE_MVMVA(1, 0, 3, 3, 0);
-      GTE_GET_MAC13(x2, z2);
+      GTE_GET_MAC13(reachX2, reachZ2);
     }
-    if (x0 < 0) {
-      x0 = -x0;
+    if (reachX0 < 0) {
+      reachX0 = -reachX0;
     }
-    if (x1 < 0) {
-      x1 = -x1;
+    if (reachX1 < 0) {
+      reachX1 = -reachX1;
     }
-    if (x2 < 0) {
-      x2 = -x2;
+    if (reachX2 < 0) {
+      reachX2 = -reachX2;
     }
-    if (z0 < 0) {
-      z0 = -z0;
+    if (reachZ0 < 0) {
+      reachZ0 = -reachZ0;
     }
-    if (z1 < 0) {
-      z1 = -z1;
+    if (reachZ1 < 0) {
+      reachZ1 = -reachZ1;
     }
-    if (z2 < 0) {
-      z2 = -z2;
+    if (reachZ2 < 0) {
+      reachZ2 = -reachZ2;
     }
-    sx = x0 + x1 + x2;
-    v = mx - sx;
-    Points()[0].vx = v;
-    Points()[3].vx = v;
-    Points()[6].vx = v;
-    Points()[1].vx = mx;
-    Points()[4].vx = mx;
-    Points()[7].vx = mx;
-    sx += mx;
+    reachX = reachX0 + reachX1 + reachX2;
+    leftX = centreX - reachX;
+    Points()[0].vx = leftX;
+    Points()[3].vx = leftX;
+    Points()[6].vx = leftX;
+    Points()[1].vx = centreX;
+    Points()[4].vx = centreX;
+    Points()[7].vx = centreX;
+    reachX += centreX;
     {
       // The mesh's field read here, not Points(): through the inline the
       // stores after it swap $v1 and $a0
-      register SVector *q asm("$4") = m_mesh.m_points;
+      register SVector *points asm("$4") = m_mesh.m_points;
 
-      q[2].vx = sx;
+      points[2].vx = reachX;
     }
-    Points()[5].vx = sx;
-    Points()[8].vx = sx;
-    sz = z0 + z1 + z2;
-    register int vz asm("$7") = mz - sz;
-    sz += mz;
-    Points()[0].vz = sz;
-    Points()[1].vz = sz;
-    Points()[2].vz = sz;
-    Points()[3].vz = mz;
-    Points()[4].vz = mz;
-    Points()[5].vz = mz;
-    Points()[6].vz = vz;
-    Points()[7].vz = vz;
-    Points()[8].vz = vz;
+    Points()[5].vx = reachX;
+    Points()[8].vx = reachX;
+    reachZ = reachZ0 + reachZ1 + reachZ2;
+    register int backZ asm("$7") = centreZ - reachZ;
+    reachZ += centreZ;
+    Points()[0].vz = reachZ;
+    Points()[1].vz = reachZ;
+    Points()[2].vz = reachZ;
+    Points()[3].vz = centreZ;
+    Points()[4].vz = centreZ;
+    Points()[5].vz = centreZ;
+    Points()[6].vz = backZ;
+    Points()[7].vz = backZ;
+    Points()[8].vz = backZ;
     if (!seen) {
       m_coll.m_face = 0;
     }
@@ -660,42 +663,42 @@ void Shadow::Update(Matrix *m, Vector3 *lo, Vector3 *hi) {
 
 /* The vertices moved by the camera, each set on the ground beneath it. */
 void Shadow::FitGround() {
-  CollPos *g = &m_coll;
-  int n = m_mesh.m_pointCount;
-  SVector *p = Points();
+  CollPos *coll = &m_coll;
+  int count = m_mesh.m_pointCount;
+  SVector *point = Points();
   int x;
   int y;
   int z;
-  int v[3];
+  int pos[3];
 
   GTE_SET_ROT_V(&m_mat);
   GTE_SET_TRANS_V(&m_mat);
-  for (; n != 0; n--) {
-    gte_ldv0(p);
+  for (; count != 0; count--) {
+    gte_ldv0(point);
     GTE_MVMVA(1, 0, 0, 0, 0);
     GTE_GET_MAC(x, y, z);
     x <<= 4;
     y <<= 4;
     z <<= 4;
-    v[0] = x;
-    v[1] = y;
-    v[2] = z;
-    g->Move((Vector3 *)v);
-    if (g->m_face) {
-      p->vy = (g->m_face->Height((Vector3 *)v, 0) - m_mat.t[1]) >> 4;
+    pos[0] = x;
+    pos[1] = y;
+    pos[2] = z;
+    coll->Move((Vector3 *)pos);
+    if (coll->m_face) {
+      point->vy = (coll->m_face->Height((Vector3 *)pos, 0) - m_mat.t[1]) >> 4;
     } else {
-      p->vy = 0;
+      point->vy = 0;
     }
-    p++;
+    point++;
   }
 }
 
-void Shadow::Draw(int i) {
-  if (m_visible[i]) {
+void Shadow::Draw(int player) {
+  if (m_visible[player]) {
     gModelPalette = 0;
     // 0x30 entries (0xC0 bytes) before this frame's table
     gOt = gOtBuffer->Ot() - 0x30;
-    m_mesh.DrawFT4Faces(&m_mat, 0x100000);
+    m_mesh.DrawFT4Faces(&m_mat, 0x100000); // at 1.0
     gOt = gOtBuffer->Ot();
   }
 }
@@ -707,34 +710,34 @@ void RacePanel::InitFonts() {
   gRaceFont0[3] = (Font *)Vrm::s_table[20];
 }
 
-void RacePanel::SetUnits(int i) {
-  gGameState.m_settings.m_speedUnits = i;
-  RacePanel::Get()->m_units[0] = HudUnits::Get()->m_units[i];
-  RacePanel::Get()->m_units[1] = HudUnits::Get()->m_units[i];
+void RacePanel::SetUnits(int units) {
+  gGameState.m_settings.m_speedUnits = units;
+  RacePanel::Get()->m_units[0] = HudUnits::Get()->m_units[units];
+  RacePanel::Get()->m_units[1] = HudUnits::Get()->m_units[units];
 }
 
 // A rectangle's four values set, as setRECT does
-static inline void SetRect(short *r, int x, int y, int w, int h) {
-  r[0] = x;
-  r[1] = y;
-  r[2] = w;
-  r[3] = h;
+static inline void SetRect(short *rect, int x, int y, int width, int height) {
+  rect[0] = x;
+  rect[1] = y;
+  rect[2] = width;
+  rect[3] = height;
 }
 
 /* The progress gauge's ends (gProgressGauge: x0, x1, y0, y1) from the screens'
  * layout, when its flag is set. */
 // The second's width and the third's x read into locals first give the loads'
 // order.
-void Display::PlaceProgressGauge(CModuleMr3 *r) {
-  short *d;
-  int v;
-  Screen *e;
-  Screen *f;
+void Display::PlaceProgressGauge(CModuleMr3 *module) {
+  short *gauge;
+  int edge;
+  Screen *screen;
+  Screen *view;
 
-  if ((gGameState.m_bits >> 4) & 1) {
-    d = gProgressGauge;
-    if (!(r->m_race->m_mode & Race::MODES_TWO_PLAYERS)) {
-      e = m_screens.Get(r->m_panelScreen[0]);
+  if (gGameState.m_bit.m_bothGauges) {
+    gauge = gProgressGauge;
+    if (!(module->m_race->m_mode & Race::MODES_TWO_PLAYERS)) {
+      screen = m_screens.Get(module->m_panelScreen[0]);
       {
         // A workaround: the bottom, the right and the height pinned to the
         // original's registers (as pseudos the height is tied to the bottom's
@@ -742,31 +745,31 @@ void Display::PlaceProgressGauge(CModuleMr3 *r) {
         // barrier (a pinned value gets no boost from sched1, so the left, a
         // pseudo, sank under the other two). The stores written out: SetRect
         // copies its parameters into pseudos.
-        int l = e->m_left;
+        int left = screen->m_left;
 
         DELAY_SLOT_BARRIER();
-        register int b asm("$2") = e->m_bottom;
-        register int rr asm("$5") = e->m_right;
-        register int h asm("$4") = b - 1;
+        register int bottom asm("$2") = screen->m_bottom;
+        register int right asm("$5") = screen->m_right;
+        register int lastRow asm("$4") = bottom - 1;
 
-        d[0] = l;
-        d[1] = rr;
-        d[2] = h;
-        d[3] = h;
+        gauge[0] = left;
+        gauge[1] = right;
+        gauge[2] = lastRow;
+        gauge[3] = lastRow;
       }
     } else {
-      e = m_screens.Get(r->m_hudScreen[0]);
-      f = m_screens.Get(r->m_viewScreen[0]);
+      screen = m_screens.Get(module->m_hudScreen[0]);
+      view = m_screens.Get(module->m_viewScreen[0]);
       if (gGameState.m_settings.m_splitMode == 1) {
-        int w = e->m_top;
+        int top = screen->m_top;
 
-        v = f->x + f->w;
-        SetRect(d, v, v, w, f->m_bottom);
+        edge = view->x + view->w;
+        SetRect(gauge, edge, edge, top, view->m_bottom);
       } else {
-        int x = f->m_left;
+        int x = view->m_left;
 
-        v = f->y + f->h;
-        SetRect(d, x, f->m_right, v, v);
+        edge = view->y + view->h;
+        SetRect(gauge, x, view->m_right, edge, edge);
       }
     }
   }
@@ -774,15 +777,16 @@ void Display::PlaceProgressGauge(CModuleMr3 *r) {
 
 /* The layouts' index: by the race mode x's bit (its size in bits, by the GTE's
  * leading zeros), the race's kind b (of 9) and the player c (of 2). */
-int HudLayoutList::Index(int x, int b, int c) {
-  int z;
+int HudLayoutList::Index(int mode, int kind, int player) {
+  int leadingZeros;
 
-  GTE_LZC(z, x);
-  return (b + (32 - z) * 9) * 2 + c;
+  GTE_LZC(leadingZeros, mode);
+  return (kind + (32 - leadingZeros) * HUD_LAYOUT_KINDS) * HUD_LAYOUT_PLAYERS +
+         player;
 }
 
-HudLayout *HudLayoutList::Find(int x, int b, int c) {
-  return m_layouts[Index(x, b, c)];
+HudLayout *HudLayoutList::Find(int mode, int kind, int player) {
+  return m_layouts[Index(mode, kind, player)];
 }
 
 /* The panel's strings emptied. */
@@ -791,7 +795,7 @@ void RacePanel::Clear() {
 
   // the times indexed [i][0..2] as if a row's three: [i][2] is [i + 1][0],
   // so the last time of row 1 is never emptied (the original's stores)
-  for (i = 0; i < 2; i++) {
+  for (i = 0; i < RACE_PANEL_ROWS; i++) {
     m_times[i][0][0] = 0;
     m_times[i][1][0] = 0;
     m_times[i][2][0] = 0;
@@ -804,22 +808,22 @@ void RacePanel::Clear() {
   m_lapTime[0] = 0;
   m_racers[0] = 0;
   m_laps[0] = 0;
-  memset(m_units, 0, 8);
-  memset(m_icons, 0, 8);
-  memset(m_unused108, 0, 8);
+  memset(m_units, 0, sizeof(m_units));
+  memset(m_icons, 0, sizeof(m_icons));
+  memset(m_unused108, 0, sizeof(m_unused108));
 }
 
 /* The panel set up: its cells, the riders' count and the laps. */
-void RacePanel::Setup(CModuleMr3 *r) {
+void RacePanel::Setup(CModuleMr3 *module) {
   int i;
   int j;
 
   RacePanel::Clear();
   if (gGameState.m_mode == GameState::MODE_TRIAL) {
-    for (i = 0; i < 2; i++) {
-      m_lap[i][0] = 2;
-      m_lap[i][1] = 0x1C;
-      m_lap[i][2] = 0x20;
+    for (i = 0; i < RACE_PANEL_ROWS; i++) {
+      m_lap[i][0] = Font::CHAR_ICON;
+      m_lap[i][1] = 0x1C; // its Vrm::s_table index
+      m_lap[i][2] = ' ';
       m_lap[i][3] = '0';
       m_lap[i][4] = 0;
     }
@@ -829,70 +833,71 @@ void RacePanel::Setup(CModuleMr3 *r) {
     }
   }
   m_laps[0] = '/';
-  m_laps[1] = r->m_race->m_laps + '0';
-  if ((u32)r->m_race->m_laps >= 2) {
+  m_laps[1] = module->m_race->m_laps + '0';
+  if ((u32)module->m_race->m_laps >= 2) {
     memcpy(&m_laps[2], " Laps", 6);
   } else {
     memcpy(&m_laps[2], " Lap", 5);
   }
-  SetRacers(r);
-  if (r->m_race->m_record) {
-    SetBest(r);
+  SetRacers(module);
+  if (module->m_race->m_record) {
+    SetBest(module);
   }
   RacePanel::SetUnits(gGameState.m_settings.m_speedUnits);
 }
 
-/* How many bikes are in (a flag's bit 6), and the mode's marker. */
-void RacePanel::SetRacers(CModuleMr3 *r) {
-  RaceEntry *p;
+/* How many bikes are racing, and the mode's marker. */
+void RacePanel::SetRacers(CModuleMr3 *module) {
+  RaceEntry *entry;
   RaceEntry *end;
-  int n;
+  int count;
 
   m_racers[0] = '/';
-  n = 0;
-  end = &r->m_race->m_entries[0];
-  p = &r->m_race->m_entries[4];
+  count = 0;
+  end = &module->m_race->m_entries[0];
+  entry = &module->m_race->m_entries[Race::MAX_ENTRIES - 1];
   do {
-    if (((u32)p->m_flags >> 6) & 1) {
-      n++;
+    // m_bits.m_racing, as a shift of the word (the bit-field builds otherwise)
+    if (((u32)entry->m_flags >> 6) & 1) {
+      count++;
     }
-  } while (p-- != end);
-  m_racers[1] = n + '0';
-  if (r->m_race->m_mode & Race::MODES_TWO_PLAYERS) {
+  } while (entry-- != end);
+  m_racers[1] = count + '0';
+  if (module->m_race->m_mode & Race::MODES_TWO_PLAYERS) {
     m_mark[0] = 0;
   } else {
     memcpy(m_mark, " \x82", 3);
   }
 }
 
-void RacePanel::SetBest(CModuleMr3 *r) {
-  int t = r->m_race->m_record->m_one.m_value;
+void RacePanel::SetBest(CModuleMr3 *module) {
+  int time = module->m_race->m_record->m_one.m_value;
 
-  if (t != -1) {
-    TimeToStr(m_best, t, 0);
+  if (time != -1) {
+    TimeToStr(m_best, time, 0);
   } else {
     m_best[0] = 0;
   }
 }
 
 // Each track's speed limit, for RacePanel::SetTopSpeed
-int gTrackSpeedLimits[18] = {
-    0x19000, 0x53555, 0x19000, 0x1638E, 0x21555, 0x21555,
-    0x53555, 0x53555, 0x53555, 0x53555, 0x53555, 0x8555,
-    0x8555,  0x1BC71, 0x378E3, 0x378E3, 0x8AE38, 0x8AE38,
+int gTrackSpeedLimits[GAME_TRACK_IDS] = {
+    KMH(90),  KMH(300), KMH(90),  KMH(80),  KMH(120), KMH(120),
+    KMH(300), KMH(300), KMH(300), KMH(300), KMH(300), KMH(30),
+    KMH(30),  KMH(100), KMH(200), KMH(200), KMH(500), KMH(500),
 };
 
 /* A rider's speed, when past the mode's limit. */
-int RacePanel::SetTopSpeed(RaceEntry *w) {
-  int r = 0;
-  int sp = w->m_topSpeed;
-  int k = w->m_index;
+int RacePanel::SetTopSpeed(RaceEntry *entry) {
+  int over = 0;
+  int topSpeed = entry->m_topSpeed;
+  int index = entry->m_index;
 
-  if (gTrackSpeedLimits[gGameState.m_track] < sp) {
-    r = 1;
-    *IntToStr(m_topSpeed[k].m_s, SpeedInUnits(sp)) = 0;
+  if (gTrackSpeedLimits[gGameState.m_track] < topSpeed) {
+    over = 1;
+    *IntToStr(m_topSpeed[index].m_s, SpeedInUnits(topSpeed)) = 0;
   }
-  return r;
+  return over;
 }
 
 // The chunk's -fmove-all-movables hoists the times'
@@ -900,142 +905,143 @@ int RacePanel::SetTopSpeed(RaceEntry *w) {
 // stored in each arm isn't a movable (two sets) and keeps the original's two
 // stores.
 /* A row's three times around the k-th, the k-th highlighted. */
-void RacePanel::SetLapTimes(int row, Race *run, int k, int f) {
-  int t[3];
-  int sel;
+void RacePanel::SetLapTimes(int row, Race *run, int lap, int entry) {
+  int laps[3];
+  int highlighted;
   int i;
-  int v;
+  int time;
 
-  sel = 2;
-  if (gGameState.m_mode == sel) {
-    char *c = m_times[0][row];
+  highlighted = 2; // the last of the three
+  if (gGameState.m_mode == GameState::MODE_TRIAL) {
+    char *text = m_times[0][row];
 
-    if (run->m_lapTimes[f][0] != (u32)-1) {
-      TimeToStr(c, run->m_lapTimes[f][0], 0);
+    if (run->m_lapTimes[entry][0] != (u32)-1) {
+      TimeToStr(text, run->m_lapTimes[entry][0], 0);
     }
   } else {
-    if (run->m_settings->m_lapZeroFromStart && k == -1) {
-      k = 0;
+    if (run->m_settings->m_lapZeroFromStart && lap == -1) {
+      lap = 0;
     }
-    if (k >= 0) {
-      t[0] = k - 2;
-      t[1] = k - 1;
-      t[2] = k;
-      while (t[0] < 0) {
-        t[0] = t[1];
-        t[1] = t[2];
-        t[2] = -1;
-        sel--;
+    if (lap >= 0) {
+      laps[0] = lap - 2;
+      laps[1] = lap - 1;
+      laps[2] = lap;
+      while (laps[0] < 0) {
+        laps[0] = laps[1];
+        laps[1] = laps[2];
+        laps[2] = -1;
+        highlighted--;
       }
     } else {
-      t[0] = t[1] = t[2] = -1;
+      laps[0] = laps[1] = laps[2] = -1;
     }
     for (i = 2; i >= 0; i--) {
-      char *c = m_times[i][row];
+      char *text = m_times[i][row];
 
-      v = -1;
-      if (t[i] >= 0) {
-        v = run->m_lapTimes[f][t[i]];
+      time = -1;
+      if (laps[i] >= 0) {
+        time = run->m_lapTimes[entry][laps[i]];
       }
-      if (v != -1) {
-        if (v != 0) {
-          TimeToStr(c + 4, v, 0);
+      if (time != -1) {
+        if (time != 0) {
+          TimeToStr(text + 4, time, 0);
           {
             // A workaround: the colour word pinned to $t1, the original's (a
             // reload register there, as for a constant whose pseudo got none);
             // as a pseudo it takes $v0.
-            register int w asm("$9");
+            register int colourWord asm("$9");
 
-            if (sel == i) {
-              w = 0xFFFF01;
-              ((PackedWord *)c)->v = w;
+            if (highlighted == i) {
+              colourWord = 0xFFFF << 8 | Font::CHAR_COLOUR; // yellow
+              ((PackedWord *)text)->word = colourWord;
             } else {
-              w = 0xFFFFFF01;
-              ((PackedWord *)c)->v = w;
+              colourWord = 0xFFFFFF << 8 | Font::CHAR_COLOUR; // white
+              ((PackedWord *)text)->word = colourWord;
             }
           }
         } else {
-          c[0] = 0;
+          text[0] = 0;
         }
       } else {
-        c[0] = 0;
+        text[0] = 0;
       }
     }
   }
 }
 
 /* A grid cell: col's value as a digit (from '1'), or '-'. */
-void RacePanel::SetPlace(int row, Race *t, int flag, int col) {
-  char *q = m_place[row];
-  int v = t->m_placeOf[col];
+void RacePanel::SetPlace(int row, Race *race, int progress, int entry) {
+  char *text = m_place[row];
+  int place = race->m_placeOf[entry];
 
-  q[1] = 0;
-  if (v >= 0 && flag >= 0) {
-    q[0] = v + '1';
+  text[1] = 0;
+  if (place >= 0 && progress >= 0) {
+    text[0] = place + '1';
   } else {
-    q[0] = '-';
+    text[0] = '-';
   }
 }
 
-void RacePanel::SetSpeed(int row, RaceEntry *w, int mode) {
-  char *q = m_speed[row];
-  int v = 0;
+void RacePanel::SetSpeed(int row, RaceEntry *entry, int kind) {
+  char *text = m_speed[row];
+  int speed = 0;
 
-  if ((u32)(mode - 1) < 2) {
-    int t = SpeedInUnits(w->m_bike->Speed());
+  if ((u32)(kind - RaceEntry::KIND_PLAYER) < 2) { // a player or the AI
+    int units = SpeedInUnits(entry->m_bike->Speed());
 
-    v = (t ^ (t >> 31)) - (t >> 31);
+    speed = (units ^ (units >> 31)) - (units >> 31);
   }
-  if (v < 1000) {
-    IntToStr(q, v);
+  if (speed < 1000) { // three digits at most
+    IntToStr(text, speed);
   } else {
-    *(Str4 *)q = *(Str4 *)"999";
+    *(Str4 *)text = *(Str4 *)"999";
   }
 }
 
-void RacePanel::SetIcon(int k, RaceEntry *it, CModuleMr3 *r, int f) {
-  void *v = 0;
-  Race *run = r->m_race;
+void RacePanel::SetIcon(int row, RaceEntry *entry, CModuleMr3 *module,
+                        int lap) {
+  void *message = 0;
+  Race *run = module->m_race;
 
-  if (r->m_frames & 4) {
-    switch (it->m_flagBytes[1]) {
-    case 1:
-      v = "NOT STARTED";
+  if (module->m_frames & 4) { // blinking
+    switch (entry->m_flagBytes[1]) {
+    case RaceEntry::MODE_NOT_STARTED:
+      message = "NOT STARTED";
       break;
-    case 3:
+    case RaceEntry::MODE_ARRIVED:
       if (run->m_kind == Race::STATE_RACING) {
-        v = "FINISHED";
+        message = "FINISHED";
       }
       break;
-    case 4:
-      v = "GAME OVER";
+    case RaceEntry::MODE_ELIMINATED:
+      message = "GAME OVER";
       break;
     default:
-      if (f == -1) {
-        v = "RUN TO START";
+      if (lap == -1) {
+        message = "RUN TO START";
       }
       break;
     }
   }
-  m_icons[k] = v;
+  m_icons[row] = message;
 }
 
-void RacePanel::SetLap(int row, int v, int max) {
-  char *q = m_lap[row];
+void RacePanel::SetLap(int row, int lap, int max) {
+  char *text = m_lap[row];
 
   if (gGameState.m_mode == GameState::MODE_FREESTYLE) {
-    IntToStr(q, v);
+    IntToStr(text, lap);
   } else if (gGameState.m_mode == GameState::MODE_TRIAL) {
-    IntToStrPad(q + 2, v, 2, ' ');
+    IntToStrPad(text + 2, lap, 2, ' ');
   } else {
-    q[1] = 0;
-    if (v >= 0) {
-      if (max < v) {
-        v = max;
+    text[1] = 0;
+    if (lap >= 0) {
+      if (max < lap) {
+        lap = max;
       }
-      q[0] = v + '1';
+      text[0] = lap + '1';
     } else {
-      q[0] = '-';
+      text[0] = '-';
     }
   }
 }
@@ -1043,24 +1049,24 @@ void RacePanel::SetLap(int row, int v, int max) {
 // The do { } while (0) gives the time and the pointer the original's registers.
 /* The lap's time, coloured by how fast; dashes past 9999998. */
 void RacePanel::SetLapTime(Race *run) {
-  int t = run->m_timeLimit;
-  char *q = &m_lapTime[3];
-  int c;
+  int time = run->m_timeLimit;
+  char *text = &m_lapTime[3];
+  int colour;
 
-  m_lapTime[0] = 2;
-  m_lapTime[1] = 0x1F;
-  m_lapTime[2] = 0x20;
-  if (t <= 9999998) {
-    if (t >= 0) {
-      TimeToStrMinSec(&m_lapTime[7], t, 2);
-      if (t < 5000) {
-        c = 0xFF;
-      } else if (t < 15000) {
-        c = 0x80FF;
+  m_lapTime[0] = Font::CHAR_ICON;
+  m_lapTime[1] = 0x1F; // its Vrm::s_table index
+  m_lapTime[2] = ' ';
+  if (time <= 9999998) { // what the clock shows at most
+    if (time >= 0) {
+      TimeToStrMinSec(&m_lapTime[7], time, 2);
+      if (time < SECONDS(5)) {
+        colour = 0xFF; // red
+      } else if (time < SECONDS(15)) {
+        colour = 0x80FF; // orange
       } else {
-        c = 0xFFFF;
+        colour = 0xFFFF; // yellow
       }
-      ((PackedWord *)q)->v = (c << 8) | 1;
+      ((PackedWord *)text)->word = (colour << 8) | Font::CHAR_COLOUR;
     } else {
       m_lapTime[3] = 0;
     }
@@ -1070,52 +1076,52 @@ void RacePanel::SetLapTime(Race *run) {
       // pseudo takes $v1), and stored through q, the pointer's register before
       // it moves on: OPAQUE keeps GCC from folding q into &m_lapTime[3] at the
       // store.
-      register int w asm("$7") = 0xC0C0C001;
+      register int dashesWord asm("$7") = 0xC0C0C001;
 
-      OPAQUE(q);
-      ((PackedWord *)q)->v = w;
+      OPAQUE(text);
+      ((PackedWord *)text)->word = dashesWord;
     }
-    q = &m_lapTime[7];
-    q[4] = '-';
-    q[5] = '-';
-    q[6] = '-';
-    q[7] = 0;
+    text = &m_lapTime[7];
+    text[4] = '-';
+    text[5] = '-';
+    text[6] = '-';
+    text[7] = 0;
   }
 }
 
 /* A row of the panel, for the rider shown. */
-void RacePanel::UpdateRow(int row, CModuleMr3 *r) {
-  HudContext *h;
-  RaceEntry *w;
-  int f;
-  int k;
+void RacePanel::UpdateRow(int row, CModuleMr3 *module) {
+  HudContext *context;
+  RaceEntry *entry;
+  int index;
+  int lap;
   int mode;
-  int col;
-  int n;
+  int progress;
+  int laps;
   int max;
 
   if (row == -1) {
     return;
   }
-  h = &gHudContext;
-  w = h->m_entry;
-  f = h->m_index;
-  k = w->m_lap;
-  mode = (w->m_flags << 26) >> 27;
-  n = r->m_race->m_laps;
-  max = n - 1;
-  if (k >= n) {
-    k = max;
+  context = &gHudContext;
+  entry = context->m_entry;
+  index = context->m_index;
+  lap = entry->m_lap;
+  mode = entry->m_bits.m_kind;
+  laps = module->m_race->m_laps;
+  max = laps - 1;
+  if (lap >= laps) {
+    lap = max;
   }
-  col = w->m_lapProgress;
+  progress = entry->m_lapProgress;
   if (gGameState.m_mode != GameState::MODE_TRIAL) {
-    SetLap(row, k, max);
+    SetLap(row, lap, max);
   }
-  SetLapTimes(row, r->m_race, k, f);
+  SetLapTimes(row, module->m_race, lap, index);
   if (gGameState.m_mode != GameState::MODE_TRIAL) {
-    SetPlace(row, r->m_race, col, f);
+    SetPlace(row, module->m_race, progress, index);
   }
-  SetSpeed(row, w, mode);
-  SetIcon(row, w, r, k);
-  SetLapTime(r->m_race);
+  SetSpeed(row, entry, mode);
+  SetIcon(row, entry, module, lap);
+  SetLapTime(module->m_race);
 }

@@ -247,8 +247,20 @@ struct ModelMesh {
   void Reset();
   void Free();
   ~ModelMesh();
-  // chunk_56's: one of the cells' arrays (kind 1-8; kind 0, freeing only: the
-  // cells themselves) allocated if missing, or freed
+  // chunk_56's: one of the cells' arrays (PART_*; PART_CELLS, freeing only:
+  // the cells themselves) allocated if missing, or freed. The kinds' numbers
+  // are ModelCells' m_unusedKind* names.
+  enum {
+    PART_CELLS,
+    PART_KIND1,
+    PART_KIND2,
+    PART_KIND3,
+    PART_SPHERES,
+    PART_COPY_POSITIONS,
+    PART_ENV_UVS,
+    PART_KIND7,
+    PART_KIND8
+  };
   void Part(int kind, int alloc);
   // chunk_52a's: its faces drawn as textured quads by matrix e (chunk_56's
   // shadows)
