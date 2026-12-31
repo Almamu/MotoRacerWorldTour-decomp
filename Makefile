@@ -342,6 +342,8 @@ langimg.anim_CFLAGS := $(langimg_CFLAGS) -G1024
 #   sounds' names, the reverbs, the volumes) small data, each address one la;
 #   without -fwritable-strings, the sounds' names literals (docs/decomp.md,
 #   "Small data");
+langimg.replayinput_CFLAGS := -fmove-all-movables -G5956
+langimg.sfx_CFLAGS := -fmove-all-movables -G5956
 langimg.scenesound_CFLAGS := -fmove-all-movables -G5956
 langimg.cardpages_CFLAGS := $(langimg_CFLAGS) -G5956
 # - the UI lists (uilist) at -G1024: the faces' textures (gFaceTextures, 56
@@ -471,6 +473,8 @@ langimg.motoai_SMALL := _6MotoAi.s_track15C,_6MotoAi.s_pressureMax,_6MotoAi.s_fo
 langimg.motorsetup_SMALL := gHudTextObjects
 langimg.ease_SMALL := gReplayDesyncs,_11SceneSounds.s_sounds,_3Sfx.s_horn,_3Sfx.s_twoPlayers,_3Sfx.s_flagEmitters,gHudTextObjects,__sngHudSprites,__sngHudTextObjects,_3Sfx.s_kind,_3Sfx.s_track,_3Sfx.s_raceBike
 langimg.scenesound_SMALL := gReplayDesyncs,_11SceneSounds.s_sounds,_3Sfx.s_horn,_3Sfx.s_twoPlayers,_3Sfx.s_flagEmitters,gHudTextObjects,__sngHudSprites,__sngHudTextObjects,_3Sfx.s_kind,_3Sfx.s_track,_3Sfx.s_raceBike,_11SceneSounds.s_player,_3Sfx.s_bikesMuted,__sngSndWorld,__sngSfxMotoSounds
+langimg.replayinput_SMALL := gReplayDesyncs,_11SceneSounds.s_sounds,_3Sfx.s_horn,_3Sfx.s_twoPlayers,_3Sfx.s_flagEmitters,gHudTextObjects,__sngHudSprites,__sngHudTextObjects,_3Sfx.s_kind,_3Sfx.s_track,_3Sfx.s_raceBike,_11SceneSounds.s_player,_3Sfx.s_bikesMuted,__sngSndWorld,__sngSfxMotoSounds
+langimg.sfx_SMALL := gReplayDesyncs,_11SceneSounds.s_sounds,_3Sfx.s_horn,_3Sfx.s_twoPlayers,_3Sfx.s_flagEmitters,gHudTextObjects,__sngHudSprites,__sngHudTextObjects,_3Sfx.s_kind,_3Sfx.s_track,_3Sfx.s_raceBike,_11SceneSounds.s_player,_3Sfx.s_bikesMuted,__sngSndWorld,__sngSfxMotoSounds
 langimg.bikesound_SMALL := gSfxMotoSounds,_11SceneSounds.s_sounds,_11SceneSounds.s_player,_3Sfx.s_kind,_3Sfx.s_raceBike,_3Sfx.s_horn,_3Sfx.s_twoPlayers,_3Sfx.s_flagEmitters,_3Sfx.s_bikesMuted,__sngSndWorld,__sngSfxMotoSounds
 langimg.replaypath_SMALL := _11SceneSounds.s_sounds,_11SceneSounds.s_player,_3Sfx.s_kind,_3Sfx.s_raceBike,_3Sfx.s_horn,_3Sfx.s_twoPlayers,_3Sfx.s_flagEmitters,_3Sfx.s_bikesMuted,__sngSndWorld,__sngSfxMotoSounds
 langimg.traffic_SMALL := gTrackAroundGuard1,gTrackAroundGuard2,_9CanimBase.s_clockSteps,_9CanimBase.s_clockTimes
@@ -880,6 +884,8 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/rumble.o \
 	$(BUILD)/langimg/src/langimg/hud.o \
 	$(BUILD)/langimg/src/langimg/ease.o \
+	$(BUILD)/langimg/src/langimg/replayinput.o \
+	$(BUILD)/langimg/src/langimg/sfx.o \
 	$(BUILD)/langimg/src/langimg/scenesound.o \
 	$(BUILD)/langimg/src/langimg/bikesound.o \
 	$(BUILD)/langimg/src/langimg/replaypath.o \
