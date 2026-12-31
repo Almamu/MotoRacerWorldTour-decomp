@@ -78,11 +78,11 @@ struct Vector3 {
   }
   // A falling body's step, this times 0xCC >> 12 through *pb (crashbody.cpp's)
   inline Vector3 FallDelta(Vector3 **pb);
-  // particle.cpp's: each field a random spread of k about 0; s copied, its x
-  // pinned to $v1 (Particles::Emit's registers)
-  inline void SetRandomSpread(short k);
-  inline void CopyPinned(Vector3 *s);
-  inline void SetSumOf(Vector3 *a, Vector3 *b); // a + b through a local
+  // particle.cpp's: each field a random spread of range about 0; src copied,
+  // its x pinned to $v1 (Particles::Emit's registers)
+  inline void SetRandomSpread(short range);
+  inline void CopyPinned(Vector3 *src);
+  inline void SetSumOf(Vector3 *first, Vector3 *second); // through a local
   void RotateGteInPlace() { RotateGte(this); }
   // a - b, all six loads first (racebikes.cpp's, anim.cpp's and particle.cpp's;
   // SetDiff loads as it goes)
