@@ -243,7 +243,7 @@ void BikeSoundB::Update(RaceEntry *entry) {
   }
   if (curvedRevs > 0) {
     if (revs < REVS(1.0)) {
-      pitch = lowPitch + (highPitch - lowPitch) * curvedRevs / 4096;
+      pitch = lowPitch + (highPitch - lowPitch) * curvedRevs / REVS(1.0);
     } else {
       pitch = highPitch;
     }
@@ -280,26 +280,26 @@ void BikeSoundB::Update(RaceEntry *entry) {
     }
     now = gTimer.m_now.m_t;
     if ((u32)m_rumbleTime < (u32)now) {
-      // the rumble on for 0.5 to 1 s or off for 4 to 10 s, at random (in ms);
+      // the rumble on for 0.5 to 1 s or off for 4 to 10 s, at random;
       // the range is set in each arm (a variable set twice: its constant stays
       // in a saved register across rand(), as the original's)
       int duration, range;
 
       if (m_rumbleOn ^= 1) {
-        range = 500;
+        range = SECONDS(0.5);
         duration = rand() % range;
         mode = MODE_PULLING;
-        duration += 500;
+        duration += SECONDS(0.5);
       } else {
-        range = 6000;
+        range = SECONDS(6);
         duration = rand() % range;
         mode = MODE_PULLING;
-        duration += 4000;
+        duration += SECONDS(4);
       }
       m_rumbleTime = now + duration;
     }
     // the rumble's pitch: 1.0 when on, 0 off
-    gSndWorld.SetPitch(m_voices[VOICE_RUMBLE], m_rumbleOn << 12);
+    gSndWorld.SetPitch(m_voices[VOICE_RUMBLE], m_rumbleOn * FIXED(1));
     gSndWorld.SetVolumePitch(m_voices[VOICE_ENGINE], vol, pitch + m_pitchAdd);
   }
   skid = slip >> 4;
@@ -502,7 +502,8 @@ void BikeSoundA::Update(RaceEntry *entry) {
   // 0x98: a little above the idle revs
   if ((revs < bike->m_idleRevs + 0x98 && !throttleHeld) || entry->m_crashing) {
     idle = 1;
-  } else if ((u32)(gTimer.m_now.m_t - m_gripTime) >= 51 && !onGround) {
+  } else if ((u32)(gTimer.m_now.m_t - m_gripTime) >= SECONDS(0.051) &&
+             !onGround) {
     freeWheel = 1;
   } else if (throttleHeld) {
     accel = 1;
@@ -569,7 +570,7 @@ void BikeSoundA::Update(RaceEntry *entry) {
             pitch = FIXED(1.2);
           }
         } else if (!bikeIndex) {
-          pitch = revs * FIXED(0.45) / 4096 + FIXED(0.75);
+          pitch = revs * FIXED(0.45) / REVS(1.0) + FIXED(0.75);
         } else {
           pitch = revs / 4 + FIXED(0.75);
         }
@@ -817,8 +818,9 @@ void BikeSounds::Update(RaceEntry *entry) {
   playerIndex = entry->m_playerIndex;
   gSndWorld.groupWord = playerIndex;
   gSndWorld.SetupGroup(playerIndex, SndWorld::SETUP_ON_EAR);
-  // the road bikes (categories 5 and 6) the second kind
-  if ((u32)(entry->m_info->m_category - 5) < 2) {
+  // the road bikes the second kind
+  if ((u32)(entry->m_info->m_category - RACE_CATEGORY_ROAD) <
+      RACE_CATEGORY_ROAD_COUNT) {
     // the track in shade gives the emitters reverb
     int hard = (entry->m_bike->RearSurface() & COLL_SURFACE_MASK) >=
                CollFace::SURFACE_SHADED;
@@ -846,7 +848,8 @@ void BikeSounds::Update(RaceEntry *entry) {
       // 0 to 255)
       if (fallSpeed > METRES_PER_SECOND(1)) {
         if (fallSpeed < METRES_PER_SECOND(2)) {
-          vol = (fallSpeed - METRES_PER_SECOND(1)) * 255 / 4096;
+          vol = (fallSpeed - METRES_PER_SECOND(1)) * 255 /
+                (METRES_PER_SECOND(2) - METRES_PER_SECOND(1));
         } else {
           vol = 255;
         }
@@ -988,7 +991,7 @@ void BikeSounds::UpdateBike(int i, RaceEntry *entry, int distance) {
   if (entry->m_putBack) {
     ResetBike(i, entry);
   }
-  if (distance <= 0x95FFF && !Sfx::s_bikesMuted) {
+  if (distance < METRES(150) && !Sfx::s_bikesMuted) {
     gSfxMotoSounds[i].Update(entry);
   } else {
     gSfxMotoSounds[i].Stop();
