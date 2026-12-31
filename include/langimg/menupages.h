@@ -221,15 +221,15 @@ struct WorldPage {
 
   // The WORLD pages' hooks, the SR (the race's set-up: SRCHAMP, SRSINGLE)
   // pages' and the DRAGSTER, TRIAL and TRAFFIC pages' openings
-  static void Open(Scene *m, int);
-  static void Disp(Scene *m);
-  static void EndDraw(Scene *m);
-  static void SrDisp(Scene *m);
+  static void Open(Scene *scene, int);
+  static void Disp(Scene *scene);
+  static void EndDraw(Scene *scene);
+  static void SrDisp(Scene *scene);
   static void SrChampPreOpen(Scene *scene, int);
   static void SrSinglePreOpen(Scene *scene, int);
-  static void DragsterOpen(Scene *m, int);
-  static void TrialOpen(Scene *m, int);
-  static void TrafficOpen(Scene *m, int);
+  static void DragsterOpen(Scene *scene, int);
+  static void TrialOpen(Scene *scene, int);
+  static void TrafficOpen(Scene *scene, int);
 
   // The menu's (CModuleMenu::Start's, freed by CModuleMenu::Destroy)
   static WorldPage *Get() { return s_instance; }
@@ -271,13 +271,13 @@ struct MotosPage {
   CardText *m_nameTexts;       // 0x88: by bike
   CardText *m_valueTexts;      // 0x8C: by bike, then row
 
-  static void Open(Scene *m, int);
-  static void Close(Scene *m, int a);
-  static void Handle(Scene *m);
+  static void Open(Scene *scene, int);
+  static void Close(Scene *scene, int forward);
+  static void Handle(Scene *scene);
   static void Draw(Scene *);
   // The selected bike's four digits shown; returns its index (-1: not a MOTOS
   // page)
-  static int Update(Scene *m, ScenePage *h);
+  static int Update(Scene *scene, ScenePage *page);
 };
 // The bike's picture's objects (their classes aren't known): the image's
 // rectangle and the picture's own
@@ -321,21 +321,27 @@ struct CardTask {
   };
   // The buttons' answers (*m_answer)
   enum { ANSWER_NONE, ANSWER_YES, ANSWER_NO };
+  enum {
+    MAX_RETRIES = 6,     // the requests sent again before failing
+    FILE_SIZE = 0x1FF0,  // the card file's bytes (m_buffer, m_size)
+    HEADER_SIZE = 0x400, // its header (title and icons), before the data
+    GAUGE_WIDTH = 0x1AE  // the progress gauge's, in pixels
+  };
 
-  int m_state;           // its step (STATE_*)
-  int m_retries;         // 0x04: the request sent again, up to 6 times
-  int m_result;          // 0x08: Card::Update's last
-  int m_progress;        // 0x0C: Card::Update's out, in thousandths (the gauge)
-  int m_timer;           // 0x10: frames, for the messages shown
-  short m_done;          // 0x14: the save or load done
-  short m_failed;        // 0x16
+  int m_state;    // its step (STATE_*)
+  int m_retries;  // 0x04: the request sent again, up to MAX_RETRIES times
+  int m_result;   // 0x08: Card::Update's last
+  int m_progress; // 0x0C: Card::Update's out, in thousandths (the gauge)
+  int m_timer;    // 0x10: frames, for the messages shown
+  short m_done;   // 0x14: the save or load done
+  short m_failed; // 0x16
   CobjetText *m_message; // 0x18: its text id the message's
   u8 m_pad1C[8];         // nothing reads them
   Cobjet *m_box;         // 0x24: the message's box, shown with FLAG_SHOWN
   Widget *m_buttons[2];  // 0x28: the two answers (m_answer 1 and 2)
   int *m_widgetState; // a widget's first word: its state (bits 16-19) cleared
                       // (CardTask::ClearWidget)
-  u8 *m_buffer;       // 0x34: the save's data at 0x400 (a GameState)
+  u8 *m_buffer;       // 0x34: the save's data at HEADER_SIZE (a GameState)
   int m_size;         // 0x38
   char *m_name;       // 0x3C: the file's
   char *m_title;      // 0x40: the save's title (Card::RequestSave's)
@@ -356,7 +362,7 @@ struct CardTask {
   void Reset();
   void DrawGauge();
   void SaveUpdate();
-  void StartupText(int i);
+  void StartupText(int text);
   int StartupUpdate();
   void LoadUpdate();
   void ClearWidget();
@@ -364,22 +370,22 @@ struct CardTask {
   void HideButtons();
   void HideBox();
   void ShowBox();
-  void Message(int i);
-  void DrawGaugeAt(int x, int y, int w);
+  void Message(int message);
+  void DrawGaugeAt(int x, int y, int fill);
 
   // The LOAD, SAVE and LECTURE (the start-up load) pages' hooks: the task
   // started, stepped and drawn each frame, and its result taken
-  static void LoadOpen(Scene *m, int);
-  static void LoadClose(Scene *m, int);
-  static void LoadHandle(Scene *m);
-  static void LoadDraw(Scene *m);
-  static void SaveOpen(Scene *m, int);
-  static void SaveClose(Scene *m, int);
-  static void SaveHandle(Scene *m);
-  static void SaveDraw(Scene *m);
+  static void LoadOpen(Scene *scene, int);
+  static void LoadClose(Scene *scene, int);
+  static void LoadHandle(Scene *scene);
+  static void LoadDraw(Scene *scene);
+  static void SaveOpen(Scene *scene, int);
+  static void SaveClose(Scene *scene, int);
+  static void SaveHandle(Scene *scene);
+  static void SaveDraw(Scene *scene);
   static void LectureOpen(Scene *scene, int);
   static void LectureClose(Scene *scene, int);
-  static void LectureHandle(Scene *m);
+  static void LectureHandle(Scene *scene);
 };
 
 // The pages the menus' scripts name (gMenuData), their types unknown
@@ -432,12 +438,15 @@ struct BonusPage {
 
 // SCREENPOS: the screen's position moved with the pad's arrows
 struct ScreenPosPage {
-  static void Start(Scene *m, int);
-  static void Close(Scene *m, int b);
-  static void KeyLeft(Ev *ev, CModule *module, ScenePlayer *c);
-  static void KeyRight(Ev *ev, CModule *module, ScenePlayer *c);
-  static void KeyUp(Ev *ev, CModule *module, ScenePlayer *c);
-  static void KeyDown(Ev *ev, CModule *module, ScenePlayer *c);
+  // GameSettings::m_screenX's and m_screenY's range (m_screenY from 0)
+  enum { SCREEN_X_MIN = -10, SCREEN_X_MAX = 20, SCREEN_Y_MAX = 40 };
+
+  static void Start(Scene *scene, int);
+  static void Close(Scene *scene, int forward);
+  static void KeyLeft(Ev *ev, CModule *module, ScenePlayer *player);
+  static void KeyRight(Ev *ev, CModule *module, ScenePlayer *player);
+  static void KeyUp(Ev *ev, CModule *module, ScenePlayer *player);
+  static void KeyDown(Ev *ev, CModule *module, ScenePlayer *player);
 };
 
 // The menu's music played as a volume's preview (SndPreview::s_handle*):
@@ -457,16 +466,16 @@ struct SndPreview {
 
 // SOUND: the volumes' steppers (SNDCB, SNDMASTERCB: the preview's volume)
 struct SoundPage {
-  static void Handle(Scene *m);
-  static void Close(Scene *m, int b);
-  static void ActionVolume(Scene *s, int why, Widget *w);
-  static void ActionMasterVolume(Scene *s, int why, Widget *w);
+  static void Handle(Scene *scene);
+  static void Close(Scene *scene, int forward);
+  static void ActionVolume(Scene *scene, int why, Widget *widget);
+  static void ActionMasterVolume(Scene *scene, int why, Widget *widget);
 };
 
 // OPTIONS, the in-game menu's (gOptionBindings): its sound settings
 struct OptionPage {
-  static void Handle(Scene *m);
-  static void Close(Scene *m, int b);
+  static void Handle(Scene *scene);
+  static void Close(Scene *scene, int forward);
 };
 
 #endif

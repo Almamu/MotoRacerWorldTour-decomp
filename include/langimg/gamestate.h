@@ -21,10 +21,12 @@
 // A record (12 bytes): a value (a time; -1 for none), the initials it was
 // made with (three characters) and two more numbers
 struct Record {
+  enum { NAME_LENGTH = 4 }; // m_name's size: three initials and the end
+
   int m_value;
   union {
-    char m_name[4]; // its maker's initials
-    int m_nameWord; // the same, copied as one word
+    char m_name[NAME_LENGTH]; // its maker's initials
+    int m_nameWord;           // the same, copied as one word
   };
   short m_racer; // the racer who made it (its index in the race); -1 after the
                  // race
@@ -40,8 +42,8 @@ struct Record {
   inline void CopyRacerGrid(Record *s);
   // Initials emptied, or set from s if it's one to three characters (returns 1
   // then; chunk_70b)
-  static char *ClearName(char *p);
-  static int SetName(char *d, char *s);
+  static char *ClearName(char *name);
+  static int SetName(char *to, char *from);
 };
 
 // A record table's best records (RecordTable::m_best)
@@ -61,9 +63,9 @@ struct RecordTable {
   void ClearRacers();
   // A value put in the five best in its order, the records after it moved
   // down one; 0 if it doesn't go in
-  int Insert(u32 value, char *name, int a, int b);
+  int Insert(u32 value, char *name, int grid, int racer);
   // The one record set, if it's empty or the value goes the table's way
-  int SetOne(u32 value, char *name, int a, int b);
+  int SetOne(u32 value, char *name, int grid, int racer);
 };
 
 // A track's two tables (0x98 bytes)
@@ -442,7 +444,9 @@ struct Database {
 // The data file's track list (Database::Load's tenth table; racecamera.cpp
 // defines the pointer)
 struct TrackList {
-  int m_count; // 0x12 when the file is the expected one
+  enum { TRACK_COUNT = 0x12 }; // the expected file's tracks
+
+  int m_count; // TRACK_COUNT when the file is the expected one
   TrackInfo *m_tracks;
 
   // The data file's (bound by Database::Load)
