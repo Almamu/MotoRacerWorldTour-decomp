@@ -9,29 +9,32 @@
 
 /* A vertex projected from its own position (V0 from its first two words): the
  * screen position at 0x0C, the depth at 6, the flags at 0x11 and 0x13 from the
- * GTE's (2 when any of their bits is set), and p's position kept at 0x14. */
-void RenderVertex::ProjectVertex(SVector *p) {
-  int f;
-  int d;
-  int a, b;
+ * GTE's (RENDER_VERTEX_FLAGGED when any of their bits is set), and next's
+ * position kept at 0x14. */
+void RenderVertex::ProjectVertex(SVector *next) {
+  int projFlags;
+  int depth;
+  int offScreen, badDepth;
 
   GTE_LWC2(0, 0, this);
   GTE_LWC2(1, 4, this);
   gte_rtps();
   {
-    int t = *(int *)&p->vx;
-    u16 h = p->vz;
+    int nextXY = *(int *)&next->vx;
+    u16 nextZ = next->vz;
 
-    this[1].m_posWord = t;
-    this[1].m_zDepth[0] = h;
+    this[1].m_posWord = nextXY;
+    this[1].m_zDepth[0] = nextZ;
   }
-  GTE_CFC2(f, 31);
+  GTE_CFC2(projFlags, 31);
   GTE_SWC2(14, 0xC, this);
-  f >>= 13;
-  GTE_MFC2(d, 19);
-  a = (f & 0x3F) ? 2 : 0;
-  b = (f & 0x3C) ? 2 : 0;
-  m_zDepth[1] = d;
-  m_uvBytes[1] = a;
-  m_uvBytes[3] = b;
+  projFlags >>= RENDER_VERTEX_PROJ_SHIFT;
+  GTE_MFC2(depth, 19);
+  offScreen =
+      (projFlags & RENDER_VERTEX_PROJ_OFF_SCREEN) ? RENDER_VERTEX_FLAGGED : 0;
+  badDepth =
+      (projFlags & RENDER_VERTEX_PROJ_BAD_DEPTH) ? RENDER_VERTEX_FLAGGED : 0;
+  m_zDepth[1] = depth;
+  m_uvBytes[1] = offScreen;
+  m_uvBytes[3] = badDepth;
 }

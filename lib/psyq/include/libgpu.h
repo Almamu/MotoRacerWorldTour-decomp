@@ -117,6 +117,8 @@ typedef struct {
 /* the word after a polyline's last point */
 #define GPU_POLYLINE_END 0x55555555
 
+#define GPU_QUAD 0x08 // a polygon code's bit: four points, not three
+
 #ifdef __cplusplus
 extern "C" {
 #endif
