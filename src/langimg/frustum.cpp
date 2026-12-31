@@ -101,11 +101,7 @@ int CobjetText::Align() {
  * copy into it, so the copy into $s1 is an ordinary move that sched2 places in
  * the cycle the load is blocked (an OPAQUE on the local itself took that cycle,
  * and the move then came above the load). */
-static inline void MatMul(Matrix *a, Matrix *b, Matrix *c) { a->Mul(b, c); }
-
-static inline void RotateTrans(long *a, long *b) {
-  ((Vector3 *)a)->RotateGte((Vector3 *)b);
-}
+inline void Matrix::MulInto(Matrix *n, Matrix *out) { Mul(n, out); }
 
 /* Where an object's position is on screen, seen through view. */
 void Cobjet::ScreenPosition(Matrix *view, Cobjet *o, long *sxy) {
@@ -144,7 +140,7 @@ void Cobjet::ScreenPosition(Matrix *view, Cobjet *o, long *sxy) {
     m.t[1] = y;
     m.t[2] = w;
   }
-  MatMul(view, q, &rot);
+  view->MulInto(q, &rot);
   {
     long x = m.t[0];
 
@@ -162,7 +158,7 @@ void Cobjet::ScreenPosition(Matrix *view, Cobjet *o, long *sxy) {
       d[2] = z;
     }
   }
-  RotateTrans(d, rot.t);
+  ((Vector3 *)d)->RotateGte(rot.Trans());
   l = gCamera->m_lens;
   {
     int num = l->m_otLength << 16;
@@ -1750,11 +1746,11 @@ void Track::Update(CModuleMr3 *w) {
  * call). */
 // The plane through a track point, across its heading: its normal and distance
 
-static inline int PlaneOf(Vector3 *n, TrackGate *q) {
-  n->vx = rcossin_tbl[q->m_heading & 0xFFF][1];
+inline int TrackGate::Plane(Vector3 *n) {
+  n->vx = rcossin_tbl[m_heading & 0xFFF][1];
   n->vy = 0;
-  n->vz = rcossin_tbl[q->m_heading & 0xFFF][0];
-  return -n->Dot(q->m_pos);
+  n->vz = rcossin_tbl[m_heading & 0xFFF][0];
+  return -n->Dot(m_pos);
 }
 
 void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
@@ -1794,7 +1790,7 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
           }
           p->m_pt1 = s1->m_count - 1;
         }
-        p->m_n1Offset = PlaneOf(&p->m_n1, &s1->m_gates[p->m_pt1]);
+        p->m_n1Offset = s1->m_gates[p->m_pt1].Plane(&p->m_n1);
         p->m_s1 = p->m_n1Offset + p->m_n1.Dot(*pos);
       }
       n2 = &p->m_n2;
@@ -1842,12 +1838,12 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
               p->m_pt1 = t->m_lists->m_count - 1;
             }
             p->m_n1Offset =
-                PlaneOf(&p->m_n1, &t->m_lists[p->m_sec1].m_gates[p->m_pt1]);
+                t->m_lists[p->m_sec1].m_gates[p->m_pt1].Plane(&p->m_n1);
           }
         }
         s2 = &t->m_lists[p->m_sec2];
         s1 = &t->m_lists[p->m_sec1];
-        p->m_n2Offset = PlaneOf(&p->m_n2, &s2->m_gates[p->m_pt2]);
+        p->m_n2Offset = s2->m_gates[p->m_pt2].Plane(&p->m_n2);
         p->m_s2 = -(p->m_n2Offset + p->m_n2.Dot(*pos));
         p->m_s1 = p->m_n1Offset + m1->Dot(*pos);
       }
@@ -1924,7 +1920,7 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
           Vector3 n;
           int dd;
 
-          dd = PlaneOf(&n, &t->m_lists[si].m_gates[pi]);
+          dd = t->m_lists[si].m_gates[pi].Plane(&n);
           if (n.Dot(*pos) + dd >= 0) {
             int l;
 
@@ -1940,7 +1936,7 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
       }
       p->m_sec1 = bs;
       p->m_pt1 = bp;
-      p->m_n1Offset = PlaneOf(&p->m_n1, &t->m_lists[bs].m_gates[bp]);
+      p->m_n1Offset = t->m_lists[bs].m_gates[bp].Plane(&p->m_n1);
       p->m_pt2 = p->m_pt1 + 1;
       p->m_sec2 = p->m_sec1;
       if (p->m_pt2 >= t->m_lists[p->m_sec2].m_count) {
@@ -1951,8 +1947,7 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
           p->m_sec2 = 0;
         }
       }
-      p->m_n2Offset =
-          PlaneOf(&p->m_n2, &t->m_lists[p->m_sec2].m_gates[p->m_pt2]);
+      p->m_n2Offset = t->m_lists[p->m_sec2].m_gates[p->m_pt2].Plane(&p->m_n2);
       p->m_placed = 1;
       PlaceBike(i, w, again);
     }
@@ -2294,20 +2289,13 @@ int Track::Gap(RacePos *a, RacePos *b) {
   return d;
 }
 
-/* A vector not set yet */
-static inline void VecUnset(Vector3 *v) {
-  v->vx = RacePos::UNSET;
-  v->vy = RacePos::UNSET;
-  v->vz = RacePos::UNSET;
-}
-
 void RacePos::Unset() {
   RacePos *c = this;
-  VecUnset(&c->m_n1);
+  c->m_n1.Set(UNSET, UNSET, UNSET);
   c->m_n1Offset = RacePos::UNSET;
   c->m_s1 = RacePos::UNSET;
   c->m_frac = RacePos::UNSET;
-  VecUnset(&c->m_n2);
+  c->m_n2.Set(UNSET, UNSET, UNSET);
   c->m_n2Offset = RacePos::UNSET;
   c->m_s2 = RacePos::UNSET;
   c->m_sec1 = RacePos::UNSET;

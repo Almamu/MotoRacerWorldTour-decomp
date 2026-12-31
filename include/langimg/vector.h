@@ -37,6 +37,16 @@ struct Vector3 {
   }
   // The three fields set to k in one chained assignment (z stored first)
   void SetAll(int k) { vx = vy = vz = k; }
+  // Negated in place, all three loads first
+  void Negate() {
+    int x = vx;
+    int y = vy;
+    int z = vz;
+
+    vx = -x;
+    vy = -y;
+    vz = -z;
+  }
   // Zeroed, x first
   void Zero() {
     vx = 0;
@@ -48,6 +58,12 @@ struct Vector3 {
   Vector3 &operator*=(int k);
   Vector3 &operator/=(int k);
   Vector3 &operator+=(const Vector3 &a);
+  // += through an inline of its own (MotoBase::PlaceColl's registers)
+  inline void Add(const Vector3 *t);
+  // x, and s's y and z (canimmove.cpp's)
+  inline void SetWithX(int x, Vector3 *s);
+  // a - b, all six loads first (racebikes.cpp's; SetDiff loads as it goes)
+  inline Vector3 *SetDiffLoadsFirst(Vector3 *a, Vector3 *b);
   Vector3 &operator-=(const Vector3 &a);
   Vector3 &operator+=(int k); // k added to each field
   Vector3 &operator-=(int k); // k taken from each field
@@ -130,9 +146,14 @@ struct Vector3 {
   void Max(const Vector3 &b);       // the larger of each field and b's
   int Dot(const Vector3 &b, int sh) const; // with sh bits of fraction
   int Dot(const Vector3 &b) const;         // 4.12
+  inline int DotWhole(Vector3 *b);         // unshifted (racing.cpp's)
   int Length();                            // the square shifted to fit 32 bits
   void Normalize();                        // to a length of 4096
   Vector3 *RotateGte(Vector3 *out);        // through the GTE's rotation
+  // RotateGte's body, which Matrix::Rotate inlines too (vecmath.cpp)
+  inline Vector3 *RotateGteInline(Vector3 *out);
+  // Through the GTE's rotation in two halves of 15 bits (worldview.cpp's)
+  inline void RotateGteSplit(Vector3 *d);
   int operator==(const Vector3 &b) const;
   int operator!=(const Vector3 &b) const;
 };

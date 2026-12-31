@@ -501,14 +501,14 @@ void Shadow::Place(Vector3 *p) {
   }
 }
 
-// r times m, with m's translation through it added to r's
-static inline void ComposeMatrix(Matrix *r, Matrix *m) {
+// This times m, with m's translation through it added to this one's
+inline void Matrix::ComposeWith(Matrix *m) {
   Matrix q;
 
-  r->Mul(m, &q);
+  Mul(m, &q);
   ((Vector3 *)m->t)->RotateGte((Vector3 *)q.t);
-  *((Vector3 *)q.t) += *((Vector3 *)r->t);
-  *r = q;
+  *((Vector3 *)q.t) += *((Vector3 *)t);
+  *this = q;
 }
 
 /* The camera turned to m's heading and placed at its point, when a racer
@@ -577,7 +577,7 @@ void Shadow::Update(Matrix *m, Vector3 *lo, Vector3 *hi) {
     register Matrix *pr asm("$16") = &r;
 
     pr->Transpose(&m_mat);
-    ComposeMatrix(pr, m);
+    pr->ComposeWith(m);
     {
       Vector3 pos = (*hi + *lo) >> 5;
       Vector3 a = (*hi - *lo) >> 5;

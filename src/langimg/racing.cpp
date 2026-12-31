@@ -139,8 +139,8 @@ int CModuleMr3::EntryFollowTrack(int x, RaceEntry *b) {
   return 0;
 }
 
-static inline int DotUnshifted(Vector3 *a, Vector3 *b) {
-  return a->vx * b->vx + a->vy * b->vy + a->vz * b->vz;
+inline int Vector3::DotWhole(Vector3 *b) {
+  return vx * b->vx + vy * b->vy + vz * b->vz;
 }
 
 void CModuleMr3::WrongWay(int x, RaceEntry *b, TrackSection *l) {
@@ -156,7 +156,7 @@ void CModuleMr3::WrongWay(int x, RaceEntry *b, TrackSection *l) {
 
         v.Set(p->m[0][2], p->m[1][2], p->m[2][2]);
         e->Dir(&d);
-        ahead = (u32)DotUnshifted(&d, &v) >> 31;
+        ahead = (u32)d.DotWhole(&v) >> 31;
       }
     }
     if (!(b->m_flagBytes[0] >> 7) || !ahead) {

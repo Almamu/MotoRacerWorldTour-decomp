@@ -62,14 +62,14 @@ int TrackCam::InZone(Vector3 *v) {
 }
 
 // Where the camera looks from, set
-static inline void SetEye(Vector3 *s) {
+inline void TrackCam::SetEye(Vector3 *s) {
   int x = s->vx;
   int y = s->vy;
   int z = s->vz;
 
-  TrackCam::s_viewPosition.vx = x;
-  TrackCam::s_viewPosition.vy = y;
-  TrackCam::s_viewPosition.vz = z;
+  s_viewPosition.vx = x;
+  s_viewPosition.vy = y;
+  s_viewPosition.vz = z;
 }
 
 /* A plane entered: its easing in set up from the camera's move and where it
@@ -105,56 +105,41 @@ void TrackCam::Enter() {
 }
 
 // And read
-static inline void GetEye(Vector3 *d) {
-  int x = TrackCam::s_viewPosition.vx;
-  int y = TrackCam::s_viewPosition.vy;
-  int z = TrackCam::s_viewPosition.vz;
+inline void TrackCam::GetEye(Vector3 *d) {
+  int x = s_viewPosition.vx;
+  int y = s_viewPosition.vy;
+  int z = s_viewPosition.vz;
 
   d->vx = x;
   d->vy = y;
   d->vz = z;
 }
 
-static inline void MatSetRotX(Matrix *m, int c, int s) {
-  m->m[0][0] = 0x1000;
-  m->m[1][0] = 0;
-  m->m[0][1] = 0;
-  m->m[2][0] = 0;
-  m->m[0][2] = 0;
-  m->m[2][2] = c;
-  m->m[1][1] = c;
-  m->m[1][2] = -s;
-  m->m[2][1] = s;
+inline void Matrix::SetRotationX(int c, int s) {
+  m[0][0] = 0x1000;
+  m[1][0] = 0;
+  m[0][1] = 0;
+  m[2][0] = 0;
+  m[0][2] = 0;
+  m[2][2] = c;
+  m[1][1] = c;
+  m[1][2] = -s;
+  m[2][1] = s;
 }
 
-static inline void MatSetRotY(Matrix *m, int a) {
+inline void Matrix::SetRotationZ(int a) {
   int cs = rcossin_tbl[a & 0xFFF][1];
   int sn = rcossin_tbl[a & 0xFFF][0];
 
-  m->m[0][2] = sn;
-  m->m[1][1] = 0x1000;
-  m->m[1][0] = 0;
-  m->m[0][1] = 0;
-  m->m[2][1] = 0;
-  m->m[1][2] = 0;
-  m->m[2][2] = cs;
-  m->m[0][0] = cs;
-  m->m[2][0] = -sn;
-}
-
-static inline void MatSetRotZ(Matrix *m, int a) {
-  int cs = rcossin_tbl[a & 0xFFF][1];
-  int sn = rcossin_tbl[a & 0xFFF][0];
-
-  m->m[2][2] = 0x1000;
-  m->m[2][0] = 0;
-  m->m[0][2] = 0;
-  m->m[2][1] = 0;
-  m->m[1][2] = 0;
-  m->m[1][1] = cs;
-  m->m[0][0] = cs;
-  m->m[0][1] = -sn;
-  m->m[1][0] = sn;
+  m[2][2] = 0x1000;
+  m[2][0] = 0;
+  m[0][2] = 0;
+  m[2][1] = 0;
+  m[1][2] = 0;
+  m[1][1] = cs;
+  m[0][0] = cs;
+  m[0][1] = -sn;
+  m[1][0] = sn;
 }
 
 // The camera turned by r: its matrix and translation
@@ -302,15 +287,15 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
 
       ang = YawAt(span, rcossin_tbl[(s_sinceChange * m_swing) & 0xFFF][0]);
       m_yaw = ang & 0xFFF;
-      MatSetRotY(&c->m_matrix, ang & 0xFFF);
-      MatSetRotX(&r, len, d.vy);
+      c->m_matrix.SetRotationY(ang & 0xFFF);
+      r.SetRotationX(len, d.vy);
       c->Turn(&r);
       if (!span) {
         y = m_rollMax;
       } else {
         y = LeanAt(ang - m_yawMin, span) + m_rollMin;
       }
-      MatSetRotZ(&r, y);
+      r.SetRotationZ(y);
       c->Turn(&r);
     }
     break;

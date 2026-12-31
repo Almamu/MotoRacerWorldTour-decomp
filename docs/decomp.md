@@ -1625,7 +1625,7 @@ off.
 macros: an inline function reads its argument once, and the code differs.
 Likewise ui.h's `XY` (like the SDK's `setXY0`), screenlist's and movie.cpp's
 `DITHER_*` loop bodies, inline_c.h's `SPLIT_HALVES` (anim's LightTranslation and
-worldview's RotateSplit, one shared copy since #1617) and `NORMALIZE_15`
+Vector3::RotateGteSplit (worldview.cpp), one shared copy since #1617) and `NORMALIZE_15`
 (they change their arguments in place), `LANGUAGE_SPRINTF`, `SET_BIKE_NAME`,
 `VEC_COPY` and the vtable-shape macros `CANIM_VTABLE`/`COBJET_VTABLE`. Each
 is commented at its definition.

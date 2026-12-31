@@ -131,7 +131,7 @@ void Cockpit::Angles(SVector *a, SVector *out, short *pitch) {
 }
 
 // A matrix turned about x by ang, times the transpose of r1, into out
-static inline void CockpitTurn(int ang, Matrix *r1, Matrix *m2, Matrix *out) {
+inline void Cockpit::Turn(int ang, Matrix *r1, Matrix *m2, Matrix *out) {
   SVector s;
   Matrix m3;
 
@@ -169,7 +169,7 @@ void Cockpit::PlaceCamera(RaceEntry *r, Camera *c) {
     {
       Matrix m2;
 
-      CockpitTurn(m_pitch, &r1, &m2, &out);
+      Turn(m_pitch, &r1, &m2, &out);
       *(out.Trans()) += *(m2.Trans());
     }
     c->m_matrix = out;

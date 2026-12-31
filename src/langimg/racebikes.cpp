@@ -2186,7 +2186,7 @@ void CModuleMr3::SolveChains(Anim *o, int f) {
 }
 
 // a - b, all six loads first
-static inline Vector3 *VecDiff(Vector3 *d, Vector3 *a, Vector3 *b) {
+inline Vector3 *Vector3::SetDiffLoadsFirst(Vector3 *a, Vector3 *b) {
   long ax = a->vx;
   long ay = a->vy;
   long az = a->vz;
@@ -2197,10 +2197,10 @@ static inline Vector3 *VecDiff(Vector3 *d, Vector3 *a, Vector3 *b) {
   ax -= bx;
   ay -= by;
   az -= bz;
-  d->vx = ax;
-  d->vy = ay;
-  d->vz = az;
-  return d;
+  vx = ax;
+  vy = ay;
+  vz = az;
+  return this;
 }
 
 static inline FaceAnim *LodFaces(FaceAnim (*a)[2], int s) { return a[s]; }
@@ -2246,7 +2246,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Camera *eye, Camera *prev,
 
       mt = (Vector3 *)r1.t;
       et = (Vector3 *)m6.t;
-      VecDiff(&d, mt, et);
+      d.SetDiffLoadsFirst(mt, et);
     }
     d.RotateGte((Vector3 *)out.t);
     ((Vector3 *)out.t)->MulFix(0x100);
@@ -2317,7 +2317,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Camera *eye, Camera *prev,
 
               mt = (Vector3 *)r1.t;
               et = (Vector3 *)m6.t;
-              VecDiff(&d, mt, et);
+              d.SetDiffLoadsFirst(mt, et);
             }
             d.RotateGte((Vector3 *)po->t);
             ((Vector3 *)po->t)->MulFix(0x100);

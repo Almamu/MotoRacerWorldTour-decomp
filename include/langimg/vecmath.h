@@ -29,6 +29,9 @@ struct Quaternion {
 // The sines and cosines by angle (4.12; 4096 entries, a turn): [a][0] the sine,
 // [a][1] the cosine (data, 0x800BF3A0)
 extern short rcossin_tbl[][2];
+// The table's cosine and sine of a (taken modulo a turn)
+inline short TableCos(int a) { return rcossin_tbl[a & 0xFFF][1]; }
+inline short TableSin(int a) { return rcossin_tbl[a & 0xFFF][0]; }
 // The tangents by angle (4096 entries; chunk_71b's data)
 extern short gTanTable[4096];
 extern "C" {
@@ -83,6 +86,21 @@ inline void Matrix::Compose(Matrix *a, Matrix *b) {
   a->Mul(b, this);
   ((Vector3 *)b->t)->RotateGte((Vector3 *)t);
   *(Vector3 *)t += *(Vector3 *)a->t;
+}
+
+inline void Matrix::SetRotationY(int a) {
+  int cs = rcossin_tbl[a & 0xFFF][1];
+  int sn = rcossin_tbl[a & 0xFFF][0];
+
+  m[1][1] = 0x1000;
+  m[1][0] = 0;
+  m[0][1] = 0;
+  m[2][1] = 0;
+  m[1][2] = 0;
+  m[0][2] = sn;
+  m[2][2] = cs;
+  m[0][0] = cs;
+  m[2][0] = -sn;
 }
 
 inline void Matrix::Apply(Vector3 *v, Vector3 *out) {

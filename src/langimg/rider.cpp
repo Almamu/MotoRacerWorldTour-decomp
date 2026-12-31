@@ -13,25 +13,10 @@
 /* The game's code built with GCC 2.91.66
  * (docs/matching/issue-9-langimg-chunk08.md). */
 
-static inline void SetRotY(Matrix *m, int a) {
-  int cs = rcossin_tbl[a & 0xFFF][1];
-  int sn = rcossin_tbl[a & 0xFFF][0];
-
-  m->m[1][1] = 0x1000;
-  m->m[1][0] = 0;
-  m->m[0][1] = 0;
-  m->m[2][1] = 0;
-  m->m[1][2] = 0;
-  m->m[0][2] = sn;
-  m->m[2][2] = cs;
-  m->m[0][0] = cs;
-  m->m[2][0] = -sn;
-}
-
 inline void CobjetMotoHumain::FloorNormalTurned(Vector3 *v, Matrix *m,
                                                 Vector3 *rr) {
   v->Set(m_floorNormal);
-  SetRotY(m, -m_angles.vy);
+  m->SetRotationY(-m_angles.vy);
   rr->Zero();
   ((Vector3 *)m->t)->Zero();
   m->Rotate(v, rr);
@@ -41,14 +26,14 @@ inline void CobjetMotoHumain::FloorNormalTurned(Vector3 *v, Matrix *m,
 
 // The joint's position turned by the bike's angles (without the lean),
 // then back by all three
-static inline void PlaceJoint(RaceEntry *o, CobjetMotoHumain *in, Vector3 *a,
-                              SVector *s1, SVector *s2, Vector3 *bb,
-                              SVector *sv, Matrix *m1, Matrix *m2,
-                              Vector3 *cc) {
+inline void RaceEntry::PlaceRiderJoint(CobjetMotoHumain *in, Vector3 *a,
+                                       SVector *s1, SVector *s2, Vector3 *bb,
+                                       SVector *sv, Matrix *m1, Matrix *m2,
+                                       Vector3 *cc) {
   Vector3 *t;
   Matrix *pm;
 
-  o->m_pose.m_positions[3].ToVector(*a);
+  m_pose.m_positions[3].ToVector(*a);
   s1->Set(0, in->m_angles.vy, in->m_angles.vz);
   s2->Set(in->m_angles.vx, in->m_angles.vy, in->m_angles.vz);
   m1->Rotation(s1);
@@ -65,7 +50,7 @@ static inline void PlaceJoint(RaceEntry *o, CobjetMotoHumain *in, Vector3 *a,
   pm->Rotate(bb, cc);
   *cc += *((Vector3 *)m2->t);
   sv->FromVector(*cc);
-  o->m_pose.m_positions[3].Set(*sv);
+  m_pose.m_positions[3].Set(*sv);
 }
 
 /* The rider's animation while riding: the lean's channel (0xA0) follows
@@ -531,7 +516,7 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
       Vector3 cc;
 
       o->m_pose.m_angles[3].m_x -= lean >> 2;
-      PlaceJoint(o, in, &a, &s1, &s2, &bb, &sv, &m1, &m2, &cc);
+      o->PlaceRiderJoint(in, &a, &s1, &s2, &bb, &sv, &m1, &m2, &cc);
     }
   } else if (o->m_flagBytes[1] != 1) {
     m_gestureHeld = 0;
@@ -545,20 +530,9 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
  * two addresses taken before the steering (r1, r2), st * 12 in a local,
  * the clamp's arms on a copy (t), the joint's position read before the
  * offsets are added, the pointer pd, the calls through two inlines (RotationOf,
- * XformPoint) so &m and &a aren't kept in saved registers, and the angles' z
+ * Matrix::Apply) so &m and &a aren't kept in saved registers, and the angles' z
  * in zz (a short), which the joint's z reuses later: a pseudo live across
  * blocks, so global alloc places it after the block's locals. */
-
-// A point turned by a matrix and moved by its translation (as
-// FloorNormalTurned)
-static inline void XformPoint(Matrix *m, Vector3 *v, Vector3 *r) {
-  m->Rotate(v, r);
-  *r += *((Vector3 *)m->t);
-}
-
-// The matrix of three angles, through an inline: the matrix's address goes
-// to MatRotationSV (0x80022CD4) straight, not kept for the later uses of &m
-static inline void RotationOf(Matrix *m, SVector *s) { m->Rotation(s); }
 
 /* The rider's pose from the input: the lean (m_70, 0x149's flag) blends
  * the channel at 0x68; the input's angles make a matrix that turns m_18
@@ -567,6 +541,10 @@ static inline void RotationOf(Matrix *m, SVector *s) { m->Rotation(s); }
  * angles in the entry's pose (m_pose) are set from the input and its position
  * moved by d, clamped to m_126..m_130; the channel at 0xD8 then blends m_134
  * in. */
+// The matrix of three angles, through an inline: the matrix's address goes
+// to MatRotationSV (0x80022CD4) straight, not kept for the later uses of &m
+inline void SVector::ToMatrix(Matrix *m) { m->Rotation(this); }
+
 void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
   CobjetMotoHumain *in = o->RiderBike();
   SVector ang;
@@ -618,12 +596,12 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
   st = in->m_angles.vz;
   zz = (short)st;
   ang.Set(in->m_angles.vx, in->m_angles.vy, zz);
-  RotationOf(&m, &ang);
+  ang.ToMatrix(&m);
   ((Vector3 *)m.t)->SetAll(0);
   ((Vector3 *)m.t)->Set(in->m_pos);
   m2 = m;
   m2.Invert();
-  XformPoint(&m2, &m_lastBikePos, &a);
+  m2.Apply(&m_lastBikePos, &a);
   b.SetNeg(a);
   c.SetDiff(b, m_lastMove);
   {
@@ -631,7 +609,7 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
     e.SetNeg(b);
     pd->SetDiv(e, m_bounceScale);
     z.Zero();
-    XformPoint(&m, &z, &e);
+    m.Apply(&z, &e);
     m_lastBikePos.Copy(e);
     m_lastMove.Copy(b);
   }

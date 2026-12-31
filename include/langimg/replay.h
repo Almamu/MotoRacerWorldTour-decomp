@@ -92,6 +92,8 @@ struct ReplayHist {
   void PushValue(Vector3 *v);
   void PushDiff(Vector3 *v);
   void PushAngleDiff(SVector *a);
+  // The newest value as an angle, into a (replaypath.cpp's inline)
+  void GetAngle(SVector *a);
 };
 
 // A path's frame: its time step's change, a position and an angle
@@ -136,6 +138,8 @@ struct ReplayPath {
   void ReadFrame(ReplayPathFrame *f);
   void Record(int dt, Vector3 pos, SVector ang);
   int Play(int dt, Vector3 *pos, SVector *ang);
+  // The last frame read made the one before (replaypath.cpp's inline)
+  void KeepLastFrame(Vector3 *pv, Vector3 *cv);
   int HasFrames();     // a frame left to read
   void ClearWritten(); // no frames written
 

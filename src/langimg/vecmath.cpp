@@ -580,17 +580,6 @@ void Matrix::Transpose(Matrix *s) {
   this->t[2] = z;
 }
 
-// d = -s, all three loads first
-static inline void VecNeg(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = -x;
-  d->vy = -y;
-  d->vz = -z;
-}
-
 /* m inverted in place: transposed, its translation through it and negated. */
 void Matrix::Invert() {
   Vector3 v;
@@ -646,7 +635,7 @@ Matrix *Matrix::Inverse(Matrix *s) {
   this->m[2][1] = b;
   this->m[2][2] = c;
   this->Rotate((Vector3 *)s->t, t);
-  VecNeg(t, t);
+  t->Negate();
   return this;
 }
 
@@ -742,8 +731,8 @@ SVector *Matrix::AnglesXYZ(SVector *r) {
 
 /* The GTE's rotation matrix times n, into out: n's columns through IR, V0 and
  * V1 in turn, the products' columns packed back into rows. Returns out. */
-static inline Matrix *GteMulMatrix(Matrix *n, Matrix *out) {
-  int *s = (int *)n;
+Matrix *Matrix::MulGte(Matrix *out) {
+  int *s = (int *)this;
   int *d = (int *)out;
   int x, y, z, u, p, q;
 
@@ -781,12 +770,9 @@ static inline Matrix *GteMulMatrix(Matrix *n, Matrix *out) {
   return out;
 }
 
-/* The GTE's rotation matrix times n. */
-Matrix *Matrix::MulGte(Matrix *out) { return GteMulMatrix(this, out); }
-
-/* m times n (m set as the GTE's rotation matrix): GteMulMatrix's steps, written
+/* m times n (m set as the GTE's rotation matrix): MulGte's steps, written
  * out. The matrix goes through $v1 and $a2 (GTE_SET_ROT_R picked $a3);
- * through GteMulMatrix, two of n's words swap $t0 and $t1. */
+ * through an inline of MulGte's code, two of n's words swap $t0 and $t1. */
 Matrix *Matrix::Mul(Matrix *n, Matrix *out) {
   int *s = (int *)n;
   int *d = (int *)out;
@@ -832,10 +818,10 @@ Matrix *Matrix::Mul(Matrix *n, Matrix *out) {
 /* A vector through the rotation matrix at full precision: each component's
  * top bits (x >> 15, the sign kept apart) through IR unshifted, its low 15
  * bits through V0, then the two added. Returns out. */
-static inline Vector3 *GteRotateFull(Vector3 *v, Vector3 *out) {
-  int x = v->vx;
-  int y = v->vy;
-  int z = v->vz;
+inline Vector3 *Vector3::RotateGteInline(Vector3 *out) {
+  int x = vx;
+  int y = vy;
+  int z = vz;
   int hx, hy, hz;
 
   if (x < 0) {
@@ -890,11 +876,11 @@ static inline Vector3 *GteRotateFull(Vector3 *v, Vector3 *out) {
 /* v through m's rotation (the GTE's rotation matrix set from it). */
 Vector3 *Matrix::Rotate(Vector3 *v, Vector3 *out) {
   GTE_SET_ROT_R(this);
-  return GteRotateFull(v, out);
+  return v->RotateGteInline(out);
 }
 
 /* v through the GTE's rotation matrix. */
-Vector3 *Vector3::RotateGte(Vector3 *out) { return GteRotateFull(this, out); }
+Vector3 *Vector3::RotateGte(Vector3 *out) { return RotateGteInline(out); }
 
 /* The rotation by a about axis v (4.12): v times the sine of half a, the
  * cosine of half a in w. */

@@ -780,12 +780,12 @@ void WorldView::BuildPending() {
   }
 }
 
-// v rotated by the GTE's rotation into d, in two halves of 15 bits (the high
-// one unscaled and shifted back by 3) for the precision
-static inline void RotateSplit(Vector3 *v, Vector3 *d) {
-  int x = v->vx;
-  int y = v->vy;
-  int z = v->vz;
+// The vector rotated by the GTE's rotation into d, in two halves of 15 bits
+// (the high one unscaled and shifted back by 3) for the precision
+inline void Vector3::RotateGteSplit(Vector3 *d) {
+  int x = vx;
+  int y = vy;
+  int z = vz;
   int xh, yh, zh;
 
   SPLIT_HALVES(x, xh);
@@ -825,7 +825,7 @@ void WorldView::PlacePoints() {
     Vector3 t = s->m_pos - gCamera->m_pos;
     u.Set(t);
     u >>= 5;
-    RotateSplit(&u, &s->m_view);
+    u.RotateGteSplit(&s->m_view);
   }
 }
 

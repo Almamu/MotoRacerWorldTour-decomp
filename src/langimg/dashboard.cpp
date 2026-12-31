@@ -1142,14 +1142,6 @@ void MapMarker::Reset() {
 extern int gMapMarkerOffsets[7];
 extern int gMapMarkerHeights[7];
 
-// A matrix's second row scaled by the projection's height scale
-static inline void ScaleRowY(Matrix *m, CameraLens *p) {
-  m->m[1][0] = MULSHIFT((int)m->m[1][0], p->m_yScale, 12);
-  m->m[1][1] = MULSHIFT((int)m->m[1][1], p->m_yScale, 12);
-  m->m[1][2] = MULSHIFT((int)m->m[1][2], p->m_yScale, 12);
-  m->t[1] = MULSHIFT(m->t[1], p->m_yScale, 12);
-}
-
 /* The bodies' markers on the map's edge, sorted by distance: each body's
  * position projected through the camera, clamped to the screen's bounds. */
 MapMarker *MapMarker::Sort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
@@ -1192,7 +1184,7 @@ MapMarker *MapMarker::Sort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
   GTE_CTC2(a, 29);
   GTE_CTC2(e, 30);
   r = c->m_viewRot;
-  ScaleRowY(&r, p);
+  r.ScaleRowY(p);
   r2 = r;
   r2.m[2][0] = -r2.m[2][0];
   r2.m[2][1] = -r2.m[2][1];

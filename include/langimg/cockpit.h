@@ -81,6 +81,9 @@ struct Cockpit {
   // The model's angles (out) from the bike's (a, halved, the roll clamped and
   // flipped), the pitch smoothed through *pitch (cockpit.cpp)
   static void Angles(SVector *a, SVector *out, short *pitch);
+  // A matrix (into m2) turned about x by ang, times the transpose of r1, into
+  // out (cockpit.cpp's inline)
+  static inline void Turn(int ang, Matrix *r1, Matrix *m2, Matrix *out);
 };
 
 extern int gCockpitBlink; // the overheat light's frames, 0-7
