@@ -5,6 +5,7 @@
 #include "langimg/motor.h"
 #include "langimg/race.h"
 #include "langimg/timer.h"
+#include "langimg/units.h"
 #include "langimg/vecmath.h"
 #include <libgte.h>
 #include <stdlib.h>
@@ -12,44 +13,47 @@
 /* The game's code built with GCC 2.91.66
  * (docs/matching/issue-9-langimg-chunk08.md). */
 
-inline void CobjetMotoHumain::FloorNormalTurned(Vector3 *v, Matrix *m,
-                                                Vector3 *rr) {
-  v->Set(m_floorNormal);
-  m->SetRotationY(-m_angles.vy);
-  rr->Zero();
-  ((Vector3 *)m->t)->Zero();
-  m->Rotate(v, rr);
-  *rr += *((Vector3 *)m->t);
-  v->Set(*rr);
+inline void CobjetMotoHumain::FloorNormalTurned(Vector3 *normal,
+                                                Matrix *rotation,
+                                                Vector3 *turned) {
+  normal->Set(m_floorNormal);
+  rotation->SetRotationY(-m_angles.vy);
+  turned->Zero();
+  ((Vector3 *)rotation->t)->Zero();
+  rotation->Rotate(normal, turned);
+  *turned += *((Vector3 *)rotation->t);
+  normal->Set(*turned);
 }
 
 // The joint's position turned by the bike's angles (without the lean),
 // then back by all three
-inline void RaceEntry::PlaceRiderJoint(CobjetMotoHumain *in, Vector3 *a,
-                                       SVector *s1, SVector *s2, Vector3 *bb,
-                                       SVector *sv, Matrix *m1, Matrix *m2,
-                                       Vector3 *cc) {
-  Vector3 *t;
-  Matrix *pm;
+inline void RaceEntry::PlaceRiderJoint(CobjetMotoHumain *bike, Vector3 *joint,
+                                       SVector *unleanedAngles,
+                                       SVector *bikeAngles, Vector3 *turned,
+                                       SVector *placed, Matrix *unleanedMatrix,
+                                       Matrix *bikeMatrix,
+                                       Vector3 *turnedBack) {
+  Vector3 *bikePos;
+  Matrix *inverse;
 
-  m_pose.m_positions[3].ToVector(*a);
-  s1->Set(0, in->m_angles.vy, in->m_angles.vz);
-  s2->Set(in->m_angles.vx, in->m_angles.vy, in->m_angles.vz);
-  m1->Rotation(s1);
-  t = &in->m_pos;
-  ((Vector3 *)m1->t)->SetAll(0);
-  ((Vector3 *)m1->t)->Set(*t);
-  m2->Rotation(s2);
-  pm = m2;
-  ((Vector3 *)m2->t)->SetAll(0);
-  ((Vector3 *)m2->t)->Set(*t);
-  pm->Invert();
-  m1->Rotate(a, bb);
-  *bb += *((Vector3 *)m1->t);
-  pm->Rotate(bb, cc);
-  *cc += *((Vector3 *)m2->t);
-  sv->FromVector(*cc);
-  m_pose.m_positions[3].Set(*sv);
+  m_pose.m_positions[3].ToVector(*joint);
+  unleanedAngles->Set(0, bike->m_angles.vy, bike->m_angles.vz);
+  bikeAngles->Set(bike->m_angles.vx, bike->m_angles.vy, bike->m_angles.vz);
+  unleanedMatrix->Rotation(unleanedAngles);
+  bikePos = &bike->m_pos;
+  ((Vector3 *)unleanedMatrix->t)->SetAll(0);
+  ((Vector3 *)unleanedMatrix->t)->Set(*bikePos);
+  bikeMatrix->Rotation(bikeAngles);
+  inverse = bikeMatrix;
+  ((Vector3 *)bikeMatrix->t)->SetAll(0);
+  ((Vector3 *)bikeMatrix->t)->Set(*bikePos);
+  inverse->Invert();
+  unleanedMatrix->Rotate(joint, turned);
+  *turned += *((Vector3 *)unleanedMatrix->t);
+  inverse->Rotate(turned, turnedBack);
+  *turnedBack += *((Vector3 *)bikeMatrix->t);
+  placed->FromVector(*turnedBack);
+  m_pose.m_positions[3].Set(*placed);
 }
 
 /* The rider's animation while riding: the lean's channel (0xA0) follows
@@ -62,218 +66,224 @@ inline void RaceEntry::PlaceRiderJoint(CobjetMotoHumain *in, Vector3 *a,
  * += (the original's load order). The do { } while (0) around the
  * joint's x limit (the permuter's) gives its x/y clamps the original's
  * $a1/$a2. */
-void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
-  CobjetMotoHumain *in = o->RiderBike();
-  Vector3 pos;
-  Vector3 z;
-  int dt = gTimer.m_frameMs;
-  int speed = in->m_forwardSpeed;
-  int lean = in->m_angles.vx;
-  int rot = (in->m_groundPitch << 12) / 25736;
-  int steer = in->m_angles.vz;
-  int slide;
-  int on;
-  int x, x2, x3b, x4, x5, x6, x7, y7, x8, x9, x10;
-  int y3, y4, y10;
-  int k;
-  int w;
-  int amp, n, lim;
-  int r;
-  int dy;
-  int dy2;
-  int bl;
-  int as;
-  unsigned st0;
-  int st5;
-  int d;
-  unsigned st;
-  Pose *a0, *a1, *a2;
-  Pose *an2;
-  Pose *chan;
-  unsigned hold;
+void RiderState::AnimRide(RaceEntry *entry, Pose *poses, int jumpCrouch) {
+  CobjetMotoHumain *bike = entry->RiderBike();
+  Vector3 velocity;
+  Vector3 zero;
+  int frameMs = gTimer.m_frameMs;
+  int speed = bike->m_forwardSpeed;
+  int lean = bike->m_angles.vx;
+  int pitchTurn = (bike->m_groundPitch << 12) / 25736;
+  int steer = bike->m_angles.vz;
+  int brakeSliding;
+  int steering;
+  int leanValue, crouch, crouchSum, shake, leanTarget, leanWeight, crouchWeight,
+      crouchBlend, jointTurn, shakeLift, twist;
+  int crouchClamped, shakeClamped, twistClamped;
+  int leanBlend;
+  int groundBlend;
+  int shakeAmplitude, shakeFullSpeed, shakeLimit;
+  int shakeStep;
+  int jointDrop;
+  int jointDy;
+  int lookBlend;
+  int absSpeed;
+  unsigned startState;
+  int twistTarget;
+  int bounceGap;
+  unsigned jumpState;
+  Pose *leanPose, *weightedPose, *unweightedPose;
+  Pose *straightPose;
+  Pose *pose;
+  unsigned holding;
 
-  slide = 0;
-  if (!flag && in->m_human) {
-    slide = in->m_brakeSlide != 0;
+  brakeSliding = 0;
+  if (!jumpCrouch && bike->m_human) {
+    brakeSliding = bike->m_brakeSlide != 0;
   }
-  on = 0;
-  if (flag) {
-    on = in->m_steerDir != 0;
-  } else if (slide) {
-    on = 1;
+  steering = 0;
+  if (jumpCrouch) {
+    steering = bike->m_steerDir != 0;
+  } else if (brakeSliding) {
+    steering = 1;
   }
-  if (!on || abs(steer) < 0x80) {
-    m_leanChan.m_rate = 0x47A;
-    m_leanChan.m_lead = 0x555;
+  // the steering's dead zone 0x80 (of 4096 to the turn)
+  if (!steering || abs(steer) < 0x80) {
+    m_leanChan.m_rate = FIXED(0.28);
+    m_leanChan.m_lead = FIXED(1.0 / 3);
     m_leanChan.m_target = 0;
-    m_leanChan.Step(dt);
+    m_leanChan.Step(frameMs);
   } else if (steer > 0x80) {
-    m_leanChan.m_rate = 0x47A;
-    m_leanChan.m_target = 0x1000;
-    m_leanChan.Step(dt);
+    m_leanChan.m_rate = FIXED(0.28);
+    m_leanChan.m_target = ONE;
+    m_leanChan.Step(frameMs);
   } else if (steer < -0x80) {
-    m_leanChan.m_rate = 0x47A;
-    m_leanChan.m_target = -0x1000;
-    m_leanChan.Step(dt);
+    m_leanChan.m_rate = FIXED(0.28);
+    m_leanChan.m_target = -ONE;
+    m_leanChan.Step(frameMs);
   }
-  x = m_leanChan.m_value;
-  k = abs(x);
-  if (k > 0x1000) {
-    k = 0x1000;
+  leanValue = m_leanChan.m_value;
+  leanBlend = abs(leanValue);
+  if (leanBlend > ONE) {
+    leanBlend = ONE;
   }
-  if (k < 0x800) {
-    k *= 2;
-    a0 = an2 = &an[2];
-    a1 = &an[14];
-    a2 = &an[13];
+  if (leanBlend < ONE / 2) {
+    leanBlend *= 2;
+    leanPose = straightPose = &poses[2];
+    weightedPose = &poses[14];
+    unweightedPose = &poses[13];
   } else {
-    k = (k - 0x800) * 0x1E66 / 4096;
-    if (x < 0) {
-      a0 = &an[5];
-      an2 = &an[2];
-      a2 = an2;
-      a1 = an2;
+    leanBlend = (leanBlend - ONE / 2) * FIXED(1.9) / 4096;
+    if (leanValue < 0) {
+      leanPose = &poses[5];
+      straightPose = &poses[2];
+      unweightedPose = straightPose;
+      weightedPose = straightPose;
     } else {
-      a0 = &an[3];
-      an2 = &an[2];
-      a2 = an2;
-      a1 = an2;
+      leanPose = &poses[3];
+      straightPose = &poses[2];
+      unweightedPose = straightPose;
+      weightedPose = straightPose;
     }
   }
-  pos = in->m_baseVelocity;
-  if (flag) {
-    st = m_jumpState;
-    st0 = st;
-    if ((st == JUMP_NONE && in->m_onGround) || st == JUMP_PUSHED ||
-        st == JUMP_EASING) {
-      if (st0 == JUMP_NONE && m_crouchSpeed <= pos.vy) {
+  velocity = bike->m_baseVelocity;
+  if (jumpCrouch) {
+    jumpState = m_jumpState;
+    startState = jumpState;
+    if ((jumpState == JUMP_NONE && bike->m_onGround) ||
+        jumpState == JUMP_PUSHED || jumpState == JUMP_EASING) {
+      if (startState == JUMP_NONE && m_crouchSpeed <= velocity.vy) {
         m_jumpState = JUMP_PUSHED;
-        st = JUMP_PUSHED;
+        jumpState = JUMP_PUSHED;
       }
-      if (st < JUMP_EASING) {
-        x2 = m_crouchSpeed += -(m_crouch * 0x1999) / 4096;
-        if (x2 < 0) {
-          m_crouchSpeed = x2 + -x2 / 12;
+      if (jumpState < JUMP_EASING) {
+        crouch = m_crouchSpeed += -(m_crouch * FIXED(1.6)) / 4096;
+        if (crouch < 0) {
+          m_crouchSpeed = crouch + -crouch / 12;
         }
         if (m_jumpState == JUMP_PUSHED) {
-          m_crouch += m_crouchSpeed * dt / 1000;
+          m_crouch += m_crouchSpeed * frameMs / SECONDS(1);
           if (m_crouch > 0) {
             m_crouch = 0;
           }
         }
       } else {
-        m_crouch = m_crouchChan.Step(dt);
+        m_crouch = m_crouchChan.Step(frameMs);
       }
       if (m_jumpState == JUMP_PUSHED) {
         if (m_crouchSpeed >= 0) {
           m_jumpState = JUMP_EASING;
         }
-        x2 = m_crouch;
-        if (x2 < -0xFFF) {
+        crouch = m_crouch;
+        if (crouch < -0xFFF) {
           m_jumpState = JUMP_EASING;
-          m_crouch = -0x1000;
+          m_crouch = -ONE;
         }
-        if (!in->m_onGround) {
+        if (!bike->m_onGround) {
           m_jumpState = JUMP_EASING;
         }
         if (m_jumpState == JUMP_EASING) {
           m_crouchChan.Reset(m_crouch);
           m_crouchChan.m_target = 0;
-          x2 = 0x555;
-          m_crouchChan.m_lead = x2;
-          m_crouchChan.m_rate = 0x5C2;
-          if (!in->m_onGround) {
-            m_crouchChan.m_rate = 0x666;
+          crouch = FIXED(1.0 / 3);
+          m_crouchChan.m_lead = crouch;
+          m_crouchChan.m_rate = FIXED(0.36);
+          if (!bike->m_onGround) {
+            m_crouchChan.m_rate = FIXED(0.4);
           }
         }
       } else if (m_jumpState == JUMP_EASING) {
-        x2 = m_crouch;
-        if (x2 < -0xFFF) {
-          m_crouch = -0x1000;
-          x2 = m_crouch;
+        crouch = m_crouch;
+        if (crouch < -0xFFF) {
+          m_crouch = -ONE;
+          crouch = m_crouch;
         }
-        if (x2 >= -0xF) {
+        // back up within 16 4096ths
+        if (crouch >= -0xF) {
           m_crouch = 0;
           m_jumpState = JUMP_DONE;
         }
       }
-    } else if (in->m_onGround) {
+    } else if (bike->m_onGround) {
       m_crouchSpeed = 0;
-      x2 = m_crouch;
-      if (x2) {
-        m_crouch = x2 + -x2 / 4;
+      crouch = m_crouch;
+      if (crouch) {
+        m_crouch = crouch + -crouch / 4;
       }
     } else {
       m_jumpState = JUMP_NONE;
-      m_crouchSpeed = pos.vy;
-      x2 = m_crouch;
-      if (x2) {
-        m_crouch = x2 + -x2 / 4;
-        x2 = m_crouch;
+      m_crouchSpeed = velocity.vy;
+      crouch = m_crouch;
+      if (crouch) {
+        m_crouch = crouch + -crouch / 4;
+        crouch = m_crouch;
       }
-      if (x2 >= -0xF) {
+      if (crouch >= -0xF) {
         m_crouch = 0;
       }
     }
-    x2 = m_crouch;
-    if (in->m_human) {
-      m_crouch = x2 + (0x1000 - in->m_crouch.m_value);
+    crouch = m_crouch;
+    if (bike->m_human) {
+      m_crouch = crouch + (ONE - bike->m_crouch.m_value);
     } else {
-      m_crouch = x2 + (0x1000 - in->m_slide);
+      m_crouch = crouch + (ONE - bike->m_slide);
     }
-    x3b = m_crouch;
-    y3 = x3b < -0x1000 ? -0x1000 : x3b > 0 ? 0 : x3b;
-    m_crouch = y3;
+    crouchSum = m_crouch;
+    crouchClamped = crouchSum < -ONE ? -ONE : crouchSum > 0 ? 0 : crouchSum;
+    m_crouch = crouchClamped;
   } else {
-    m_bounce.vy += -(m_bounceSpeed.vy * 0x1400) / 4096;
-    d = m_bounce.vy - pos.vy;
-    m_bounce.vy += -d / 512;
-    if (d < -0x6000) {
-      m_bounce.vy += 500;
+    m_bounce.vy += -(m_bounceSpeed.vy * FIXED(1.25)) / 4096;
+    bounceGap = m_bounce.vy - velocity.vy;
+    m_bounce.vy += -bounceGap / 512;
+    if (bounceGap < -METRES_PER_SECOND(6)) {
+      m_bounce.vy += 500; // tuning
     }
-    m_bounceSpeed.vy += d * dt / 1000;
-    if (m_bounceSpeed.vy < -0x1000) {
-      m_bounceSpeed.vy = -0x1000;
-      m_bounce.vy = pos.vy;
+    m_bounceSpeed.vy += bounceGap * frameMs / SECONDS(1);
+    if (m_bounceSpeed.vy < -ONE) {
+      m_bounceSpeed.vy = -ONE;
+      m_bounce.vy = velocity.vy;
     } else if (m_bounceSpeed.vy > 0) {
       m_bounceSpeed.vy = 0;
-      m_bounce.vy = pos.vy;
+      m_bounce.vy = velocity.vy;
     }
   }
-  amp = 0x200;
-  n = 10;
+  // the road's shake: up to shakeAmplitude (4.12), whole from shakeFullSpeed
+  // (m/s) on, kept within shakeLimit
+  shakeAmplitude = FIXED(0.125);
+  shakeFullSpeed = 10;
   m_unusedFC = 0;
   m_unusedF8 = 0;
-  lim = 0x100;
-  if (!flag) {
-    amp = 0x400;
-    n = 20;
-    lim = 0x200;
+  shakeLimit = FIXED(0.0625);
+  if (!jumpCrouch) {
+    shakeAmplitude = FIXED(0.25);
+    shakeFullSpeed = 20;
+    shakeLimit = FIXED(0.125);
   }
-  r = 0;
-  if (in->m_onGround) {
-    int sp = in->m_forwardSpeed;
+  shakeStep = 0;
+  if (bike->m_onGround) {
+    int groundSpeed = bike->m_forwardSpeed;
 
-    if (sp >= 0x1000) {
-      r = Random::Next(1) * amp / 32767;
-      if (sp < n << 12) {
-        r = r * sp / n / 4096;
+    if (groundSpeed >= METRES_PER_SECOND(1)) {
+      // Random::Next's 0 to 0x7FFF
+      shakeStep = Random::Next(1) * shakeAmplitude / 32767;
+      if (groundSpeed < shakeFullSpeed << 12) {
+        shakeStep = shakeStep * groundSpeed / shakeFullSpeed / 4096;
       }
     }
   }
-  m_shake = x4 = (m_shake + r) / 2;
-  if (x4 < -lim) {
-    y4 = -lim;
-  } else if (x4 <= lim) {
-    y4 = x4;
+  m_shake = shake = (m_shake + shakeStep) / 2;
+  if (shake < -shakeLimit) {
+    shakeClamped = -shakeLimit;
+  } else if (shake <= shakeLimit) {
+    shakeClamped = shake;
   } else {
-    y4 = lim;
+    shakeClamped = shakeLimit;
   }
-  m_shake = y4;
-  if (in->m_onGround) {
-    x5 = 0x800;
-    x5 -= lean > 0 ? lean << 3 : lean * 8;
-    m_leanWeight = m_leanWeight * 3 / 4 + x5 / 4;
+  m_shake = shakeClamped;
+  if (bike->m_onGround) {
+    leanTarget = ONE / 2;
+    leanTarget -= lean > 0 ? lean << 3 : lean * 8;
+    m_leanWeight = m_leanWeight * 3 / 4 + leanTarget / 4;
     m_leanWeight -= (lean - m_lastLean) * 8;
   } else {
     m_leanWeight -= m_leanWeight / 8;
@@ -290,101 +300,107 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
     }
   }
   m_lastLean = lean;
-  x6 = m_leanWeight;
-  w = x6 < 0 ? 0 : x6 > 0x1000 ? 0x1000 : x6;
-  chan = &o->m_pose;
-  chan->Blend4(k, w, a0, a1, a2, a0);
-  if (flag) {
+  leanWeight = m_leanWeight;
+  groundBlend = leanWeight < 0 ? 0 : leanWeight > ONE ? ONE : leanWeight;
+  pose = &entry->m_pose;
+  pose->Blend4(leanBlend, groundBlend, leanPose, weightedPose, unweightedPose,
+               leanPose);
+  if (jumpCrouch) {
     m_crouchWeight = -m_crouch * 2;
   } else {
     m_crouchWeight = -m_bounceSpeed.vy;
   }
-  if (in->m_human) {
-    CobjetMotoHumain *b = o->RiderBike();
+  if (bike->m_human) {
+    CobjetMotoHumain *riderBike = entry->RiderBike();
 
-    if (in->m_motorKind == 3) {
-      m_crouchWeight -= b->m_crouchRate / 2;
+    // the motor's kind 3: the one whose foot down costs a penalty (below)
+    if (bike->m_motorKind == 3) {
+      m_crouchWeight -= riderBike->m_crouchRate / 2;
     } else {
-      m_crouchWeight -= b->m_crouchRate / 3;
+      m_crouchWeight -= riderBike->m_crouchRate / 3;
     }
   } else {
-    m_crouchWeight -= o->RiderBike()->m_leanExtra / 3;
+    m_crouchWeight -= entry->RiderBike()->m_leanExtra / 3;
   }
-  x7 = m_crouchWeight;
-  y7 = x7 < 0 ? 0 : x7 > 0x1000 ? 0x1000 : x7;
-  m_crouchWeight = y7;
-  chan->Blend4(y7, w, &an[12], chan, chan, &an[11]);
-  o->m_curPose = chan;
-  dy = 0;
-  z.vx = z.vy = z.vz = 0;
-  if (m_leanWeight > 0x1000) {
-    x8 = (m_leanWeight - 0x1000) / 8 >> 2;
-    if (flag) {
-      if (x8 > 22) {
-        x8 = 22;
+  crouchWeight = m_crouchWeight;
+  crouchBlend = crouchWeight < 0 ? 0 : crouchWeight > ONE ? ONE : crouchWeight;
+  m_crouchWeight = crouchBlend;
+  pose->Blend4(crouchBlend, groundBlend, &poses[12], pose, pose, &poses[11]);
+  entry->m_curPose = pose;
+  jointDrop = 0;
+  zero.vx = zero.vy = zero.vz = 0;
+  // the joint's x turn by the lean's weight, at most 22 (or -20) units of the
+  // pose's angles
+  if (m_leanWeight > ONE) {
+    jointTurn = (m_leanWeight - ONE) / 8 >> 2;
+    if (jumpCrouch) {
+      if (jointTurn > 22) {
+        jointTurn = 22;
       }
-    } else if (x8 > 22) {
-      x8 = (x8 - 22) / 2 + 22;
+    } else if (jointTurn > 22) {
+      jointTurn = (jointTurn - 22) / 2 + 22;
     }
-    o->m_pose.m_angles[3].m_x = x8;
+    entry->m_pose.m_angles[3].m_x = jointTurn;
   } else if (m_leanWeight < 0) {
-    x8 = m_leanWeight / 8 >> 2;
-    if (flag && x8 < -20) {
-      x8 = -20;
+    jointTurn = m_leanWeight / 8 >> 2;
+    if (jumpCrouch && jointTurn < -20) {
+      jointTurn = -20;
     }
-    o->m_pose.m_angles[3].m_x = x8;
+    entry->m_pose.m_angles[3].m_x = jointTurn;
   }
-  if (flag) {
-    if (m_leanWeight > 0x800) {
-      dy = -abs((m_leanWeight - 0x800) / 8) >> 4;
+  if (jumpCrouch) {
+    if (m_leanWeight > ONE / 2) {
+      jointDrop = -abs((m_leanWeight - ONE / 2) / 8) >> 4;
     }
   } else {
-    dy = -(abs(lean) >> 4);
+    jointDrop = -(abs(lean) >> 4);
   }
-  x9 = m_shake;
-  if (flag) {
-    x9 -= 0x100;
+  shakeLift = m_shake;
+  if (jumpCrouch) {
+    shakeLift -= FIXED(0.0625);
   } else {
-    x9 -= 0x200;
+    shakeLift -= FIXED(0.125);
   }
-  dy2 = dy + (x9 >> 4);
-  // A workaround: st5's 0 in a do { } while (0), whose loop notes keep sched1
-  // from moving it above dy's sum (docs/decomp.md, "Steering that stays")
+  jointDy = jointDrop + (shakeLift >> 4);
+  // A workaround: twistTarget's 0 in a do { } while (0), whose loop notes keep
+  // sched1 from moving it above jointDy's sum (docs/decomp.md, "Steering that
+  // stays")
   do {
-    st5 = 0;
+    twistTarget = 0;
   } while (0);
-  if (!flag) {
-    st5 = -steer / 3;
+  if (!jumpCrouch) {
+    twistTarget = -steer / 3;
   }
-  if (in->m_onGround) {
-    m_twist = m_twist * 2 / 3 + st5 / 3;
-  } else if (flag) {
-    m_twist = m_twist * 15 / 16 + st5 / 16;
+  if (bike->m_onGround) {
+    m_twist = m_twist * 2 / 3 + twistTarget / 3;
+  } else if (jumpCrouch) {
+    m_twist = m_twist * 15 / 16 + twistTarget / 16;
   } else {
-    m_twist = m_twist * 31 / 32 + st5 / 32;
+    m_twist = m_twist * 31 / 32 + twistTarget / 32;
   }
-  x10 = steer - m_lastSteer;
-  if (flag) {
-    x10 *= 2;
-    m_twist -= x10;
-  } else if (abs(x10) >= 3) {
-    if (x10 * steer > 0) {
-      x10 *= 2;
-      m_twist -= x10;
+  twist = steer - m_lastSteer;
+  if (jumpCrouch) {
+    twist *= 2;
+    m_twist -= twist;
+  } else if (abs(twist) >= 3) { // tuning: a steering change of 3 or more
+    if (twist * steer > 0) {
+      twist *= 2;
+      m_twist -= twist;
     } else {
-      m_twist -= x10;
+      m_twist -= twist;
     }
   }
-  x10 = m_twist;
-  y10 = x10 < -0x555 ? -0x555 : x10 > 0x555 ? 0x555 : x10;
-  m_twist = y10;
-  o->m_pose.m_angles[3].m_z += -y10 >> 2;
+  twist = m_twist;
+  // within +-0x555 (tuning)
+  twistClamped = twist < -0x555 ? -0x555 : twist > 0x555 ? 0x555 : twist;
+  m_twist = twistClamped;
+  entry->m_pose.m_angles[3].m_z += -twistClamped >> 2;
   m_lastSteer = steer;
   {
-    PosePosition *q = o->m_pose.m_positions;
-    int px = q[3].vx;
-    int py = dy2 + q[3].vy;
-    int pz = q[3].vz;
+    PosePosition *positions = entry->m_pose.m_positions;
+    int px = positions[3].vx;
+    int py = jointDy + positions[3].vy;
+    int pz = positions[3].vz;
 
     if (m_jointMaxX < px) {
       px = m_jointMaxX;
@@ -402,51 +418,52 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
         px = m_jointMinX;
       } while (0);
     }
-    if (!flag && py < m_jointMinY) {
+    if (!jumpCrouch && py < m_jointMinY) {
       py = m_jointMinY;
     }
     if (pz < m_jointMinZ) {
       pz = m_jointMinZ;
     }
-    o->m_pose.m_positions[3].vx = px;
-    o->m_pose.m_positions[3].vy = py;
-    o->m_pose.m_positions[3].vz = pz;
+    entry->m_pose.m_positions[3].vx = px;
+    entry->m_pose.m_positions[3].vy = py;
+    entry->m_pose.m_positions[3].vz = pz;
   }
-  as = abs(speed);
-  hold = 0;
-  if (in->m_human) {
-    if (in->m_onGround == MotoBase::GROUND_BOTH && as < m_holdSpeed &&
-        in->m_moveSpeed < m_holdSpeed && abs(rot) < m_holdTurn) {
-      hold = !in->m_throttleHeld;
+  absSpeed = abs(speed);
+  holding = 0;
+  if (bike->m_human) {
+    if (bike->m_onGround == MotoBase::GROUND_BOTH && absSpeed < m_holdSpeed &&
+        bike->m_moveSpeed < m_holdSpeed && abs(pitchTurn) < m_holdTurn) {
+      holding = !bike->m_throttleHeld;
     }
-    if (o->RiderBike()->m_crouchRate) {
-      hold = 0;
+    if (entry->RiderBike()->m_crouchRate) {
+      holding = 0;
     }
-  } else if (in->m_onGround == MotoBase::GROUND_BOTH && as < m_holdSpeed &&
-             in->m_moveSpeed < m_holdSpeed && abs(rot) < m_holdTurn) {
-    hold = 1;
+  } else if (bike->m_onGround == MotoBase::GROUND_BOTH &&
+             absSpeed < m_holdSpeed && bike->m_moveSpeed < m_holdSpeed &&
+             abs(pitchTurn) < m_holdTurn) {
+    holding = 1;
   }
-  if (o->m_flagBytes[1] == 1) {
-    hold = 1;
+  if (entry->m_flagBytes[1] == RaceEntry::MODE_NOT_STARTED) {
+    holding = 1;
   }
-  if (hold) {
-    unsigned t = 0xFA;
+  if (holding) {
+    unsigned lookBackDelay = 250; // ms
 
-    if (in->m_motorKind == 3) {
-      t = 0x578;
+    if (bike->m_motorKind == 3) {
+      lookBackDelay = 1400;
     }
-    if (t < (u32)m_stillTime) {
+    if (lookBackDelay < (u32)m_stillTime) {
       m_lookBlend -= gTimer.m_frameMs * 11;
       if (m_lookBlend < 0) {
         m_lookBlend = 0;
       }
       if (m_lookSide == 0) {
-        Vector3 v;
-        Matrix m;
-        Vector3 rr;
+        Vector3 normal;
+        Matrix turn;
+        Vector3 turned;
 
-        in->FloorNormalTurned(&v, &m, &rr);
-        if (v.vx > 0x100) {
+        bike->FloorNormalTurned(&normal, &turn, &turned);
+        if (normal.vx > FIXED(0.0625)) {
           m_lookSide = -1;
         } else {
           m_lookSide = 1;
@@ -454,9 +471,9 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
       }
     }
     {
-      int t = gTimer.m_frameMs;
+      int elapsed = gTimer.m_frameMs;
 
-      m_stillTime += t;
+      m_stillTime += elapsed;
     }
   } else {
     if (m_gestureHeld) {
@@ -464,60 +481,64 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
     } else {
       m_lookBlend += gTimer.m_frameMs * 18;
     }
-    if (m_lookBlend > 0x1000) {
-      m_lookBlend = 0x1000;
+    if (m_lookBlend > ONE) {
+      m_lookBlend = ONE;
       m_lookSide = 0;
     }
     m_stillTime = 0;
   }
-  if (m_gestureMs == 0 && o->m_playerIndex * 200 + 0xA28 < gTimer.m_gameTime &&
-      o->m_flagBytes[1] == 1) {
+  // 2.6 s into the race, 200 ms later for each player
+  if (m_gestureMs == 0 &&
+      entry->m_playerIndex * 200 + 2600 < gTimer.m_gameTime &&
+      entry->m_flagBytes[1] == RaceEntry::MODE_NOT_STARTED) {
     m_gestureOn = 1;
   }
-  if (in->m_motorKind == 3) {
-    o->Penalty(m_lookBlend);
+  if (bike->m_motorKind == 3) {
+    entry->Penalty(m_lookBlend);
   }
-  bl = m_lookBlend;
-  if (bl < 0x1000) {
+  lookBlend = m_lookBlend;
+  if (lookBlend < ONE) {
     if (m_gestureHeld) {
-      if (bl < 0x800) {
-        chan->Blend(bl * 2, &an[15], an2);
+      if (lookBlend < ONE / 2) {
+        pose->Blend(lookBlend * 2, &poses[15], straightPose);
       } else {
-        chan->Blend((bl - 0x800) * 2, an2, chan);
+        pose->Blend((lookBlend - ONE / 2) * 2, straightPose, pose);
       }
     } else if (m_gestureOn) {
       {
-        int t = gTimer.m_frameMs;
+        int elapsed = gTimer.m_frameMs;
 
-        m_gestureMs += t;
+        m_gestureMs += elapsed;
       }
-      if (m_gestureMs > 1000) {
-        bl = 0x1000;
+      if (m_gestureMs > SECONDS(1)) {
+        lookBlend = ONE;
         m_gestureHeld = 1;
       } else {
-        bl = (m_gestureMs << 12) / 1000;
+        lookBlend = (m_gestureMs << 12) / SECONDS(1);
       }
-      chan->Blend(bl, &an[8], &an[15]);
+      pose->Blend(lookBlend, &poses[8], &poses[15]);
     } else if (m_lookSide < 0) {
-      chan->Blend(bl, &an[7], chan);
+      pose->Blend(lookBlend, &poses[7], pose);
     } else {
-      chan->Blend(bl, &an[8], chan);
+      pose->Blend(lookBlend, &poses[8], pose);
     }
-    o->m_curPose = chan;
+    entry->m_curPose = pose;
     if (!m_gestureHeld) {
-      Vector3 a;
-      SVector s1;
-      SVector s2;
-      Vector3 bb;
-      SVector sv;
-      Matrix m1;
-      Matrix m2;
-      Vector3 cc;
+      Vector3 joint;
+      SVector unleanedAngles;
+      SVector bikeAngles;
+      Vector3 turned;
+      SVector placed;
+      Matrix unleanedMatrix;
+      Matrix bikeMatrix;
+      Vector3 turnedBack;
 
-      o->m_pose.m_angles[3].m_x -= lean >> 2;
-      o->PlaceRiderJoint(in, &a, &s1, &s2, &bb, &sv, &m1, &m2, &cc);
+      entry->m_pose.m_angles[3].m_x -= lean >> 2;
+      entry->PlaceRiderJoint(bike, &joint, &unleanedAngles, &bikeAngles,
+                             &turned, &placed, &unleanedMatrix, &bikeMatrix,
+                             &turnedBack);
     }
-  } else if (o->m_flagBytes[1] != 1) {
+  } else if (entry->m_flagBytes[1] != RaceEntry::MODE_NOT_STARTED) {
     m_gestureHeld = 0;
     m_gestureOn = 0;
   }
@@ -526,176 +547,179 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
 /* What it took (docs/matching/issue-9-langimg-chunk08.md): abs() (MIPS's
  * abssi2 is one insn, so the /24's constant is scheduled above it), the
  * translation read whole before it's stored (Vector3::Set), the animations'
- * two addresses taken before the steering (r1, r2), st * 12 in a local,
- * the clamp's arms on a copy (t), the joint's position read before the
- * offsets are added, the pointer pd, the calls through two inlines (RotationOf,
- * Matrix::Apply) so &m and &a aren't kept in saved registers, and the angles' z
- * in zz (a short), which the joint's z reuses later: a pseudo live across
- * blocks, so global alloc places it after the block's locals. */
+ * two addresses taken before the steering (throttlePose, idlePose), steer * 12
+ * in a local, the clamp's arms on a copy (twistCopy), the joint's position
+ * read before the offsets are added, the pointer pd, the calls through two
+ * inlines (SVector::ToMatrix, Matrix::Apply) so &bikeMatrix and &lastPos aren't
+ * kept in saved registers, and the angles' z in jointZ (a short), which the
+ * joint's z reuses later: a pseudo live across blocks, so global alloc places
+ * it after the block's locals. */
 
-/* The rider's pose from the input: the lean (m_70, 0x149's flag) blends
- * the channel at 0x68; the input's angles make a matrix that turns m_18
- * and m_24 (their difference scaled by m_132 kept in d); the steering
- * (m_74) follows m_5C, which picks the left or right animation; the joint's
- * angles in the entry's pose (m_pose) are set from the input and its position
- * moved by d, clamped to m_126..m_130; the channel at 0xD8 then blends m_134
- * in. */
+/* The rider's pose from the input: the speed, with the throttle held, blends
+ * m_throttleChan; the bike's angles make a matrix that turns m_lastBikePos
+ * and m_lastMove (the bike's move, scaled by m_bounceScale, kept in
+ * jointShift); the steering follows m_twist, which picks the left or right
+ * animation; the joint's angles in the entry's pose (m_pose) are set from the
+ * steering and its position moved by jointShift and the lean, clamped to
+ * m_jointMin..m_jointMax; m_movingChan then blends pose 11 in. */
 // The matrix of three angles, through an inline: the matrix's address goes
-// to MatRotationSV (0x80022CD4) straight, not kept for the later uses of &m
-inline void SVector::ToMatrix(Matrix *m) { m->Rotation(this); }
+// to MatRotationSV (0x80022CD4) straight, not kept for the later uses of
+// &bikeMatrix
+inline void SVector::ToMatrix(Matrix *matrix) { matrix->Rotation(this); }
 
-void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
-  CobjetMotoHumain *in = o->RiderBike();
-  SVector ang;
-  Matrix m;
-  Matrix m2;
-  Vector3 a;
-  Vector3 b;
-  Vector3 c;
-  Vector3 d;
-  Vector3 e;
-  Vector3 z;
+void RiderState::AnimFromInput(RaceEntry *entry, Pose *poses) {
+  CobjetMotoHumain *bike = entry->RiderBike();
+  SVector angles;
+  Matrix bikeMatrix;
+  Matrix inverse;
+  Vector3 lastPos;
+  Vector3 move;
+  Vector3 moveChange;
+  Vector3 jointShift;
+  Vector3 point;
+  Vector3 zero;
   int lean;
   int speed;
-  int w;
-  int k;
-  int st;
-  int dt;
-  int v;
-  Pose *anim;
-  PosePosition *q;
-  int x, y, zz;
-  Pose *r1;
-  Pose *r2;
+  int throttleBlend;
+  int throttleTarget;
+  int steer;
+  int frameMs;
+  int turnBlend;
+  Pose *turnPose;
+  PosePosition *positions;
+  int jointX, jointY, jointZ;
+  Pose *throttlePose;
+  Pose *idlePose;
 
-  k = abs(in->m_forwardSpeed);
-  speed = k;
-  k /= 24;
-  lean = in->m_angles.vx;
-  if (k > 0x1000) {
-    k = 0x1000;
+  throttleTarget = abs(bike->m_forwardSpeed);
+  speed = throttleTarget;
+  throttleTarget /= 24;
+  lean = bike->m_angles.vx;
+  if (throttleTarget > ONE) {
+    throttleTarget = ONE;
   }
-  if (in->m_throttleHeld) {
-    m_throttleChan.m_target = k;
-    m_throttleChan.m_rate = 0x3D7;
-    m_throttleChan.m_lead = 0x333;
+  if (bike->m_throttleHeld) {
+    m_throttleChan.m_target = throttleTarget;
+    m_throttleChan.m_rate = FIXED(0.24);
+    m_throttleChan.m_lead = FIXED(0.2);
   } else {
     m_throttleChan.m_target = 0;
-    m_throttleChan.m_rate = 0x666;
-    m_throttleChan.m_lead = 0x800;
+    m_throttleChan.m_rate = FIXED(0.4);
+    m_throttleChan.m_lead = FIXED(0.5);
   }
   m_throttleChan.Step(gTimer.m_frameMs);
-  w = m_throttleChan.m_value;
-  if (w > 0x1000) {
-    w = 0x1000;
+  throttleBlend = m_throttleChan.m_value;
+  if (throttleBlend > ONE) {
+    throttleBlend = ONE;
   }
-  if (w < 0) {
-    w = 0;
+  if (throttleBlend < 0) {
+    throttleBlend = 0;
   }
-  st = in->m_angles.vz;
-  zz = (short)st;
-  ang.Set(in->m_angles.vx, in->m_angles.vy, zz);
-  ang.ToMatrix(&m);
-  ((Vector3 *)m.t)->SetAll(0);
-  ((Vector3 *)m.t)->Set(in->m_pos);
-  m2 = m;
-  m2.Invert();
-  m2.Apply(&m_lastBikePos, &a);
-  b.SetNeg(a);
-  c.SetDiff(b, m_lastMove);
+  steer = bike->m_angles.vz;
+  jointZ = (short)steer; // the steering first, the joint's z later
+  angles.Set(bike->m_angles.vx, bike->m_angles.vy, jointZ);
+  angles.ToMatrix(&bikeMatrix);
+  ((Vector3 *)bikeMatrix.t)->SetAll(0);
+  ((Vector3 *)bikeMatrix.t)->Set(bike->m_pos);
+  inverse = bikeMatrix;
+  inverse.Invert();
+  inverse.Apply(&m_lastBikePos, &lastPos);
+  move.SetNeg(lastPos);
+  moveChange.SetDiff(move, m_lastMove);
   {
-    Vector3 *pd = &d;
-    e.SetNeg(b);
-    pd->SetDiv(e, m_bounceScale);
-    z.Zero();
-    m.Apply(&z, &e);
-    m_lastBikePos.Copy(e);
-    m_lastMove.Copy(b);
+    Vector3 *pd = &jointShift;
+    point.SetNeg(move);
+    pd->SetDiv(point, m_bounceScale);
+    zero.Zero();
+    bikeMatrix.Apply(&zero, &point);
+    m_lastBikePos.Copy(point);
+    m_lastMove.Copy(move);
   }
-  dt = gTimer.m_frameMs;
-  r1 = &an[1];
-  r2 = &an[2];
-  if (in->m_human) {
+  frameMs = gTimer.m_frameMs;
+  throttlePose = &poses[1];
+  idlePose = &poses[2];
+  if (bike->m_human) {
     {
-      int u = st * 12;
-      m_twist = m_twist * 3 / 4 + u / 4;
+      int twistTarget = steer * 12;
+      m_twist = m_twist * 3 / 4 + twistTarget / 4;
     }
-    m_twist -= (st - m_lastSteer) * 6;
+    m_twist -= (steer - m_lastSteer) * 6;
   }
-  m_lastSteer = st;
+  m_lastSteer = steer;
   {
-    int u = m_twist;
-    int t = u;
-    v = u < -0x1000 ? -0x1000 : t <= 0x1000 ? u : 0x1000;
+    int twist = m_twist;
+    int twistCopy = twist;
+    turnBlend = twist < -ONE ? -ONE : twistCopy <= ONE ? twist : ONE;
   }
-  anim = &an[3];
-  if (v < 0) {
-    anim = &an[5];
+  turnPose = &poses[3];
+  if (turnBlend < 0) {
+    turnPose = &poses[5];
   }
-  v = abs(v);
-  o->m_pose.Blend4(v, w, anim, r1, r2, anim);
-  o->m_curPose = &o->m_pose;
-  o->m_pose.m_angles[10].m_z = st / 12;
-  o->m_pose.m_angles[10].m_y = st / 10;
-  q = o->m_pose.m_positions;
-  x = q[3].vx;
-  y = q[3].vy;
-  zz = q[3].vz;
-  x += d.vx;
-  y += d.vy;
-  zz += d.vz;
+  turnBlend = abs(turnBlend);
+  entry->m_pose.Blend4(turnBlend, throttleBlend, turnPose, throttlePose,
+                       idlePose, turnPose);
+  entry->m_curPose = &entry->m_pose;
+  entry->m_pose.m_angles[10].m_z = steer / 12;
+  entry->m_pose.m_angles[10].m_y = steer / 10;
+  positions = entry->m_pose.m_positions;
+  jointX = positions[3].vx;
+  jointY = positions[3].vy;
+  jointZ = positions[3].vz;
+  jointX += jointShift.vx;
+  jointY += jointShift.vy;
+  jointZ += jointShift.vz;
   if (lean > 0) {
-    o->m_pose.m_angles[3].m_x -= lean * m_leanTurnPos >> 14;
+    entry->m_pose.m_angles[3].m_x -= lean * m_leanTurnPos >> 14;
   } else {
-    o->m_pose.m_angles[3].m_x -= lean * m_leanTurnNeg >> 14;
-    y -= lean * m_leanShiftY >> 10;
-    zz -= lean * m_leanShiftZ >> 10;
+    entry->m_pose.m_angles[3].m_x -= lean * m_leanTurnNeg >> 14;
+    jointY -= lean * m_leanShiftY >> 10;
+    jointZ -= lean * m_leanShiftZ >> 10;
   }
-  if (m_jointMaxX < x) {
-    x = m_jointMaxX;
+  if (m_jointMaxX < jointX) {
+    jointX = m_jointMaxX;
   }
-  if (m_jointMaxY < y) {
-    y = m_jointMaxY;
+  if (m_jointMaxY < jointY) {
+    jointY = m_jointMaxY;
   }
-  if (m_jointMaxZ < zz) {
-    zz = m_jointMaxZ;
+  if (m_jointMaxZ < jointZ) {
+    jointZ = m_jointMaxZ;
   }
-  if (x < m_jointMinX) {
-    x = m_jointMinX;
+  if (jointX < m_jointMinX) {
+    jointX = m_jointMinX;
   }
-  if (y < m_jointMinY) {
-    y = m_jointMinY;
+  if (jointY < m_jointMinY) {
+    jointY = m_jointMinY;
   }
-  if (zz < m_jointMinZ) {
-    zz = m_jointMinZ;
+  if (jointZ < m_jointMinZ) {
+    jointZ = m_jointMinZ;
   }
-  o->m_pose.m_positions[3].vx = x;
-  o->m_pose.m_positions[3].vy = y;
-  o->m_pose.m_positions[3].vz = zz;
-  if (speed < 0x1000 && !in->m_throttleHeld) {
+  entry->m_pose.m_positions[3].vx = jointX;
+  entry->m_pose.m_positions[3].vy = jointY;
+  entry->m_pose.m_positions[3].vz = jointZ;
+  if (speed < METRES_PER_SECOND(1) && !bike->m_throttleHeld) {
     m_movingChan.m_target = 0;
-    m_movingChan.m_rate = 0x4CC;
+    m_movingChan.m_rate = FIXED(0.3);
     {
-      int t = gTimer.m_frameMs;
-      m_stillTime += t;
+      int elapsed = gTimer.m_frameMs;
+      m_stillTime += elapsed;
     }
   } else {
-    m_movingChan.m_target = 0x1000;
-    m_movingChan.m_rate = 0x266;
+    m_movingChan.m_target = ONE;
+    m_movingChan.m_rate = FIXED(0.15);
     m_stillTime = 0;
   }
-  m_movingChan.Step(dt);
-  o->m_pose.Blend(m_movingChan.m_value, &an[11], &o->m_pose);
+  m_movingChan.Step(frameMs);
+  entry->m_pose.Blend(m_movingChan.m_value, &poses[11], &entry->m_pose);
 }
 
 /* Holds a pose while the input stays small, for m_holdMs; or blends
  * towards the side the input leans to. */
-void RiderState::AnimHold(RaceEntry *o, Pose *a) {
-  CobjetMotoHumain *in = o->RiderBike();
-  int x = in->m_forwardSpeed;
-  int y = in->m_angles.vx;
+void RiderState::AnimHold(RaceEntry *entry, Pose *poses) {
+  CobjetMotoHumain *bike = entry->RiderBike();
+  int speed = bike->m_forwardSpeed;
+  int lean = bike->m_angles.vx;
 
-  if (m_holding || (ABS(x) < m_holdSpeed && ABS(y) < m_holdTurn)) {
+  if (m_holding || (ABS(speed) < m_holdSpeed && ABS(lean) < m_holdTurn)) {
     if (!m_holding) {
       int now = gTimer.m_gameTime;
 
@@ -704,34 +728,34 @@ void RiderState::AnimHold(RaceEntry *o, Pose *a) {
     } else if ((u32)gTimer.m_gameTime > m_holdUntil) {
       m_holding = 0;
     }
-    o->m_pose.CopyFrom(&a[7]);
-    o->m_curPose = &o->m_pose;
+    entry->m_pose.CopyFrom(&poses[7]);
+    entry->m_curPose = &entry->m_pose;
   } else {
-    int lean = in->m_angles.vz;
-    int t = (abs(lean) << 12) / m_leanRange;
+    int steer = bike->m_angles.vz;
+    int blend = (abs(steer) << 12) / m_leanRange;
 
-    if (t > 0x1000) {
-      t = 0x1000;
+    if (blend > ONE) {
+      blend = ONE;
     }
-    if (lean < 0) {
-      o->m_pose.Blend(t, &a[1], &a[5]);
+    if (steer < 0) {
+      entry->m_pose.Blend(blend, &poses[1], &poses[5]);
     } else {
-      o->m_pose.Blend(t, &a[1], &a[3]);
+      entry->m_pose.Blend(blend, &poses[1], &poses[3]);
     }
-    o->m_curPose = &o->m_pose;
+    entry->m_curPose = &entry->m_pose;
   }
 }
 
 int RiderState::Reset() {
-  Vector3 z;
+  Vector3 zero;
 
-  z.Zero();
+  zero.Zero();
   m_holding = 0;
   m_unused10 = 0;
   m_holdUntil = 0;
-  m_lastBikePos.Copy(z);
-  z.Zero();
-  m_lastMove.Copy(z);
+  m_lastBikePos.Copy(zero);
+  zero.Zero();
+  m_lastMove.Copy(zero);
   m_bounce.Zero();
   m_bounceSpeed.Zero();
   m_leanWeight = 0;
@@ -752,7 +776,7 @@ int RiderState::Reset() {
   m_unused100 = 0;
   m_crouchWeight = 0;
   m_unused108 = 0;
-  m_stillTime = 0xFB;
+  m_stillTime = 251; // ms: past AnimRide's 250, the rider looks back at once
   m_lookBlend = 0;
   m_lookSide = 0;
   m_gestureHeld = 0;
