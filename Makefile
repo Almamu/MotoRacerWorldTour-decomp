@@ -161,12 +161,6 @@ build/langimg/%/libc2/strlen.o build/sces/%/libc2/strlen.o \
 INPUT_MODULES := $(foreach t,langimg sces,$(patsubst %.c,build/$(t)/%.o,$(wildcard src/$(t)/input/*.c src/common/input/*.c)))
 $(INPUT_MODULES): MODULE_GCC := 2.91.66-psx
 $(INPUT_MODULES): MODULE_CFLAGS := -G0 -fsigned-char
-# But the wrappers of PadStartCom and PadStopCom (padcom), with Sony's GNU
-# toolchain as the rest here: 2.91.66 and 2.8.1 put their $$sp restore in the
-# jr's delay slot, that as before the jr.
-INPUT_GNU := build/langimg/src/common/input/padcom.o build/sces/src/common/input/padcom.o
-$(INPUT_GNU): MODULE_GCC :=
-$(INPUT_GNU): MODULE_CFLAGS :=
 # The heap (InitHeap, malloc, free, ...; no SDK release has it) with GCC 2.8.1's
 # cc1: split addresses, which 2.7.2 hasn't, and 2.7.2's loop optimizer, which
 # 2.9x's isn't (docs/libraries.md).
@@ -175,12 +169,12 @@ HEAP_MODULES := build/langimg/%/heap/heap.o build/langimg/%/heap/calloc.o \
                 build/sces/%/heap/heap.o
 $(HEAP_MODULES): MODULE_CC1 := $(PSYQ_CC1_281)
 $(HEAP_MODULES): $(PSYQ_CC1_281)
-# The boot executable's copy of the pad layer (but its padcom) is an older
+# The boot executable's copy of the pad layer is an older
 # build than the game's: GCC 2.8.1 and maspsx (docs/source_files.md, "The pad layer").
 # 2.91.66 allocates its registers otherwise, folds a field's offset into the
 # symbol and makes a pointer per field in its loops; Sony's as puts a load's
 # nop before a loop's label where the original has it after.
-INPUT_281 := $(filter-out $(INPUT_GNU),$(filter build/sces/%,$(INPUT_MODULES)))
+INPUT_281 := $(filter build/sces/%,$(INPUT_MODULES))
 $(INPUT_281): MODULE_GCC := 2.8.1-psx
 $(INPUT_281): $(PSYQ_CC1_281)
 # But the largest free block, an object of its own, with GCC 2.95.2's cc1 and
@@ -753,7 +747,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/src/sces/input/padmask.o \
 	$(BUILD)/sces/src/sces/input/padsel.o \
 	$(BUILD)/sces/src/sces/input/padpoll.o \
-	$(BUILD)/sces/src/common/input/padcom.o \
+	$(BUILD)/sces/lib/psyq/src/libpad/padcom.o \
 	$(BUILD)/sces/lib/psyq/src/libpad/pdent2.o \
 	$(BUILD)/sces/lib/psyq/src/libpad/padentry.o \
 	$(BUILD)/sces/lib/psyq/src/libpad/padmain.o \
@@ -1087,7 +1081,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/input/padpoll.o \
 	$(BUILD)/langimg/src/langimg/input/padtypes.o \
 	$(BUILD)/langimg/src/langimg/input/padvib.o \
-	$(BUILD)/langimg/src/common/input/padcom.o \
+	$(BUILD)/langimg/lib/psyq/src/libpad/padcom.o \
 	$(BUILD)/langimg/lib/psyq/src/libpad/padentry.o \
 	$(BUILD)/langimg/lib/psyq/src/libpad/padmain.o \
 	$(BUILD)/langimg/lib/psyq/src/libpad/padcmd.o \

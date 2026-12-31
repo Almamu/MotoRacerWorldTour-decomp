@@ -149,7 +149,7 @@ int InputStart(int multitap, int ports) {
     PadSetAct(gInputPorts.port[i], gInputMotors[i].motor,
               sizeof(gInputMotors[i].motor));
   }
-  InputStartCom();
+  PadStartCom();
   gInputPortCount = ports;
   gInputPortBufs = gInputBufs;
   gInputStartMultitap = multitap;
@@ -177,7 +177,7 @@ int InputStop(void) {
     return 0;
   }
   StopCARD();
-  InputStopCom();
+  PadStopCom();
   gInputStarted = 0;
   return 1;
 }

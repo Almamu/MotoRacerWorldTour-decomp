@@ -10,8 +10,8 @@
  * (VERSION), with dcb_decomp's 4.7 libpad (libpad_pdresres.c,
  * libpad_pdresres_2.c, libpad_pdmaiini.c, MIT,
  * lib/psyq/LICENSES/dcb_decomp.txt) as a guide. The executables lack
- * PadEnableCom and _padChkVsync, which the executables' builds lack; their
- * _padStartCom and _padStopCom are named PadStartCom and PadStopCom. */
+ * PadEnableCom and _padChkVsync. PadStartCom and PadStopCom, PADENTRY's
+ * wrappers of _padStartCom and _padStopCom, are padcom.c. */
 
 #include "libpad.h"
 
@@ -142,7 +142,7 @@ static int _padIntPad(void) {
     return 0;
 }
 
-void PadStartCom(void) {
+void _padStartCom(void) {
     volatile u_long *p;
 
     _padIntExec = 0;
@@ -160,7 +160,7 @@ void PadStartCom(void) {
     _padIntExec = 1;
 }
 
-void PadStopCom(void) {
+void _padStopCom(void) {
     EnterCriticalSection();
     ChangeClearRCnt(3, 1);
     SysDeqIntRP(2, &padIntr);

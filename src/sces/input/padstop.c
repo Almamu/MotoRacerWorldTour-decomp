@@ -5,12 +5,13 @@
  * the Makefile says. */
 
 #include "input.h"
+#include <libpad.h>
 
 int InputStop(void) {
   if (gInputStarted == 0) {
     return 0;
   }
-  InputStopCom();
+  PadStopCom();
   gInputStarted = 0;
   return 1;
 }

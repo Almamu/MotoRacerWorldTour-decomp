@@ -560,7 +560,7 @@ each port's buffer (`PadBuf`, 34 bytes) and type; scales the analog sticks
 (a centre, a dead zone and a divisor per axis and port); hands every
 button's press and release to a handler's table of callbacks; and drives
 the vibration motors. In the game it's two objects (9 functions after
-`PATCHGTE`, 19 after libcard), in the boot executable one (25 functions,
+`PATCHGTE`, 17 after libcard), in the boot executable one (23 functions,
 an older version without the memory cards).
 
 The game's copy is C built with **GCC 2.91.66, `-G0`, signed char and
@@ -568,10 +568,11 @@ maspsx**, the boot executable's settings: the game's `InputSetMainMode` and `Inp
 out as written with it, 2.95.2 and Sony's GNU toolchain are tens of
 instructions off. The modules are in `src/<target>/input/`, and the
 Makefile builds them (`INPUT_MODULES`) by Sony's modules' rule, with `MODULE_GCC` (the compiler, `tools/gcc-<this>`)
-and `MODULE_CFLAGS` instead of the GNU toolchain. Two modules are the
-exception, with Sony's GNU toolchain: the wrappers of `PadStartCom` and
-`PadStopCom` in both executables (`padcom.c`: 2.91.66 and 2.8.1 put
-their `addiu $sp` in the `jr`'s delay slot, that `as` before the `jr`).
+and `MODULE_CFLAGS` instead of the GNU toolchain. It starts and stops
+libpad's communication by the SDK's `PadStartCom` and `PadStopCom`, which
+follow it in both executables: libpad's PADENTRY's wrappers of PADMAIN's
+`_padStartCom` and `_padStopCom` (`lib/psyq/src/libpad/padcom.c`, byte for
+byte 4.3's and 4.4's, Sony's toolchain as the rest of libpad; #2040).
 
 The boot executable's copy is an older build, with **GCC 2.8.1, `-G0`,
 signed char and maspsx** (`INPUT_281` in the Makefile: `MODULE_GCC :=
@@ -597,7 +598,7 @@ copy a constant from a register that already holds it: 2.91.66 never did,
 
 | | Game | Boot |
 |---|---|---|
-| Matching | 28 of 28: `pad.c` (9), `padact.c` (3), `padana.c` (2), `padrel.c` (2), `padsel.c` (4), `padpoll.c`, `padtypes.c` (2), `padvib.c` (3), `padcom.c` (2) | 25 of 25: `padinfo.c`, `padmode.c`, `padinit.c`, `padstop.c` (2), `padport.c` (3), `paddig.c` (2), `padact.c` (3), `padana.c`, `padquit.c` (2), `paddev.c`, `padrel.c`, `padaev.c`, `padarel.c`, `padmask.c`, `padsel.c`, `padpoll.c`, `padcom.c` (2) |
+| Matching | 26 of 26: `pad.c` (9), `padact.c` (3), `padana.c` (2), `padrel.c` (2), `padsel.c` (4), `padpoll.c`, `padtypes.c` (2), `padvib.c` (3) | 23 of 23: `padinfo.c`, `padmode.c`, `padinit.c`, `padstop.c` (2), `padport.c` (3), `paddig.c` (2), `padact.c` (3), `padana.c`, `padquit.c` (2), `paddev.c`, `padrel.c`, `padaev.c`, `padarel.c`, `padmask.c`, `padsel.c`, `padpoll.c` |
 | Left | none | none |
 
 How they matched: [docs/matching/issue-97-psyq-input.md](matching/issue-97-psyq-input.md).
@@ -614,13 +615,14 @@ InputButtons' result lies in its `.bss`), `TARGET_SCES` (the Makefile's
 modules whose source is the same in both builds are one file in
 `src/common/input/`, built into each executable with its own settings:
 `padact.c` (the sticks' scale, centre and dead zone; GCC 2.8.1 and 2.91.66
-build it alike) and `padcom.c` (Sony's toolchain in both).
+build it alike).
 
 None of it is Sony's (#1896): compared instruction by instruction with every
 function of the 4.3, 4.4 and 4.7 releases' LIBPAD, LIBETC, LIBCARD, LIBAPI,
-LIBGTE, LIBMCRD, LIBTAP and LIBGUN, no function comes close (the
-`PadStartCom`/`PadStopCom` wrappers only share the shape of any call
-wrapper). It calls libpad and libcard by their SDK declarations
+LIBGTE, LIBMCRD, LIBTAP and LIBGUN, no function comes close. (The two
+one-call functions after it, once counted here, are PADENTRY's `PadStartCom`
+and `PadStopCom`: the same 8 instructions each, calling `_padStartCom` and
+`_padStopCom`, which this repository had named after them.) It calls libpad and libcard by their SDK declarations
 (`lib/psyq/include/libpad.h`, `libcard.h`), its states and terms by libpad's
 names (`PadStateStable`, `InfoModeCurExID`, ...).
 
