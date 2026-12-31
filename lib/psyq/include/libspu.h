@@ -44,6 +44,20 @@ enum {
   SPU_VOICE_ADSR_ADSR2 = 1 << 18
 };
 
+/* SpuSetReverbModeType's modes */
+enum {
+  SPU_REV_MODE_OFF,
+  SPU_REV_MODE_ROOM,
+  SPU_REV_MODE_STUDIO_A,
+  SPU_REV_MODE_STUDIO_B,
+  SPU_REV_MODE_STUDIO_C,
+  SPU_REV_MODE_HALL,
+  SPU_REV_MODE_SPACE,
+  SPU_REV_MODE_ECHO,
+  SPU_REV_MODE_DELAY,
+  SPU_REV_MODE_PIPE
+};
+
 #ifdef __cplusplus
 extern "C" {
 #endif
