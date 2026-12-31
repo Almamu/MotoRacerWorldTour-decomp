@@ -44,13 +44,14 @@ struct Record {
   static int SetName(char *d, char *s);
 };
 
+// A record table's best records (RecordTable::m_best)
+#define RECORD_TABLE_BEST_COUNT 5
+
 // A table of the five best records, in its order, and one more set on its
 // own (0x4C bytes)
 struct RecordTable {
-  enum { BEST_COUNT = 5 };
-
   int m_lowFirst; // 1: the lower values first (times); 0: the higher
-  Record m_best[BEST_COUNT];
+  Record m_best[RECORD_TABLE_BEST_COUNT];
   Record m_one;
 
   RecordTable();

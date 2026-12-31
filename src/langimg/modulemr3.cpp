@@ -27,6 +27,7 @@
 #include "langimg/sfx.h"
 #include "langimg/skidmark.h"
 #include "langimg/timer.h"
+#include "langimg/units.h"
 #include "langimg/vrm.h"
 #include "langimg/world.h"
 
@@ -39,32 +40,32 @@ extern char gCModuleMr3Name[];
 /* The constructor: chunk_23's, the vtable pointer, its members' (the rumble,
  * the gaps, the frustums, the mesh, the signs), then its fields. */
 CModuleMr3::CModuleMr3() {
-  int k;
+  int player;
 
   m_kind = KIND_MR3;
   m_gameMenu = 0;
   m_paused = 0;
-  for (k = 0; k < 2; k++) {
-    m_camPitch[k] = 0;
-    m_camYaw[k] = 0;
-    m_camRoll[k] = 0;
-    m_camDistance[k] = 0x7000;
-    m_camPointX[k] = 0x15;
-    m_camPointY[k] = -0x5B;
-    m_camPointZ[k] = -0xFB;
-    m_camMode[k] = CAM_POINT;
-    m_camCut[k] = 1;
-    m_bodies[k] = 0;
-    m_cameras[k] = 0;
-    m_hudCameras[k] = 0;
-    m_feeds[k] = 0;
+  for (player = 0; player < PLAYER_COUNT; player++) {
+    m_camPitch[player] = 0;
+    m_camYaw[player] = 0;
+    m_camRoll[player] = 0;
+    m_camDistance[player] = FIXED(7);
+    m_camPointX[player] = 0x15; // the point's offset (tuning)
+    m_camPointY[player] = -0x5B;
+    m_camPointZ[player] = -0xFB;
+    m_camMode[player] = CAM_POINT;
+    m_camCut[player] = 1;
+    m_bodies[player] = 0;
+    m_cameras[player] = 0;
+    m_hudCameras[player] = 0;
+    m_feeds[player] = 0;
   }
   m_unused354 = 1;
   m_fixedFar = 0;
   m_padHandlers = (void *)gMr3PadHandlers;
   m_unusedC5C = 0;
   m_backdrop = 0;
-  memset(m_unusedF0, 0, 0x200);
+  memset(m_unusedF0, 0, sizeof(m_unusedF0));
   m_trackCam = 0;
   m_trackCams = 0;
   m_stepSeqsOn = 0;
@@ -84,7 +85,7 @@ CModuleMr3::CModuleMr3() {
   m_restart = 0;
   m_replaying = 0;
   m_viewScale = 1;
-  m_focal = 0x1000;
+  m_focal = 0x1000; // the settings' scale, not known as fixed point
   m_unused454 = 0x1000;
   m_aiTunings = 0;
   m_unused384 = 0;
@@ -94,7 +95,7 @@ CModuleMr3::CModuleMr3() {
   m_unused3F0 = 0;
   m_buffer = 0;
   m_bufferSize = 0;
-  m_controls = new BikeControls[2];
+  m_controls = new BikeControls[PLAYER_COUNT];
   m_script = 0;
   m_map = 0;
   m_unusedRoot44 = 0;
@@ -141,57 +142,59 @@ CModuleMr3::~CModuleMr3() {
 /* Each frustum given its screen's lens: the players', the race's, then the
  * others'. */
 int CModuleMr3::DisplayOn() {
-  Display *p = gDisplayTable.GetDisplay(m_display);
-  int r = Attach(1);
+  Display *display = gDisplayTable.GetDisplay(m_display);
+  int attached = Attach(1);
 
-  if (r) {
-    int n = 1;
+  if (attached) {
+    int players = 1;
     int i;
-    Screen *t;
+    Screen *screen;
 
     if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
-      n = 2;
+      players = PLAYER_COUNT;
     }
-    i = n - 1;
+    i = players - 1;
     do {
-      t = (Screen *)p->SelectScreen(m_viewScreen[i]);
-      m_frustums[i].SetLens(&t->m_lens);
-      t->m_focal = m_focal;
-      t->m_unusedF4 = m_unused454;
-      t->m_camera = m_cameras[i];
+      screen = (Screen *)display->SelectScreen(m_viewScreen[i]);
+      m_frustums[i].SetLens(&screen->m_lens);
+      screen->m_focal = m_focal;
+      screen->m_unusedF4 = m_unused454;
+      screen->m_camera = m_cameras[i];
       i--;
     } while (i >= 0);
-    gFrustum.SetLens(&p->m_screens.Get(m_viewScreen[0])->m_lens);
-    for (i = 2; i >= 0; i--) {
-      if (i < n || i == 2) {
-        if (i == 2) {
-          t = (Screen *)p->SelectScreen(2);
+    gFrustum.SetLens(&display->m_screens.Get(m_viewScreen[0])->m_lens);
+    // the players' HUD screens, then the race's own (after the players',
+    // the display's screen 2)
+    for (i = PLAYER_COUNT; i >= 0; i--) {
+      if (i < players || i == PLAYER_COUNT) {
+        if (i == PLAYER_COUNT) {
+          screen = (Screen *)display->SelectScreen(2);
         } else {
-          t = (Screen *)p->SelectScreen(m_hudScreen[i]);
+          screen = (Screen *)display->SelectScreen(m_hudScreen[i]);
         }
-        m_hudFrustums[i].SetLens(&t->m_lens);
-        t->m_camera = m_hudCameras[i];
+        m_hudFrustums[i].SetLens(&screen->m_lens);
+        screen->m_camera = m_hudCameras[i];
       }
     }
   }
-  return r;
+  return attached;
 }
 
 int CModuleMr3::DisplayOff() {
-  int v = Detach();
-  int r = 0;
+  int detached = Detach();
+  int attached = 0;
 
-  if (v) {
-    r = CModule::DisplayOff() != 0;
+  if (detached) {
+    attached = CModule::DisplayOff() != 0;
   }
-  return r;
+  return attached;
 }
 
 /* The old chunk_27b: chunk_27 cut at CModuleMr3::Attach
  * (docs/matching/issue-28-langimg-chunk27.md). */
 
-// a / b, for constants the original divides at run time
-static inline int Ratio(int a, int b) { return a / b; }
+// num / den, for constants the original divides at run time
+static inline int Ratio(int num, int den) { return num / den; }
 
 /* The race set up on its stage: the tiles' ids, the voices' banks, the
  * racers' lights and the cameras' fog. */
@@ -200,61 +203,62 @@ static inline int Ratio(int a, int b) { return a / b; }
 // with split addresses). With the file's split addresses, gFrustum through its
 // small alias (frustum.h) is that la. Written in full, the calls and their
 // arguments as the original's. Group 2o (116 to 56 aligned): `&o->m_BC` in a
-// local (`bc`, the original's $fp) read in both loops, and the tiles' loop
-// counted by a variable of its own (`n`), give the original's frame and spills
-// (p, r and s); each id's base and constant summed in a local first (`b = m_04
-// + 2`, then `i * m_08 + b`), the five stored in the original's order; the
-// fog's stage index read before the table, and its scaling as `fog <<= 13; fog
-// /= 360;`. The ids' loop takes the grid as `&p->m_30` in its body: loop.c
-// hoists it and CSE makes it a copy of g ($a1), so g itself is allocated late
-// ($s7), as the original (19 aligned). Left: the first light's block has run
-// and c in each other's registers ($a3/$t0; local-alloc ties them at the same
+// local (`viewScreens`, the original's $fp) read in both loops, and the tiles'
+// loop counted by a variable of its own (`row`), give the original's frame and
+// spills (display, attached and layoutIndex); each id's base and constant
+// summed in a local first (`first = m_04 + 2`, then `i * m_08 + first`), the
+// five stored in the original's order; the fog's stage index read before the
+// table, and its scaling as `fog <<= 13; fog /= 360;`. The ids' loop takes the
+// grid as `&display->m_30` in its body: loop.c hoists it and CSE makes it a
+// copy of screens ($a1), so screens itself is allocated late ($s7), as the
+// original (19 aligned). Left: the first light's block has run and world in
+// each other's registers ($a3/$t0; local-alloc ties them at the same
 // priority), and its argument stores scheduled otherwise.
-int CModuleMr3::Attach(int f) {
-  int r = 0;
-  Display *p = gDisplayTable.GetDisplay(m_display);
-  int k;
+int CModuleMr3::Attach(int chooseLayout) {
+  int attached = 0;
+  Display *display = gDisplayTable.GetDisplay(m_display);
+  int layout;
 
-  if (f) {
-    k = 0;
+  if (chooseLayout) {
+    layout = ScreenList::LAYOUT_ONE_ROW;
     if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
-      k = 3;
+      layout = ScreenList::LAYOUT_SIDE_BY_SIDE;
       if (!gGameState.m_settings.m_splitMode) {
-        k = 2;
+        layout = ScreenList::LAYOUT_ABOVE_BELOW;
       }
     }
   } else {
-    k = p->m_screens.m_layout;
+    layout = display->m_screens.m_layout;
   }
-  if (SetLayout(1, k, 0, 1, 0x16, 0x10)) {
-    ScreenList *g = &p->m_screens;
-    int s = g->m_layout;
-    int *bc = m_viewScreen;
-    int i, n;
+  if (SetLayout(1, layout, 0, 1, 0x16, 0x10)) {
+    ScreenList *screens = &display->m_screens;
+    int layoutIndex = screens->m_layout;
+    int *viewScreens = m_viewScreen;
+    int i, row;
 
-    for (i = 0; i < 2; i++) {
-      ScreenList *h = &p->m_screens;
+    for (i = 0; i < PLAYER_COUNT; i++) {
+      ScreenList *list = &display->m_screens;
 
-      m_panelScreen[i] = i * h->m_rowLen + h->m_leadCount;
+      m_panelScreen[i] = i * list->m_rowLen + list->m_leadCount;
       {
-        int b = h->m_leadCount + 2;
+        int first = list->m_leadCount + ROW_FEED;
 
-        m_feedScreen[i] = i * h->m_rowLen + b;
+        m_feedScreen[i] = i * list->m_rowLen + first;
       }
       {
-        int b = h->m_leadCount + 3;
+        int first = list->m_leadCount + ROW_HUD;
 
-        m_hudScreen[i] = i * h->m_rowLen + b;
+        m_hudScreen[i] = i * list->m_rowLen + first;
       }
       {
-        int b = h->m_leadCount + 6;
+        int first = list->m_leadCount + ROW_UNUSED;
 
-        m_unusedDC[i] = i * h->m_rowLen + b;
+        m_unusedDC[i] = i * list->m_rowLen + first;
       }
       {
-        int b = h->m_leadCount + 7;
+        int first = list->m_leadCount + ROW_VIEW;
 
-        bc[i] = i * h->m_rowLen + b;
+        viewScreens[i] = i * list->m_rowLen + first;
       }
     }
     m_feeds[0] = new HudFeed;
@@ -266,63 +270,68 @@ int CModuleMr3::Attach(int f) {
       m_feeds[1]->SetScreen(m_feedScreen[1]);
     }
     gWidescreen = !gGameState.m_settings.m_is4_3;
-    for (n = 0; n < g->m_rows; n++) {
-      CameraLens *t = &g->Get(bc[n])->m_lens;
+    for (row = 0; row < screens->m_rows; row++) {
+      CameraLens *lens = &screens->Get(viewScreens[row])->m_lens;
 
+      // the screen's 16:9 or 4:3 over the 4:3 the views are made for
       if (gWidescreen) {
-        t->m_aspectScale = Ratio(0x30000, 36);
+        lens->m_aspectScale = Ratio(16 * 3 * ONE, 9 * 4);
       } else {
-        t->m_aspectScale = Ratio(0xC000, 12);
+        lens->m_aspectScale = Ratio(4 * 3 * ONE, 3 * 4);
       }
     }
     {
       Race *run = m_race;
-      World *c = m_world;
+      World *world = m_world;
 
-      gFrustum.Setup(
-          c->m_mesh->m_pointCount, c->m_width * c->m_height,
-          run->m_settings->m_viewFar[s], run->m_settings->m_viewNear[s],
-          run->m_settings->m_viewClose[s], run->m_settings->m_viewFov[s],
-          run->m_settings->m_eyeHalfWidth, c->m_rows, c->m_width, c->m_height);
+      gFrustum.Setup(world->m_mesh->m_pointCount,
+                     world->m_width * world->m_height,
+                     run->m_settings->m_viewFar[layoutIndex],
+                     run->m_settings->m_viewNear[layoutIndex],
+                     run->m_settings->m_viewClose[layoutIndex],
+                     run->m_settings->m_viewFov[layoutIndex],
+                     run->m_settings->m_eyeHalfWidth, world->m_rows,
+                     world->m_width, world->m_height);
     }
-    for (i = 1; i >= 0; i--) {
+    for (i = PLAYER_COUNT - 1; i >= 0; i--) {
       Race *run = m_race;
 
-      m_frustums[i].Setup(
-          0, 0, run->m_settings->m_viewFar[s], run->m_settings->m_viewNear[s],
-          run->m_settings->m_viewClose[s], run->m_settings->m_viewFov[s],
-          run->m_settings->m_eyeHalfWidth, m_world->m_rows, m_world->m_width,
-          m_world->m_height);
+      m_frustums[i].Setup(0, 0, run->m_settings->m_viewFar[layoutIndex],
+                          run->m_settings->m_viewNear[layoutIndex],
+                          run->m_settings->m_viewClose[layoutIndex],
+                          run->m_settings->m_viewFov[layoutIndex],
+                          run->m_settings->m_eyeHalfWidth, m_world->m_rows,
+                          m_world->m_width, m_world->m_height);
     }
-    for (i = 2; i >= 0; i--) {
-      m_hudFrustums[i].Setup(0, 0, 400, 400, 0, 80, 0, 0, 0, 0);
+    for (i = PLAYER_COUNT; i >= 0; i--) { // the players' HUDs and the race's
+      m_hudFrustums[i].Setup(0, 0, 400, 400, 0, 80, 0, 0, 0, 0); // tuning
     }
-    m_models->SetZScales(m_race->m_settings->m_viewFar[s],
+    m_models->SetZScales(m_race->m_settings->m_viewFar[layoutIndex],
                          m_race->m_settings->m_modelFarFlagged);
-    if (p->m_kind == 6) {
+    if (display->m_kind == DisplayBase::KIND_PLAYSTATION) {
       (gDisplayTable.GetDisplay(m_display))
           ->SetVSyncHook((VSyncHook)Rumble::OnVSync, 0);
-      r = 1;
+      attached = 1;
       m_rumble.Reset();
     }
     {
-      int k = gDisplayTable.GetDisplay(m_display)->m_screens.m_layout;
-      int fog = m_race->m_settings->m_viewFov[k];
-      Screen *t = gDisplay->m_screens.Get(m_viewScreen[0]);
+      int curLayout = gDisplayTable.GetDisplay(m_display)->m_screens.m_layout;
+      int fog = m_race->m_settings->m_viewFov[curLayout];
+      Screen *screen = gDisplay->m_screens.Get(m_viewScreen[0]);
 
       fog <<= 13;
       fog /= 360;
-      m_backdrop->SetView(0, t, fog);
+      m_backdrop->SetView(0, screen, fog);
       if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
         m_backdrop->SetView(1, gDisplay->m_screens.Get(m_viewScreen[1]), fog);
       }
     }
     RacePanel::InitFonts();
   }
-  if (!r) {
+  if (!attached) {
     Detach();
   }
-  return r;
+  return attached;
 }
 
 /* The file's first data (0x800C5CD8), before the colours. The menu's pad
@@ -357,7 +366,7 @@ int CModuleMr3::Detach() {
   VSync(0);
   m_rumble.Stop();
   VSync(0);
-  for (i = 1; i >= 0; i--) {
+  for (i = PLAYER_COUNT - 1; i >= 0; i--) {
     if (m_feeds[i]) {
       delete m_feeds[i];
       m_feeds[i] = 0;
@@ -397,13 +406,13 @@ void CModuleMr3::Stop() {
 void CModuleMr3::Destroy() {
   int i;
 
-  for (i = 1; i >= 0; i--) {
+  for (i = PLAYER_COUNT - 1; i >= 0; i--) {
     if (m_cameras[i]) {
       operator delete(m_cameras[i]);
       m_cameras[i] = 0;
     }
   }
-  for (i = 2; i >= 0; i--) {
+  for (i = PLAYER_COUNT; i >= 0; i--) { // and the race's HUD camera
     if (m_hudCameras[i]) {
       operator delete(m_hudCameras[i]);
       m_hudCameras[i] = 0;
@@ -419,8 +428,8 @@ void CModuleMr3::Destroy() {
 
 void CModuleMr3::FreeBikes() { m_race->FreeBikes(); }
 
-char *CModuleMr3::VrmFileName(int i, int, int) {
-  sprintf(gTextWork, gVrmFileFormat, gTrackShortNames[i], gBikeSuffix);
+char *CModuleMr3::VrmFileName(int track, int, int) {
+  sprintf(gTextWork, gVrmFileFormat, gTrackShortNames[track], gBikeSuffix);
   return gTextWork;
 }
 
