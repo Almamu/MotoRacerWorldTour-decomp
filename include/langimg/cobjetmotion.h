@@ -17,7 +17,7 @@
 // A scene's light (0x58 bytes)
 class CobjetLightMotion : public Cobjet {
 public:
-  int m_54; // -1 when made
+  int m_unused54; // -1 when made, never read
 
   CobjetLightMotion();
 };
@@ -27,7 +27,7 @@ public:
 class CobjetCameraMotion : public Cobjet {
 public:
   int m_lensAngle; // the lens's angle (chunk_21 scales it by 326 / 4096)
-  int m_58;        // no use as a field (only its place in the struct)
+  int m_unused58;  // no use as a field (only its place in the struct)
   int m_target;    // 0x5C: the object it looks at (-1: none)
 
   CobjetCameraMotion();

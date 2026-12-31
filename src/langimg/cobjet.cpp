@@ -1179,7 +1179,7 @@ int CobjetList::FindParentIndex(Cobjet *child, int *first) {
 CobjetCameraMotion::CobjetCameraMotion() { m_target = -1; }
 
 /* CobjetLightMotion's constructor. */
-CobjetLightMotion::CobjetLightMotion() { m_54 = -1; }
+CobjetLightMotion::CobjetLightMotion() { m_unused54 = -1; }
 
 /* CobjetInterface's constructor: a tree of its own. */
 CobjetInterface::CobjetInterface() {

@@ -50,7 +50,7 @@ CanimBase::CanimBase() {
   m_endKey = 0;
   m_1C = 0;
   m_bits.m_hold = 0;
-  m_bits.m_16 = 0;
+  m_bits.m_unused16 = 0;
   m_bits.m_clock = CLOCK_NOW;
 }
 
