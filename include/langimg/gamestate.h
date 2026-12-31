@@ -18,13 +18,15 @@
 #include "common.h"
 #include "langimg/motor.h"
 
+#define RECORD_NAME_LENGTH 4 // Record::m_name's size: three initials, the end
+
 // A record (12 bytes): a value (a time; -1 for none), the initials it was
 // made with (three characters) and two more numbers
 struct Record {
   int m_value;
   union {
-    char m_name[4]; // its maker's initials
-    int m_nameWord; // the same, copied as one word
+    char m_name[RECORD_NAME_LENGTH]; // its maker's initials
+    int m_nameWord;                  // the same, copied as one word
   };
   short m_racer; // the racer who made it (its index in the race); -1 after the
                  // race
@@ -40,8 +42,8 @@ struct Record {
   inline void CopyRacerGrid(Record *s);
   // Initials emptied, or set from s if it's one to three characters (returns 1
   // then; chunk_70b)
-  static char *ClearName(char *p);
-  static int SetName(char *d, char *s);
+  static char *ClearName(char *name);
+  static int SetName(char *to, char *from);
 };
 
 // A record table's best records (RecordTable::m_best)
@@ -61,9 +63,9 @@ struct RecordTable {
   void ClearRacers();
   // A value put in the five best in its order, the records after it moved
   // down one; 0 if it doesn't go in
-  int Insert(u32 value, char *name, int a, int b);
+  int Insert(u32 value, char *name, int grid, int racer);
   // The one record set, if it's empty or the value goes the table's way
-  int SetOne(u32 value, char *name, int a, int b);
+  int SetOne(u32 value, char *name, int grid, int racer);
 };
 
 // A track's two tables (0x98 bytes)
@@ -249,6 +251,9 @@ typedef struct Seat {
 // and m_trackSetups' setups by track
 #define GAME_SETUPS_PER_BANK 16
 
+// What a save holds: GameState's first bytes, up to m_records' end
+#define GAME_STATE_SAVE_SIZE 0x15AC
+
 // The game's state (0x1744 bytes)
 struct GameState {
   // The game mode (m_mode; GameSettings::m_gameMode, cardpages.cpp's
@@ -304,8 +309,6 @@ struct GameState {
     CHEAT_END_CINE,    // the menu left for the end cinematic
     CHEAT_DEBUG_BITS   // m_debugBits shown (CModuleMr3::DrawCheatBits)
   };
-  // What a save holds: its first bytes, up to m_records' end
-  enum { SAVE_SIZE = 0x15AC };
 
   int m_unused00; // 0x18 once reset, never read
   GameSettings m_settings;
@@ -461,8 +464,10 @@ struct Database {
 
 // The data file's track list (Database::Load's tenth table; racecamera.cpp
 // defines the pointer)
+#define TRACK_LIST_COUNT 0x12 // the expected data file's tracks
+
 struct TrackList {
-  int m_count; // 0x12 when the file is the expected one
+  int m_count; // TRACK_LIST_COUNT when the file is the expected one
   TrackInfo *m_tracks;
 
   // The data file's (bound by Database::Load)
