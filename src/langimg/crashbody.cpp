@@ -575,14 +575,13 @@ void CrashBody::Contact() {
 
         lever.SetCrossFix(axis, arm0);
         lever.Normalize();
-        // 12868: pi in 4.12 (rounded up), the angle's half turn
         impulse = lever.Dot(velocity) * FIXED(0.025) >> 12 << 12;
         kick.FromAxis(&axis,
                       (short)(ONE - ((impulse / ((touching[0]->m_inertia +
                                                   touching[1]->m_inertia) >>
                                                  1)
                                       << 12) /
-                                         12868 &
+                                         FIXED_PI &
                                      0xFFF)));
         {
           Matrix rot;
@@ -636,7 +635,7 @@ void CrashBody::Contact() {
     bodyVelocity = &m_velocity;
     impulse = bodyVelocity->Dot(tangent) * FIXED(0.025) >> 12 << 12;
     impulse /= touching[0]->m_inertia;
-    impulse = (impulse << 12) / 12868;
+    impulse = (impulse << 12) / FIXED_PI;
     if (impulse > ONE) {
       impulse = ONE;
     }
