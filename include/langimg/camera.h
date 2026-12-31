@@ -135,10 +135,10 @@ struct Camera {
   inline void EyeFrom(Matrix *m, Vector3 *t, Vector3 *v, Vector3 *e);
   inline void MatrixFromRotation(Matrix *r);
   inline void AddEyeOffset(Matrix *m, Vector3 *t);
-  // cobjet.cpp's: a point's level of detail from its distance (0 to 3); m's
-  // translation seen from gCamera, in the world, into pos
+  // cobjet.cpp's: a point's level of detail from its distance (0 to 3);
+  // matrix's translation seen from gCamera, in the world, into pos
   inline int Lod(Vector3 *pos);
-  static inline void ViewToWorld(Vector3 *pos, Matrix *m);
+  static inline void ViewToWorld(Vector3 *pos, Matrix *matrix);
   // chunk_52a's: the GTE's matrix, the view's (gViewMatrix) or m's through it
   // (m 0: the view's), the translation scaled (1.0 is SCALE_ONE)
   enum { SCALE_ONE = 0x100000 };

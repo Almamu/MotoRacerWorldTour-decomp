@@ -164,9 +164,9 @@ struct Matrix : MATRIX {
   inline void SetTransWithX(int x, Vector3 *v);
   // Its z column into v (bike.cpp's)
   inline void GetColumnZ(Vector3 *v);
-  // This times m1 into out through a local, the translation included
+  // This times right into out through a local, the translation included
   // (cobjet.cpp's)
-  inline void ComposeTo(Matrix *m1, Matrix *out);
+  inline void ComposeTo(Matrix *right, Matrix *out);
   // crashbody.cpp's pivots: c (or p[0]'s placed point) turned and moved,
   // into rc, c - rc into dv, then the translation set to d (cleared first,
   // or already); the translation's address returned
