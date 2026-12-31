@@ -376,11 +376,16 @@ struct TrackPathPoint {
 };
 // A section of the track (0x68 bytes; chunk_48's): its points, and the sections
 // around it
+// TrackSection::m_flags' bit: its points counted (chunk_36), tested shifted
+// down
+#define TRACK_SECTION_COUNTED_SHIFT 1
+
 struct TrackSection {
   short m_id;   // its index in the track's sections
   s8 m_segment; // its segment of the lap (TrackSections' m_segStart), -1 none
                 // (an entry there has no lap progress: Race::SortPlaces)
-  u32 m_flags;  // bit 1: counted (chunk_36)
+
+  u32 m_flags; // its bit COUNTED_SHIFT
   union {
     int m_pointCount;  // how many points
     u16 m_pointCountH; // the same read as a halfword (chunk_37b's sum of them)
