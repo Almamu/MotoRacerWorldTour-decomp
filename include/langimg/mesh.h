@@ -13,14 +13,13 @@ struct Sphere; // frustum.h
 
 // The GTE's FLAG register (control 31) as the drawers test it after a
 // projection: the bits that drop a face
-enum {
-  // the screen's X and Y saturated (SX2, SY2) and MAC0's negative overflow
-  GTE_FLAG_SCREEN = 0xE000,
-  // the overflows and saturations of MAC1-3, IR1-3, MAC0, the divide and
-  // the depth
-  GTE_FLAG_ERRORS_BUT_SCREEN = 0x7FC70000,
-  GTE_FLAG_ERRORS = GTE_FLAG_ERRORS_BUT_SCREEN | GTE_FLAG_SCREEN // all of them
-};
+// the screen's X and Y saturated (SX2, SY2) and MAC0's negative overflow
+#define GTE_FLAG_SCREEN 0xE000
+// the overflows and saturations of MAC1-3, IR1-3, MAC0, the divide and the
+// depth
+#define GTE_FLAG_ERRORS_BUT_SCREEN 0x7FC70000
+// all of them
+#define GTE_FLAG_ERRORS (GTE_FLAG_ERRORS_BUT_SCREEN | GTE_FLAG_SCREEN)
 
 // The faces of a mesh as chunk_52's and chunk_52b's drawers take them: the
 // points' indices (16 bits each) into the mesh's SVECTORs, the colours or UVs,
@@ -69,6 +68,10 @@ struct MeshQuadG {
   int m_flags;
 };
 
+// the halvings' count, the full size included
+#define FACE_TRI_MIPMAP_LEVELS 4
+#define FACE_TRI_TWO_SIDED_BIT 30
+
 // The same four faces (0x1C bytes) as the old chunks 53-54's drawers
 // (Model::DrawG4Semi on, and the Env and Cell sets) read them: their UV words
 // as ints, their flags unsigned. One layout each with MeshTri, MeshTriG,
@@ -88,12 +91,10 @@ struct FaceTri {
   u16 m_uv2;    // the third
   u16 m_uv3;    // never read (a quad's fourth UV)
   // m_flags (every face's): bits 11-12 the depth's bias, in 32 entries
-  // (signed), bit TWO_SIDED_BIT drawn from behind, FLAG_DARK_BEHIND
+  // (signed), bit FACE_TRI_TWO_SIDED_BIT drawn from behind, FLAG_DARK_BEHIND
   enum {
     FLAG_DARK_BEHIND = 0x80, // darker from behind
-    FLAG_MIPMAP = 0x200,     // its UVs halved by its depth (the cells' drawers)
-    MIPMAP_LEVELS = 4,       // the halvings' count, the full size included
-    TWO_SIDED_BIT = 30
+    FLAG_MIPMAP = 0x200      // its UVs halved by its depth (the cells' drawers)
   };
   u32 m_flags;
 };
@@ -150,18 +151,20 @@ struct MeshColour {
   }
 } __attribute__((aligned(4)));
 
+#define MESH_FACE_LAST_POINT_MASK 0x18000000
+#define MESH_FACE_LAST_POINT_SHIFT 27
+// m_colour's (and m_colours') colour, the code above
+#define MESH_FACE_COLOUR_MASK 0xFFFFFF
+
 struct MeshFace {
   // m_flags' bits 27-28: its last point's index (3, a quad; 2, a triangle)
   enum {
-    LAST_POINT_MASK = 0x18000000,
-    LAST_POINT_SHIFT = 27,
-    LAST_POINT_TRIANGLE = 2 << LAST_POINT_SHIFT,
-    LAST_POINT_QUAD = 3 << LAST_POINT_SHIFT,
+    LAST_POINT_TRIANGLE = 2 << MESH_FACE_LAST_POINT_SHIFT,
+    LAST_POINT_QUAD = 3 << MESH_FACE_LAST_POINT_SHIFT,
     // FLAG_COLOURED alone: its colour in m_colour; with FLAG_SHADED, its
     // corners' in m_colours (CanimSide's reads)
     FLAG_SHADED = 4,
-    FLAG_COLOURED = 0x20000,
-    COLOUR_MASK = 0xFFFFFF // m_colour's (and m_colours') colour, the code above
+    FLAG_COLOURED = 0x20000
   };
 
   u16 m_points[4];
@@ -267,17 +270,27 @@ struct ModelMesh {
   void DrawFT4Faces(Matrix *e, int d);
 };
 
+// a colour word's grey: textures left as they are
+#define MODEL_COLOUR_NEUTRAL 0x808080
+// m_codes' words: the kind (gModelDrawByKind's index) and the faces' count
+#define MODEL_CODE_KIND_MASK 0x3F
+#define MODEL_CODE_COUNT_SHIFT 6
+// the codes drawn at most (Model::DrawFaces, DrawCells)
+#define MODEL_MAX_RUNS 25
+#define MODEL_KIND_COUNT 25 // the face kinds (Model::KIND_*)
+// The scratchpad (SCRATCHPAD) as the drawers use it: Model::DrawFaces's
+// copy of the points and faces from its start, Model::DrawCells's table
+// (its shift, its ordering table and the cells' visible flags), the matrix
+// Model::SetMatrix builds and the stack Model::Draw moves there
+#define MODEL_SPAD_CELL_SHIFT 0x0
+#define MODEL_SPAD_CELL_OT 0x4
+#define MODEL_SPAD_CELL_VISIBLE 0x8
+#define MODEL_SPAD_COPY_SIZE 0x378 // the copy's room, before the matrix
+#define MODEL_SPAD_MATRIX 0x3E0
+#define MODEL_SPAD_STACK 0x3F0
+
 // A model (gModels' items)
 struct Model {
-  enum {
-    COLOUR_NEUTRAL = 0x808080 // a colour word's grey: textures left as they are
-  };
-  // m_codes' words: the kind (gModelDrawByKind's index) and the faces' count
-  enum {
-    CODE_KIND_MASK = 0x3F,
-    CODE_COUNT_SHIFT = 6,
-    MAX_RUNS = 25 // the codes drawn at most (Model::DrawFaces, DrawCells)
-  };
   // The face kinds, the drawers' tables' indices (0-4 have no drawer)
   enum {
     KIND_F3 = 5,
@@ -299,20 +312,7 @@ struct Model {
     KIND_FT3_ENV,
     KIND_GT3_ENV,
     KIND_FT4_ENV,
-    KIND_GT4_ENV,
-    KIND_COUNT
-  };
-  // The scratchpad (SCRATCHPAD) as the drawers use it: Model::DrawFaces's
-  // copy of the points and faces from its start, Model::DrawCells's table
-  // (its shift, its ordering table and the cells' visible flags), the matrix
-  // Model::SetMatrix builds and the stack Model::Draw moves there
-  enum {
-    SPAD_CELL_SHIFT = 0x0,
-    SPAD_CELL_OT = 0x4,
-    SPAD_CELL_VISIBLE = 0x8,
-    SPAD_COPY_SIZE = 0x378, // the copy's room, before the matrix
-    SPAD_MATRIX = 0x3E0,
-    SPAD_STACK = 0x3F0
+    KIND_GT4_ENV
   };
   short m_unused00;  // never read or written
   ModelMesh *m_mesh; // 0x04

@@ -1822,7 +1822,7 @@ void Mr3Pic::Draw() {
       u32 points23 = face->m_p23;
       int semiTrans = (flags >> 3) & GPU_SEMI_TRANS; // from the face's bit 4
 
-      if ((flags & MeshFace::LAST_POINT_MASK) ==
+      if ((flags & MESH_FACE_LAST_POINT_MASK) ==
           MeshFace::LAST_POINT_TRIANGLE) {
         packet[0] = 4 << GPU_TAG_LEN_SHIFT;
         packet[1] = face->m_colour;

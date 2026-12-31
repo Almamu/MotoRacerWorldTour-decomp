@@ -54,19 +54,19 @@ void CanimSide::Start(int duration, int dir, int snap, int late) {
         if ((face->m_flags &
              (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) ==
             MeshFace::FLAG_COLOURED) {
-          *colour &= ~MeshFace::COLOUR_MASK;
-          *colour |= face->m_colour & MeshFace::COLOUR_MASK;
+          *colour &= ~MESH_FACE_COLOUR_MASK;
+          *colour |= face->m_colour & MESH_FACE_COLOUR_MASK;
         }
-        k = (face->m_flags & MeshFace::LAST_POINT_MASK) >>
-            MeshFace::LAST_POINT_SHIFT;
+        k = (face->m_flags & MESH_FACE_LAST_POINT_MASK) >>
+            MESH_FACE_LAST_POINT_SHIFT;
         do {
           u8 *uByte, *vByte;
 
           if ((face->m_flags &
                (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) ==
               (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) {
-            ((u32 *)poly)[k + 2] &= ~MeshFace::COLOUR_MASK;
-            ((u32 *)poly)[k + 2] |= face->m_colours[k] & MeshFace::COLOUR_MASK;
+            ((u32 *)poly)[k + 2] &= ~MESH_FACE_COLOUR_MASK;
+            ((u32 *)poly)[k + 2] |= face->m_colours[k] & MESH_FACE_COLOUR_MASK;
           }
           vByte = &poly->m_u[k];
           uByte = vByte;
@@ -118,18 +118,18 @@ void CanimSide::ApplyKey() {
       flags = face->m_flags;
       if ((flags & (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) ==
           MeshFace::FLAG_COLOURED) {
-        face->m_colour &= ~MeshFace::COLOUR_MASK;
-        face->m_colour |= keyPoly->m_rgb[0] & MeshFace::COLOUR_MASK;
+        face->m_colour &= ~MESH_FACE_COLOUR_MASK;
+        face->m_colour |= keyPoly->m_rgb[0] & MESH_FACE_COLOUR_MASK;
       }
-      k = (flags & MeshFace::LAST_POINT_MASK) >> MeshFace::LAST_POINT_SHIFT;
+      k = (flags & MESH_FACE_LAST_POINT_MASK) >> MESH_FACE_LAST_POINT_SHIFT;
       do {
         u8 u, v;
 
         if ((face->m_flags &
              (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) ==
             (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) {
-          face->m_colours[k] &= ~MeshFace::COLOUR_MASK;
-          face->m_colours[k] |= ((u32 *)keyPoly)[k + 2] & MeshFace::COLOUR_MASK;
+          face->m_colours[k] &= ~MESH_FACE_COLOUR_MASK;
+          face->m_colours[k] |= ((u32 *)keyPoly)[k + 2] & MESH_FACE_COLOUR_MASK;
         }
         u = keyPoly->m_u[k];
         v = keyPoly->m_v[k];
@@ -174,18 +174,18 @@ void CanimSide::KeepState() {
 
     if ((face->m_flags & (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) ==
         MeshFace::FLAG_COLOURED) {
-      *colour &= ~MeshFace::COLOUR_MASK;
-      *colour |= face->m_colour & MeshFace::COLOUR_MASK;
+      *colour &= ~MESH_FACE_COLOUR_MASK;
+      *colour |= face->m_colour & MESH_FACE_COLOUR_MASK;
     }
-    k = (face->m_flags & MeshFace::LAST_POINT_MASK) >>
-        MeshFace::LAST_POINT_SHIFT;
+    k = (face->m_flags & MESH_FACE_LAST_POINT_MASK) >>
+        MESH_FACE_LAST_POINT_SHIFT;
     do {
       u8 *uByte, *vByte;
 
       if ((face->m_flags & (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) ==
           (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) {
-        ((u32 *)poly)[k + 2] &= ~MeshFace::COLOUR_MASK;
-        ((u32 *)poly)[k + 2] |= face->m_colours[k] & MeshFace::COLOUR_MASK;
+        ((u32 *)poly)[k + 2] &= ~MESH_FACE_COLOUR_MASK;
+        ((u32 *)poly)[k + 2] |= face->m_colours[k] & MESH_FACE_COLOUR_MASK;
       }
       // k + poly, then + 4: the original adds the index first (poly->m_v + k
       // gives poly + k shared with uByte, then + 4 in another order).
@@ -230,18 +230,18 @@ int CanimSide::SetPrims(CanimSideKey *key, Model *model) {
 
     if ((face->m_flags & (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) ==
         MeshFace::FLAG_COLOURED) {
-      face->m_colour &= ~MeshFace::COLOUR_MASK;
-      face->m_colour |= poly->m_rgb[0] & MeshFace::COLOUR_MASK;
+      face->m_colour &= ~MESH_FACE_COLOUR_MASK;
+      face->m_colour |= poly->m_rgb[0] & MESH_FACE_COLOUR_MASK;
     }
-    k = (face->m_flags & MeshFace::LAST_POINT_MASK) >>
-        MeshFace::LAST_POINT_SHIFT;
+    k = (face->m_flags & MESH_FACE_LAST_POINT_MASK) >>
+        MESH_FACE_LAST_POINT_SHIFT;
     do {
       u8 u, v;
 
       if ((face->m_flags & (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) ==
           (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) {
-        face->m_colours[k] &= ~MeshFace::COLOUR_MASK;
-        face->m_colours[k] |= ((u32 *)poly)[k + 2] & MeshFace::COLOUR_MASK;
+        face->m_colours[k] &= ~MESH_FACE_COLOUR_MASK;
+        face->m_colours[k] |= ((u32 *)poly)[k + 2] & MESH_FACE_COLOUR_MASK;
       }
       u = poly->m_u[k];
       v = poly->m_v[k];
@@ -310,7 +310,7 @@ int CanimSide::BlendPrims(CanimSideKey *key, Model *model) {
           from->m_rgbc[0][2] +
           (to->m_rgbc[0][2] - from->m_rgbc[0][2]) * m_progress / PROGRESS_END;
     }
-    k = (flags & MeshFace::LAST_POINT_MASK) >> MeshFace::LAST_POINT_SHIFT;
+    k = (flags & MESH_FACE_LAST_POINT_MASK) >> MESH_FACE_LAST_POINT_SHIFT;
     do {
       u8 u, v;
 

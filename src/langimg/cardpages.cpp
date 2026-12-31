@@ -336,17 +336,17 @@ void CardTask::Reset() {
 }
 
 void CardTask::ClearWidget() {
-  *m_widgetState &= ~(Widget::STATE_BITS << 16);
+  *m_widgetState &= ~(WIDGET_STATE_BITS << 16);
   m_scene->SetButtonImage();
 }
 
 void CardTask::ShowButtons() {
   m_buttons[0]->m_object->m_flags |= Cobjet::FLAG_SHOWN;
   m_buttons[1]->m_object->m_flags |= Cobjet::FLAG_SHOWN;
-  *(int *)m_buttons[0] = (*(int *)m_buttons[0] & ~(Widget::STATE_BITS << 16)) |
-                         Widget::STATE_PRESSABLE << 16;
-  *(int *)m_buttons[1] = (*(int *)m_buttons[1] & ~(Widget::STATE_BITS << 16)) |
-                         Widget::STATE_PRESSABLE << 16;
+  *(int *)m_buttons[0] = (*(int *)m_buttons[0] & ~(WIDGET_STATE_BITS << 16)) |
+                         WIDGET_STATE_PRESSABLE << 16;
+  *(int *)m_buttons[1] = (*(int *)m_buttons[1] & ~(WIDGET_STATE_BITS << 16)) |
+                         WIDGET_STATE_PRESSABLE << 16;
   m_scene->SetButtonImage();
   *m_answer = 0;
 }
@@ -354,8 +354,8 @@ void CardTask::ShowButtons() {
 void CardTask::HideButtons() {
   m_buttons[0]->m_object->m_flags &= ~Cobjet::FLAG_SHOWN;
   m_buttons[1]->m_object->m_flags &= ~Cobjet::FLAG_SHOWN;
-  *(int *)m_buttons[0] &= ~(Widget::STATE_BITS << 16);
-  *(int *)m_buttons[1] &= ~(Widget::STATE_BITS << 16);
+  *(int *)m_buttons[0] &= ~(WIDGET_STATE_BITS << 16);
+  *(int *)m_buttons[1] &= ~(WIDGET_STATE_BITS << 16);
   m_scene->SetButtonImage();
 }
 

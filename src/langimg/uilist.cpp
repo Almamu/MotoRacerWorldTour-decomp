@@ -34,7 +34,7 @@ void UiList::Draw(int x, int y, int align) {
 
   x += gScreen->x;
   y += gScreen->y;
-  switch (align & VrmTexture::ALIGN_ACROSS) {
+  switch (align & VRM_TEXTURE_ALIGN_ACROSS) {
   case VrmTexture::ALIGN_CENTRE:
     x -= w / 2;
     break;
@@ -42,7 +42,7 @@ void UiList::Draw(int x, int y, int align) {
     x -= w;
     break;
   }
-  switch (align & VrmTexture::ALIGN_DOWN) {
+  switch (align & VRM_TEXTURE_ALIGN_DOWN) {
   case VrmTexture::ALIGN_MIDDLE:
     y -= h / 2;
     break;

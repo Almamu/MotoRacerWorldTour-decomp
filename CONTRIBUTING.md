@@ -153,9 +153,11 @@ state, a mode, a flag bit, an error code, a table's size. Name it.
   writes its constants: a lone size, limit or count (`RACE_MAX_ENTRIES`),
   a magic word or file signature (`LZSS_MAGIC`), a hardware or GPU code
   (`GPU_POLY_FT4`), a mask or shift picking a part of a field, a scale, an
-  address, a default value, a "none" value. A one-member `enum`, or one
-  grouping unrelated values, is a set of `#define`s instead. A value that
-  is an expression is in parentheses.
+  address, a default value, the "none" of a field that holds a number or
+  an index (a "none" among a set of alternatives stays in their enum). A
+  count of an enum's alternatives is a `#define` too (`CAMERA_VIEW_COUNT`).
+  A one-member `enum`, or one grouping unrelated values, is a set of
+  `#define`s instead. A value that is an expression is in parentheses.
 - A `#define`'s prefix is its owner's name in `UPPER_CASE`, with an
   underscore between the name's words and without a class-marking leading
   `C` before a capital: `COLL_FACE_EDGE_COUNT` (`CollFace`),

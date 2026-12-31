@@ -61,6 +61,11 @@ struct WidgetControl {
   void ListStep(ScenePage *page, int dir, Widget *widget);
 };
 
+// m_flags' state (WidgetWord::m_state): 0 it can't be focused
+#define WIDGET_STATE_BITS 0xF
+#define WIDGET_STATE_PRESSABLE 1
+#define WIDGET_SOUND_COUNT 8 // m_sounds' events (Widget::SOUND_*)
+
 // A widget (0x48 bytes, more by its action: WidgetPage, WidgetSet, WidgetBack,
 // WidgetStepper, WidgetText)
 struct Widget {
@@ -75,23 +80,20 @@ struct Widget {
     ACTION_TEXT          // a text typed in (WidgetText)
   };
 
-  // m_flags' state (WidgetWord::m_state): 0 it can't be focused
-  enum { STATE_BITS = 0xF, STATE_PRESSABLE = 1 };
   // m_sounds' events (Scene::PlaySound's)
   enum {
-    SOUND_FOCUS,      // focused, or a stepper stepped
-    SOUND_LIST,       // a list control stepped
-    SOUND_PRESS,      // pressed (a text: the next letter)
-    SOUND_BACK,       // ACTION_BACK (a text: the previous letter)
-    SOUND_PAGE,       // a page opened (the scene's m_pageSound)
-    SOUND_SET,        // ACTION_SET, or a value control stepped
-    SOUND_BACK_PAGE,  // back a page (the scene's m_backSound)
-    SOUND_FOCUS_MOVE, // the focus moved to it
-    SOUND_COUNT
+    SOUND_FOCUS,     // focused, or a stepper stepped
+    SOUND_LIST,      // a list control stepped
+    SOUND_PRESS,     // pressed (a text: the next letter)
+    SOUND_BACK,      // ACTION_BACK (a text: the previous letter)
+    SOUND_PAGE,      // a page opened (the scene's m_pageSound)
+    SOUND_SET,       // ACTION_SET, or a value control stepped
+    SOUND_BACK_PAGE, // back a page (the scene's m_backSound)
+    SOUND_FOCUS_MOVE // the focus moved to it
   };
 
   short m_action;    // ACTION_*
-  u16 m_flags;       // & STATE_BITS: its state (0 can't be focused)
+  u16 m_flags;       // & WIDGET_STATE_BITS: its state (0 can't be focused)
   u8 m_index;        // its index (WidgetControl::m_own)
   u8 m_pad05[3];     // nothing reads them
   char m_name[0x20]; // 0x08: also its action's binding
@@ -100,10 +102,10 @@ struct Widget {
   WidgetControl *m_controls; // 0x2C
   Script *m_scripts;         // 0x30: run when it's pressed
   int m_scriptCount;
-  int m_grey;               // 0x38: its colour when greyed out
-  s8 m_sounds[SOUND_COUNT]; // 0x3C: by the event (SOUND_*), or -1 for the
-                            // scene's
-  u8 m_pad44[4];            // nothing reads them
+  int m_grey;                      // 0x38: its colour when greyed out
+  s8 m_sounds[WIDGET_SOUND_COUNT]; // 0x3C: by the event (SOUND_*), or -1 for
+                                   // the scene's
+  u8 m_pad44[4];                   // nothing reads them
 
   // chunk_19: the widgets' controls, values and focus
   void ControlsPress(ScenePage *page, WidgetList *list, int dir);

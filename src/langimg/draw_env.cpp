@@ -80,7 +80,7 @@ void Model::DrawF3Env(FaceTri *face, SVector *points, int count) {
       facePacket->tag = 4 << GPU_TAG_LEN_SHIFT;
       GTE_MFC2(area, 24);
       if (area < 0) {
-        if ((flags >> FaceTri::TWO_SIDED_BIT) & 1) {
+        if ((flags >> FACE_TRI_TWO_SIDED_BIT) & 1) {
           if (flags & FaceTri::FLAG_DARK_BEHIND) {
             colour = (colour >> 1) + ((GPU_POLY_F3 >> 1) << GPU_CODE_SHIFT);
           }
@@ -98,7 +98,7 @@ void Model::DrawF3Env(FaceTri *face, SVector *points, int count) {
 
         packet->tag = 7 << GPU_TAG_LEN_SHIFT;
         packet->rgbc = ((GPU_POLY_FT3 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) |
-                       Model::COLOUR_NEUTRAL;
+                       MODEL_COLOUR_NEUTRAL;
         depthBias = (int)((flags << 19) & 0xC0000000) >> 25;
         packet->uv0.h.attr = clut;
         packet->uv1.h.attr = tpage;
@@ -214,7 +214,7 @@ void Model::DrawF4Env(FaceQuad *face, SVector *points, int count) {
         gte_nclip_b();
         GTE_MFC2(secondHalf, 24);
         if (secondHalf >= -12) {
-          if ((flags >> FaceTri::TWO_SIDED_BIT) & 1) {
+          if ((flags >> FACE_TRI_TWO_SIDED_BIT) & 1) {
             if (flags & FaceTri::FLAG_DARK_BEHIND) {
               facePacket->rgbc =
                   (colour >> 1) + ((GPU_POLY_F4 >> 1) << GPU_CODE_SHIFT);
@@ -233,7 +233,7 @@ void Model::DrawF4Env(FaceQuad *face, SVector *points, int count) {
         packet->tag = 9 << GPU_TAG_LEN_SHIFT;
         depthBias = (int)((flags << 19) & 0xC0000000) >> 25;
         packet->rgbc = ((GPU_POLY_FT4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) |
-                       Model::COLOUR_NEUTRAL;
+                       MODEL_COLOUR_NEUTRAL;
         packet->uv0.h.attr = clut;
         packet->uv1.h.attr = tpage;
         GTE_MFC2(averageZ, 7);
@@ -328,7 +328,7 @@ void Model::DrawG3Env(FaceTriG *face, SVector *points, int count) {
       facePacket->rgb2 = colour2;
       GTE_MFC2(area, 24);
       if (area < 0) {
-        if ((flags >> FaceTri::TWO_SIDED_BIT) & 1) {
+        if ((flags >> FACE_TRI_TWO_SIDED_BIT) & 1) {
           if (flags & FaceTri::FLAG_DARK_BEHIND) {
             facePacket->rgbc0 =
                 (colour0 >> 1) + ((GPU_POLY_G3 >> 1) << GPU_CODE_SHIFT);
@@ -348,7 +348,7 @@ void Model::DrawG3Env(FaceTriG *face, SVector *points, int count) {
         depth = (int)((flags << 19) & 0xC0000000) >> 25;
         packet->tag = 7 << GPU_TAG_LEN_SHIFT;
         packet->rgbc = ((GPU_POLY_FT3 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) |
-                       Model::COLOUR_NEUTRAL;
+                       MODEL_COLOUR_NEUTRAL;
         packet->uv0.h.attr = clut;
         packet->uv1.h.attr = tpage;
         GTE_MFC2(averageZ, 7);
@@ -462,7 +462,7 @@ void Model::DrawG4Env(FaceQuadG *face, SVector *points, int count) {
         gte_nclip_b();
         GTE_MFC2(secondHalf, 24);
         if (secondHalf >= -12) {
-          if ((flags >> FaceTri::TWO_SIDED_BIT) & 1) {
+          if ((flags >> FACE_TRI_TWO_SIDED_BIT) & 1) {
             if (flags & FaceTri::FLAG_DARK_BEHIND) {
               colour0 = (colour0 >> 1) + ((GPU_POLY_G4 >> 1) << GPU_CODE_SHIFT);
               colour1 >>= 1;
@@ -485,7 +485,7 @@ void Model::DrawG4Env(FaceQuadG *face, SVector *points, int count) {
         faceOut->rgb3 = colour2;
         packet->tag = 9 << GPU_TAG_LEN_SHIFT;
         packet->rgbc = ((GPU_POLY_FT4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) |
-                       Model::COLOUR_NEUTRAL;
+                       MODEL_COLOUR_NEUTRAL;
         packet->uv0.h.attr = clut;
         packet->uv1.h.attr = tpage;
         GTE_MFC2(averageZ, 7);
@@ -580,7 +580,7 @@ void Model::DrawFT3Env(FaceTri *face, SVector *points, int count) {
         facePacket->uv1.both = uv1;
         facePacket->uv2.h.uv = uv2;
       }
-      if (!((flags >> FaceTri::TWO_SIDED_BIT) & 1)) {
+      if (!((flags >> FACE_TRI_TWO_SIDED_BIT) & 1)) {
         GTE_MFC2(area, 24);
         if (area < 0) {
           continue;
@@ -594,7 +594,7 @@ void Model::DrawFT3Env(FaceTri *face, SVector *points, int count) {
 
         packet->tag = 7 << GPU_TAG_LEN_SHIFT;
         packet->rgbc = ((GPU_POLY_FT3 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) |
-                       Model::COLOUR_NEUTRAL;
+                       MODEL_COLOUR_NEUTRAL;
         depth = (int)((flags << 19) & 0xC0000000) >> 25;
         packet->uv0.h.attr = clut;
         packet->uv1.h.attr = tpage;
@@ -713,7 +713,7 @@ void Model::DrawFT4Env(FaceQuad *face, SVector *points, int count) {
       }
       GTE_SWC2(14, 32, faceCorners);
       GTE_SWC2(14, 32, envPacket);
-      if (!((flags >> FaceTri::TWO_SIDED_BIT) & 1)) {
+      if (!((flags >> FACE_TRI_TWO_SIDED_BIT) & 1)) {
         if (area < 0) {
           gte_nclip_b();
           GTE_MFC2(secondHalf, 24);
@@ -728,7 +728,7 @@ void Model::DrawFT4Env(FaceQuad *face, SVector *points, int count) {
 
         packet->tag = 9 << GPU_TAG_LEN_SHIFT;
         packet->rgbc = ((GPU_POLY_FT4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) |
-                       Model::COLOUR_NEUTRAL;
+                       MODEL_COLOUR_NEUTRAL;
         depth = (int)((flags << 19) & 0xC0000000) >> 25;
         packet->uv0.h.attr = clut;
         packet->uv1.h.attr = tpage;
@@ -820,7 +820,7 @@ void Model::DrawGT3Env(FaceTriG *face, SVector *points, int count) {
       facePacket->rgbc0 = colour0;
       facePacket->rgb1 = colour1;
       facePacket->rgb2 = colour2;
-      if (!((flags >> FaceTri::TWO_SIDED_BIT) & 1)) {
+      if (!((flags >> FACE_TRI_TWO_SIDED_BIT) & 1)) {
         GTE_MFC2(area, 24);
         if (area < 0) {
           continue;
@@ -836,7 +836,7 @@ void Model::DrawGT3Env(FaceTriG *face, SVector *points, int count) {
 
         packet->tag = 7 << GPU_TAG_LEN_SHIFT;
         packet->rgbc = ((GPU_POLY_FT3 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) |
-                       Model::COLOUR_NEUTRAL;
+                       MODEL_COLOUR_NEUTRAL;
         depth = (int)((flags << 19) & 0xC0000000) >> 25;
         packet->uv0.h.attr = clut;
         packet->uv1.h.attr = tpage;
@@ -970,7 +970,7 @@ void Model::DrawGT4Env(FaceQuadG *face, SVector *points, int count) {
       }
       GTE_SWC2(14, 44, faceOut);
       GTE_SWC2(14, 32, envPacket);
-      if (!((flags >> FaceTri::TWO_SIDED_BIT) & 1)) {
+      if (!((flags >> FACE_TRI_TWO_SIDED_BIT) & 1)) {
         if (area < 0) {
           gte_nclip_b();
           GTE_MFC2(secondHalf, 24);
@@ -990,7 +990,7 @@ void Model::DrawGT4Env(FaceQuadG *face, SVector *points, int count) {
         faceOut->rgb3 = colour2;
         packet->tag = 9 << GPU_TAG_LEN_SHIFT;
         packet->rgbc = ((GPU_POLY_FT4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) |
-                       Model::COLOUR_NEUTRAL;
+                       MODEL_COLOUR_NEUTRAL;
         packet->uv0.h.attr = clut;
         packet->uv1.h.attr = tpage;
         GTE_MFC2(averageZ, 7);

@@ -257,7 +257,7 @@ int Font::DrawKerned(const char *text, int x, int y) {
     penY = y;
     width = size >> 16;
     height = size & 0xFFFF;
-    switch ((u32)(flags & ALIGN_MASK)) {
+    switch ((u32)(flags & FONT_ALIGN_MASK)) {
     case ALIGN_LEFT:
       penX = x;
       break;
@@ -302,7 +302,7 @@ int Font::DrawKerned(const char *text, int x, int y) {
     switch (character) {
     case '\n':
       penY += lineHeight;
-      switch ((u32)(flags & ALIGN_MASK)) {
+      switch ((u32)(flags & FONT_ALIGN_MASK)) {
       case ALIGN_LEFT:
         penX = x;
         break;
@@ -313,7 +313,7 @@ int Font::DrawKerned(const char *text, int x, int y) {
         penX = x + (width - font->LineWidthKerned(cursor));
         break;
       }
-      switch (flags & ANCHOR_X_MASK) {
+      switch (flags & FONT_ANCHOR_X_MASK) {
       case ANCHOR_X_MIDDLE:
         penX -= width >> 1;
         break;
@@ -402,7 +402,7 @@ int Font::DrawKerned(const char *text, int x, int y) {
     prev = character;
   }
   {
-    u32 rateBits = (mode & MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
+    u32 rateBits = (mode & FONT_MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
     u32 pageBits = font->m_tpage & (GPU_TPAGE_MASK & ~GPU_DRAW_RATE);
 
     packet[1] = (pageBits | rateBits) |
@@ -422,7 +422,7 @@ int Font::DrawKerned(const char *text, int x, int y) {
     height = maxHeight;
   }
   packet[0] = 1 << GPU_TAG_LEN_SHIFT;
-  u32 modeWord = (mode & MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT |
+  u32 modeWord = (mode & FONT_MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT |
                  (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
   packet[1] = modeWord;
   {
@@ -580,7 +580,7 @@ void Font::Draw(const char *text, int x, int y, RECT *box) {
       }
     }
     {
-      u32 rateBits = (s_mode & MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
+      u32 rateBits = (s_mode & FONT_MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
       u32 pageBits = m_tpage & (GPU_TPAGE_MASK & ~GPU_DRAW_RATE);
 
       packet[1] = (pageBits | rateBits) |
@@ -780,7 +780,7 @@ inline void Font::SetSpriteColour(u32 *packet) {
                  NoFold(((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT))) |
                 s_grey;
   } else {
-    switch (mode & MODE_RATE_MASK) {
+    switch (mode & FONT_MODE_RATE_MASK) {
     case GREY_ALL:
       packet[1] = (s_grey << 16) |
                   ((s_grey << 8) | NoFold((GPU_SPRT << GPU_CODE_SHIFT))) |
@@ -930,7 +930,7 @@ int Font::DrawEditing(char *text, int x, int y, int editIndex, s8 *choice,
     s_grey = savedGrey;
   }
   m_tpage &= ~GPU_DRAW_RATE;
-  m_tpage |= (s_mode & MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
+  m_tpage |= (s_mode & FONT_MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
   {
     u32 *packet = (u32 *)gPacketNext;
     int otLength;
@@ -963,7 +963,7 @@ int Font::DrawText(const char *text, int x, int y) {
   s_box.x = 0;
   s_box.y = 0;
   size = 0;
-  switch ((u32)(s_flags & DRAWER_MASK)) {
+  switch ((u32)(s_flags & FONT_DRAWER_MASK)) {
   case DRAWER_KERNED:
     size = DrawKerned(text, x, y);
     break;
@@ -989,7 +989,7 @@ void Font::SetColour(void) {
     colour = ((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) | (s_grey << 16) |
              (s_grey << 8) | s_grey;
   } else {
-    mode &= MODE_RATE_MASK;
+    mode &= FONT_MODE_RATE_MASK;
     switch (mode) {
     case GREY_ALL:
       colour = (s_grey << 16) | (s_grey << 8) | s_grey;

@@ -255,13 +255,13 @@ void CobjetText::DrawLetters(int page, int x, int y) {
               u_long *p;
               int code;
 
-              switch (align & Font::ANCHOR_X_MASK) {
+              switch (align & FONT_ANCHOR_X_MASK) {
               case Font::ANCHOR_X_MIDDLE:
                 w /= 2;
               case Font::ANCHOR_X_RIGHT:
                 x0 -= w;
               }
-              switch (align & Font::ANCHOR_Y_MASK) {
+              switch (align & FONT_ANCHOR_Y_MASK) {
               case Font::ANCHOR_Y_MIDDLE:
                 h /= 2;
               case Font::ANCHOR_Y_BOTTOM:
@@ -391,7 +391,7 @@ void CobjetText::DrawItem(int page, int x, int y) {
           int code;
           int xh, xf, yh, yf;
 
-          switch (align & Font::ANCHOR_X_MASK) {
+          switch (align & FONT_ANCHOR_X_MASK) {
           case Font::ANCHOR_X_MIDDLE:
             w /= 2;
             xh = x - 1;
@@ -406,7 +406,7 @@ void CobjetText::DrawItem(int page, int x, int y) {
             x0 = x - 1;
             break;
           }
-          switch (align & Font::ANCHOR_Y_MASK) {
+          switch (align & FONT_ANCHOR_Y_MASK) {
           case Font::ANCHOR_Y_MIDDLE:
             h /= 2;
             yh = y - 1;

@@ -1172,7 +1172,7 @@ void CModuleGameMenu::OpenPage(const char *name, int title) {
           break;
         }
       } else {
-        ((WidgetWord *)retryWidget)->m_state = Widget::STATE_PRESSABLE;
+        ((WidgetWord *)retryWidget)->m_state = WIDGET_STATE_PRESSABLE;
       }
     }
   }
