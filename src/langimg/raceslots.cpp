@@ -41,7 +41,7 @@
 
 // The race's modules' slots owner (module.h's RaceSlots), this file's
 extern RaceSlots gMr3ModuleSlots;
-// The tracks' short names, by number (cardpages.cpp's, 18 of them), declared
+// The tracks' short names, by number (database.cpp's, 18 of them), declared
 // with 8 bytes: small data to GCC (-G8), so its address is one la (lui and
 // addiu together), as the original's
 extern char *gTrackShortNames[2];
