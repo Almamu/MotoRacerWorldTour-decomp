@@ -22,7 +22,7 @@ int InputStart(int multitap, int ports) {
     PadSetAct(gInputPorts.port[i], gInputMotors[i].motor,
               sizeof(gInputMotors[i].motor));
   }
-  InputStartCom();
+  PadStartCom();
   gInputPortCount = ports;
   gInputPortBufs = gInputBufs;
   gInputStartMultitap = multitap;

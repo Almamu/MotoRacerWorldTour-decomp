@@ -218,13 +218,10 @@ extern "C" {
 #endif
 
 /* Starting and stopping: the pads (and the game's memory cards) with ports
- * ports in use, multitap 0 (anything else isn't taken); libpad's
- * communication */
+ * ports in use, multitap 0 (anything else isn't taken) */
 int InputStart(int multitap, int ports);
 int InputInit(int multitap, int ports);
 int InputStop(void);
-void InputStartCom(void);
-void InputStopCom(void);
 /* The controllers found and counted, a port's checked again, its mode, its
  * main mode set (analog or not, INPUT_MAIN_MODE_TRIES tries) and its buffer
  * when a controller answered there */
