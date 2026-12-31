@@ -56,20 +56,12 @@ int CdControlB(u_char com, u_char *param, u_char *result);
 int CdReady(int mode, u_char *result);
 int VSync(int mode);
 
-#define CdlNop 0x01
 #define CdlSetloc 0x02
-#define CdlReadN 0x06
-#define CdlSetmode 0x0E
 #define CdlStatShellOpen 0x10
-#define CdlPause 0x09
 #define CdlModeSize0 0x10
-#define CdlModeSize1 0x20
 #define CdlStatPlay 0x80
 #define CdlStatSeek 0x40
 #define CdlStatRead 0x20
-#define CdlDataReady 1
-#define CdlComplete 2
-#define CdlDiskError 5
 
 void cb_data(void);
 int cd_read_retry(int mode);

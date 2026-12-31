@@ -142,13 +142,26 @@ git merge origin/main
 Don't leave magic numbers where the value has a meaning: an opcode, a
 state, a mode, a flag bit, an error code, a table's size. Name it.
 
-- A set of related values (states, kinds, opcodes, error codes) is an
-  `enum` in the class it belongs to, with `UPPER_CASE` names sharing a
-  prefix: `ScriptOp::OP_ADD`, `ScriptOp::KIND_VARIABLE`,
+- An `enum` is only for a set of related alternatives of one value
+  (states, kinds, modes, commands, opcodes, results) or the bits of one
+  flags field, in the class it belongs to, with `UPPER_CASE` names sharing
+  a prefix: `ScriptOp::OP_ADD`, `ScriptOp::KIND_VARIABLE`,
   `Script::ERROR_UNSET`. Use a free `enum` only when no class owns it.
-- Flag bits are enum values too (`FLAG_X = 0x10`), tested as
+- Flag bits are enum values (`FLAG_X = 0x10`), tested as
   `m_flags & FLAG_X`.
-- A lone size or limit is a `const int` or an enum value, not a `#define`.
+- Everything else is a `#define` in the owner's header, the way the SDK
+  writes its constants: a lone size, limit or count (`RACE_MAX_ENTRIES`),
+  a magic word or file signature (`LZSS_MAGIC`), a hardware or GPU code
+  (`GPU_POLY_FT4`), a mask or shift picking a part of a field, a scale, an
+  address, a default value, a "none" value. A one-member `enum`, or one
+  grouping unrelated values, is a set of `#define`s instead. A value that
+  is an expression is in parentheses.
+- A `#define`'s prefix is its owner's name in `UPPER_CASE`, with an
+  underscore between the name's words and without a class-marking leading
+  `C` before a capital: `COLL_FACE_EDGE_COUNT` (`CollFace`),
+  `WORLD_VIEW_POOL_MAX_ITEMS` (`WorldView`), `MODULE_NAME_LENGTH`
+  (`CModule`), `COBJET_NO_SLOT` (`Cobjet`). A free one takes its
+  subsystem's (`GPU_`, `LZSS_`).
 - Keep a field's type as it is: an enum constant is compared with or
   stored in the field (a `u16 m_op` stays `u16`), so the layout and the
   loads don't change.

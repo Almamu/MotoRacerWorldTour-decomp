@@ -81,40 +81,41 @@ typedef struct {
 // draw mode word's bits, as the game's packets write them (the SDK's libgpu
 // sets them through its setPoly*/setSprt* macros, which this build doesn't
 // have).
-enum {
-  GPU_TAG_ADDR_MASK = 0xFFFFFF, // a tag's next primitive's address
-  GPU_SEMI_TRANS = 0x02,        // a code's bit: semi-transparent
-  GPU_RAW_TEXTURE = 0x01,       // a code's bit: the texture not shaded
+#define GPU_TAG_ADDR_MASK 0xFFFFFF /* a tag's next primitive's address */
+#define GPU_SEMI_TRANS 0x02        /* a code's bit: semi-transparent */
+#define GPU_RAW_TEXTURE 0x01       /* a code's bit: the texture not shaded */
 
-  GPU_POLY_F3 = 0x20,
-  GPU_POLY_FT3 = 0x24,
-  GPU_POLY_F4 = 0x28,
-  GPU_POLY_FT4 = 0x2C,
-  GPU_POLY_G3 = 0x30,
-  GPU_POLY_GT3 = 0x34,
-  GPU_POLY_G4 = 0x38,
-  GPU_POLY_GT4 = 0x3C,
-  GPU_LINE_F2 = 0x40, // a flat line, two points
-  GPU_LINE_F3 = 0x48, // a flat polyline, three points ended by 0x55555555
-  GPU_LINE_F4 = 0x4C, // a flat polyline, four points ended by 0x55555555
-  GPU_TILE = 0x60,
-  GPU_SPRT = 0x64,
+#define GPU_POLY_F3 0x20
+#define GPU_POLY_FT3 0x24
+#define GPU_POLY_F4 0x28
+#define GPU_POLY_FT4 0x2C
+#define GPU_POLY_G3 0x30
+#define GPU_POLY_GT3 0x34
+#define GPU_POLY_G4 0x38
+#define GPU_POLY_GT4 0x3C
+#define GPU_LINE_F2 0x40 /* a flat line, two points */
+/* flat polylines, three and four points ended by GPU_POLYLINE_END */
+#define GPU_LINE_F3 0x48
+#define GPU_LINE_F4 0x4C
+#define GPU_TILE 0x60
+#define GPU_SPRT 0x64
 
-  GPU_DRAW_MODE = 0xE1,              // the texture page, rate, dithering
-  GPU_DRAW_AREA_TOP_LEFT = 0xE3,     // the drawing area's top left corner
-  GPU_DRAW_AREA_BOTTOM_RIGHT = 0xE4, // and its bottom right
-  GPU_DRAW_RATE = 0x60,        // the draw mode's semi-transparency rate bits
-  GPU_DRAW_RATE_SHIFT = 5,     // and their place
-  GPU_DRAW_DITHER = 0x200,     // the draw mode's dithering
-  GPU_DRAW_TO_DISPLAY = 0x400, // the draw mode's drawing to the shown area
-  GPU_CODE_SHIFT = 24,         // a code's place in its word
-  GPU_TAG_LEN_SHIFT = 24,      // a tag's word count's place (P_TAG's len)
-  GPU_TPAGE_MASK = 0x1FF,      // the draw mode word's texture page bits
-  GPU_AREA_COORD_MASK = 0x3FF, // a drawing area corner's x and y
-  GPU_AREA_Y_SHIFT = 10,       // and the y's place
+#define GPU_DRAW_MODE 0xE1              /* the texture page, rate, dithering */
+#define GPU_DRAW_AREA_TOP_LEFT 0xE3     /* the drawing area's top left corner */
+#define GPU_DRAW_AREA_BOTTOM_RIGHT 0xE4 /* and its bottom right */
+#define GPU_DRAW_RATE 0x60    /* the draw mode's semi-transparency rate bits */
+#define GPU_DRAW_RATE_SHIFT 5 /* and their place */
+#define GPU_DRAW_DITHER 0x200 /* the draw mode's dithering */
+/* the draw mode's drawing to the shown area */
+#define GPU_DRAW_TO_DISPLAY 0x400
+#define GPU_CODE_SHIFT 24         /* a code's place in its word */
+#define GPU_TAG_LEN_SHIFT 24      /* a tag's word count's place (P_TAG's len) */
+#define GPU_TPAGE_MASK 0x1FF      /* the draw mode word's texture page bits */
+#define GPU_AREA_COORD_MASK 0x3FF /* a drawing area corner's x and y */
+#define GPU_AREA_Y_SHIFT 10       /* and the y's place */
 
-  GPU_POLYLINE_END = 0x55555555 // the word after a polyline's last point
-};
+/* the word after a polyline's last point */
+#define GPU_POLYLINE_END 0x55555555
 
 #ifdef __cplusplus
 extern "C" {

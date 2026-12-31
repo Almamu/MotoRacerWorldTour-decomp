@@ -46,29 +46,25 @@ typedef struct {
 } SpuVoiceAttr;
 
 /* SpuVoiceAttr's mask */
-enum {
-  SPU_VOICE_VOLL = 1 << 0,
-  SPU_VOICE_VOLR = 1 << 1,
-  SPU_VOICE_PITCH = 1 << 4,
-  SPU_VOICE_WDSA = 1 << 7,
-  SPU_VOICE_LSAX = 1 << 16,
-  SPU_VOICE_ADSR_ADSR1 = 1 << 17,
-  SPU_VOICE_ADSR_ADSR2 = 1 << 18
-};
+#define SPU_VOICE_VOLL (1 << 0)
+#define SPU_VOICE_VOLR (1 << 1)
+#define SPU_VOICE_PITCH (1 << 4)
+#define SPU_VOICE_WDSA (1 << 7)
+#define SPU_VOICE_LSAX (1 << 16)
+#define SPU_VOICE_ADSR_ADSR1 (1 << 17)
+#define SPU_VOICE_ADSR_ADSR2 (1 << 18)
 
 /* SpuSetReverbModeType's modes */
-enum {
-  SPU_REV_MODE_OFF,
-  SPU_REV_MODE_ROOM,
-  SPU_REV_MODE_STUDIO_A,
-  SPU_REV_MODE_STUDIO_B,
-  SPU_REV_MODE_STUDIO_C,
-  SPU_REV_MODE_HALL,
-  SPU_REV_MODE_SPACE,
-  SPU_REV_MODE_ECHO,
-  SPU_REV_MODE_DELAY,
-  SPU_REV_MODE_PIPE
-};
+#define SPU_REV_MODE_OFF 0
+#define SPU_REV_MODE_ROOM 1
+#define SPU_REV_MODE_STUDIO_A 2
+#define SPU_REV_MODE_STUDIO_B 3
+#define SPU_REV_MODE_STUDIO_C 4
+#define SPU_REV_MODE_HALL 5
+#define SPU_REV_MODE_SPACE 6
+#define SPU_REV_MODE_ECHO 7
+#define SPU_REV_MODE_DELAY 8
+#define SPU_REV_MODE_PIPE 9
 
 #ifdef __cplusplus
 extern "C" {
