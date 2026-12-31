@@ -58,24 +58,24 @@ void Dashboard::Draw(int wide) {
     y = 0x25;
   }
   if (m_warn) {
-    DrawSprite(0x9A, 0x4C, 0x25, -1, ONE, 0xFF);
+    DrawSprite(0x9A, 0x4C, 0x25, -1, ONE, RGB(0xFF, 0, 0));
   }
   if (m_shift) {
-    DrawSprite(0x9A, x, y, -1, ONE, 0xFF);
+    DrawSprite(0x9A, x, y, -1, ONE, RGB(0xFF, 0, 0));
   }
-  DrawSprite(0x99, 0xD, 0x25, -1, m_bar, 0xFFFFFF);
+  DrawSprite(0x99, 0xD, 0x25, -1, m_bar, RGB(0xFF, 0xFF, 0xFF));
   sprintf(buf, "%01i", m_gear);
   gSpriteMode = SPRITE_SEMI_TRANS;
   gSpriteLevel = SPRITE_LEVEL_NEUTRAL;
-  gSpriteColour.m_word = 0xFFFFFF;
+  gSpriteColour.m_word = RGB(0xFF, 0xFF, 0xFF);
   Font::s_flags = 0;
   if (Font::s_mode != Font::MODE_COLOUR || Font::s_grey) {
     Font::s_mode = Font::MODE_COLOUR;
     Font::s_grey = 0;
     Font::SetColour();
   }
-  if (Font::s_colour != 0xFFFF) {
-    Font::s_colour = 0xFFFF;
+  if (Font::s_colour != RGB(0xFF, 0xFF, 0)) {
+    Font::s_colour = RGB(0xFF, 0xFF, 0);
     Font::SetColour();
   }
   {
@@ -85,13 +85,13 @@ void Dashboard::Draw(int wide) {
     (*font)->Draw(buf, m_x + x - 2, m_y + y - 11, &textRect);
   }
   if (wide) {
-    DrawSprite(0x9B, 0x1B, 0x12, -1, ONE, 0x808080);
+    DrawSprite(0x9B, 0x1B, 0x12, -1, ONE, RGB(0x80, 0x80, 0x80));
     DrawNeedle();
-    DrawSprite(0x98, 0, 0, 0, ONE, 0x808080);
+    DrawSprite(0x98, 0, 0, 0, ONE, RGB(0x80, 0x80, 0x80));
   } else {
-    DrawSprite(0x9D, 0x49, 0x24, -1, ONE, 0x808080);
-    DrawSprite(0x9D, x - 3, y - 1, -1, ONE, 0x808080);
-    DrawSprite(0x9C, 0xC, 0x24, -1, ONE, 0x404040);
+    DrawSprite(0x9D, 0x49, 0x24, -1, ONE, RGB(0x80, 0x80, 0x80));
+    DrawSprite(0x9D, x - 3, y - 1, -1, ONE, RGB(0x80, 0x80, 0x80));
+    DrawSprite(0x9C, 0xC, 0x24, -1, ONE, RGB(0x40, 0x40, 0x40));
   }
 }
 
@@ -101,7 +101,7 @@ void Dashboard::Draw(int wide) {
 /* Draws the needle: a quad turned by m_angle. */
 void Dashboard::DrawNeedle() {
   int angle = m_angle;
-  angle &= 0xFFF;
+  angle &= DEGREES(360) - 1;
   int cosX = (rcossin_tbl[angle][1] * m_scaleX) >> 12;
   int sinX = (rcossin_tbl[angle][0] * m_scaleX) >> 12;
   int cosY = -((rcossin_tbl[angle][1] * m_scaleY) >> 12);
@@ -126,14 +126,14 @@ void Dashboard::DrawNeedle() {
   ot = gOt;
   prim[1] = colour | (GPU_POLY_F4 << GPU_CODE_SHIFT);
   ot++;
-  prim[2] = XY(cx + ((tipX - widthX + 0x8000) >> 16),
-               cy + ((tipY + widthY + 0x8000) >> 16));
-  prim[3] = XY(cx + ((tipX + widthX + 0x8000) >> 16),
-               cy + ((tipY - widthY + 0x8000) >> 16));
-  prim[4] = XY(cx - ((tailX + tailWidthX + 0x8000) >> 16),
-               cy - ((tailY - tailWidthY + 0x8000) >> 16));
-  prim[5] = XY(cx - ((tailX - tailWidthX + 0x8000) >> 16),
-               cy - ((tailY + tailWidthY + 0x8000) >> 16));
+  prim[2] = XY(cx + ((tipX - widthX + FIXED16(0.5)) >> 16),
+               cy + ((tipY + widthY + FIXED16(0.5)) >> 16));
+  prim[3] = XY(cx + ((tipX + widthX + FIXED16(0.5)) >> 16),
+               cy + ((tipY - widthY + FIXED16(0.5)) >> 16));
+  prim[4] = XY(cx - ((tailX + tailWidthX + FIXED16(0.5)) >> 16),
+               cy - ((tailY - tailWidthY + FIXED16(0.5)) >> 16));
+  prim[5] = XY(cx - ((tailX - tailWidthX + FIXED16(0.5)) >> 16),
+               cy - ((tailY + tailWidthY + FIXED16(0.5)) >> 16));
   ADD_PRIM(ot, prim);
   gPacketNext = (u8 *)(prim + 6);
 }

@@ -9,10 +9,11 @@
 // placeholder name.
 
 #include "common.h"
+#include "langimg/units.h"
 #include <libgte.h>
 
-#define EASE_DEFAULT_RATE 0x3AE // Reset's rate
-#define EASE_DEFAULT_LEAD 0x333 // Reset's lead, 0.2 of the way
+#define EASE_DEFAULT_RATE FIXED(0.23) // Reset's rate
+#define EASE_DEFAULT_LEAD FIXED(0.2)  // Reset's lead, a part of the way
 
 // An eased value (0x1C bytes); the values are in 4096ths (libgte's ONE is 1.0,
 // the value's limit either way)

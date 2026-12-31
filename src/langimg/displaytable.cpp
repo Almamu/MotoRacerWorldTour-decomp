@@ -7,6 +7,7 @@
 #include "langimg/screen.h"
 #include "langimg/sprite.h"
 #include "langimg/ui.h"
+#include "langimg/units.h"
 #include "langimg/vecmath.h"
 #include "mulshift.h"
 #include <inline_c.h>
@@ -521,9 +522,9 @@ Screen *DisplayBase::SelectScreen(int i) {
     camera = screen->m_camera;
     gScreen = screen;
     gCamera = camera;
-    // the centre in 16.16, rounded (+ 0.5)
-    x = (screen->x << 16) + (screen->w << 15) + 0x8000;
-    y = (screen->y << 16) + (screen->h << 15) + 0x8000;
+    // the centre in 16.16, rounded
+    x = (screen->x << 16) + (screen->w << 15) + FIXED16(0.5);
+    y = (screen->y << 16) + (screen->h << 15) + FIXED16(0.5);
     GTE_CTC2(x, 24); // OFX
     GTE_CTC2(y, 25); // OFY
     screen->UpdateLens();
@@ -637,7 +638,7 @@ DisplayHolder *DisplayTable::Get(int i) {
  * in use, this file's .data (0x800C885C); gUnreadSpriteByte0 and 1 aren't
  * read. */
 u8 gSpriteMode = 0;
-u8 gSpriteLevel = 0x80;
+u8 gSpriteLevel = SPRITE_LEVEL_NEUTRAL;
 u8 gUnreadSpriteByte0 = 0; // (two bytes, not an array: GCC puts an array on 4)
 u8 gUnreadSpriteByte1 = 0;
 SpriteColour gSpriteColour = {{0, 0, 0}};
