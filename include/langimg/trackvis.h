@@ -46,8 +46,13 @@ struct TrackVis {
   void SetPlayer(int i);
   void Follow(int v);
   int Cell(WorldCell *c); // the map's cell at a world cell's place
-};
 
-extern TrackVis *gTrackVis;
+  // The level's (an SDF variable, bound by RaceSlots::Load)
+  static TrackVis *Get() { return s_instance; }
+
+private:
+  friend struct RaceSlots;
+  static TrackVis *s_instance;
+};
 
 #endif

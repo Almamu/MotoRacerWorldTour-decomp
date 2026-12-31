@@ -85,7 +85,7 @@ int Font::LineWidthKerned(const char *s) {
           }
         } else {
           if (m_kernScale != 0xFFFF && prev) {
-            int k = gKernTables->Table(m_kern)->Get(prev, c);
+            int k = KernTables::Get()->Table(m_kern)->Get(prev, c);
 
             if (k) {
               w += (short)(k * m_height) / m_kernScale;
@@ -169,7 +169,7 @@ int Font::TextSizeKerned(const char *s, u32 *size, short *first) {
           }
         } else {
           if (m_kernScale != 0xFFFF && prev) {
-            int k = gKernTables->Table(m_kern)->Get(prev, c);
+            int k = KernTables::Get()->Table(m_kern)->Get(prev, c);
 
             if (k) {
               w += (short)(k * m_height) / m_kernScale;
@@ -370,7 +370,7 @@ int Font::DrawKerned(const char *t, int x, int y) {
         }
       } else {
         if (f->m_kernScale != 0xFFFF && prev) {
-          int k = gKernTables->Table(f->m_kern)->Get(prev, c);
+          int k = KernTables::Get()->Table(f->m_kern)->Get(prev, c);
 
           if (k) {
             cx += k * f->m_height / f->m_kernScale;

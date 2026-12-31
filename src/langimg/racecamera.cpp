@@ -1578,7 +1578,7 @@ extern const ProbeOffset gCamProbeOffsets[5] = {
     {0, -11, 0}, {8, 0, 8}, {-8, 0, 8}, {-8, 0, -8}, {8, 0, -8}};
 extern const signed char gTrackWallProbes[20] = {0, 0, 0, 0, 1, 1, 0, 1, 1, 1,
                                                  1, 1, 1, 1, 1, 1, 1, 1, 0, 0};
-TrackList *gTrackList = 0;
+TrackList *TrackList::s_instance = 0;
 // collision.h's, on its face as the char * it's read through
 
 /* v kept on the floor: five probes around it walked to their cells; bit 0 when

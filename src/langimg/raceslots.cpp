@@ -236,7 +236,7 @@ int RaceSlots::Load() {
         &a->m_replayWords,
         &a->m_demo,
         &gMr3BufferSizes,
-        &gTrackVis,
+        &TrackVis::s_instance,
         &a->m_pics,
         &a->m_restarts,
     };
@@ -487,7 +487,7 @@ int Race::ChooseTrack() {
       gGameState.m_bike = 0;
       gGameState.m_aiSkill = 0;
     }
-    gGameState.m_laps = gTrackList->m_tracks[gGameState.m_track].m_laps;
+    gGameState.m_laps = TrackList::Get()->m_tracks[gGameState.m_track].m_laps;
   } else if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE) {
     SeriesRace *k = &gSeriesTable->m_races[gGameState.m_seriesEntry];
 
@@ -532,7 +532,7 @@ int Race::ChooseTrack() {
     if (gGameState.m_mode == GameState::MODE_TRAINING_SHADOW) {
       gGameState.m_laps = 1;
     } else {
-      gGameState.m_laps = gTrackList->m_tracks[gGameState.m_track].m_laps;
+      gGameState.m_laps = TrackList::Get()->m_tracks[gGameState.m_track].m_laps;
     }
     n = 1;
     p = &gGameState.m_seatBikes[1];
