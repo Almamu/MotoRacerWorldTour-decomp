@@ -267,13 +267,13 @@ void TrafficCar::Update(Traffic *pool, Track *track) {
     // shaded by the ground's kind
     switch ((u32)m_coll.m_face->m_surface & COLL_SURFACE_MASK) {
     case CollFace::SURFACE_SHADED_LIGHT:
-      shade = 0x6A797E;
+      shade = RGB(0x7E, 0x79, 0x6A);
       break;
     case CollFace::SURFACE_SHADED:
-      shade = 0x346A7C;
+      shade = RGB(0x7C, 0x6A, 0x34);
       break;
     default:
-      shade = 0x808080;
+      shade = RGB(0x80, 0x80, 0x80);
       break;
     }
     m_body->m_color = shade;
@@ -590,9 +590,9 @@ int Traffic::Spawn(int pattern, MotoBase *racer, Track *track, int behind) {
       int spanFrom, spanTo, at;
 
       if (behind) {
-        m_spawnAt = m_reachBehind + 0x3C000;
+        m_spawnAt = m_reachBehind + METRES(60);
       } else {
-        m_spawnAt = m_reachAhead - 0x3C000;
+        m_spawnAt = m_reachAhead - METRES(60);
       }
       PatternSpan(pattern, &spanFrom, &spanTo);
       at = racer->m_racePos.m_dist + m_spawnAt;
@@ -830,7 +830,7 @@ void Traffic::PatternSpan(int pattern, int *minDist, int *maxDist) {
       step = nextStep;
       nextStep = TrafficCar::s_scriptNext[script][step];
     } while (step != nextStep);
-    dist += 0x19000; // room for its car (tuning)
+    dist += METRES(25); // room for its car (tuning)
     if (*maxDist < dist) {
       *maxDist = dist;
     }
@@ -886,7 +886,7 @@ int Traffic::IsClear(int from, int to, Track *track, int margin, int racers,
   if (racers) {
     for (i = 0; i < m_racerCount; i++) {
       int racerDist = m_racers[i]->m_bike->m_racePos.m_dist;
-      int startGap = from - racerDist - 0x32000;
+      int startGap = from - racerDist - METRES(50);
       int endGap;
 
       if (half < startGap) {
@@ -895,7 +895,7 @@ int Traffic::IsClear(int from, int to, Track *track, int margin, int racers,
       if (startGap < -half) {
         startGap += track->m_lapLength;
       }
-      endGap = to - racerDist + 0x32000;
+      endGap = to - racerDist + METRES(50);
       if (half < endGap) {
         endGap -= track->m_lapLength;
       }
@@ -943,7 +943,7 @@ void Traffic::MakeWay(RaceEntry *entry, Track *track) {
   if (m_enabled && (car = NearestAhead(&bestGap, entry, track)) &&
       car->m_step == TrafficCar::STEP_CRUISE &&
       !(car->m_flags & TrafficCar::FLAG_MOVED_ASIDE) &&
-      IsClear(car->m_dist, car->m_dist, track, 0x1E000, 0, car, -1, -1)) {
+      IsClear(car->m_dist, car->m_dist, track, METRES(30), 0, car, -1, -1)) {
     MotoBase *bike = entry->m_bike;
     RacePos *racePos = &bike->m_racePos;
     Vector3 *pos = &bike->m_pos;
@@ -1044,7 +1044,7 @@ int Traffic::BrakeBehind(RaceEntry *entry, Track *track) {
         if (gap < 0) {
           gap += lapLength;
         }
-        if (gap < stopDist + 0xFA000) {
+        if (gap < stopDist + METRES(250)) {
           carIds[count] = i;
           stopDists[count] = stopDist;
           gaps[count] = gap;
@@ -1074,9 +1074,9 @@ int Traffic::BrakeBehind(RaceEntry *entry, Track *track) {
     }
   }
   {
-    int margin = 0x7000;
+    int margin = METRES(7);
 
-    for (i = 0; i < count; margin += 0xA000, i++) {
+    for (i = 0; i < count; margin += METRES(10), i++) {
       if (stopDists[i] >= gaps[i] - margin) {
         (&m_cars[carIds[i]])->Brake(0);
       }
@@ -1121,14 +1121,14 @@ int TrafficCar::s_scriptNext[TRAFFIC_CAR_SCRIPT_COUNT][11] = {
     {0, STEP_PULL_IN, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
 // Each step's distance from the script's start (tuning)
 int TrafficCar::s_scriptDist[TRAFFIC_CAR_SCRIPT_COUNT][11] = {
-    {0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0},
-    {0x96000, 0x0, 0x0, 0x0, 0x0, 0x32000, 0x64000, 0x0, 0x0, 0x0, 0x0},
-    {0x96000, 0x0, 0x32000, 0x64000, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0},
-    {0x2D000, -0x37000, -0x2D000, -0xF000, -0x5000, 0x5000, 0x23000, 0x0, 0x0,
-     0x0, 0x0},
-    {0x2D000, -0x4B000, -0x28000, -0xF000, -0x5000, 0x5000, 0x23000, 0x0,
-     -0x2D000, 0x0, 0x0},
-    {0x64000, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x32000, 0x0}};
+    {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {METRES(150), 0, 0, 0, 0, METRES(50), METRES(100), 0, 0, 0, 0},
+    {METRES(150), 0, METRES(50), METRES(100), 0, 0, 0, 0, 0, 0, 0},
+    {METRES(45), -METRES(55), -METRES(45), -METRES(15), -METRES(5), METRES(5),
+     METRES(35), 0, 0, 0, 0},
+    {METRES(45), -METRES(75), -METRES(40), -METRES(15), -METRES(5), METRES(5),
+     METRES(35), 0, -METRES(45), 0, 0},
+    {METRES(100), 0, 0, 0, 0, 0, 0, 0, 0, METRES(50), 0}};
 int TrafficCar::s_scriptSpeed[TRAFFIC_CAR_SCRIPT_COUNT] = {
     0, KMH(144), KMH(108), KMH(144), KMH(144), KMH(144)};
 int Traffic::s_laneSpeed[4] = {KMH(108), KMH(144), 0, 0};

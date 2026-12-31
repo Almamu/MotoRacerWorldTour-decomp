@@ -53,11 +53,11 @@ struct Matrix : MATRIX {
   inline void ClearTransEach();
 
   void Identity() {
-    m[0][0] = 0x1000;
+    m[0][0] = ONE;
     m[0][1] = m[0][2] = t[0] = 0;
-    m[1][1] = 0x1000;
+    m[1][1] = ONE;
     m[1][0] = m[1][2] = t[1] = 0;
-    m[2][2] = 0x1000;
+    m[2][2] = ONE;
     m[2][0] = m[2][1] = t[2] = 0;
   }
 
@@ -130,7 +130,7 @@ struct Matrix : MATRIX {
   // translation cleared)
   inline void SetRotationY(int c, int s);
   void SetRotationZ(int c, int s) {
-    m[2][2] = 0x1000;
+    m[2][2] = ONE;
     m[2][0] = 0;
     m[0][2] = 0;
     m[2][1] = 0;

@@ -379,8 +379,8 @@ void Backdrop::Draw(int player, int half) {
     GTE_CTC2(m_projDist[player], 26);
     GTE_CFC2(offsetX, 24);
     GTE_CFC2(offsetY, 25);
-    GTE_CTC2(0x8000, 24); // OFX, OFY: half a pixel (16.16), the screen's
-    GTE_CTC2(0x8000, 25); // offset comes from the draw offset
+    GTE_CTC2(FIXED16(0.5), 24); // OFX, OFY: half a pixel, the screen's
+    GTE_CTC2(FIXED16(0.5), 25); // offset comes from the draw offset
     base.vx = 0;
     base.vy = (u8)gDrawBuffer << 8;
     offset = base;
