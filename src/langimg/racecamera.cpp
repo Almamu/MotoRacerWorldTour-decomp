@@ -308,8 +308,8 @@ int CModuleMr3::CameraTrack(int i) {
 
         bikePos = *(Vector3 *)bike->m_matp->t;
         if (entry->m_player.m_on &&
-            entry->m_trick >= RaceEntry::FIRST_TRICK_TRACK) {
-          trickNumber = entry->m_trick - RaceEntry::FIRST_TRICK_TRACK + 1;
+            entry->m_trick >= RACE_ENTRY_FIRST_TRICK_TRACK) {
+          trickNumber = entry->m_trick - RACE_ENTRY_FIRST_TRICK_TRACK + 1;
         }
         trackCam = m_trackCams->Nearest(this, &bikePos, trickNumber);
       }

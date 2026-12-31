@@ -56,7 +56,12 @@ struct CModuleFlags {
       : 1; // set when made and started, cleared after its first Frame
 };
 
-#define CMODULE_FIRST_FRAME_SHIFT 7 // CModule::FLAG_FIRST_FRAME's bit
+#define MODULE_FIRST_FRAME_SHIFT 7 // CModule::FLAG_FIRST_FRAME's bit
+
+// The sub-kinds order the runner's list (m_sub, 0 to 4): the last
+// (ModuleRunner::Add puts MODULE_SUB_ANY here)
+#define MODULE_SUB_LAST 4
+#define MODULE_SUB_ANY 5 // ModuleRunner::Find: every sub-kind
 
 // The base (0x6C bytes: its data, then the vtable pointer GCC puts after it)
 struct CModule {
@@ -73,11 +78,6 @@ struct CModule {
     FLAG_VISIBLE = 2,
     FLAG_INPUT = 4,
     FLAG_FIRST_FRAME = 0x80 // m_firstFrame
-  };
-  // The sub-kinds order the runner's list (m_sub, 0 to 4)
-  enum {
-    SUB_LAST = 4, // the last (ModuleRunner::Add puts SUB_ANY here)
-    SUB_ANY       // ModuleRunner::Find: every sub-kind
   };
   enum {
     LIFE_FOREVER = -1, // m_life: it lasts until it's removed
@@ -196,17 +196,17 @@ struct GameMenuKeyBits {
 #define GAME_MENU_KEY_MASK (~0xFFF)
 #define GAME_MENU_KEY_SHIFT 12
 
+// m_word's 2-bit fields (GameMenuKeyBits), as masks: m_a, m_sound played as
+// its page opens (-1: the music stopped); m_c, over when the music ends; m_d,
+// over after m_length; m_e; m_f, the race's sounds stopped as it opens
+#define GAME_MENU_KEY_FLAG_MUSIC 3
+#define GAME_MENU_KEY_FLAG_UNTIL_MUSIC 0x30
+#define GAME_MENU_KEY_FLAG_TIMED 0xC0
+#define GAME_MENU_KEY_FLAG_ON 0x300
+#define GAME_MENU_KEY_FLAG_SOUNDS_OFF 0xC00
+
 // What a key starts (GameMenuKeys' m_keys, by m_found)
 struct GameMenuKey {
-  // m_word's 2-bit fields (GameMenuKeyBits), as masks
-  enum {
-    FLAG_MUSIC = 3,          // m_a: m_sound played as its page opens (-1: the
-                             // music stopped)
-    FLAG_UNTIL_MUSIC = 0x30, // m_c: over when the music ends
-    FLAG_TIMED = 0xC0,       // m_d: over after m_length
-    FLAG_ON = 0x300,         // m_e
-    FLAG_SOUNDS_OFF = 0xC00  // m_f: the race's sounds stopped as it opens
-  };
   ScenePage *m_page; // the page it opens, or 0
   int m_length;      // how long it lasts (m_timeLeft starts at it), or -1
   int m_timeLeft;    // the time left
@@ -558,16 +558,15 @@ struct ModuleSlots {
   ~ModuleSlots(); // its arrays freed
 };
 
-#define MODULERUNNER_TIME_UNSET                                                \
-  -1 // m_time and m_startTime before the first tick
+// m_time and m_startTime before the first tick
+#define MODULE_RUNNER_TIME_UNSET (-1)
+
+#define MODULE_RUNNER_MSG_COUNT 8 // the messages (m_msgs)
+// the passes the messages run in (ModuleMsg::m_pass)
+#define MODULE_RUNNER_PASS_COUNT 5
 
 struct ModuleRunner {
-  enum {
-    MSG_COUNT = 8, // the messages (m_msgs)
-    PASS_COUNT = 5 // the passes the messages run in (ModuleMsg::m_pass)
-  };
-
-  ModuleMsg m_msgs[MSG_COUNT];
+  ModuleMsg m_msgs[MODULE_RUNNER_MSG_COUNT];
   ModuleSlots m_slots; // 0x280
   int m_frames;        // frames run
   int m_nextId;        // the next module's m_id

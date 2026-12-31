@@ -27,10 +27,10 @@ struct ZeroInt {
 /* The constructor: the eight messages' and the slots' (GCC's), then its
  * fields. */
 ModuleRunner::ModuleRunner() {
-  m_frameTime = MODULERUNNER_TIME_UNSET;
-  m_lastTime = MODULERUNNER_TIME_UNSET;
-  m_time = MODULERUNNER_TIME_UNSET;
-  m_startTime = MODULERUNNER_TIME_UNSET;
+  m_frameTime = MODULE_RUNNER_TIME_UNSET;
+  m_lastTime = MODULE_RUNNER_TIME_UNSET;
+  m_time = MODULE_RUNNER_TIME_UNSET;
+  m_startTime = MODULE_RUNNER_TIME_UNSET;
   m_nextId = 0;
   m_list = 0;
   m_frames = 0;
@@ -51,11 +51,11 @@ void ModuleRunner::Tick(int start) {
   lastTime = m_time;
   m_lastTime = lastTime;
   m_time = gTimer.m_now.m_t;
-  if (lastTime == MODULERUNNER_TIME_UNSET) {
+  if (lastTime == MODULE_RUNNER_TIME_UNSET) {
     m_lastTime = m_time;
   }
   m_frameTime = m_time - m_lastTime;
-  if (m_startTime == MODULERUNNER_TIME_UNSET) {
+  if (m_startTime == MODULE_RUNNER_TIME_UNSET) {
     m_startTime = m_time;
   }
 }
@@ -74,7 +74,7 @@ ModuleMsg *ModuleRunner::Post(int pass, int delay, int what, ...) {
   int kind;
 
   while (!found) {
-    if (i >= ModuleRunner::MSG_COUNT) {
+    if (i >= MODULE_RUNNER_MSG_COUNT) {
       break;
     }
     if (msg->m_free == 1) {
@@ -143,7 +143,7 @@ int ModuleRunner::RunMessages() {
     int all;
 
     do {
-      for (i = 0; i < MSG_COUNT; i++) {
+      for (i = 0; i < MODULE_RUNNER_MSG_COUNT; i++) {
         ModuleMsg *msg = &((ModuleMsg *)this)[i];
 
         if (msg->m_free || msg->m_pass != pass) {
@@ -285,7 +285,7 @@ int ModuleRunner::RunMessages() {
               int added = 0; // the slots' modules added
 
               pass = 0;
-              for (; pass < PASS_COUNT; pass++) {
+              for (; pass < MODULE_RUNNER_PASS_COUNT; pass++) {
                 for (i = 0; i < m_slots.m_count; i++) {
                   if (m_slots.m_passes[i] == pass) {
                     CModule *module = m_slots.m_modules[i];
@@ -329,7 +329,7 @@ int ModuleRunner::RunMessages() {
       for (all = 1, i = 0; all; i++) {
         ModuleMsg *msg;
 
-        if (i >= MSG_COUNT) {
+        if (i >= MODULE_RUNNER_MSG_COUNT) {
           break;
         }
         msg = &((ModuleMsg *)this)[i];
@@ -338,7 +338,7 @@ int ModuleRunner::RunMessages() {
       i = 0;
     } while (!all);
     pass++;
-  } while (pass < PASS_COUNT);
+  } while (pass < MODULE_RUNNER_PASS_COUNT);
   return 1;
 }
 
@@ -519,8 +519,8 @@ int ModuleRunner::Add(CModule *module, int sub, int life, int *args) {
     ModuleNode *first;
     ModuleNode *prev;
 
-    if (sub == CModule::SUB_ANY) {
-      sub = CModule::SUB_LAST;
+    if (sub == MODULE_SUB_ANY) {
+      sub = MODULE_SUB_LAST;
     }
     module->m_sub = sub;
     node = m_list;
@@ -582,8 +582,8 @@ int ModuleRunner::Add(CModule *module, int sub, int life, int *args) {
   return added;
 }
 
-/* The first in the list of a kind (KIND_ANY: any) and a sub-kind (SUB_ANY:
- * any). */
+/* The first in the list of a kind (KIND_ANY: any) and a sub-kind
+ * (MODULE_SUB_ANY: any). */
 CModule *ModuleRunner::Find(int kind, int sub) {
   CModule *found = 0;
   ModuleNode *node = m_list;
@@ -592,7 +592,7 @@ CModule *ModuleRunner::Find(int kind, int sub) {
     CModule *module = node->m_obj;
 
     if ((kind == CModule::KIND_ANY || module->m_kind == kind) &&
-        (sub == CModule::SUB_ANY || module->m_sub == sub)) {
+        (sub == MODULE_SUB_ANY || module->m_sub == sub)) {
       found = module;
     } else {
       node = node->m_next;

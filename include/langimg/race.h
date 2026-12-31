@@ -23,11 +23,12 @@ struct HudText;
 
 struct CModuleMr3; // the race's module (mr3.h)
 struct Track;
+// what Unset fills its fields with (a debug fill)
+#define RACE_POS_UNSET ((int)0xCDCDCDCD)
+
 // A bike's place on the track, between two of its gates (0x6C bytes, at the
 // bike's 0x1B4; RacePos::Unset sets it unknown)
 struct RacePos {
-  // what Unset fills its fields with (a debug fill)
-  enum { UNSET = (int)0xCDCDCDCD };
   RaceEntry *m_next; // around the ring of racing entries, by distance
   RaceEntry *m_prev;
   RaceEntry *m_lastPrev; // m_prev last frame
@@ -126,6 +127,15 @@ struct RaceInfo {
 // RaceEntry::m_pointsRun before it's known (racing.cpp sets it then)
 #define RACE_ENTRY_POINTS_RUN_UNKNOWN (-0x7FFF)
 
+// The rider's tracks from here on are the tricks' (gTrickMessages)
+#define RACE_ENTRY_FIRST_TRICK_TRACK 26
+// Its flags (m_flags): bits 1-5 are m_bits.m_kind (Kind), bit 6
+// m_bits.m_racing (Racing)
+#define RACE_ENTRY_KIND_SHIFT 1
+#define RACE_ENTRY_KIND_MASK 0x3E // m_bits.m_kind
+#define RACE_ENTRY_RACING_SHIFT 6
+#define RACE_ENTRY_FLAG_RACING (1 << RACE_ENTRY_RACING_SHIFT)
+
 struct RaceEntry {
   // Its trick (m_trickState)
   enum {
@@ -134,15 +144,14 @@ struct RaceEntry {
     TRICK_HALF_POINTS // half its points given (landed early)
   };
   // The rider's tracks the race starts (m_startTrack), by what the race does
-  // with them (what each shows isn't known); from FIRST_TRICK_TRACK on they
-  // are the tricks (gTrickMessages)
+  // with them (what each shows isn't known); from RACE_ENTRY_FIRST_TRICK_TRACK
+  // on they are the tricks (gTrickMessages)
   enum {
     TRACK_BEATEN_FAR = 23, // a player's entry arrived fifth (never: the test
                            // for third or worse comes first)
     TRACK_BEATEN,          // a player's entry arrived third or worse
     TRACK_WAITING, // a player's entry still on the grid 4 s before the start
                    // (CModuleMr3::StartIdle)
-    FIRST_TRICK_TRACK,
     TRACK_NONE = -1
   };
   // The rider thrown off (m_crashing): falling, then each of its fall's
@@ -178,14 +187,6 @@ struct RaceEntry {
     MODE_RUNNING,
     MODE_ARRIVED,
     MODE_ELIMINATED
-  };
-  // Its flags (m_flags): bits 1-5 are m_bits.m_kind (Kind), bit 6
-  // m_bits.m_racing (Racing)
-  enum {
-    KIND_SHIFT = 1,
-    FLAGS_KIND = 0x1F << KIND_SHIFT, // m_bits.m_kind
-    RACING_SHIFT = 6,
-    FLAG_RACING = 1 << RACING_SHIFT
   };
   // Its team (SetTeam's, an index of gTeams): Race::MakeBikes gives each kind's
   // entries the teams from these on, in their order
@@ -315,10 +316,11 @@ struct RaceEntry {
   u32 m_trickTime;     // when the trick was asked for (in the air), or 0
   s8 m_chains;         // the chains to solve (CHAIN_*; CModuleMr3::BikeDraw's
                // CModuleMr3::SolveChains): the track's sound byte, or all
-  s8 m_trick; // its trick's rider track (FIRST_TRICK_TRACK + the trick)
-  // how many rider tracks it has (the tricks' are from FIRST_TRICK_TRACK on:
-  // a trick asked for must be below it; none, no fall tracks either); nothing
-  // writes it by name
+  s8 m_trick; // its trick's rider track (RACE_ENTRY_FIRST_TRICK_TRACK + the
+              // trick)
+  // how many rider tracks it has (the tricks' are from
+  // RACE_ENTRY_FIRST_TRICK_TRACK on: a trick asked for must be below it; none,
+  // no fall tracks either); nothing writes it by name
   s8 m_riderTrackCount;
   AnimTrack **m_riderTracks; // the rider's tracks
   HudText *m_trickText;      // the trick's points shown
@@ -392,7 +394,7 @@ struct RaceEntry {
   // schedules otherwise
   int Kind() { return (m_flags << 26) >> 27; }
   // In the race (m_bits.m_racing) shifted out of the word as well
-  int Racing() { return ((u32)m_flags >> RACING_SHIFT) & 1; }
+  int Racing() { return ((u32)m_flags >> RACE_ENTRY_RACING_SHIFT) & 1; }
   // The same read as the bit-field, through a local (CModuleMr3::BikeDraw's
   // registers need the inline's copy)
   int KindField() {
@@ -605,6 +607,9 @@ struct RaceSettings {
 // The race's entries (Race::m_entries) and so its bikes
 #define RACE_MAX_ENTRIES 5
 
+// The states (Race::STATE_*): the HUD's layouts are by state (HudLayoutList)
+#define RACE_STATE_COUNT 9
+
 struct Race {
   // m_endStatus (the race module's "EndOfRaceStatus" variable)
   enum {
@@ -629,12 +634,11 @@ struct Race {
     STATE_COUNTDOWN, // CModuleMr3::StartCountdown
     STATE_RACING,
     STATE_REPLAYING,
-    STATE_OVER,          // over, no player's entry arrived: CModuleMr3::EndMenu
-    STATE_ENTRY_OUT,     // a HUD's state for its entry out
-                         // (CModuleMr3::PlayerHudLayout)
-    STATE_FINISHED,      // over, a player's entry arrived: EndMenuRanked
-    STATE_ENTRY_ARRIVED, // the HUD's for its entry arrived
-    STATE_COUNT          // the HUD's layouts are by state (HudLayoutList)
+    STATE_OVER,         // over, no player's entry arrived: CModuleMr3::EndMenu
+    STATE_ENTRY_OUT,    // a HUD's state for its entry out
+                        // (CModuleMr3::PlayerHudLayout)
+    STATE_FINISHED,     // over, a player's entry arrived: EndMenuRanked
+    STATE_ENTRY_ARRIVED // the HUD's for its entry arrived
   };
 
   // The race's mode (m_mode, one bit; Race::PostModules picks it from the game

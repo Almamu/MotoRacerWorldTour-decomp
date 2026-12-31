@@ -20,16 +20,6 @@
 extern int *gPlacePoints; // the data file's root 5: points by place (300, 100,
                           // 60, 30, 0)
 
-// A championship's last stages whose podium opens one more bonus race
-// (RaceOver): m_flagPtrs' index of the flag it sets (by GameState::SetFlagPtrs,
-// a stage's own is the stage, FinalStage's numbering)
-enum {
-  BONUS_TRAFFIC_2 = 9, // m_flags[4] (ValidTraffic2): the first championship's
-                       // third stage, with ValidDragster1 and ValidTraffic set
-  BONUS_TRIAL_2 = 10   // m_flags[1] (ValidTrial2): the second's third (5),
-                       // with ValidFreeStyle and ValidTrial set
-};
-
 // The file's strings, CModuleMr3's static members: raceplaces.cpp reads three
 // of them ("FinalPosition", "PointsRanking", "Bonus"), and they're this file's
 // data, before chunk_35's. Their declarations (mr3.h) are unsized, so none is
@@ -326,12 +316,16 @@ void CModuleMr3::RaceOver() {
           if (flag == gGameState.m_difficulty &&
               gGameState.m_settings.m_flags[5] &&
               gGameState.m_settings.m_flags[3]) {
-            flag = BONUS_TRAFFIC_2;
+            // m_flags[4] (ValidTraffic2): the first championship's third
+            // stage, with ValidDragster1 and ValidTraffic set
+            flag = GameState::BONUS_TRAFFIC2;
           }
         } else if (gGameState.m_settings.m_curChamp == 1 && flag == 5 &&
                    gGameState.m_settings.m_flags[2] &&
                    gGameState.m_settings.m_flags[0]) {
-          flag = BONUS_TRIAL_2;
+          // m_flags[1] (ValidTrial2): the second's third (5), with
+          // ValidFreeStyle and ValidTrial set
+          flag = GameState::BONUS_TRIAL2;
         }
       }
       if (flag != -1 && *gGameState.m_flagPtrs[flag] == 0) {

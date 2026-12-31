@@ -108,7 +108,7 @@ int CModuleMr3::RaceInit() {
   // the two trial players on split screens, 7 and 8 with a lap alone or a
   // shadow, 0 and 1 (the best lap's) in the trial
   for (i = RACE_MAX_PLAYERS - 1; i >= 0; i--) {
-    for (j = 0; j < Race::STATE_COUNT; j++) {
+    for (j = 0; j < RACE_STATE_COUNT; j++) {
       HudLayout *layout = gHudLayouts->Find(m_race->m_mode, j, i);
 
       if (layout) {

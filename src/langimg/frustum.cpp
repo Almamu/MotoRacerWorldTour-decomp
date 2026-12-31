@@ -2291,17 +2291,17 @@ int Track::Gap(RacePos *a, RacePos *b) {
 
 void RacePos::Unset() {
   RacePos *c = this;
-  c->m_n1.Set(UNSET, UNSET, UNSET);
-  c->m_n1Offset = RacePos::UNSET;
-  c->m_s1 = RacePos::UNSET;
-  c->m_frac = RacePos::UNSET;
-  c->m_n2.Set(UNSET, UNSET, UNSET);
-  c->m_n2Offset = RacePos::UNSET;
-  c->m_s2 = RacePos::UNSET;
-  c->m_sec1 = RacePos::UNSET;
-  c->m_pt1 = RacePos::UNSET;
-  c->m_sec2 = RacePos::UNSET;
-  c->m_pt2 = RacePos::UNSET;
+  c->m_n1.Set(RACE_POS_UNSET, RACE_POS_UNSET, RACE_POS_UNSET);
+  c->m_n1Offset = RACE_POS_UNSET;
+  c->m_s1 = RACE_POS_UNSET;
+  c->m_frac = RACE_POS_UNSET;
+  c->m_n2.Set(RACE_POS_UNSET, RACE_POS_UNSET, RACE_POS_UNSET);
+  c->m_n2Offset = RACE_POS_UNSET;
+  c->m_s2 = RACE_POS_UNSET;
+  c->m_sec1 = RACE_POS_UNSET;
+  c->m_pt1 = RACE_POS_UNSET;
+  c->m_sec2 = RACE_POS_UNSET;
+  c->m_pt2 = RACE_POS_UNSET;
   c->m_next = 0;
   c->m_prev = 0;
   c->m_lastPrev = 0;

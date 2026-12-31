@@ -56,16 +56,14 @@ struct Particle {
   // arrays with nothing in the loops
   Particle() {}
 };
-struct Particles {
-  enum {
-    LINE_COUNT = 100, // m_lines' size
-    ITEM_COUNT = 100  // m_items'
-  };
+#define PARTICLES_LINE_COUNT 100 // m_lines' size
+#define PARTICLES_ITEM_COUNT 100 // m_items'
 
-  Particle m_lines[LINE_COUNT]; // lines queued for the frame (their two
-                                // positions)
+struct Particles {
+  Particle m_lines[PARTICLES_LINE_COUNT]; // lines queued for the frame (their
+                                          // two positions)
   int m_nlines;
-  Particle m_items[ITEM_COUNT];
+  Particle m_items[PARTICLES_ITEM_COUNT];
   short m_next;  // 0x4B04: the slot the next one goes in
   int m_streaks; // 0x4B08: drawn as streaks (Particles::DrawStreaks) too
   short m_live;  // 0x4B0C

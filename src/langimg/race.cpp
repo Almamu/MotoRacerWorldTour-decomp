@@ -418,7 +418,7 @@ void Race::MakeBikes() {
           m_aiCount++;
         }
       } else {
-        entry->m_flags &= ~RaceEntry::FLAG_RACING;
+        entry->m_flags &= ~RACE_ENTRY_FLAG_RACING;
       }
     }
   }
@@ -540,7 +540,7 @@ void Race::RankByPoints() {
   for (i = RACE_MAX_ENTRIES - 1; i >= 0; i--) {
     // Racing() written out: through the inline, the loop walks the entries
     // another way
-    if (((u32)m_entries[i].m_flags >> RaceEntry::RACING_SHIFT) & 1) {
+    if (((u32)m_entries[i].m_flags >> RACE_ENTRY_RACING_SHIFT) & 1) {
       m_rankByPoints[count++] =
           i | (m_entries[i].m_points << RACE_RANK_POINTS_SHIFT);
     }

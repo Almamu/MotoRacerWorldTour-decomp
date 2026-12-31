@@ -466,10 +466,10 @@ int CModuleGameMenu::Frame() {
       reset = 1;
       m_scene->Reset();
       found->m_timeLeft = found->m_length;
-      if (found->m_word & GameMenuKey::FLAG_SOUNDS_OFF) {
+      if (found->m_word & GAME_MENU_KEY_FLAG_SOUNDS_OFF) {
         Sfx::StopRace();
       }
-      if (found->m_word & GameMenuKey::FLAG_MUSIC) {
+      if (found->m_word & GAME_MENU_KEY_FLAG_MUSIC) {
         if (found->m_sound == -1) {
           Music::Stop(0);
         } else {
@@ -485,11 +485,11 @@ int CModuleGameMenu::Frame() {
         int flags = key->m_word;
         int over = 0;
 
-        if ((flags & GameMenuKey::FLAG_TIMED) && key->m_timeLeft >= 0) {
+        if ((flags & GAME_MENU_KEY_FLAG_TIMED) && key->m_timeLeft >= 0) {
           key->m_timeLeft -= gTimer.m_elapsed;
           over = key->m_timeLeft < 0;
         }
-        if ((flags & GameMenuKey::FLAG_UNTIL_MUSIC) && Music::Ended()) {
+        if ((flags & GAME_MENU_KEY_FLAG_UNTIL_MUSIC) && Music::Ended()) {
           over = 1;
         }
         if (over && !keys->FindNext()) {

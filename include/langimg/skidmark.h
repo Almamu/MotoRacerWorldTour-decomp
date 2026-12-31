@@ -65,12 +65,12 @@ struct SkidMark {
   int TakeFirst();
 };
 
+#define SKID_MARKS_MARK_COUNT 200 // m_marks' size
+
 // The pool: its nodes and marks, and the next of each to be (re)used
 struct SkidMarks {
-  enum { MARK_COUNT = 200 }; // m_marks' size
-
   SkidNode *m_nodes;
-  SkidMark m_marks[MARK_COUNT];
+  SkidMark m_marks[SKID_MARKS_MARK_COUNT];
   short m_unused12C4; // no use as a field (only its place in the struct)
   short m_count;
   short m_nextNode;

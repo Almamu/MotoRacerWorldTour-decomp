@@ -217,7 +217,7 @@ void CModuleMr3::RaceReset() {
   Random::Seed(1, gRaceSeed);
   if (!m_gameMenu) {
     m_gameMenu = (CModuleGameMenu *)gMr3ModuleRunner.Find(
-        CModule::KIND_GAME_MENU, CModule::SUB_ANY);
+        CModule::KIND_GAME_MENU, MODULE_SUB_ANY);
     m_gameMenu->m_mr3 = this;
   }
   if (gGameState.m_demo) {
