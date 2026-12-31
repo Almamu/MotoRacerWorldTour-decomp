@@ -177,16 +177,16 @@ extern "C" int ClipPolygonPlane(BackdropClipVertex *a, BackdropClipVertex *b,
 // (*points), so reload loads it once into $s7 as the original's.
 
 /* A face drawn: its points transformed, clipped against the four planes in the
-   scratchpad at BACKDROP_SPAD_PLANES (dropped if all are out), projected and
+   scratchpad's m_planes (dropped if all are out), projected and
    drawn as a fan of triangles. */
 void Backdrop::DrawFace(BackdropFace *face) {
   BackdropClipVertex clipA[9];
   BackdropClipVertex clipB[9];
   BackdropClipVertex *poly, *spare, *vertex;
-  int **points = (int **)(SCRATCHPAD + BACKDROP_SPAD_POINTS);
+  SVector **points = gBackdropScratch->m_points;
   u32 flags;
   int count, left, gouraud, x, y, outside, i, dist;
-  int *plane;
+  BackdropClipPlane *plane;
   int xy;
   u8 *packet;
   int rate, tpage, clut;
@@ -204,7 +204,7 @@ void Backdrop::DrawFace(BackdropFace *face) {
     left--;
     points++;
     if (left) {
-      int *next = *points;
+      int *next = (int *)*points;
       x = next[0];
       y = next[1];
     }
@@ -244,11 +244,11 @@ void Backdrop::DrawFace(BackdropFace *face) {
   poly = clipA;
   spare = clipB;
   i = 4;
-  plane = (int *)(SCRATCHPAD + BACKDROP_SPAD_PLANES);
+  plane = gBackdropScratch->m_planes;
   do {
     int planeZ;
-    y = plane[0];
-    planeZ = plane[1];
+    y = plane->m_xy;
+    planeZ = plane->m_z;
     GTE_CTC2(y, 16);
     GTE_CTC2(planeZ, 17);
     int j = count;
@@ -279,7 +279,7 @@ void Backdrop::DrawFace(BackdropFace *face) {
       poly = spare;
       spare = swap;
     }
-    plane += 2;
+    plane++;
   } while (--i);
 
   spare = poly;
@@ -556,7 +556,7 @@ void Backdrop::Draw(int player, int half) {
       int left = mesh->m_pointCount;
       SVector *point = points;
       u8 *clip;
-      int *planeWords;
+      BackdropClipPlane *planeWords;
       int run;
       BackdropFace *face;
       Model *runModel;
@@ -564,7 +564,7 @@ void Backdrop::Draw(int player, int half) {
       GTE_LWC2(0, 0, point);
       GTE_LWC2(1, 4, point);
       point++;
-      clip = (u8 *)(SCRATCHPAD + BACKDROP_SPAD_CLIP) - 1;
+      clip = gBackdropScratch->m_clip - 1;
       do {
         int xy, z, gteFlags;
 
@@ -580,16 +580,16 @@ void Backdrop::Draw(int player, int half) {
         *clip = (gteFlags >> RENDER_VERTEX_PROJ_SHIFT) &
                 RENDER_VERTEX_PROJ_OFF_SCREEN;
       } while (left);
-      planeWords = (int *)(SCRATCHPAD + BACKDROP_SPAD_PLANES);
+      planeWords = gBackdropScratch->m_planes;
       {
         int plane;
 
         for (plane = 0; plane < 5; plane++) {
           if (plane != 1) {
-            planeWords[0] = ((m_planes[0][plane].vx >> 14) & 0xFFFF) +
-                            ((m_planes[0][plane].vy >> 14) << 16);
-            planeWords[1] = m_planes[0][plane].vz >> 14;
-            planeWords += 2;
+            planeWords->m_xy = ((m_planes[0][plane].vx >> 14) & 0xFFFF) +
+                               ((m_planes[0][plane].vy >> 14) << 16);
+            planeWords->m_z = m_planes[0][plane].vz >> 14;
+            planeWords++;
           }
         }
       }
@@ -676,7 +676,8 @@ void Backdrop::Draw(int player, int half) {
  * store), and the clip flags are read into locals before they're and-ed. */
 void Backdrop::DrawTris(SVector *points, BackdropFace *face, int count) {
   int i = count;
-  u8 *clip = (u8 *)(SCRATCHPAD + BACKDROP_SPAD_CLIP);
+  u8 *clip = gBackdropScratch->m_clip;
+  SVector **facePoints = gBackdropScratch->m_points;
 
   face--;
   for (; i; i--) {
@@ -691,9 +692,9 @@ void Backdrop::DrawTris(SVector *points, BackdropFace *face, int count) {
     i0 = i1 & 0xFFFF;
     i1 >>= 16;
 
-    ((SVector **)(SCRATCHPAD + BACKDROP_SPAD_POINTS))[0] = &points[i0];
-    ((SVector **)(SCRATCHPAD + BACKDROP_SPAD_POINTS))[1] = &points[i1];
-    ((SVector **)(SCRATCHPAD + BACKDROP_SPAD_POINTS))[2] = &points[i2];
+    facePoints[0] = &points[i0];
+    facePoints[1] = &points[i1];
+    facePoints[2] = &points[i2];
     clip0 = clip[i0];
     clip1 = clip[i1];
     clip2 = clip[i2];
@@ -706,7 +707,8 @@ void Backdrop::DrawTris(SVector *points, BackdropFace *face, int count) {
 /* As DrawTris, with four points. */
 void Backdrop::DrawQuads(SVector *points, BackdropFace *face, int count) {
   int i = count;
-  u8 *clip = (u8 *)(SCRATCHPAD + BACKDROP_SPAD_CLIP);
+  u8 *clip = gBackdropScratch->m_clip;
+  SVector **facePoints = gBackdropScratch->m_points;
 
   face--;
   for (; i; i--) {
@@ -721,10 +723,10 @@ void Backdrop::DrawQuads(SVector *points, BackdropFace *face, int count) {
     i2 = i3 & 0xFFFF;
     i3 >>= 16;
 
-    ((SVector **)(SCRATCHPAD + BACKDROP_SPAD_POINTS))[0] = &points[i0];
-    ((SVector **)(SCRATCHPAD + BACKDROP_SPAD_POINTS))[1] = &points[i1];
-    ((SVector **)(SCRATCHPAD + BACKDROP_SPAD_POINTS))[2] = &points[i2];
-    ((SVector **)(SCRATCHPAD + BACKDROP_SPAD_POINTS))[3] = &points[i3];
+    facePoints[0] = &points[i0];
+    facePoints[1] = &points[i1];
+    facePoints[2] = &points[i2];
+    facePoints[3] = &points[i3];
     clip0 = clip[i0];
     clip1 = clip[i1];
     clip2 = clip[i2];
