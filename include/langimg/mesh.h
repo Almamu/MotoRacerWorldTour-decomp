@@ -143,13 +143,18 @@ struct MeshFace {
     LAST_POINT_MASK = 0x18000000,
     LAST_POINT_SHIFT = 27,
     LAST_POINT_TRIANGLE = 2 << LAST_POINT_SHIFT,
-    LAST_POINT_QUAD = 3 << LAST_POINT_SHIFT
+    LAST_POINT_QUAD = 3 << LAST_POINT_SHIFT,
+    // FLAG_COLOURED alone: its colour in m_colour; with FLAG_SHADED, its
+    // corners' in m_colours (CanimSide's reads)
+    FLAG_SHADED = 4,
+    FLAG_COLOURED = 0x20000,
+    COLOUR_MASK = 0xFFFFFF // m_colour's (and m_colours') colour, the code above
   };
 
   u16 m_points[4];
   union {
     int m_colour;      // 0x08: the colour (and the code)
-    u32 *m_colours;    // or (flags 0x20004) its corners' colours (CanimSide)
+    u32 *m_colours;    // or its corners' colours (FLAG_SHADED; CanimSide)
     u8 m_rgb[4];       // the colour's bytes
     MeshColour m_rgba; // the same, as one
   };

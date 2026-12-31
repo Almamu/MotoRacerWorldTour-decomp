@@ -57,20 +57,20 @@ CanimBase::CanimBase() {
 /* The destructor: the ring of keys and m_1C deleted (GCC writes the delete
  * flag's test). */
 CanimBase::~CanimBase() {
-  CanimKey *n;
+  CanimKey *key;
   CanimKey *first;
 
-  n = m_keys;
-  first = n;
-  if (n) {
+  key = m_keys;
+  first = key;
+  if (key) {
     do {
-      CanimKey *next = n->m_next;
+      CanimKey *next = key->m_next;
 
-      if (n) {
-        delete n;
+      if (key) {
+        delete key;
       }
-      n = next;
-    } while (n != first);
+      key = next;
+    } while (key != first);
   }
   if (m_unusedArray) {
     delete[] m_unusedArray;
@@ -93,92 +93,92 @@ void CanimBase::UpdateGameClock() {
 
 CanimKey *CanimBase::NewKey() { return 0; }
 
-void CanimBase::Start(int dflt, int dir, int e, int sub) {
-  CanimKey *l;
-  int v;
+void CanimBase::Start(int duration, int dir, int snap, int late) {
+  CanimKey *next;
+  int keyTime;
 
   m_startTime = s_clockTimes[m_bits.m_clock];
-  if (sub != -1) {
-    m_startTime -= sub;
+  if (late != -1) {
+    m_startTime -= late;
   }
   if (dir) {
     m_bits.m_dir = dir;
   }
-  l = NextKey();
-  m_nextKey = l;
-  v = -1;
-  if (l) {
-    v = l->m_time[((u32)m_flags >> 3) & 1];
+  next = NextKey();
+  m_nextKey = next;
+  keyTime = -1;
+  if (next) {
+    keyTime = next->m_time[((u32)m_flags >> DIR_SIGN_SHIFT) & 1];
   }
-  if (v >= 0) {
-    m_duration = v;
+  if (keyTime >= 0) {
+    m_duration = keyTime;
   } else {
-    m_duration = dflt;
+    m_duration = duration;
   }
-  m_bits.m_snap = e;
+  m_bits.m_snap = snap;
 }
 
-/* The current key set n keys in from the start (or, going backwards, from
- * the end of the first run of keys), then stepped while the time *t covers
+/* The current key set count keys in from the start (or, going backwards, from
+ * the end of the first run of keys), then stepped while *time covers
  * each key's time. */
-void CanimBase::Seek(int dir, int *t, int n) {
+void CanimBase::Seek(int dir, int *time, int count) {
   if (dir) {
     m_bits.m_dir = dir;
   }
   if (m_bits.m_dir >= 0) {
-    CanimKey *p = m_keys;
+    CanimKey *key = m_keys;
 
-    int k = n;
+    int k = count;
 
-    if (p && k > 0) {
+    if (key && k > 0) {
       do {
-        p = p->m_next;
+        key = key->m_next;
       } while (--k);
     }
-    m_key = p;
+    m_key = key;
   } else {
-    CanimKey *h = m_keys;
-    CanimKey *p = h;
-    int c = 0;
+    CanimKey *first = m_keys;
+    CanimKey *key = first;
+    int keys = 0;
 
-    if (h && !h->m_last) {
+    if (first && !first->m_last) {
       do {
-        p = p->m_next;
-        c++;
-      } while (!p->m_last);
+        key = key->m_next;
+        keys++;
+      } while (!key->m_last);
     }
-    c++;
-    if (c > 0) {
-      int m = n + 1;
-      int k = c - m;
-      CanimKey *r;
+    keys++;
+    if (keys > 0) {
+      int fromEnd = count + 1;
+      int k = keys - fromEnd;
+      CanimKey *fromFirst;
 
-      r = h;
-      if (r && k > 0) {
+      fromFirst = first;
+      if (fromFirst && k > 0) {
         do {
-          r = r->m_next;
+          fromFirst = fromFirst->m_next;
         } while (--k);
       }
-      m_key = r;
+      m_key = fromFirst;
     }
   }
-  if (t) {
-    int go = 1;
+  if (time) {
+    int more = 1;
 
-    while (go) {
-      CanimKey *x;
-      int d;
+    while (more) {
+      CanimKey *next;
+      int keyTime;
 
-      if (*t <= 0) {
+      if (*time <= 0) {
         break;
       }
-      x = NextKey();
-      d = x->m_time[((u32)m_flags >> 3) & 1];
-      if (d >= 0 && d < *t) {
-        *t -= d;
-        m_key = x;
+      next = NextKey();
+      keyTime = next->m_time[((u32)m_flags >> DIR_SIGN_SHIFT) & 1];
+      if (keyTime >= 0 && keyTime < *time) {
+        *time -= keyTime;
+        m_key = next;
       } else {
-        go = 0;
+        more = 0;
       }
     }
   }
@@ -186,128 +186,129 @@ void CanimBase::Seek(int dir, int *t, int n) {
 
 /* The key |direction| steps along, the direction chosen first by the order. */
 CanimKey *CanimBase::NextKey() {
-  int w = m_flags; // the flags word, kept for the flip
-  int n = abs(m_bits.m_dir);
+  int flags = m_flags; // the flags word, kept for the flip
+  int steps = abs(m_bits.m_dir);
   int mode = m_order;
-  CanimKey *r;
-  r = 0;
+  CanimKey *next;
+  next = 0;
 
   switch (mode) {
   case ORDER_NEXT:
     break;
   case ORDER_BOUNCE: {
-    CanimKey *c = m_key;
+    CanimKey *current = m_key;
 
-    if ((c->m_last && m_bits.m_dir > 0) ||
-        (c->m_prev->m_last && m_bits.m_dir < 0)) {
+    if ((current->m_last && m_bits.m_dir > 0) ||
+        (current->m_prev->m_last && m_bits.m_dir < 0)) {
       // the direction flipped in the word read first: as a bit-field store, GCC
       // copies the word into another register in both branches to it
-      m_flags = (w & ~0xF) | (-m_bits.m_dir & 0xF);
+      m_flags = (flags & ~DIR_MASK) | (-m_bits.m_dir & DIR_MASK);
     }
     break;
   }
   case ORDER_RANDOM:
-    n = Random::Next(5) & 0xF;
+    steps = Random::Next(5) & DIR_MASK; // generator 5: the animations'
     m_bits.m_dir = (Random::Next(5) & 2) - 1;
     break;
   }
-  if (n) {
-    r = m_key;
+  if (steps) {
+    next = m_key;
     if (m_bits.m_dir > 0) {
-      CanimKey *l = r;
+      CanimKey *from = next;
       do {
-        r = l->m_next;
-      } while (--n);
+        next = from->m_next;
+      } while (--steps);
     } else if (m_bits.m_dir < 0) {
-      CanimKey *l = r;
+      CanimKey *from = next;
       do {
-        r = l->m_prev;
-      } while (--n);
+        next = from->m_prev;
+      } while (--steps);
     }
   }
-  return r;
+  return next;
 }
 
 /* CobjetLink's destructor: its list walked (its elements' destructors are
  * empty). */
 CobjetLink::~CobjetLink() {
-  CobjetLink *p = this;
+  CobjetLink *link = this;
 
-  if (p) {
+  if (link) {
     do {
-      p = p->m_next;
-    } while (p);
+      link = link->m_next;
+    } while (link);
   }
 }
 
 /* An animation stepped along its keys by its clock: when the step's time is
- * over, on to the next key (snapped to the run's start at its end, in order 1),
- * started again through its vtable, the progress in 16.16; again while it's
- * past the end. 1 while it runs. */
-/* The ORDER_NEXT compared with m_order is a user variable set before the test
- * of f (loop.c then leaves it in the loop, set again in the test's delay slot),
- * the duration is in t (read again after the calls, its one register the
- * division's), and the direction is read in the test at each use (as a local it
- * took a copy and other registers). */
+ * over, on to the next key (snapped to the run's start at its end, in
+ * ORDER_NEXT), started again through its vtable, the progress in 16.16; again
+ * while it's past the end. 1 while it runs. */
+/* The ORDER_NEXT compared with m_order is a user variable (orderNext) set
+ * before the test
+ * of atRunEnd (loop.c then leaves it in the loop, set again in the test's delay
+ * slot), the duration is in duration (read again after the calls, its one
+ * register the division's), and the direction is read in the test at each use
+ * (as a local it took a copy and other registers). */
 int CanimBase::Update() {
   int now = s_clockTimes[m_bits.m_clock];
   int called = 0;
   int again;
-  int r;
+  int running;
 
   do {
-    r = 0;
+    running = 0;
     again = 0;
     m_endKey = 0;
     if (m_key && m_nextKey) {
-      CanimKey *n = m_nextKey;
-      int f = 0;
-      int el;
-      int t;
+      CanimKey *next = m_nextKey;
+      int atRunEnd = 0;
+      int elapsed;
+      int duration;
 
-      if ((m_bits.m_dir > 0 && n->m_last) ||
-          (m_bits.m_dir < 0 && n->m_prev->m_last)) {
-        f = 1;
+      if ((m_bits.m_dir > 0 && next->m_last) ||
+          (m_bits.m_dir < 0 && next->m_prev->m_last)) {
+        atRunEnd = 1;
       }
-      el = now - m_startTime;
-      t = m_duration;
-      if (el >= t || t <= 0) {
-        int rest = el - t;
-        int one;
+      elapsed = now - m_startTime;
+      duration = m_duration;
+      if (elapsed >= duration || duration <= 0) {
+        int rest = elapsed - duration;
+        int orderNext;
 
         m_key = m_nextKey;
-        one = ORDER_NEXT;
-        if (f && m_order == one) {
+        orderNext = ORDER_NEXT;
+        if (atRunEnd && m_order == orderNext) {
           Seek(0, &rest, 0);
           ApplyKey();
         }
-        if (m_play == PLAY_ALWAYS || (m_play == PLAY_RUN && !f)) {
+        if (m_play == PLAY_ALWAYS || (m_play == PLAY_RUN && !atRunEnd)) {
           Start(m_duration, 0, called, rest);
         } else {
           m_endKey = m_nextKey;
           m_nextKey = 0;
         }
-        t = m_duration;
-        if (t <= 0) {
+        duration = m_duration;
+        if (duration <= 0) {
           goto done;
         }
       }
-      m_progress = ((now - m_startTime) << 16) / t;
+      m_progress = ((now - m_startTime) << PROGRESS_SHIFT) / duration;
     done:
       m_lastTime = now;
-      r = m_nextKey || m_endKey;
-      if (m_progress > 0x10000) {
+      running = m_nextKey || m_endKey;
+      if (m_progress > PROGRESS_END) {
         if (m_nextKey) {
           again = 1;
         } else if (m_endKey) {
           again = 0;
-          m_progress = 0x10000;
+          m_progress = PROGRESS_END;
         }
       }
     }
     called = 1;
   } while (again);
-  return r;
+  return running;
 }
 
 void CanimBase::KeepState() {}

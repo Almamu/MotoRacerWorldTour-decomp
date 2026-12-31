@@ -36,124 +36,132 @@ CanimSide::~CanimSide() {
 /* The step started: with a key, snapped to it, or its polygons' texture pages
  * and CLUTs set from the key's and their state kept; then the base's start. */
 // Here, in ApplyKey, KeepState and SetPrims a corner's colour is the
-// polygon's word k + 2 (((u32 *)poly)[k + 2]), as the original's k * 4 + 8
-// before the polygon's address: poly->m_rgb[k] adds the 8 to poly first and
-// changes 3 instructions in each.
-void CanimSide::Start(int a, int b, int c, int d) {
+// polygon's word k + 2 (((u32 *)poly)[k + 2], past m_u and m_v), as the
+// original's k * 4 + 8 before the polygon's address: poly->m_rgb[k] adds the 8
+// to poly first and changes 3 instructions in each.
+void CanimSide::Start(int duration, int dir, int snap, int late) {
   if (m_key) {
-    if (c) {
+    if (snap) {
       ApplyKey();
     } else {
       int i = m_count - 1;
       CanimPoly *poly = &m_polys[i];
-      int *idx = &m_prims[i];
-      u32 *c0 = poly->m_rgb;
+      int *primIndex = &m_prims[i];
+      u32 *colour = poly->m_rgb;
       MeshFace *prims = gModels->m_items[m_model]->Faces();
       CanimPoly *src = &((CanimSideKey *)m_key)->m_polys[i];
 
       do {
-        MeshFace *p = &prims[*idx];
+        MeshFace *face = &prims[*primIndex];
         int k;
 
-        p->m_tex.m_tpage = src->m_tpage;
-        p->m_tex.m_clut = src->m_clut;
-        ((BackdropFace *)p)->SetTexturePage();
-        if ((p->m_flags & 0x20004) == 0x20000) {
-          *c0 &= 0xFF000000;
-          *c0 |= p->m_colour & 0xFFFFFF;
+        face->m_tex.m_tpage = src->m_tpage;
+        face->m_tex.m_clut = src->m_clut;
+        ((BackdropFace *)face)->SetTexturePage();
+        if ((face->m_flags &
+             (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) ==
+            MeshFace::FLAG_COLOURED) {
+          *colour &= ~MeshFace::COLOUR_MASK;
+          *colour |= face->m_colour & MeshFace::COLOUR_MASK;
         }
-        k = (p->m_flags & 0x18000000) >> 27;
+        k = (face->m_flags & MeshFace::LAST_POINT_MASK) >>
+            MeshFace::LAST_POINT_SHIFT;
         do {
-          u8 *ca, *cb;
+          u8 *uByte, *vByte;
 
-          if ((p->m_flags & 0x20004) == 0x20004) {
-            ((u32 *)poly)[k + 2] &= 0xFF000000;
-            ((u32 *)poly)[k + 2] |= p->m_colours[k] & 0xFFFFFF;
+          if ((face->m_flags &
+               (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) ==
+              (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) {
+            ((u32 *)poly)[k + 2] &= ~MeshFace::COLOUR_MASK;
+            ((u32 *)poly)[k + 2] |= face->m_colours[k] & MeshFace::COLOUR_MASK;
           }
-          cb = &poly->m_u[k];
-          ca = cb;
-          cb += 4;
+          vByte = &poly->m_u[k];
+          uByte = vByte;
+          vByte += 4;
           switch (k) {
           case 0:
-            *ca = p->m_tex.m_u0;
-            *cb = p->m_tex.m_v0;
+            *uByte = face->m_tex.m_u0;
+            *vByte = face->m_tex.m_v0;
             break;
           case 1:
-            *ca = p->m_tex.m_u1;
-            *cb = p->m_tex.m_v1;
+            *uByte = face->m_tex.m_u1;
+            *vByte = face->m_tex.m_v1;
             break;
           case 2:
-            *ca = p->m_tex.m_u2;
-            *cb = p->m_tex.m_v2;
+            *uByte = face->m_tex.m_u2;
+            *vByte = face->m_tex.m_v2;
             break;
           case 3:
-            *ca = p->m_tex.m_u3;
-            *cb = p->m_tex.m_v3;
+            *uByte = face->m_tex.m_u3;
+            *vByte = face->m_tex.m_v3;
             break;
           }
         } while (--k >= 0);
         src--;
-        c0 -= 9;
+        colour -= sizeof(CanimPoly) / sizeof(u32);
         poly--;
-        idx--;
+        primIndex--;
       } while (--i >= 0);
     }
   }
-  CanimBase::Start(a, b, c, d);
+  CanimBase::Start(duration, dir, snap, late);
 }
 
 void CanimSide::ApplyKey() {
   if (m_key) {
     int i = m_count - 1;
-    CanimPoly *dst = &m_polys[i];
-    CanimPoly *poly = &((CanimSideKey *)m_key)->m_polys[i];
+    CanimPoly *state = &m_polys[i];
+    CanimPoly *keyPoly = &((CanimSideKey *)m_key)->m_polys[i];
     MeshFace *prims = gModels->m_items[m_model]->Faces();
-    int *idx = &m_prims[i];
+    int *primIndex = &m_prims[i];
 
     do {
-      MeshFace *p;
-      u32 f;
+      MeshFace *face;
+      u32 flags;
       int k;
 
-      *dst = *poly;
-      p = &prims[*idx];
-      f = p->m_flags;
-      if ((f & 0x20004) == 0x20000) {
-        p->m_colour &= 0xFF000000;
-        p->m_colour |= poly->m_rgb[0] & 0xFFFFFF;
+      *state = *keyPoly;
+      face = &prims[*primIndex];
+      flags = face->m_flags;
+      if ((flags & (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) ==
+          MeshFace::FLAG_COLOURED) {
+        face->m_colour &= ~MeshFace::COLOUR_MASK;
+        face->m_colour |= keyPoly->m_rgb[0] & MeshFace::COLOUR_MASK;
       }
-      k = (f & 0x18000000) >> 27;
+      k = (flags & MeshFace::LAST_POINT_MASK) >> MeshFace::LAST_POINT_SHIFT;
       do {
-        u8 a, b;
+        u8 u, v;
 
-        if ((p->m_flags & 0x20004) == 0x20004) {
-          p->m_colours[k] &= 0xFF000000;
-          p->m_colours[k] |= ((u32 *)poly)[k + 2] & 0xFFFFFF;
+        if ((face->m_flags &
+             (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) ==
+            (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) {
+          face->m_colours[k] &= ~MeshFace::COLOUR_MASK;
+          face->m_colours[k] |= ((u32 *)keyPoly)[k + 2] & MeshFace::COLOUR_MASK;
         }
-        a = poly->m_u[k];
-        b = poly->m_v[k];
+        u = keyPoly->m_u[k];
+        v = keyPoly->m_v[k];
         switch (k) {
         case 0:
-          p->m_tex.m_u0 = a;
-          p->m_tex.m_v0 = b;
+          face->m_tex.m_u0 = u;
+          face->m_tex.m_v0 = v;
           break;
         case 1:
-          p->m_tex.m_u1 = a;
-          p->m_tex.m_v1 = b;
+          face->m_tex.m_u1 = u;
+          face->m_tex.m_v1 = v;
           break;
         case 2:
-          p->m_tex.m_u2 = a;
-          p->m_tex.m_v2 = b;
+          face->m_tex.m_u2 = u;
+          face->m_tex.m_v2 = v;
           break;
         case 3:
-          p->m_tex.m_u3 = a;
-          p->m_tex.m_v3 = b;
+          face->m_tex.m_u3 = u;
+          face->m_tex.m_v3 = v;
           break;
         }
       } while (--k >= 0);
-      dst--;
-      poly--;
-      idx--;
+      state--;
+      keyPoly--;
+      primIndex--;
     } while (--i >= 0);
   }
 }
@@ -164,181 +172,196 @@ void CanimSide::KeepState() {
   int i = m_count - 1;
   CanimPoly *poly = &m_polys[i];
   MeshFace *prims = gModels->m_items[m_model]->Faces();
-  int *idx = &m_prims[i];
-  u32 *c0 = poly->m_rgb;
+  int *primIndex = &m_prims[i];
+  u32 *colour = poly->m_rgb;
 
   do {
-    MeshFace *p = &prims[*idx];
+    MeshFace *face = &prims[*primIndex];
     int k;
 
-    if ((p->m_flags & 0x20004) == 0x20000) {
-      *c0 &= 0xFF000000;
-      *c0 |= p->m_colour & 0xFFFFFF;
+    if ((face->m_flags & (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) ==
+        MeshFace::FLAG_COLOURED) {
+      *colour &= ~MeshFace::COLOUR_MASK;
+      *colour |= face->m_colour & MeshFace::COLOUR_MASK;
     }
-    k = (p->m_flags & 0x18000000) >> 27;
+    k = (face->m_flags & MeshFace::LAST_POINT_MASK) >>
+        MeshFace::LAST_POINT_SHIFT;
     do {
-      u8 *ca, *cb;
+      u8 *uByte, *vByte;
 
-      if ((p->m_flags & 0x20004) == 0x20004) {
-        ((u32 *)poly)[k + 2] &= 0xFF000000;
-        ((u32 *)poly)[k + 2] |= p->m_colours[k] & 0xFFFFFF;
+      if ((face->m_flags & (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) ==
+          (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) {
+        ((u32 *)poly)[k + 2] &= ~MeshFace::COLOUR_MASK;
+        ((u32 *)poly)[k + 2] |= face->m_colours[k] & MeshFace::COLOUR_MASK;
       }
       // k + poly, then + 4: the original adds the index first (poly->m_v + k
-      // gives poly + k shared with ca, then + 4 in another order).
-      cb = &((u8 *)k)[(int)poly];
-      cb += 4;
-      ca = &poly->m_u[k];
+      // gives poly + k shared with uByte, then + 4 in another order).
+      vByte = &((u8 *)k)[(int)poly];
+      vByte += 4;
+      uByte = &poly->m_u[k];
       switch (k) {
       case 0:
-        *cb = p->m_tex.m_u0;
-        *ca = p->m_tex.m_v0;
+        *vByte = face->m_tex.m_u0;
+        *uByte = face->m_tex.m_v0;
         break;
       case 1:
-        *cb = p->m_tex.m_u1;
-        *ca = p->m_tex.m_v1;
+        *vByte = face->m_tex.m_u1;
+        *uByte = face->m_tex.m_v1;
         break;
       case 2:
-        *cb = p->m_tex.m_u2;
-        *ca = p->m_tex.m_v2;
+        *vByte = face->m_tex.m_u2;
+        *uByte = face->m_tex.m_v2;
         break;
       case 3:
-        *cb = p->m_tex.m_u3;
-        *ca = p->m_tex.m_v3;
+        *vByte = face->m_tex.m_u3;
+        *uByte = face->m_tex.m_v3;
         break;
       }
     } while (--k >= 0);
-    c0 -= 9;
+    colour -= sizeof(CanimPoly) / sizeof(u32);
     poly--;
-    idx--;
+    primIndex--;
   } while (--i >= 0);
 }
 
 /* The model's primitives given the key's polygons' colours and UVs. */
-int CanimSide::SetPrims(CanimSideKey *s, Model *m) {
+int CanimSide::SetPrims(CanimSideKey *key, Model *model) {
   int i = m_count - 1;
-  CanimPoly *a = &s->m_polys[i];
-  int *idx = &m_prims[i];
-  MeshFace *prims = m->Faces();
+  CanimPoly *poly = &key->m_polys[i];
+  int *primIndex = &m_prims[i];
+  MeshFace *prims = model->Faces();
 
   do {
-    MeshFace *p = &prims[*idx];
+    MeshFace *face = &prims[*primIndex];
     int k;
 
-    if ((p->m_flags & 0x20004) == 0x20000) {
-      p->m_colour &= 0xFF000000;
-      p->m_colour |= a->m_rgb[0] & 0xFFFFFF;
+    if ((face->m_flags & (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) ==
+        MeshFace::FLAG_COLOURED) {
+      face->m_colour &= ~MeshFace::COLOUR_MASK;
+      face->m_colour |= poly->m_rgb[0] & MeshFace::COLOUR_MASK;
     }
-    k = (p->m_flags & 0x18000000) >> 27;
+    k = (face->m_flags & MeshFace::LAST_POINT_MASK) >>
+        MeshFace::LAST_POINT_SHIFT;
     do {
-      u8 ca, cb;
+      u8 u, v;
 
-      if ((p->m_flags & 0x20004) == 0x20004) {
-        p->m_colours[k] &= 0xFF000000;
-        p->m_colours[k] |= ((u32 *)a)[k + 2] & 0xFFFFFF;
+      if ((face->m_flags & (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) ==
+          (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) {
+        face->m_colours[k] &= ~MeshFace::COLOUR_MASK;
+        face->m_colours[k] |= ((u32 *)poly)[k + 2] & MeshFace::COLOUR_MASK;
       }
-      ca = a->m_u[k];
-      cb = a->m_v[k];
+      u = poly->m_u[k];
+      v = poly->m_v[k];
       switch (k) {
       case 0:
-        p->m_tex.m_u0 = ca;
-        p->m_tex.m_v0 = cb;
+        face->m_tex.m_u0 = u;
+        face->m_tex.m_v0 = v;
         break;
       case 1:
-        p->m_tex.m_u1 = ca;
-        p->m_tex.m_v1 = cb;
+        face->m_tex.m_u1 = u;
+        face->m_tex.m_v1 = v;
         break;
       case 2:
-        p->m_tex.m_u2 = ca;
-        p->m_tex.m_v2 = cb;
+        face->m_tex.m_u2 = u;
+        face->m_tex.m_v2 = v;
         break;
       case 3:
-        p->m_tex.m_u3 = ca;
-        p->m_tex.m_v3 = cb;
+        face->m_tex.m_u3 = u;
+        face->m_tex.m_v3 = v;
         break;
       }
     } while (--k >= 0);
-    a--;
-    idx--;
+    poly--;
+    primIndex--;
   } while (--i >= 0);
   return 1;
 }
 
 /* The model's primitives given the colours between the key's polygons and its
  * own, by its progress. */
-// Each colour is b + (a - b) * t / 0x10000 written out, b's read first: an
-// inline taking a and b evaluates a's address first, and the loop's pointers
-// into b then come after a's. The corners' colours go through their words'
-// addresses (((u8 *)&a->m_rgb[k])[j]), which keeps a + k * 4 + 8 for the first
-// byte and a + k * 4 for the others, as the original. b is declared and stepped
-// before a, which gives its pointers the original's registers.
-int CanimSide::BlendPrims(CanimSideKey *s, Model *m) {
+// Each colour is from + (to - from) * m_progress / PROGRESS_END written out,
+// from's read first: an inline taking to and from evaluates to's address first,
+// and the loop's pointers into from then come after to's. The corners' colours
+// go through their words' addresses (((u8 *)&to->m_rgb[k])[j]), which keeps
+// to + k * 4 + 8 for the first byte and to + k * 4 for the others, as the
+// original. from is declared and stepped before to, which gives its pointers
+// the original's registers.
+int CanimSide::BlendPrims(CanimSideKey *key, Model *model) {
   int i = m_count - 1;
-  CanimPoly *b = &m_polys[i];
-  CanimPoly *a = &s->m_polys[i];
-  int *idx = &m_prims[i];
-  MeshFace *prims = m->Faces();
+  CanimPoly *from = &m_polys[i];
+  CanimPoly *to = &key->m_polys[i];
+  int *primIndex = &m_prims[i];
+  MeshFace *prims = model->Faces();
 
   do {
-    MeshFace *p = &prims[*idx];
-    u32 f;
+    MeshFace *face = &prims[*primIndex];
+    u32 flags;
     int k;
-    int c = a->m_tpage; // stored as read (the original's sh of the loaded byte)
+    int tpage =
+        to->m_tpage; // stored as read (the original's sh of the loaded byte)
 
-    if (c == 0x40) {
-      p->m_tex.m_tpage = c;
-      ((BackdropFace *)p)->SetTexturePage();
+    if (tpage == CanimPoly::TPAGE_SET) {
+      face->m_tex.m_tpage = tpage;
+      ((BackdropFace *)face)->SetTexturePage();
     }
-    f = p->m_flags;
-    if ((f & 0x20004) == 0x20000) {
-      p->m_rgb[0] = b->m_rgbc[0][0] +
-                    (a->m_rgbc[0][0] - b->m_rgbc[0][0]) * m_progress / 0x10000;
-      p->m_rgb[1] = b->m_rgbc[0][1] +
-                    (a->m_rgbc[0][1] - b->m_rgbc[0][1]) * m_progress / 0x10000;
-      p->m_rgb[2] = b->m_rgbc[0][2] +
-                    (a->m_rgbc[0][2] - b->m_rgbc[0][2]) * m_progress / 0x10000;
+    flags = face->m_flags;
+    if ((flags & (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) ==
+        MeshFace::FLAG_COLOURED) {
+      face->m_rgb[0] =
+          from->m_rgbc[0][0] +
+          (to->m_rgbc[0][0] - from->m_rgbc[0][0]) * m_progress / PROGRESS_END;
+      face->m_rgb[1] =
+          from->m_rgbc[0][1] +
+          (to->m_rgbc[0][1] - from->m_rgbc[0][1]) * m_progress / PROGRESS_END;
+      face->m_rgb[2] =
+          from->m_rgbc[0][2] +
+          (to->m_rgbc[0][2] - from->m_rgbc[0][2]) * m_progress / PROGRESS_END;
     }
-    k = (f & 0x18000000) >> 27;
+    k = (flags & MeshFace::LAST_POINT_MASK) >> MeshFace::LAST_POINT_SHIFT;
     do {
-      u8 ca, cb;
+      u8 u, v;
 
-      if ((p->m_flags & 0x20004) == 0x20004) {
-        ((u8 *)&p->m_colours[k])[0] =
-            ((u8 *)&b->m_rgb[k])[0] +
-            (((u8 *)&a->m_rgb[k])[0] - ((u8 *)&b->m_rgb[k])[0]) * m_progress /
-                0x10000;
-        ((u8 *)&p->m_colours[k])[1] =
-            ((u8 *)&b->m_rgb[k])[1] +
-            (((u8 *)&a->m_rgb[k])[1] - ((u8 *)&b->m_rgb[k])[1]) * m_progress /
-                0x10000;
-        ((u8 *)&p->m_colours[k])[2] =
-            ((u8 *)&b->m_rgb[k])[2] +
-            (((u8 *)&a->m_rgb[k])[2] - ((u8 *)&b->m_rgb[k])[2]) * m_progress /
-                0x10000;
+      if ((face->m_flags & (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) ==
+          (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) {
+        ((u8 *)&face->m_colours[k])[0] =
+            ((u8 *)&from->m_rgb[k])[0] +
+            (((u8 *)&to->m_rgb[k])[0] - ((u8 *)&from->m_rgb[k])[0]) *
+                m_progress / PROGRESS_END;
+        ((u8 *)&face->m_colours[k])[1] =
+            ((u8 *)&from->m_rgb[k])[1] +
+            (((u8 *)&to->m_rgb[k])[1] - ((u8 *)&from->m_rgb[k])[1]) *
+                m_progress / PROGRESS_END;
+        ((u8 *)&face->m_colours[k])[2] =
+            ((u8 *)&from->m_rgb[k])[2] +
+            (((u8 *)&to->m_rgb[k])[2] - ((u8 *)&from->m_rgb[k])[2]) *
+                m_progress / PROGRESS_END;
       }
-      ca = b->m_u[k] + (a->m_u[k] - b->m_u[k]) * m_progress / 0x10000;
-      cb = b->m_v[k] + (a->m_v[k] - b->m_v[k]) * m_progress / 0x10000;
+      u = from->m_u[k] +
+          (to->m_u[k] - from->m_u[k]) * m_progress / PROGRESS_END;
+      v = from->m_v[k] +
+          (to->m_v[k] - from->m_v[k]) * m_progress / PROGRESS_END;
       switch (k) {
       case 0:
-        p->m_tex.m_u0 = ca;
-        p->m_tex.m_v0 = cb;
+        face->m_tex.m_u0 = u;
+        face->m_tex.m_v0 = v;
         break;
       case 1:
-        p->m_tex.m_u1 = ca;
-        p->m_tex.m_v1 = cb;
+        face->m_tex.m_u1 = u;
+        face->m_tex.m_v1 = v;
         break;
       case 2:
-        p->m_tex.m_u2 = ca;
-        p->m_tex.m_v2 = cb;
+        face->m_tex.m_u2 = u;
+        face->m_tex.m_v2 = v;
         break;
       case 3:
-        p->m_tex.m_u3 = ca;
-        p->m_tex.m_v3 = cb;
+        face->m_tex.m_u3 = u;
+        face->m_tex.m_v3 = v;
         break;
       }
     } while (--k >= 0);
-    b--;
-    a--;
-    idx--;
+    from--;
+    to--;
+    primIndex--;
   } while (--i >= 0);
   return 1;
 }
@@ -347,26 +370,26 @@ int CanimSide::BlendPrims(CanimSideKey *s, Model *m) {
  * (docs/matching/issue-52-langimg-chunk51.md) */
 
 int CanimSide::Update() {
-  int r = 0;
+  int updated = 0;
 
   if (CanimBase::Update()) {
-    CanimSideKey *a = (CanimSideKey *)m_nextKey;
-    CanimSideKey *b = (CanimSideKey *)m_endKey;
+    CanimSideKey *next = (CanimSideKey *)m_nextKey;
+    CanimSideKey *end = (CanimSideKey *)m_endKey;
 
-    if (a || b) {
-      Model *t = gModels->m_items[m_model];
+    if (next || end) {
+      Model *model = gModels->m_items[m_model];
 
-      if (!a) {
-        a = b;
+      if (!next) {
+        next = end;
       }
       if (m_duration <= 0) {
-        r = SetPrims(a, t);
+        updated = SetPrims(next, model);
       } else {
-        r = BlendPrims(a, t);
+        updated = BlendPrims(next, model);
       }
     }
   }
-  return r;
+  return updated;
 }
 
 CanimKey *CanimSide::NewKey() { return new CanimSideKey; }

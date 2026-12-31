@@ -55,14 +55,16 @@ struct CanimMoveKey : CanimKey {
 
 // A polygon of CanimSide (0x24 bytes): what it sets in its model's primitive
 struct CanimPoly {
+  enum { TPAGE_SET = 0x40 }; // m_tpage: its texture page set again
+
   u8 m_u[4]; // 0x00: its corners' texture coordinates
   u8 m_v[4]; // 0x04
   union {    // 0x08: its corners' colours (the low 24 bits)
     u32 m_rgb[4];
     u8 m_rgbc[4][4];
   };
-  s8 m_tpage;   // 0x18: the primitive's 0x12 (0x40: its texture page set again)
-  short m_clut; // 0x1A: the primitive's 0x0E
+  s8 m_tpage;        // 0x18: the primitive's 0x12 (or TPAGE_SET)
+  short m_clut;      // 0x1A: the primitive's 0x0E
   u32 m_unused1C[2]; // no use as a field (only its place in the struct)
 };
 
@@ -120,6 +122,11 @@ public:
     CLOCK_GAME, // the game's (the race's)
     CLOCK_COUNT
   };
+  // m_flags' view of m_bits.m_dir: its bits, and its sign's (the key's
+  // m_time going backwards)
+  enum { DIR_MASK = 0xF, DIR_SIGN_SHIFT = 3 };
+  // m_progress through the step, 16.16: 1.0 at its end
+  enum { PROGRESS_SHIFT = 16, PROGRESS_END = 1 << PROGRESS_SHIFT };
 
   // The clocks, set each frame (CanimBase::UpdateClocks,
   // CanimBase::UpdateGameClock), and their steps, by CLOCK_*: canim.cpp's
@@ -162,10 +169,10 @@ public:
   // direction (0: as it was), snapped to the key or not, and how far into it
   // (-1: not)
   virtual void Start(int duration, int dir, int snap, int late);
-  // Its key set n keys into the run (going backwards, from the run's last
-  // key), then stepped on while *t covers each step's time (*t less what they
-  // took)
-  void Seek(int dir, int *t, int n);
+  // Its key set count keys into the run (going backwards, from the run's last
+  // key), then stepped on while *time covers each step's time (*time less what
+  // they took)
+  void Seek(int dir, int *time, int count);
   // The key after its key, by its order and direction
   CanimKey *NextKey();
   // The animations' clocks stepped (canim.cpp): the real time's (the module
@@ -179,17 +186,25 @@ struct CanimMoveBits {
   int m_facePath : 8; // set: its angles are its path's, not its keys'
   int m_matSet : 4;   // its matrix was set (m_facePath)
   int m_moved : 4;    // its position changed
-  int m_hi : 16;
+  int m_unused16 : 16;
 };
 struct CanimTurnBits {
   unsigned m_turned : 24; // its angles changed
-  unsigned m_hi : 8;
+  unsigned m_unused24 : 8;
 };
 
 // How a move goes along its path (CanimMove::m_path), cleared when made: the
 // one field of CanimMove built by a constructor (CanimMove has GCC's own,
 // inlined where one is made, and no copy of it written out)
 struct CanimMovePath {
+  // m_flags' views of m_bits.m_matSet and m_moved: their bits, and 1 in them
+  enum {
+    MAT_SET_MASK = 0xF00,
+    MAT_SET = 0x100,
+    MOVED_MASK = 0xF000,
+    MOVED = 0x1000
+  };
+
   union {
     s8 m_facePath;
     int m_flags;
@@ -203,6 +218,8 @@ struct CanimMovePath {
 // is gCobjetAnimated
 class CanimMove : public CanimBase {
 public:
+  enum { TURNED_MASK = 0xFFFFFF }; // m_turnFlags' view of m_turnBits.m_turned
+
   Vector3 m_dir;        // 0x38: the way it last moved (m_facePath)
   Vector3 m_pos;        // 0x44: its position
   Vector3 m_lastPos;    // 0x50: at the step's start
@@ -224,19 +241,20 @@ public:
   virtual void ApplyKey();
   virtual void KeepState();
   virtual void Start(int duration, int dir, int snap, int late);
-  // Its matrix looking along the way from a to b (or the way it last moved)
-  void FacePath(Matrix *out, Vector3 *a, Vector3 *b);
-  // Its position and angles m_progress of the way to p and a: in a line, or
-  // along the curve from p0 and a0 (the key k's)
-  void Line(Vector3 *p, SVector *a);
+  // Its matrix looking along the way from one point to the other (or the way
+  // it last moved)
+  void FacePath(Matrix *out, Vector3 *from, Vector3 *to);
+  // Its position and angles m_progress of the way to to and toAng: in a line,
+  // or along the curve from p0 and a0 to p1 and a1 (the key to's)
+  void Line(Vector3 *to, SVector *toAng);
   void Curve(Vector3 *p0, Vector3 *p1, SVector *a0, SVector *a1,
-             CanimMoveKey *k);
+             CanimMoveKey *to);
   // The curve's tangents at the step's ends, of its positions and of its
   // angles
   void Tangents();
   void AngleTangents();
-  // An angle brought within half a turn of b (in 4096ths)
-  static void AngleNear(short *a, short b);
+  // An angle brought within half a turn of target
+  static void AngleNear(short *angle, short target);
 };
 
 // A camera's move (0xA0 bytes): its target too
@@ -266,11 +284,10 @@ public:
   virtual void ApplyKey();
   virtual void KeepState();
   virtual void Start(int duration, int dir, int snap, int late);
-  // Its model's primitives (m: its model, of gModels) given the key k's
-  // polygons, or the polygons m_progress of the way from its state to the
-  // key's
-  int SetPrims(CanimSideKey *k, Model *m);
-  int BlendPrims(CanimSideKey *k, Model *m);
+  // Its model's primitives (of gModels) given the key's polygons, or the
+  // polygons m_progress of the way from its state to the key's
+  int SetPrims(CanimSideKey *key, Model *model);
+  int BlendPrims(CanimSideKey *key, Model *model);
 };
 
 // A model's points moved along keys (0x4C bytes)
