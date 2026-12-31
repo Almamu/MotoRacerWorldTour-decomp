@@ -548,7 +548,7 @@ void CModuleMr3::BikeEffects() {
         }
       }
       {
-        SkidMarks *pl = gSkidMarks;
+        SkidMarks *pl = SkidMarks::Get();
 
         if (pl->m_nodes) { // allocated
           if (!m->m_braking) {

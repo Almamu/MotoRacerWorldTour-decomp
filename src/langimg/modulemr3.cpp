@@ -341,7 +341,7 @@ int gMenuPadHandlers[76] = {0};
 s8 gMr3SpareFlag = 0;     // nothing reads or writes it by name
 s8 gForcePlayerCrash = 0; // the player's bike crashes next frame (a debug flag)
 int gLevelRoot11 = 0;     // the level's root 11, exported into, never read
-SkidMarks *gSkidMarks = 0;
+SkidMarks *SkidMarks::s_instance = 0;
 CModuleMr3 *gRace = 0;
 
 /* The old chunk_28's head: from CModuleMr3::Detach to the file's static

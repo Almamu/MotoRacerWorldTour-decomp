@@ -491,7 +491,7 @@ int CModuleMr3::Draw() {
           if (fl.b7) {
             gParticles.Draw();
             SPAD_STACK(0x1F800400);
-            gSkidMarks->Draw();
+            SkidMarks::Get()->Draw();
             SPAD_STACK_END();
           }
           DrawView(j);

@@ -410,6 +410,17 @@ byte. So a class's functions are written as its methods whatever its name
   original's (docs/data_map.md, "The users counts"). The timer's is; the
   files not moved to the flag yet keep storage only (an `_def` array
   labelled with the object's name) and the counter written by hand.
+- **Singletons.** The one instance of a class (the level's skid mark pool,
+  bound from its SDF variables) is the class's private static member
+  `s_instance`, reached through an inline static getter that returns a
+  pointer: `static SkidMarks *Get() { return s_instance; }` for a pointer,
+  `static T *Get() { return &s_instance; }` for an object, so callers write
+  `T::Get()->...` either way (#1887). The getter compiles to the load the
+  global gave; the member is defined where the global was (same section and
+  order, docs/data_map.md), and code that takes its address (raceslots'
+  SDF table, `&SkidMarks::s_instance`) is the class's friend. A
+  function-local static (`static T t; return t;`) isn't it: it would test a
+  guard and construct at every access, and the game has none.
 - **Virtual functions.** A class whose vtable entries are its methods has
   them as `virtual` methods, overrides in its subclasses, and GCC writes its
   vtable ("Vtables", below): no `VtEntry` table, no method named by its
@@ -916,7 +927,7 @@ in the units chosen) and `keyseq.h` (the cheats' button sequences) and
 `Archive::LoadFile`; chunk_65's direct reads of sectors, `Cd::ReadRaw`, and the volume descriptor) and `memcard.h` (chunks 72b-73's memory card: its events, files,
 saves, directory and slot) and `timer.h` (chunk_74's frame timer, `gTimer`,
 and the clock) and `sdf.h` (chunk_74's SDF and DXR loaders) and `loading.h` (chunk_72's
-start-up and loading screens, and `gVrmTable`, the VRAM bank's chunks the game uses by index: textures, fonts, palettes) and `dashboard.h` (chunk_04's dashboard: the rev counter's needle, the gear and the lights, which chunks 57-58 fill in) and `skidmark.h` (chunk_07's skid marks: a pool of nodes linked into marks, `gSkidMarks`) and `particle.h` (chunks 06-07's particles: their kinds, `gParticles`, emitted, moved and drawn, and the random fractions they're spread by) and `collision.h` (chunk_04's collision surface: its faces, their lookup, heights and walls, and `CollPos`, where a position is) and `race.h` (chunks 04-05's track: its gates, gate lists and racing lines, and
+start-up and loading screens, and `gVrmTable`, the VRAM bank's chunks the game uses by index: textures, fonts, palettes) and `dashboard.h` (chunk_04's dashboard: the rev counter's needle, the gear and the lights, which chunks 57-58 fill in) and `skidmark.h` (chunk_07's skid marks: a pool of nodes linked into marks, the level's one behind `SkidMarks::Get()`) and `particle.h` (chunks 06-07's particles: their kinds, `gParticles`, emitted, moved and drawn, and the random fractions they're spread by) and `collision.h` (chunk_04's collision surface: its faces, their lookup, heights and walls, and `CollPos`, where a position is) and `race.h` (chunks 04-05's track: its gates, gate lists and racing lines, and
 the race's places on it, `RacePos`; its entries, `RaceEntry`, whose drawn model and the
 player of its tracks are anim.h's, its two shadows shadow.h's) and `gamestate.h` (chunks 71-72's game state,
 `gGameState`: the settings and progress the menus edit, the player's bike setups, the

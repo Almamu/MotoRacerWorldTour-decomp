@@ -93,7 +93,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
     CModuleMenu::CModuleMenu's zero table and two bytes (0x800C5CD8-0x800C5E0C, `gForcePlayerCrash`
     racestep.cpp's), begin modulemr3.cpp's data. The module runner before it (chunk_26 now) has no data;
   - three words after that (0x800C5E0C: a word the old chunk_28 reads,
-    `gSkidMarks`, `gRace`), before the colours at 0x800C5E18: CModuleMr3's
+    `SkidMarks::s_instance`, `gRace`), before the colours at 0x800C5E18: CModuleMr3's
     file (chunk_27a now) defines them, its first data;
   - two files from the colours (docs/source_files.md): CModuleMr3's
     (chunk_27a: the old chunk_27a, 27b and chunk_28's head, to its static
