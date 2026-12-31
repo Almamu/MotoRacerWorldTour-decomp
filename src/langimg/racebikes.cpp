@@ -941,7 +941,6 @@ BikeComboTable gBikeCombos = {
     },
     24,
 };
-extern int gReplayIntroSkipFlag;
 int IntCompare(const void *a, const void *b);
 // the 24 parts a rider's poses set (Anim::SetPoseListed)
 extern int gRiderPartIds[24];

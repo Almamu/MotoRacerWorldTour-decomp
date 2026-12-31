@@ -107,7 +107,6 @@ struct Mr3Step {
 // The track's map (the module's m_map, an SDF object): where it's drawn (a 0x68
 // x 0x40 quad), how the track is turned onto it, and its two textures
 // (Vrm::s_table[33] and [34])
-struct VrmTexture;
 struct Backdrop;
 struct TrackMap {
   enum {
@@ -187,8 +186,6 @@ struct Mr3BikeModels {
   FaceAnim m_faces[2][2];           // 0x298: the faces' animations
 };
 
-struct CobjetMotoHumain;
-struct CModuleMr3;
 struct Mr3ScriptStep {
   // What the step does (Mr3Script's Start, Update and EndStep)
   enum {
@@ -743,10 +740,7 @@ extern s8 gWidescreen;
 // buffers). The places' boxes (m_pics) show the first three riders' places as
 // they finish. m_replaying is set while a replay is played (m_replayInput its
 // recorder of the controls); the ghost is CModuleMr3::s_ghostReplay.
-struct CobjetMotoHumain;
-struct Display;
 // An entry's bike's model parts, or an object's, set from the race's m_info
 // (chunk_38)
-struct Cobjet;
 
 #endif

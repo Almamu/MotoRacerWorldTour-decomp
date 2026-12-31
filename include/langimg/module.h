@@ -164,8 +164,6 @@ struct CModuleKeep : CModule {
 struct Scene;
 struct Ev;          // input.h
 struct ScenePlayer; // scene.h
-// The race's module (mr3.h)
-struct CModuleMr3;
 
 struct CModuleGameMenu;
 
@@ -382,8 +380,6 @@ extern int gLevelRoot3, gLevelRoot4;
 // The game menu's own (chunk_24): the entries of its scene's pages, found by
 // name and given texts (CModuleGameMenu::SetTextNamed to
 // CModuleGameMenu::HideEntry), and the results pages filled from the race
-struct ScenePage;
-struct Race;
 // What an entry plays
 struct EntryData {
   int m_flags;

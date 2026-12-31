@@ -13,9 +13,6 @@
 #include "langimg/screen.h"
 #include "langimg/vrm.h"
 
-struct Camera;
-struct MotoBase;
-
 // The gap's time for each player (0x64 bytes): where it slides from and to,
 // its text (TimeSplit's, with colour codes) and an image beside it
 struct RaceGap {

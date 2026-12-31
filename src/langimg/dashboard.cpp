@@ -34,12 +34,6 @@ struct PackedInt {
   int v;
 } __attribute__((packed));
 
-// A draw mode packet: its tag and the mode word
-static inline void SetDrawModePacket(u32 *p, u32 mode) {
-  p[0] = 0x01000000;
-  p[1] = mode;
-}
-
 static inline void PutShort(short *d, int v) { *d = v; }
 
 /* Text i placed in box w: after texture k (or none, -1), by the flags'
@@ -695,8 +689,7 @@ void HudContext::Clear() {
   w->m_player = -1;
 }
 
-extern short gProgressGauge[4]; // the gauge's ends: x, x, y, y
-extern u32 gRacerColours[4];    // the racers' colours
+extern u32 gRacerColours[4]; // the racers' colours
 /* The progress gauge: a line between its ends (along x or y, whichever
  * differ) and a mark for each racer in the race where it is along it, in
  * its colour (red for the others), shown while the clock has its lap's bit;

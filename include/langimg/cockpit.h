@@ -19,7 +19,6 @@
 #include <libgte.h>
 
 struct RaceEntry;
-struct Camera;
 
 // The cockpit view (0x1AC bytes)
 struct Cockpit {

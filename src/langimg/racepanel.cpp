@@ -73,14 +73,10 @@ struct Str4 {
 struct Pod12 {
   int m_words[3]; // no use as a field (only its size)
 };
-// Twelve and sixteen bytes, each with an empty constructor
+// Twelve bytes with an empty constructor
 struct Ctor12 {
   int m_words[3]; // no use as a field (only its size)
   Ctor12() {}
-};
-struct Ctor16 {
-  int m_words[4]; // no use as a field (only its size)
-  Ctor16() {}
 };
 
 /* key's index in the list, or -1. */

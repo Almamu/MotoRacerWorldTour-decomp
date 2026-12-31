@@ -68,7 +68,6 @@ public:
 // Every object of a scene (docs/formats/sdf.md, 0x54 bytes).
 class Cobjet;
 struct CobjetText; // cobjettext.h
-struct Model;      // mesh.h
 
 // What Cobjet::m_tree points to: its first child and its next sibling
 struct CobjetTree {

@@ -1418,8 +1418,6 @@ void MotoAi::Copy(MotoAi *s, CModuleMr3 *g) {
   m_unused318.Zero();
 }
 
-extern short gAcosTable[]; // angles by cosine
-
 // r turned about y (the 0x1000 stored through r)
 static inline void SetRotY(Matrix *r, int l) {
   int c = rcossin_tbl[l & 0xFFF][1];
