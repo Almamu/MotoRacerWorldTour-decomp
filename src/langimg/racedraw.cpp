@@ -105,7 +105,7 @@ int CModuleMr3::Draw() {
           UseCamera(s);
           if (fl.b7) {
             gParticles.Draw();
-            SPAD_STACK(0x1F800400);
+            SPAD_STACK(SPAD_STACK_TOP_END);
             Singleton<SkidMarks>::Get()->Draw();
             SPAD_STACK_END();
           }

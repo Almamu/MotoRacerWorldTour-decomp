@@ -314,11 +314,11 @@ void CModuleMr3::DrawView(int i) {
     SpadStackCall((void *)&CModuleMr3::ScanGround, this);
     Camera::SetGteMatrix(0, m_viewScale);
     gWorldViews[i].BeginFrame();
-    sp = SetSp(0x1F8003F0);
+    sp = SetSp(SPAD_STACK_TOP_WORLD);
     MarkCells(m_world->m_visA, m_world->m_countA);
     SetSp(sp);
     World::Draw();
-    sp2 = SetSp(0x1F8003F0);
+    sp2 = SetSp(SPAD_STACK_TOP_WORLD);
     MarkCells(m_world->m_visB, m_world->m_countB);
     for (j = 0; j < m_world->m_countB; j++) {
       gWorldViews[i].AddSector(m_world->m_visB[j], 0);
@@ -587,12 +587,12 @@ int CModuleMr3::Frame() {
   this->CModuleKeep::Frame();
   m_ended = 0;
   EndCrashes();
-  SPAD_STACK(0x1F8003F8);
+  SPAD_STACK(SPAD_STACK_TOP);
   FrameBegin();
   SPAD_STACK_END();
   if (!m_ended && !m_paused) {
     m_bikesStep = m_bikesState != 0;
-    SPAD_STACK(0x1F800300);
+    SPAD_STACK(SPAD_STACK_TOP_HUD);
     gHudVisibleList->Update(0);
     SPAD_STACK_END();
     m_feeds[0]->Update();
@@ -626,7 +626,7 @@ int CModuleMr3::Frame() {
       if ((m_bikesStep = m_bikesStep && m_bikesState)) {
         BikesFrame();
         ran = 1;
-        SPAD_STACK(0x1F8003F8);
+        SPAD_STACK(SPAD_STACK_TOP);
         gParticles.Step();
         SPAD_STACK_END();
         if (gGameState.m_mode == GameState::MODE_TRIAL) {
@@ -654,7 +654,7 @@ int CModuleMr3::Frame() {
           m_script->Update(this);
         }
         ((AnimList *)m_animList)->Update(gTimer.m_gameTime);
-        SPAD_STACK(0x1F8003F8);
+        SPAD_STACK(SPAD_STACK_TOP);
         ((Traffic *)m_traffic)->Update(m_track);
         SPAD_STACK_END();
         if (Singleton<RaceGap>::Get()) {
@@ -723,11 +723,11 @@ int CModuleMr3::Frame() {
     if (m_race->m_kind == Race::STATE_INTRO) {
       IntroUpdate();
     }
-    SPAD_STACK(0x1F8003F8);
+    SPAD_STACK(SPAD_STACK_TOP);
     m_seqs->Step();
     SPAD_STACK_END();
   }
-  SPAD_STACK(0x1F8003F8);
+  SPAD_STACK(SPAD_STACK_TOP);
   FrameRecord();
   SPAD_STACK_END();
   if (!m_ended) {
@@ -735,7 +735,7 @@ int CModuleMr3::Frame() {
       m_gameMenu->FillResultPages(m_race);
     }
     CamerasUpdate();
-    SPAD_STACK(0x1F8003F8);
+    SPAD_STACK(SPAD_STACK_TOP);
     UpdateFrustums();
     SPAD_STACK_END();
     if (!m_reset && m_bikesStep && m_bikesState == 1) {
