@@ -668,7 +668,7 @@ void HudLayout::Draw(int first, int last, int stored) {
  * store is to an array element: as a scalar's, the scheduler (it runs
  * backwards) took it for one no store through w can reach and moved it
  * after the others, where the original stores it first. */
-int HudContextSet(Race *a, RaceEntry *b, int c, Screen *d, int e, int f) {
+int HudContext::Set(Race *a, RaceEntry *b, int c, Screen *d, int e, int f) {
   int r;
   HudContext *w = &gHudContext;
 
@@ -685,7 +685,7 @@ int HudContextSet(Race *a, RaceEntry *b, int c, Screen *d, int e, int f) {
   return r;
 }
 
-void HudContextClear(void) {
+void HudContext::Clear() {
   HudContext *w = &gHudContext;
 
   gHudContext.m_race = 0;
@@ -695,26 +695,12 @@ void HudContextClear(void) {
   w->m_player = -1;
 }
 
-// A marker on the map's edge (gMapMarkers): its kind, the racer's index and
-// place, where it is; its distance, colour and the next in the list. Only this
-// file (the map's) makes and reads them, so the type stays here.
-struct MapMarker {
-  u32 kind : 4;
-  u32 who : 4; // 0xF: none (MapMarkersReset)
-  u32 place : 4;
-  int x : 10;
-  int y : 10;
-  int m_dist;
-  u32 m_colour;
-  MapMarker *m_next;
-};
-
 extern short gProgressGauge[4]; // the gauge's ends: x, x, y, y
 extern u32 gRacerColours[4];    // the racers' colours
 /* The progress gauge: a line between its ends (along x or y, whichever
  * differ) and a mark for each racer in the race where it is along it, in
  * its colour (red for the others), shown while the clock has its lap's bit;
- * with both ends the same, ProgressGaugePlace instead. */
+ * with both ends the same, Display::PlaceProgressGauge instead. */
 void CModuleMr3::ProgressGaugeDraw(Display *v) {
   int x0 = gProgressGauge[0];
   int x1 = gProgressGauge[1];
@@ -893,13 +879,13 @@ void CModuleMr3::ProgressGaugeDraw(Display *v) {
       r--;
     }
   } else {
-    ProgressGaugePlace(v, this);
+    v->PlaceProgressGauge(this);
   }
 }
 
 /* The dashboard at x, y for the racer shown (w[1]): its scale, the engine
  * speed, the gear and its warnings, then whether it's lit. */
-void DashboardShow(int x, int y) {
+void Dashboard::Show(int x, int y) {
   HudContext *w = &gHudContext;
   RaceEntry *s = w->m_entry;
 
@@ -970,7 +956,7 @@ void DashboardShow(int x, int y) {
   }
 }
 
-void PauseTextDraw(void) {
+void CModuleMr3::DrawPauseText() {
   if (gTimer.m_now.m_t & 0x100) {
     Font *font;
     RECT r;
@@ -992,14 +978,13 @@ void PauseTextDraw(void) {
 }
 
 extern MapMarker gMapMarkers[5];
-MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s);
 extern int gMapDistanceShifts[7]; // the distances' shifts
 
 // The map's edge markers: fills a marker for each racer shown (not `me`), has
-// MapMarkersSort sort them into a list, and draws each one the flags show as a
+// MapMarker::Sort sort them into a list, and draws each one the flags show as a
 // small triangle (a POLY_F3 and a draw mode packet). One pointer, m, walks the
 // markers and then the list.
-void MapMarkersDraw(Race *f, Camera *a, RaceEntry *me, int s) {
+void MapMarker::Draw(Race *f, Camera *a, RaceEntry *me, int s) {
   u32 fl = gGameState.m_bits;
   int edge = fl >> 1;
   edge &= 1;
@@ -1054,7 +1039,7 @@ void MapMarkersDraw(Race *f, Camera *a, RaceEntry *me, int s) {
     } while (i <= n - 1);
     *bp = 0;
     if (k > 0) {
-      list = MapMarkersSort(gMapMarkers, a, bodies, s);
+      list = MapMarker::Sort(gMapMarkers, a, bodies, s);
     }
     for (m = list; m; m = m->m_next) {
       int bit = 1 << m->kind;
@@ -1138,12 +1123,11 @@ void MapMarkersDraw(Race *f, Camera *a, RaceEntry *me, int s) {
 // stays between them, as the original's (a scalar's moves above them).
 extern short gStartLightSteps[StartLights::STEP_COUNT];
 
-void MapMarkersReset(void);
 extern "C" {
 void DashboardStaticInit(void);
 }
 
-void MapMarkersReset(void) {
+void MapMarker::Reset() {
   int i = 5;
   MapMarker *e = gMapMarkers;
 
@@ -1153,7 +1137,7 @@ void MapMarkersReset(void) {
   }
 }
 
-// By the map's kind: the values MapMarkersDraw loads into the GTE's data
+// By the map's kind: the values MapMarker::Draw loads into the GTE's data
 // register 2 and control register 14
 extern int gMapMarkerOffsets[7];
 extern int gMapMarkerHeights[7];
@@ -1168,7 +1152,7 @@ static inline void ScaleRowY(Matrix *m, CameraLens *p) {
 
 /* The bodies' markers on the map's edge, sorted by distance: each body's
  * position projected through the camera, clamped to the screen's bounds. */
-MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
+MapMarker *MapMarker::Sort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
   // A workaround: list pinned to the original's $s3, set at the top as there.
   // Unpinned, its life from the top puts it under &r's and &r2's pointers
   // (group D36b, 46 to 16 off).

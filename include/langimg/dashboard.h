@@ -55,6 +55,11 @@ struct Dashboard {
   // A texture (by id) as a sprite at (x, y) from the dashboard's position, its
   // width filled to fill (4.12), with abr's semi-transparency (-1: opaque)
   void DrawSprite(int id, int x, int y, int abr, int fill, int color);
+
+  // gDashboard drawn at x, y for the racer the HUD shows (gHudContext's): its
+  // scale, the engine speed, the gear and its warnings, then whether it's lit
+  // (dashboard.cpp)
+  static void Show(int x, int y);
 };
 
 extern Dashboard gDashboard;

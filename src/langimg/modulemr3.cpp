@@ -321,7 +321,7 @@ int CModuleMr3::Attach(int f) {
         m_backdrop->SetView(1, gDisplay->m_screens.Get(m_viewScreen[1]), fog);
       }
     }
-    RaceFontsInit();
+    RacePanel::InitFonts();
   }
   if (!r) {
     Detach();

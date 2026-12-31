@@ -562,7 +562,7 @@ void CModuleMr3::RaceReset() {
         a->ClearPlace(i);
         a = this;
       }
-      MapMarkersReset();
+      MapMarker::Reset();
     }
     if (!m_replaying) {
       m_race->KeepPoints(1);

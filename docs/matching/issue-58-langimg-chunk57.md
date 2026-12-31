@@ -19,7 +19,7 @@ One file, `src/langimg/chunk_57.cpp`, 0x800831BC-0x80085258.
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
 globals from `gDashboardBar` on, `-fmove-all-movables` (for
-`MapMarkersDraw`'s loop constants; the matched functions build the same
+`MapMarker::Draw`'s loop constants; the matched functions build the same
 with it).
 
 ## Notes
@@ -29,12 +29,12 @@ with it).
   directly (as an array or as a scalar), GCC computed it earlier; with
   the entry in a local (`m = &gTrickMessages[k];`) set after that store, it
   matched.
-- **A gp global's neighbours, again.** `HudContextClear` clears
+- **A gp global's neighbours, again.** `HudContext::Clear` clears
   `gHudContext` (a gp global) and the four words after it through its
   address, a pointer local (`int *w = &gHudContext;`, chunk_58's
-  technique); `HudContextSet`, which also sets them, is parked on the gp
+  technique); `HudContext::Set`, which also sets them, is parked on the gp
   store's place.
-- **A call's arguments read first.** `PauseTextDraw` matched with the
+- **A call's arguments read first.** `CModuleMr3::DrawPauseText` matched with the
   window's two fields read into locals before the call (the permuter).
 - **A recursive lookup.** `HudLayout::Get` returns a node's value or, if
   it has none, its parent's; `HudLayout::Inherit` fills a node's missing
@@ -67,12 +67,12 @@ with it).
 | `TrickMsg::Draw` | matched | a player's message drawn, its value and five stars |
 | `HudLayout::Get`, `HudLayout::Inherit` | match | a node's values |
 | `HudLayout::Draw` | matches | a screen's labels drawn (group 5, wave 4i) |
-| `HudContextSet` | matches | six globals set (two volatile stores, group 5, wave 4i) |
-| `HudContextClear` | matches | the globals cleared |
+| `HudContext::Set` | matches | six globals set (two volatile stores, group 5, wave 4i) |
+| `HudContext::Clear` | matches | the globals cleared |
 | `CModuleMr3::ProgressGaugeDraw` | matched | the progress gauge (group D94) |
-| `DashboardShow` | matches | the dashboard |
-| `PauseTextDraw` | matches | a text drawn while bit 8 of the clock is set |
-| `MapMarkersDraw` | matches | the map's edge markers (group D32) |
+| `Dashboard::Show` | matches | the dashboard |
+| `CModuleMr3::DrawPauseText` | matches | a text drawn while bit 8 of the clock is set |
+| `MapMarker::Draw` | matches | the map's edge markers (group D32) |
 
 ## Group C, continued
 
@@ -86,7 +86,7 @@ with it).
   written directly GCC narrows the loads to `lhu`; through an inline
   taking an `int` (`Put57`) they're the original's `lw`. Both parked on
   registers (15 and 73 off).
-- `DashboardShow` (the dashboard) is parked: the original builds the
+- `Dashboard::Show` (the dashboard) is parked: the original builds the
   dashboard's address for each of its five calls, GCC keeps it in a saved
   register (140 off).
 
@@ -102,7 +102,7 @@ original keeps it in a register.
 
 ## Inline helpers and small symbols
 
-- `DashboardShow` (the dashboard): 142 off to 99. The dashboard object
+- `Dashboard::Show` (the dashboard): 142 off to 99. The dashboard object
   declared small (`extern int gDashboard;`, passed as `(int *)&gDashboard`)
   makes GCC build its address at each of the five calls as the original
   does, and the frame is the original's 0x28. Moving the calls into inline
@@ -162,7 +162,7 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
   position puts it along the line (`MULSHIFT(at, len, 24)`). The triangle
   is in the racer's colour, or red for the others, and is shown while the
   clock has the bit of the racer's lap. With both ends the same it calls
-  `ProgressGaugePlace` instead. The racers are `Field57`'s (`g->m_378`), so
+  `Display::PlaceProgressGauge` instead. The racers are `Field57`'s (`g->m_378`), so
   `Rider57` gained the fields at 0x10, 0x14 and 0x38. Each packet's link and
   bump are in their own branch (`ADD_PRIM57_E`, then `gPacketNext += n`):
   the original copies the packet pointer before a cross-jumped bump, and
@@ -177,7 +177,7 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
 
 ## Group 5, wave 4
 
-- `HudContextSet` from 6 off to 4: its `$gp` store written after `w[3]`.
+- `HudContext::Set` from 6 off to 4: its `$gp` store written after `w[3]`.
   `-dS` shows why it moves: the scheduler works from the block's end and
   the arguments' loads (`lw 0x10($sp)`, `0x14($sp)`) depend on the stores
   through `w` (they may alias), so those stay before the loads; the store
@@ -197,9 +197,9 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
   `-fno-expensive-optimizations`, `-fno-caller-saves`, `-fno-peephole`,
   `-fno-force-mem`, `-fno-thread-jumps`, `-fno-delayed-branch`,
   `-fno-rerun-loop-opt`, `-fno-defer-pop`) found nothing for this chunk:
-  `DashboardShow` 99 to 80 with `-fno-schedule-insns` is the only large
+  `Dashboard::Show` 99 to 80 with `-fno-schedule-insns` is the only large
   change, and the original is scheduled.
-- `HudContextSet` (4 off): no flag fixes it. The scheduling dumps
+- `HudContext::Set` (4 off): no flag fixes it. The scheduling dumps
   (`--cflags="-dS -dR"`, written to the repo root) show why the small
   global's store drifts: both passes schedule backwards, and in the second
   the stack arguments' loads depend on every store through `w` before them
@@ -226,7 +226,7 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
   the width first. The width needs two more weighted references and the
   texture's width none: a `do { } while (0)` around the max gives each
   two (19 off), around the `Put57`s it changes the blocks.
-- `HudContextSet` (4 off) is the scheduler, not registers: the gp store
+- `HudContext::Set` (4 off) is the scheduler, not registers: the gp store
   `gHudContext = a` goes after the `w[]` stores because GCC thinks it can't
   alias them (in-struct against a scalar). Writing the first store through
   a pointer (`t = w + 1; *t = b;`) folds it to a `$gp` address instead.
@@ -240,7 +240,7 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
   `[0]` it's still 151 off (the function's shape is what differs). No
   parked function in the range declares as an array a global the original
   loads with one register.
-- `HudContextSet` matches: the gp global's store and the first table
+- `HudContext::Set` matches: the gp global's store and the first table
   store both through volatile lvalues (`*(volatile int *)&gHudContext = a;
   ((volatile int *)w)[1] = b;`), which keeps the scheduler from moving the
   first after the others. Only one of them volatile is 6 off.
@@ -265,7 +265,7 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
 - A second sweep of chunks 57-74's parked functions declared each array
   they address (`addiu %lo(T)`) small (`T[2]` of ints, `[8]` of bytes),
   the trick from chunk_49 and chunk_46. Nothing matched; the best results
-  were `MenuConfigurationShow` (51 to 48, `gPadLayouts`), `MapMarkersSort` (212 to
+  were `MenuConfigurationShow` (51 to 48, `gPadLayouts`), `MapMarker::Sort` (212 to
   209, `gMapDistanceShifts`) and `CardUpdate` (826 to 820, `D_800B7BFC`).
   None of these was committed.
 
@@ -290,7 +290,7 @@ each kept swap checked to keep the meaning):
 - `RaceGap::Draw` from 80 off (57 aligned) to 63 (50): five statements in
   `do { } while (0)` (the box's `left`, two corners, the draw mode, `ot`)
   and `p = (u32 *)gPacketNext;` above the `ADD_PRIM57` that only reads it.
-- `DashboardShow` from 99 off (34 aligned) to 67 (28): the scale's call
+- `Dashboard::Show` from 99 off (34 aligned) to 67 (28): the scale's call
   and the warning's flag in `do { } while (0)`, and two pairs of stores to
   different globals swapped.
 - Nothing for `RaceGap::Slide`, `TrickMsg::Place` (no change in either count).
@@ -312,7 +312,7 @@ each kept swap checked to keep the meaning):
 
 ## Group 5o, wave 4
 
-- `DashboardShow` matches, from 28 off aligned. Three changes: the racer,
+- `Dashboard::Show` matches, from 28 off aligned. Three changes: the racer,
   its race flag and its physics (`r`, `a`, `b`) read before the position's
   call `Dashboard::SetPosition`, not after (the original loads them into the slots
   before that `jal`, so x and y die there and `a` and `b` reuse their
@@ -427,7 +427,7 @@ each kept swap checked to keep the meaning):
 
 ## Group 5v, second batch
 
-- `MapMarkersDraw`: `--fields` showed the original with twice the links
+- `MapMarker::Draw`: `--fields` showed the original with twice the links
   (`lwl`/`swl 0x2` 4 and 8 against 2 and 4) and two `sw 0x14`: it links
   each marker's two packets in each arm of the triangle's `if` (the tails
   aren't cross-jumped), and stores the draw mode's tag before stepping the
@@ -547,7 +547,7 @@ each kept swap checked to keep the meaning):
   the row as one `short *r` 31 to 36. `swap`/`dowhile` sweeps: nothing.
 - The aliasing sweep (each scalar global a parked function reads, read as
   an array element `G_a[0]`, one at a time and all together): no change
-  in `TrickMsg::Place` (already done) or `MapMarkersDraw`; `RaceGap::Draw`'s
+  in `TrickMsg::Place` (already done) or `MapMarker::Draw`; `RaceGap::Draw`'s
   `gPacketNext` 23 to 25.
 
 ## Group 5z
@@ -570,7 +570,7 @@ each kept swap checked to keep the meaning):
 - #701's pattern (a call's result in a variable of its own): no change
   in `RaceGap::SetTime` (the result of `TimeSplit` or each
   `IntToStrPad` in its own variable; the second's 3 to 31 off) or
-  `MapMarkersDraw` (`MapMarkersSort`'s result copied into `list`).
+  `MapMarker::Draw` (`MapMarker::Sort`'s result copied into `list`).
 
 ## Group 5aa
 
@@ -590,12 +590,12 @@ each kept swap checked to keep the meaning):
 
 ## Group 5ab: workarounds in matched functions
 
-- `HudContextSet`: the two volatile stores are gone. `gHudContext` is
+- `HudContext::Set`: the two volatile stores are gone. `gHudContext` is
   declared `extern int gHudContext[1];` (the six words, declared with one
   so they stay small and `$gp`-relative) and stored as `gHudContext[0] =
   a;`, `w = gHudContext`: an array element may alias the stores through
   `w`, so the scheduler keeps it first (a scalar at a fixed address it
-  took for one they can't reach). `HudContextClear` and the gauge still
+  took for one they can't reach). `HudContext::Clear` and the gauge still
   match with the array.
 - `TrickMsg::Draw`: the stars' `do { gSpriteLevel = 0x80; } while (0);` is
   gone: the store is in both arms with the other colour field
@@ -671,13 +671,13 @@ each kept swap checked to keep the meaning):
   inline for 0x04 then 0x1C (with or without 0x18), or the four stores
   in field order (0x08, 0x04, 0x18, 0x1C), all lose the copies (108 to
   109 built, 27 to 44 aligned).
-- `CModuleMr3::ProgressGaugeDraw` (78 aligned): no matched sibling (`ProgressGaugePlace`,
+- `CModuleMr3::ProgressGaugeDraw` (78 aligned): no matched sibling (`Display::PlaceProgressGauge`,
   its other half, is parked in chunk_56). The original's racer loop
   steps three pointers (+0, +0x10 also used for +0x38 and +0x43, +0x14);
   reading any of the fields through `f->m_2E8[i]` instead of `r` (all 63
   mixes) is unchanged or worse (CSE merges them), and a pointer loop
   (`r--` in chunk_33's style) is 137 to 156.
-- `MapMarkersDraw` (164 aligned): the original's markers loop uses three
+- `MapMarker::Draw` (164 aligned): the original's markers loop uses three
   bases (`gMapMarkers`, `+8`, `+0xC`, with `m_04` at -8 off the last), the
   shape of `gMapMarkers[k].field` indexing; written that way (fields
   through `gMapMarkers[k]` or `m = &gMapMarkers[k]`) GCC makes four bases
@@ -724,7 +724,7 @@ reordering raised (`--keep-prob 0.4`).
 
 ## Group D9
 
-`MapMarkersDraw` (164 aligned, unchanged). #920's lead, `x` as a `u16`
+`MapMarker::Draw` (164 aligned, unchanged). #920's lead, `x` as a `u16`
 (154, 153 with one `ADD_PRIM57` as a block), gives the same results,
 since `x` only reaches the packets through `XY57`'s `& 0xFFFF`. It isn't
 the original's shape, though. The original sign-extends the bitfield
@@ -754,7 +754,7 @@ and again for `x`). A `u16` masks once, when it's read. `short x`: 164.
 
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
-`MapMarkersDraw`: 164 to 163 aligned, with `list = 0;` as the first statement inside `if (show)`. Moving `x2 = x - 6;` into `if (bit & 2)` gave 162, but it's wrong. As an if/else or a ternary it gives 163.
+`MapMarker::Draw`: 164 to 163 aligned, with `list = 0;` as the first statement inside `if (show)`. Moving `x2 = x - 6;` into `if (bit & 2)` gave 162, but it's wrong. As an if/else or a ternary it gives 163.
 
 ## Group D15 (tries, nothing kept)
 
@@ -785,7 +785,7 @@ function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
   `$s0`, stored in that order except for the registers the scheduler moves
   up to before their first write. (`$s0`, `$s4`, `$s1`, `$s2` first, each
   loaded from a `%gp_rel` short right after its store). `RaceGap::Draw`,
-  `TrickMsg::Place` and `MapMarkersDraw` (not marked) have nothing.
+  `TrickMsg::Place` and `MapMarker::Draw` (not marked) have nothing.
 
 None of the chunk's asm functions has a branch-likely, `$at` outside
 the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
@@ -796,7 +796,7 @@ parked functions are compiled code and stay parked; none was added to
 
 ## Group D22
 
-`MapMarkersDraw`: 163 to 93 aligned (126 by position from 257), its
+`MapMarker::Draw`: 163 to 93 aligned (126 by position from 257), its
 opcodes and frame now the original's. In order:
 
 - `gMapMarkers` and `gRacerColours` through small `__asm__` aliases
@@ -829,7 +829,7 @@ on `n` and `list` made it worse (128, 134).
 
 ## Group D22b
 
-`MapMarkersDraw`: 93 to 92 aligned. `b = f->m_2E8;` is now set before the
+`MapMarker::Draw`: 93 to 92 aligned. `b = f->m_2E8;` is now set before the
 count loop's `e`, so the two `addiu`s come out in the original's order
 (`$a3` first).
 
@@ -966,7 +966,7 @@ D28b's twice-set pointer forms do; they move the registers (42-55).
 
 ## Group D32
 
-`MapMarkersDraw` matches (92 aligned before). Each step, in the order
+`MapMarker::Draw` matches (92 aligned before). Each step, in the order
 taken (aligned counts by `tools/try_func.py --aligned`):
 
 - The first packet's tag stored before its colour in arm 1 (`q[0] =

@@ -496,6 +496,8 @@ struct CModuleMr3 : CModuleKeep {
   void UseCamera(Camera *c);
   // The racers along the progress gauge (chunk_57; racehud.h)
   void ProgressGaugeDraw(struct Display *v);
+  // "PAUSE" blinking on the screen (dashboard.cpp)
+  static void DrawPauseText();
   int RaceQuitToMenu(CModuleGameMenu *m);
   int RaceNext(CModuleGameMenu *m);
   // Empty (chunk_33); CModuleMr3::Stop's first call

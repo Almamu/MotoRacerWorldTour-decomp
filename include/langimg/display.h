@@ -177,6 +177,9 @@ public:
   virtual int Flip();
   void DrawAreas();
   void DrawArea(int x, int y, int w, int h);
+  // The progress gauge's ends (gProgressGauge) from its screens' layout for
+  // the race module r (racepanel.cpp)
+  void PlaceProgressGauge(struct CModuleMr3 *r);
 };
 
 // What makes the display, of a kind, and holds it (0x20 bytes)

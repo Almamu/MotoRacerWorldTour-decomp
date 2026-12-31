@@ -508,14 +508,14 @@ int CModuleMr3::Draw() {
               RaceEntry *b;
               int n;
 
-              MapMarkersReset();
+              MapMarker::Reset();
               b = 0;
               n = sel[j];
               r = m_race;
               if (n >= 0) {
                 b = &r->m_entries[n];
               }
-              MapMarkersDraw(r, m_cameras[j], b, r->m_trackKind);
+              MapMarker::Draw(r, m_cameras[j], b, r->m_trackKind);
             }
             sys = gDisplay;
             a = 0;
@@ -565,7 +565,7 @@ int CModuleMr3::Draw() {
   } while (--i >= 0);
   DrawText();
   if (m_paused) {
-    PauseTextDraw();
+    CModuleMr3::DrawPauseText();
   }
   m_hudRedraw = 0;
   // called with the module, as the original passes it
@@ -904,7 +904,7 @@ void CModuleMr3::DrawViewText(int i) {
   if (n >= 0) {
     b = &r->m_entries[n];
   }
-  if (!HudContextSet(r, b, n, gScreen, i, m_frames)) {
+  if (!HudContext::Set(r, b, n, gScreen, i, m_frames)) {
     return;
   }
   sp = PlayerHudLayout(i);
@@ -978,7 +978,7 @@ void CModuleMr3::DrawViewText(int i) {
       q->m_place.fl = 1;
     }
   }
-  HudContextClear();
+  HudContext::Clear();
 }
 
 /* The file's .sbss (0x800CB368-0x800CB3A0; docs/data_map.md, ".bss"): the start

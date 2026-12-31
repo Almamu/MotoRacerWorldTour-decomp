@@ -74,8 +74,8 @@ constants; the matched functions build the same with it).
 
 | Function | State | Notes |
 |---|---|---|
-| `MapMarkersReset` | matches | five entries' flags set (the table declared small) |
-| `MapMarkersSort` | matches | the bodies' markers on the map's edge, projected and sorted by distance (group D36c) |
+| `MapMarker::Reset` | matches | five entries' flags set (the table declared small) |
+| `MapMarker::Sort` | matches | the bodies' markers on the map's edge, projected and sorted by distance (group D36c) |
 | `StartLights::Init` | matched | a settings block filled |
 | `StartLights::Update` | matched | the start's lights |
 | `StartLights::Draw` | matches | the start lights drawn (group D52) |
@@ -118,7 +118,7 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Inline helpers and small symbols
 
-- `MapMarkersReset` (five entries' flags set) matches. The original builds
+- `MapMarker::Reset` (five entries' flags set) matches. The original builds
   the table's address as one unsplit `la`; declared as an `int` (8 bytes or
   less, `extern int gMapMarkers;` used as `(Ent58 *)&gMapMarkers`), GCC
   addresses it `$gp`-relative and maspsx, the symbol not being one of the
@@ -183,7 +183,7 @@ and `free` declarations went (`psyq.h` has them).
 - `Mr3Pic::Draw` (110 off): the per-function flag sweep (#428's method:
   about thirty `-f` flags, `-O1`, `-mno-split-addresses` and GCC 2.95.2)
   gives no drop worth a cut; most flags make it worse.
-- `MapMarkersSort` (385 instructions, the map's markers: each body's position
+- `MapMarker::Sort` (385 instructions, the map's markers: each body's position
   turned by the camera, projected with `rtps`, clamped to the screen's
   edges and kept in a list sorted by distance) written and parked at 212
   off, the original's shape but for two instructions. It sets `V1`, the
@@ -307,7 +307,7 @@ and `free` declarations went (`psyq.h` has them).
   after the mesh, the closing draw mode's two words in `do { } while
   (0)`, its mode stored after the link). The faces' flag test with the
   mask in its own variable (#653's fix) changes nothing here.
-- `MapMarkersSort` from 94 aligned to 92 (greedy: two `mfc2`s swapped, a
+- `MapMarker::Sort` from 94 aligned to 92 (greedy: two `mfc2`s swapped, a
   marker's `x` after its kind, its `y` in a `do { } while (0)`).
 
 ## Group 5v, third batch
@@ -369,7 +369,7 @@ and `free` declarations went (`psyq.h` has them).
   (`x = ...->m_18; x = o->m_14 + x;`, 83 aligned alone, not kept). With
   `tx` computed right after `x` in an `int`: 85. The `do { } while (0)`
   around `m.m[0][0] = sx;` dropped, which scored better: 99 aligned.
-- `MapMarkersSort` (92 aligned; base score 2480): a 35-minute `-j1` run
+- `MapMarker::Sort` (92 aligned; base score 2480): a 35-minute `-j1` run
   (20,200 iterations, best 1845) took `&r2` into a pointer at the top of
   the body's block (before `VecCopyT58`) for the second `rtps`'s matrix,
   and the marker through a copy of `m`. Written plainly (`MATRIX *pr2 =
@@ -384,7 +384,7 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5af: siblings
 
-- `MapMarkersSort` 92 to 73 aligned, and the original's length (385;
+- `MapMarker::Sort` 92 to 73 aligned, and the original's length (385;
   149 off by position, from 141 of 383). Three steps: the lead from
   Group 5ae (`MATRIX *pr2 = &r2;` at the top of the body's block, 77
   aligned, 383 built); the lens factors in chunk_52's `Display::DrawArea`'s
@@ -451,7 +451,7 @@ and both, all give the same code: the copies are folded. The whole area
 
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
-`MapMarkersSort`: 73 to 72 aligned, with `gMapDistanceShifts` read through a small one-element alias.
+`MapMarker::Sort`: 73 to 72 aligned, with `gMapDistanceShifts` read through a small one-element alias.
 
 ## Group D19
 
@@ -468,7 +468,7 @@ A script applied each transformation that matched or moved a parked function sin
   first): no change. Left: the top block's schedule (the original loads
   `m_04`, `m_06` and the screen before the first multiply), the faces'
   loop's table and length (`$s0`/`$t7`), the packet's tail.
-- `MapMarkersSort` (72 aligned): `&r` pinned to `$s5` (the original's
+- `MapMarker::Sort` (72 aligned): `&r` pinned to `$s5` (the original's
   copy of the inline's `$a0`), declared before the copy, after the
   scaling, before the screen's reads or in the body's block: 144 to
   166, every saved register moves. The original's -16 mask is a pseudo
@@ -485,7 +485,7 @@ or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
 function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
 0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
 
-- `MapMarkersSort`: 40 GTE moves and four `MULSHIFT` `sub`s (0x800853E8,
+- `MapMarker::Sort`: 40 GTE moves and four `MULSHIFT` `sub`s (0x800853E8,
   0x8008541C, 0x80085450, 0x80085480). `Mr3Pic::Draw`: ten GTE moves only
   (`ctc2` at 0x8008669C-0x800866C8, `mfc2` at 0x800866EC and 0x800866F0).
   The frame is GCC's: `$ra` in the top slot, then `$fp` and `$s7` down to
@@ -538,7 +538,7 @@ change.
   as each change after the loop moves the loop's registers; the
   text's `x`/`y` computed before `gPacketNext = p` (the original loads
   `gScreen` there): 59, not kept.
-- `MapMarkersSort` (72 aligned, unchanged). The original keeps `&r` as the
+- `MapMarker::Sort` (72 aligned, unchanged). The original keeps `&r` as the
   scaling inline's `$a0` and copies it to `$s5` after it (`addu $s5,
   $a0, $zero`), with `&r2` in `$s4` set right after, both before the loop;
   the `-16` mask then has no saved register left and goes to `$t2` with
@@ -554,7 +554,7 @@ change.
 
 A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
 
-`Mr3Pic::Draw`: 60 to 58 aligned without the points' scratchpad pointer's `$t0` pin. The count's pin, the faces' scratchpad base pin and the three `do`s are still needed (61 to 83 without one). `MapMarkersSort`'s and `StartLights::Draw`'s `do`s are still needed.
+`Mr3Pic::Draw`: 60 to 58 aligned without the points' scratchpad pointer's `$t0` pin. The count's pin, the faces' scratchpad base pin and the three `do`s are still needed (61 to 83 without one). `MapMarker::Sort`'s and `StartLights::Draw`'s `do`s are still needed.
 
 ## Group D20f
 
@@ -677,7 +677,7 @@ aligned, 459 built):
   add in the RTL. A reload can't be placed that way, so the add would
   have to become a reload too, emitted after the copy.
 
-## Group D36: `MapMarkersSort` (72 to 38 aligned, 146 to 71 off)
+## Group D36: `MapMarker::Sort` (72 to 38 aligned, 146 to 71 off)
 
 The original's `&r` (a copy of the scaling inline's `$a0` into `$s5`)
 and `&r2` (`$s4`) are both hoisted before the loop, and the kind's mask
@@ -726,7 +726,7 @@ shifts before the three moves, as one asm would); the light matrix's
 pointer reloaded into `b`'s dying `$s1` (the original's `$v0`); the
 screen position's `$a1` and the bounds' registers after it.
 
-## Group D36b: `MapMarkersSort` (38 to 13 aligned, 71 to 16 off)
+## Group D36b: `MapMarker::Sort` (38 to 13 aligned, 71 to 16 off)
 
 Steps, each measured with `tools/try_func.py --aligned`:
 
@@ -785,7 +785,7 @@ in `$v0`/`$a0`/`$v1` for the original's `$v0`/`$v1`/`$a0`.
 
 ## Group D36c
 
-`MapMarkersSort` matches (13 aligned to 0), from the form D36b left
+`MapMarker::Sort` matches (13 aligned to 0), from the form D36b left
 untaken: one `GTE_SET_IR` asm for the three IR moves and the MAC read as
 three `GTE_MFC2`s (18 aligned, the original's instruction order in the
 moves). Then, piece by piece:

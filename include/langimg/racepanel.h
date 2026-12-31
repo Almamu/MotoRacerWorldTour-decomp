@@ -57,15 +57,18 @@ struct RacePanel {
   void SetLap(int row, int v, int max);
   void SetLapTime(Race *r);               // coloured by how fast
   void UpdateRow(int row, CModuleMr3 *m); // for the rider shown
+
+  // The speed's units set (gGameState's), and gRacePanel's rows' units' text
+  static void SetUnits(int i);
+  // The race HUD's four fonts (gRaceFont0) from gVrmTable
+  static void InitFonts();
 };
 
 // The HUD texts' colours, by a timing's colour index (racepanel.cpp's data)
 extern int gHudColours[23];
 extern RacePanel *gRacePanel; // the level's (an SDF variable)
-
-void RacePanelSetUnits(int i); // gSpeedUnits, and each row's units' text
-// The race HUD's four fonts, from gVrmTable (RaceFontsInit; dashboard.cpp's)
+// The race HUD's four fonts, from gVrmTable (RacePanel::InitFonts;
+// dashboard.cpp's)
 extern Font *gRaceFont0[4];
-void RaceFontsInit(void);
 
 #endif

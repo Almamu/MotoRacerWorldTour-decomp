@@ -713,14 +713,14 @@ void Shadow::Draw(int i) {
   }
 }
 
-void RaceFontsInit(void) {
+void RacePanel::InitFonts() {
   gRaceFont0[0] = (Font *)gVrmTable[19];
   gRaceFont0[1] = (Font *)gVrmTable[18];
   gRaceFont0[2] = (Font *)gVrmTable[17];
   gRaceFont0[3] = (Font *)gVrmTable[20];
 }
 
-void RacePanelSetUnits(int i) {
+void RacePanel::SetUnits(int i) {
   gGameState.m_settings.m_speedUnits = i;
   gRacePanel->m_units[0] = gHudUnits->m_units[i];
   gRacePanel->m_units[1] = gHudUnits->m_units[i];
@@ -738,7 +738,7 @@ static inline void SetRect(short *r, int x, int y, int w, int h) {
  * layout, when its flag is set. */
 // The second's width and the third's x read into locals first give the loads'
 // order.
-void ProgressGaugePlace(Display *o, CModuleMr3 *r) {
+void Display::PlaceProgressGauge(CModuleMr3 *r) {
   short *d;
   int v;
   Screen *e;
@@ -747,7 +747,7 @@ void ProgressGaugePlace(Display *o, CModuleMr3 *r) {
   if ((gGameState.m_bits >> 4) & 1) {
     d = gProgressGauge;
     if (!(r->m_race->m_mode & Race::MODES_TWO_PLAYERS)) {
-      e = o->m_screens.Get(r->m_panelScreen[0]);
+      e = m_screens.Get(r->m_panelScreen[0]);
       {
         // A workaround: the bottom, the right and the height pinned to the
         // original's registers (as pseudos the height is tied to the bottom's
@@ -768,8 +768,8 @@ void ProgressGaugePlace(Display *o, CModuleMr3 *r) {
         d[3] = h;
       }
     } else {
-      e = o->m_screens.Get(r->m_hudScreen[0]);
-      f = o->m_screens.Get(r->m_viewScreen[0]);
+      e = m_screens.Get(r->m_hudScreen[0]);
+      f = m_screens.Get(r->m_viewScreen[0]);
       if (gGameState.m_settings.m_splitMode == 1) {
         int w = e->m_top;
 
@@ -852,7 +852,7 @@ void RacePanel::Setup(CModuleMr3 *r) {
   if (r->m_race->m_record) {
     SetBest(r);
   }
-  RacePanelSetUnits(gGameState.m_settings.m_speedUnits);
+  RacePanel::SetUnits(gGameState.m_settings.m_speedUnits);
 }
 
 /* How many bikes are in (a flag's bit 6), and the mode's marker. */

@@ -440,8 +440,8 @@ pointers to members, and nothing ties them to a class, so they stay plain
 functions with the tables' own types (`ScriptFn::m_fn`, `SceneHook`,
 `SceneAction`, `SceneCallback`, `SceneKeyFn`); functions over an array or a
 global rather than one object (the angle cache,
-`SceneSoundsSetup`, the HUD's context and progress gauge: `HudContextSet`,
-`ProgressGaugePlace`, `CModuleMr3::ProgressGaugeDraw`, each on a global of words read
+`SceneSoundsSetup`, the HUD's context and progress gauge: `HudContext::Set`,
+`Display::PlaceProgressGauge`, `CModuleMr3::ProgressGaugeDraw`, each on a global of words read
 through `$gp`); functions whose object isn't the first argument
 (`CobjetScreenPosition`, `TrackPathPoint::Between`). Constructors that stay plain
 `Init` methods or plain functions: where the original stores a vtable field
@@ -623,7 +623,7 @@ the game's own classes (MotoBase, MotoAi):
   declared `[]` (as 292 words it is small at -G5956 and racedraw's la
   differs), and `gRaceFont0` is a `Font *[4]` defined in dashboard.cpp
   (declared in racepanel.h, #1617: racepanel and racesetup at -G5956 read it
-  as the table, `RaceFontsInit`'s four `$gp` stores `gRaceFont0[0]` to
+  as the table, `RacePanel::InitFonts`'s four `$gp` stores `gRaceFont0[0]` to
   `[3]`; `gRaceFont1` to `gRaceFont3`, second names, are gone). racesetup, racepanel and raceplaces are -G5956 too (#1617): what
   looked like medium tables the original splits were a pointer and local
   initializers. racesetup matches as it is. racepanel's `RacePanel::UpdateRow`
@@ -1214,7 +1214,7 @@ from growing; config/asm_count.txt holds main's.
   - Each one, removed alone, changes its function by 4 to 560 lines.
   - Every helper swept all of them.
   - The permuter ran 30-45 min on the C functions with the fewest
-    differences (MenuCurveDraw, CModuleMr3::ProgressGaugeDraw, MapMarkersSort,
+    differences (MenuCurveDraw, CModuleMr3::ProgressGaugeDraw, MapMarker::Sort,
     RndFaceIsFront, WorldDraw, Card::DirRead, CModuleMr3::CameraChase, the frustum's
     six, motoai's PickLane/Lean/Ground/Wheels, MathDiv64). That freed 9 sites
     (AvoidBikes, Steer, Wheels, CanimMove::Update, DrawArea, three in
@@ -1567,7 +1567,7 @@ crashbody, cockpit, cobjet, dashboard, hud, bikesound, sndengine, movie):
 | CobjetList::ResolveTextures | a do-while around the body (its `continue`s the for's): its loop weight (17 off without) | an inline function per object (`return` for `continue`), the constants outside the loop or as literals, the do-while alone; #1617: the body without it as a block (17), the loop as a `while` with `i++` in the read (18); the permuter on the plain base, 45 min (nothing below the base score); #1617 resume: a row pointer, counting down, the constants outside the loop, `if (o)`, n in a local (17-109 off); the original's priority is magic > i > done > this |
 | CrashBody::Move | pn's weight in the else (with a pinned -1) | goes with the pin |
 | RaceGap::Draw, HudFeed::Draw | the packet pointer's step: the pointer `$v0` (19 off without) | `gPacketNext = q + 2` / `+= 8`, the step folded into the store, a pointer of its own, p reused; RaceGap's dead `v = 0` too (4 lines without); #1617: a shared inline for the mode packet (by pointer, returning the next, 17), `q[9]`/`&q[11]` indexing (13), q taken before the first ADD_PRIM (32), gPacketNext stepped itself (29-33). RaceGap's width as `sum = r[2] + m * 2; w = r[2]; if (w < sum) ...` needs neither the dead store nor its OPAQUE once the step is in its do-while (14 off, w `$t2` for `$t1`); the permuter on that (no do-while, 30 off), 35 min (best 315 of 390: a reused variable, noise) |
-| MapMarkersSort | the store before the pinned comparison | goes with the pin |
+| MapMarker::Sort | the store before the pinned comparison | goes with the pin |
 | MotoBase::AvoidBikes | four levels weigh t's set: t `$s1`, o `$s2` (22 off without) | one track pointer for all three (t, ta, track), without the levels; #1617: the two loops written plainly through t (77 off: the original's `a0 = t` copies sit in the branches' delay slots, which only the separate ta/track copies give), the loops in an inline taking the track (77), `Kind()` for the test, t's declaration first or initialised; the permuter on the plain base, 55 min (best 35 of 140, a changed call: noise); #1617 resume: t inside the condition, o as a copy of the parameter, `for (;;)` with a break, t at the top, a goto for the far test, the entry in a local, t for the look-ahead/Gap reads (77), `track = ta` (22-95 off; o and t swap $s1/$s2); permuter 70 min at -j2 (30k iterations), 140 to 35 (noise: `p = o` and Avoid on p changes the behaviour) |
 | RiderState::AnimRide | st5's 0 after dy's sum (3 off without); the x clamp's weight (457 off without: the twist's `?:` clamp above then takes another layout) | `st5` as if/else either way, as `?:`, set before the sum; #1617: st5's 0 set in x9's arms (545), before x9 (550), `flag == 0`, `-(steer / 3)`; the twist clamp as if/else chains (7-9 off with the x clamp's do-while kept, 19-21 without: then px/py swap `$a1`/`$a2`), as `>= -0x555` first (454); #1617 resume: the joints stored as m_18, m_1C, m_1A make the x clamp 2 off without its do-while (the last two stores swapped), `dy2 = x9 >> 4; dy2 += dy;` makes st5 2 off; the ternary clamp `x10 > 0x555 ? 0x555 : x10 < -0x555 ? -0x555 : x10` 18; permuter 35 min (390 to 190; 310 to 205), noise |
 | SndStart (sndengine.cpp) | two empty ones, with the pinned serial and flags | go with the pins and `OPAQUE` |

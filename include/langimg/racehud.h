@@ -13,6 +13,7 @@
 #include "langimg/vrm.h"
 
 struct Camera;
+struct MotoBase;
 
 // The gap's time for each player (0x64 bytes): where it slides from and to,
 // its text (TimeSplit's, with colour codes) and an image beside it
@@ -158,7 +159,7 @@ struct HudLayoutList {
   HudLayout *Find(int x, int b, int c);
 };
 
-// What the HUD is drawn for (gHudContext; HudContextSet)
+// What the HUD is drawn for (gHudContext; HudContext::Set)
 struct HudContext {
   Race *m_race;
   RaceEntry *m_entry; // 0x04: the racer shown
@@ -166,6 +167,12 @@ struct HudContext {
   Screen *m_screen;
   int m_player; // 0x10: or -1
   int m_frame;  // the frame count, for blinking
+
+  // gHudContext's six settings stored (whether the first four are all set),
+  // and cleared (dashboard.cpp)
+  static int Set(Race *race, RaceEntry *entry, int index, Screen *screen,
+                 int player, int frame);
+  static void Clear();
 };
 
 // The start's lights (gStartLights, 0x34 bytes; chunk_33 steps them, chunk_32
@@ -212,20 +219,25 @@ extern HudLayoutList *gHudLayouts; // an SDF variable
 extern RaceGap *gRaceGap;          // a RaceGap (an SDF object)
 extern TrickMsg *gTrickMsg;        // a TrickMsg (an SDF object)
 
-int HudContextSet(Race *race, RaceEntry *entry, int index, Screen *screen,
-                  int player, int frame);
-void HudContextClear(void);
-// The map's markers (chunk_57): all cleared, and drawn for camera c
-void MapMarkersReset(void);
-void MapMarkersDraw(Race *r, Camera *c, RaceEntry *b, int s);
-void DashboardShow(int x, int y);
-void PauseTextDraw(void);
-extern StartLights gStartLights; // the start's lights (racedraw.cpp)
+// A marker on the map's edge (gMapMarkers): its kind, the racer's index and
+// place, where it is; its distance, colour and the next in the list. Only
+// dashboard.cpp (the map's) makes and reads them.
+struct MapMarker {
+  u32 kind : 4;
+  u32 who : 4; // 0xF: none (MapMarker::Reset)
+  u32 place : 4;
+  int x : 10;
+  int y : 10;
+  int m_dist;
+  u32 m_colour;
+  MapMarker *m_next;
 
-// The progress gauge: its ends (gProgressGauge) from the display's screens
-// (chunk_56), and the racers along it (CModuleMr3::ProgressGaugeDraw, chunk_57)
-struct Display;
-struct CModuleMr3;
-void ProgressGaugePlace(Display *d, CModuleMr3 *r);
+  // The map's markers (chunk_57): all cleared (gMapMarkers), drawn for camera
+  // c (not for me), and sorted into a list
+  static void Reset();
+  static void Draw(Race *r, Camera *c, RaceEntry *me, int s);
+  static MapMarker *Sort(MapMarker *m, Camera *c, MotoBase **bodies, int s);
+};
+extern StartLights gStartLights; // the start's lights (racedraw.cpp)
 
 #endif
