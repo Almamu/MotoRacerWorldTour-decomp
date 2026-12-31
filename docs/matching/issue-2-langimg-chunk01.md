@@ -17,7 +17,7 @@ at 0x80014CB8 (docs/libraries.md):
 1. **The compiler.** `SndWorldInit` (sets a world up) matches with
    2.91.66 and is 30 instructions off with 2.95.2.
 2. **No `$gp`.** The functions read the sound engine's small globals
-   (`gSndNotes`, `gSndReverb`) with `lui` + `lw`, where the engine itself
+   (`SndEngine::s_notes`, `SndEngine::s_reverb`) with `lui` + `lw`, where the engine itself
    uses `%gp_rel`: this file was built with `-G0`. `SndWorldNoteLoop`
    matched once compiled with `--cflags=-G0`.
 3. **Two files.** From `CdDaUpdate` on, the code has `lui` in branch
@@ -77,7 +77,7 @@ number (18).
 - **`SndEmitterFrame`** (an emitter's frame) is 3 instructions off, from 184:
   `(flags & 0x400004) == 0x400004` and `flags & 2` tested apart (GCC merges
   them into one mask otherwise), the flags `u32` (`srl`), the pan read once,
-  the note's flags read into a local before `gSndFixedVoice = -1`, and the
+  the note's flags read into a local before `Voice::s_fixed = -1`, and the
   values of the 0x8000 case read before storing.
 
 - **Group D1.** `SndWorldEmitter` (an emitter by its handle) matched with
@@ -107,7 +107,7 @@ A small CD player: a state (`gCdDaState`: 9 start, 11 playing, 10/13 fade,
 | `CdDaSetEnded` | matches | `gCdDaEndedFlag` volatile |
 | `CdDaPlay` | matches | (group D1) as parked, once `EnterCriticalSection` returned `int` |
 | `CdDaStop` | matches | (group D1) as parked, once `EnterCriticalSection` returned `int` |
-| `CdDaSetVolume` | matches | `SndSetCdVolume` called with `short`s |
+| `CdDaSetVolume` | matches | `SndEngine::SetCdVolume` called with `short`s |
 | `CdDaPoll`, `CdDaStart`, `CdDaEnd` | match | |
 | `CdDaWait` | matches | `gCdDaState` volatile |
 | `CdDaRecover` | matches | |
@@ -119,7 +119,7 @@ A small CD player: a state (`gCdDaState`: 9 start, 11 playing, 10/13 fade,
   `gCdDaEndedFlag` too, which keeps `CdDaSetEnded`'s store out of the return's
   delay slot.
 - **Another file's prototype.** `CdDaSetVolume` and `CdDaUpdate` call
-  the sound engine's `SndSetCdVolume` with `short` arguments (the caller
+  the sound engine's `SndEngine::SetCdVolume` with `short` arguments (the caller
   extends them to 16 bits), where the engine declares them `s8`: this file
   had another declaration. Called through a cast (`SET_CD_VOLUME`).
 - **Orphan strings.** The chunk's `.rodata` has strings no function uses
@@ -140,7 +140,7 @@ A small CD player: a state (`gCdDaState`: 9 start, 11 playing, 10/13 fade,
 
 - **`SndEmitterFrame`** (group D1), 3 off to matching: the note's flags
   cleared at the end (`*nf = f & ~0xC00`) through `(u16 *)(e->unkE * 44
-  + (int)gSndNotes + 4)`. As a pointer sum, `gSndNotes + e->unkE *
+  + (int)SndEngine::s_notes + 4)`. As a pointer sum, `SndEngine::s_notes + e->unkE *
   44`, C puts the pointer first whichever way it's written, and the
   `addu` took the base's register for its result
   (`addu $a1, $a1, $v0`); with integers the index stays first and

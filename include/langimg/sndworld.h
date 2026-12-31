@@ -59,13 +59,13 @@ struct SndEmitter {
     FLAG_OWN_DISTANCES = 0x8000, /* nearDist and farDist its own */
     FLAG_LFO = 0x10000,          /* its note with the pitch LFO; first */
     FLAG_FIXED_VOICE = 0x20000,  /* its note on the fixed voice (link's) */
-    FLAG_REVERB_ALL = 0x80000,   /* gSndReverbAll while it plays */
-    FLAG_REVERB = 0x100000,      /* gSndReverb while it plays */
+    FLAG_REVERB_ALL = 0x80000,   /* SndEngine::s_reverbAll while it plays */
+    FLAG_REVERB = 0x100000,      /* SndEngine::s_reverb while it plays */
     FLAG_NOT_PANNED = 0x200000,  /* its note not panned (in 3D) */
     FLAG_LOOP = 0x400000         /* its note loops: restarted when it ends */
   };
 
-  int sound;      /* the engine's handle (SndStart), -1: none */
+  int sound;      /* the engine's handle (SndEngine::Start), -1: none */
   int serial;     /* serial number (a handle's high bits) */
   u8 unused8[4];  /* nothing reads or writes it */
   short mapIndex; /* its note's place in the map (a handle's bits 6-13) */
@@ -228,6 +228,8 @@ struct SndWorld {
   void SetupEmitter(SndEmitter *e, int setup);
   void Restart(u32 handle); /* started */
   u32 NoteLength(int place);
+
+  static char s_nullHandleMessage[]; /* nothing reads it */
 };
 
 #endif

@@ -9,7 +9,7 @@
 // and the CD's, and the listener: class Sfx (static methods and members).
 
 #include "common.h"
-#include "langimg/sndworld.h"
+#include "langimg/sound.h"
 #include "langimg/vector.h"
 #include <libspu.h>
 
@@ -45,13 +45,6 @@ struct SfxReverb {
 };
 
 extern SndWorld gSndWorld;
-
-// The sound engine's functions (sndengine.cpp) the game calls besides its
-// world's methods (sndworld.h; the engine's sound.h clashes with the game's
-// headers)
-void SndSetReverb(int type, int depth); // the reverb
-void SndSetGroupVolume(const char *group, int vol);
-void SndSetOutput(int mode);
 
 // A sound's volume (SndWorld::SetVolume's, Sfx::Play's): 0 to this
 #define SFX_VOLUME_MAX 0x7F

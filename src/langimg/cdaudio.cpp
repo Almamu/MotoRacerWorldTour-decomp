@@ -56,10 +56,10 @@ int CdAudio::s_track;
 int CdAudio::s_tocCount;
 int CdAudio::s_unread4;
 
-/* This file saw SndSetCdVolume (the CD volume) with short parameters, the
- * sound engine's with s8 ones: the calls extend the volume to 16 bits. */
+/* This file saw SndEngine::SetCdVolume (the CD volume) with short parameters,
+ * the sound engine's with s8 ones: the calls extend the volume to 16 bits. */
 inline void CdAudio::SetMixVolume(int volume) {
-  ((void (*)(int, short, short))SndSetCdVolume)(0, volume, volume);
+  ((void (*)(int, short, short))SndEngine::SetCdVolume)(0, volume, volume);
 }
 
 /* Once a frame: watches the drive and runs the player's states (9: start

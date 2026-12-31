@@ -83,9 +83,9 @@ tools/try_func.py NAME --gcc 2.95.2
 
 A function that matches with only one compiler decides it; the rest of
 the file must still match with it. **Case:** the game's sound engine is
-GCC 2.91.66's (`SndSlotOf` and `SndNoteRate` only match with it),
+GCC 2.91.66's (`SoundSlot::Of` and `SndNote::Rate` only match with it),
 the boot executable's compiler, not the game's 2.95.2. Before that was
-found, `SndNoteRate` took a long search of source shapes under 2.95.2
+found, `SndNote::Rate` took a long search of source shapes under 2.95.2
 that got within two instructions and no further; under 2.91.66 it
 matched with the second form tried
 ([issue-1-langimg-sound.md](matching/issue-1-langimg-sound.md)). Such code
@@ -174,7 +174,7 @@ registers through its tile loops.
 So does chunk_46 (was chunk_47): `TrackSection::Walk`'s first walk back keeps its -1 in `$s1`
 (288 off to 243, nothing else in the chunk changing).
 The sound engine (the sound engine) has it for its whole library:
-`SndVoicesCollect`'s -1 and -2 (`FreeSlot`'s `ClearFlags`) reloaded into
+`Voice::Collect`'s -1 and -2 (`FreeSlot`'s `ClearFlags`) reloaded into
 `$a3` in the slot loop, where two locals holding them (`int none = -1;
 int mask = ~1;`) had matched it first (group D1c).
 So does chunk_53: its drawing loops compute the depth limit (`len - 5`,
@@ -826,7 +826,7 @@ matched function changed, so one cut made chunk_49b
 GCC 2.95 splits an address into `lui %hi` and `addiu %lo`, separate
 instructions the scheduler can move, for example the `lui` into a branch
 delay slot. The game's code has the address as one `la` macro, expanded by
-the assembler, which never goes in a delay slot. **Case:** `SndSetOutput`
+the assembler, which never goes in a delay slot. **Case:** `SndEngine::SetOutput`
 (`if (mode == 0) p = A; else p = B;`) had `lui` in the `bnez` delay slot;
 with `-mno-split-addresses` the slot is a `nop` as in the original. The
 flag changes no matched function of the game. chunk_11 is the exception in
@@ -884,8 +884,8 @@ variables the file defines, so an `extern int x;` came out as `lui` + `lw`.
 variable as small when GCC's `.extern x, SIZE` says so. For that GCC must
 know the size: declare a small global with its type (`extern int x;`),
 not as an array of unknown size. Arrays and structs over 8 bytes are
-reached with `lui`/`addiu` as before. **Case:** `SndVoiceKeyOff`,
-`SndQuit`.
+reached with `lui`/`addiu` as before. **Case:** `Voice::KeyOff`,
+`SndEngine::Quit`.
 
 Not every file was assembled that way. The 2.91.66 helpers in chunk_02b
 reach most of the game's small globals with `lui` + `lw`, although they
@@ -1009,14 +1009,14 @@ decides `$gp` on its own (maspsx's `-G`, from GCC's `.extern x, SIZE`), so
 cc1 can be told the arrays are small while they're still reached with
 `lui`/`addiu`: a `-G` in the chunk's CFLAGS comes after the Makefile's on
 cc1's command line and leaves maspsx's alone. **Case:** the sound engine's
-loops over its slot array (`gSndSlots`, 600 bytes): each field's pointer
+loops over its slot array (`SndEngine::s_slots`, 600 bytes): each field's pointer
 is loaded with its own `la` in the original (`la D_800CA0FE` for
-`&gSndSlots[0].unk6`). With `-G1024` for cc1 (`-G600` is the least that
-does it: the array's size) `SndFreeAll` matched at once, with the
-freeing written as an inline (`FreeSlot`), and `SndSlotsCollect` went from
+`&SndEngine::s_slots[0].unk6`). With `-G1024` for cc1 (`-G600` is the least that
+does it: the array's size) `SndEngine::FreeAll` matched at once, with the
+freeing written as an inline (`FreeSlot`), and `SoundSlot::Collect` went from
 17 to 5 aligned with the slot pointer everywhere; nothing matched in
 the sound engine changed. It replaced chunk_00c's `-fno-rerun-cse-after-loop`,
-which had got `SndSlotsFree` its `la`s by keeping CSE's second pass from
+which had got `SoundSlot::FreeAll` its `la`s by keeping CSE's second pass from
 seeing them together (group D1b).
 
 Outside the sound engine it does little. Group X1 built every chunk with parked
@@ -1079,14 +1079,14 @@ expands it. ASPSX 2.79 adds divide-by-zero and overflow checks (`bnez`,
 `break 7`, ..., `break 6`); `maspsx --expand-div` emulates that, and the
 game's own code has them. The sound engine's division has none: a bare
 `div $0,...` and `mflo`. `tools/maspsx_plus.py --div-no-checks` produces
-that, for the sound engine (`SndVolumeAt`) and the game's C helpers in
+that, for the sound engine (`SndEngine::VolumeAt`) and the game's C helpers in
 chunk_02b (`CobjetList::ScaleModels`). That assembler also treated
 `mflo` like a load: the next instruction that reads its register gets a
-`nop` in front of it, even past a label (in `SndVolumeAt` a branch lands
-on that `nop`); `--div-no-checks` adds it too (`SndNoteChainLength`).
+`nop` in front of it, even past a label (in `SndEngine::VolumeAt` a branch lands
+on that `nop`); `--div-no-checks` adds it too (`SndNote::ChainLength`).
 
 A division is unsigned (`divu`) only if an operand is: a `u16` times a
-constant is an `int`, so `(u32)(x * 28000) / rate` (`SndNoteChainLength`).
+constant is an `int`, so `(u32)(x * 28000) / rate` (`SndNote::ChainLength`).
 
 Most of the game's 2.91.66 chunks have `--div-no-checks` because the
 first ones did, not because their code showed it. A function whose `div`
@@ -1110,7 +1110,7 @@ Decides the scheduling when nothing else does; reorder before rewriting.
 size's load), the movie loop's CD position copy (`minute`, `second`,
 `sector`). With a few independent statements left (stores to different
 globals), a script that tries every order is quicker than guessing:
-`SndLoadBank`'s four last stores matched in 4 of their 24 orders.
+`SndEngine::LoadBank`'s four last stores matched in 4 of their 24 orders.
 Stores of 0 count too: they take no register, but where they sit decides
 which constant store the scheduler puts first. chunk_51's `Camera::Defaults`
 (parked "whatever the statements' order" of its two swapped constants)
@@ -1148,7 +1148,7 @@ the top block took the original's place.
   so nothing that follows can be scheduled above it; `x |= c ? 4 : 2;`
   has the store after the branches from the start, and the next
   statement's constants moved above it as in the original
-  (`SndLoadBank`).
+  (`SndEngine::LoadBank`).
 - **The other way round: a store in both branches as a barrier.** When
   the original keeps a run of constant stores in source order, each
   constant in `$v0` after the previous one dies, and GCC hoists one above
@@ -1780,7 +1780,7 @@ hazard`). Group 3u's readings:
   locals, which aren't raised and so float up to the top of their
   region, a `do { } while (0)` just above them to make that top, and a
   second `do` after the stores the original keeps with them. chunk_00c's
-  `SndStart` (group D40, 9 aligned to 0, with the slot's address
+  `SndEngine::Start` (group D40, 9 aligned to 0, with the slot's address
   through `OPAQUE` for its register).
 - A split constant's `lui` and `ori` that the original separates (`lui
   $a0`, another insn, `ori $a0`): their luids are adjacent, so no
@@ -2085,8 +2085,8 @@ sched1 keeps a store through a pointer after a load of a global only
 when alias.c can't tell them apart. `init_alias_analysis` gives each
 pseudo a base from its first set (`find_base_value`: a symbol in either
 operand of a `plus` wins), and two different symbols never conflict, so
-`slot = &gSndSlots[h]` makes the slot's stores free to move above the
-serial number's load (the sound engine's `SndStart`). The base is lost
+`slot = &SndEngine::s_slots[h]` makes the slot's stores free to move above the
+serial number's load (the sound engine's `SndEngine::Start`). The base is lost
 (0, "anything") when the pointer's first set has none (a constant, a
 load) or a later set isn't relative to itself, and when it comes from a
 call's `$v0` (the hard register's own base is 0 once resolved); an
@@ -2144,10 +2144,10 @@ at the cost of a second test.
   `j` with a 0 in its slot.
 - **Assign the result last.** `r = 1` before the stores made GCC reuse
   `r`'s register for the `1` of `1 << voice`; the original loads `1`
-  twice. With `r = 1;` after the stores it matches (`SndVoiceKeyOff`).
+  twice. With `r = 1;` after the stores it matches (`Voice::KeyOff`).
 - **`r = 0; if (p) { ...; r = 1; } return r;`** keeps the result in a
   saved register across the call, where an early `return` doesn't
-  (`SndStop`, `SndIsPlaying`; `SndNoteStartVoice`, where `r` is in
+  (`SndEngine::Stop`, `SndEngine::IsPlaying`; `SlotVoice::Start`, where `r` is in
   `$fp` and the failure path jumps to the common exit).
 - **A call's result in a variable of its own.** chunk_41's
   `MotoBase::Avoid` copies a dot product out of `$v0` in the next call's
@@ -2781,11 +2781,11 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   stepped before the index (`slot = arr; for (i = 0; i < 30; slot++,
   i++)`), the fields' pointers are givs of `slot` and are stepped in the
   other order, the element's own last (in the loop's branch delay slot).
-  `i++, slot++` puts the index first instead. `SndSlotsCollect` and
-  `SndVoicesCollect` (the sound engine, group D1c) matched that way, the inner
+  `i++, slot++` puts the index first instead. `SoundSlot::Collect` and
+  `Voice::Collect` (the sound engine, group D1c) matched that way, the inner
   voice loop also as `sv++, j++`. It also lets loop.c reach one field
   through another's pointer: the offsets from a pointer biv are
-  constants, which `express_from` needs (`SndVoicesReset`'s `sw $zero,
+  constants, which `express_from` needs (`Voice::Reset`'s `sw $zero,
   -6($v1)`, `unk4` through `unkA`'s pointer).
 - **Which giv the others combine into: the last one, twice.** loop.c
   runs twice (`-frerun-loop-opt`), and in each pass (`-dL`: "giv at N
@@ -3004,17 +3004,17 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
 - **Load before the loop what the original loads before it.** A value
   read inside the loop's condition (`*(int *)key == names->name`) was
   loaded after the loop's first test; `k = *(int *)key;` before the loop
-  matches (`SndSetGroupVolume`).
+  matches (`Dir::SetGroupVolume`).
 - **Scan a table as a struct array** with a plain `for` and the global
   re-read each time, when the original reloads it after every call:
   `for (i = 0; i < dir->count; i++) if (!f(name, &dir->entries[i])) return
-  dir->entries[i].value;` (`SndDirFind`). Byte offsets and a `do` loop
+  dir->entries[i].value;` (`Dir::Find`). Byte offsets and a `do` loop
   had the increment and the offset add in other places.
 
 - **Jumping into a loop.** The original can enter a loop in the middle,
   skipping its first test. GCC only does that itself when it can prove
   the test; when it doesn't, write the jump: `goto body; test: if (n ==
-  0) goto done; body: ...; if (more) goto test;` (`SndWaitQuiet`).
+  0) goto done; body: ...; if (more) goto test;` (`SndEngine::WaitQuiet`).
 - **Two tests, at the top and at the bottom.** A loop that tests its
   count on entry and its exit condition at the end, `top: if (j < n) {
   ...; j++; if (o->m_3D == -1) goto top; }`, is a `goto`: a `while` with a
@@ -3082,7 +3082,7 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   own pointer and the loop indexes `i * 16 + a` every time. Each
   `(&a[i])->` computes the address anew: hoisted, and every field becomes
   a pointer stepped by the element size, as in the original
-  (`SndVoicesUpdate`, `SndVoicesStop`; `VOICE(i)` in
+  (`Voice::UpdateAll`, `Voice::StopAll`; `VOICE(i)` in
   `include/langimg/sound.h`). Outside loops too, it changes the order
   of the address's terms: `(&w->emitters[i])->flags = 1` (`SndWorldTakeEmitter`). `--cflags=-dL` shows which case you're in
   (`not desirable` / `not worth while`).
@@ -3098,9 +3098,9 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   later than the original's; as a local set at the top of the body
   (`s8 none = -1;`, `int bit = 1;`, `u8 end = 0xFF;`) it's hoisted
   first, before the addresses, in the original's order
-  (`SndVoicesStop`, `SndVoicesUpdate`, `SndPlay`, `SndSlotKeyOff`).
+  (`Voice::StopAll`, `Voice::UpdateAll`, `SndEngine::Play`, `SoundSlot::KeyOff`).
   Its type matters: the chain's terminator compared with a `u8` note
-  field only matched as `u8 end` (`SndSlotKeyOff`). chunk_20's
+  field only matched as `u8 end` (`SoundSlot::KeyOff`). chunk_20's
   `ScenePage::GroupsInit` passes 1 and -1 to a call in a loop from saved
   registers: `int one = 1; int none = -1;` at the top of the body.
   chunk_38's `CModuleMr3::RaceEntryStep` compares its kind with 3 and then 1, the 1
@@ -3110,7 +3110,7 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
 - **An element's address once.** Where the original computes
   `&slot->voices[n]` once, uses it twice and passes it on, write it so:
   `sv = &slot->voices[n]; sv[0].unk1 = x; sv[1].unk1 = x; f(..., sv);`
-  (`SndPlay3D`, `SndPlay`).
+  (`SndEngine::Play3D`, `SndEngine::Play`).
 - **The step's order.** A loop over the bikes with a pointer and a count
   increments the pointers first: `for (i = 0; i < 5; b++, i++)`;
   `i++, b++` put the count's `addiu` first (chunk_33's `CModuleMr3::EndCrashes`).
@@ -3499,7 +3499,7 @@ the pointer first whichever way it's written (`i * 44 + p` too), and
 the `addu`'s result takes the first operand's register when both die
 there. When the original adds into the index's register (`addu $v0,
 $v0, $a1`, the base in `$a1`), cast the pointer to an integer and write
-the index first: `(u16 *)(e->unkE * sizeof(SndNote) + (int)gSndNotes + 4)`
+the index first: `(u16 *)(e->unkE * sizeof(SndNote) + (int)SndEngine::s_notes + 4)`
 (the sound engine's chunk_01's `SndEmitterFrame`, 3 off to matching).
 The other way round, an array index of 32-byte records (`row[pt]`, the
 `sll` by 5 then the `addu`) puts the shifted index first; where the
@@ -3531,7 +3531,7 @@ jump pass cross-jumps (the loop entered with a `j` to its bottom). An
 exit too, so the body up to it goes to the bottom. A loop written with a
 label and `goto`s isn't rolled at all: the original's top (both tests
 before the loop) and bottom (both tests, the second jumping back into
-the body) of the sound engine's `SndDirCompare` came out as written
+the body) of the sound engine's `Dir::Compare` came out as written
 (`if ((ca = *a) == 0 || *b == 0) goto done; loop: ... if ((ca = *a) !=
 0 && *(const u8 *)b != 0) goto loop;`, 19 to 14 off aligned, the
 original's 45 instructions). `-dr` (the RTL as expanded, before jump.c)
@@ -3829,7 +3829,7 @@ shows what was rolled.
   0x820)` assigned to a pointer variable keeps `0x820` added to the
   index; inline, GCC folds it into the load's offset (`0x82C(...)`). Then
   `t += i; return t->field;` (rather than `t[i].field`) adds the index
-  into the pointer's register (`SndNoteRate`).
+  into the pointer's register (`SndNote::Rate`).
 - **A constant added in place, late: the base variable set again.**
   When the original computes a base early (`addu $s1, $v0, $t5`, live
   across calls) and adds a struct's offset to it in place just before
@@ -3851,11 +3851,11 @@ shows what was rolled.
   GCC divides `z` first; the original divides `x` first. Assigning that
   one to a variable before the call orders them: `x = (x << 12) / len;
   angle = ratan2((z << 12) / len, x) - 0x400;` (`SndListenerPlace`,
-  `SndPlaceFrom`).
+  `SndEngine::PlaceFrom`).
 - **Keeping a sum apart from a call's result.** `f() - (angle + 0x400)`
   is reassociated to `f() - 0x400 - angle`; the original adds first and
   subtracts after the call, which `-(angle + 0x400) + f()` gives
-  (`SndPlaceFrom`).
+  (`SndEngine::PlaceFrom`).
 - **A sum in both arms, its load hoisted.** chunk_08's `RiderState::AnimRide`
   loads `p->m_50` before the `m_59` test (into the register the rest of
   the function's `m_50` reads use) and adds 0x1000 in each arm (reorg
@@ -4063,7 +4063,7 @@ shows what was rolled.
   `b`, then `a` (`FrustumInit`).
 - **Through an inline function.** A value returned by an inline function
   can survive where the same constant written inline is folded: in
-  `SndSlotsFree`, `ClearFlags(&f, 1)` keeps `~1` in a register as the
+  `SoundSlot::FreeAll`, `ClearFlags(&f, 1)` keeps `~1` in a register as the
   original does, where `f &= ~1` becomes `andi 0xFFFE` (found by the
   permuter; that function still doesn't match otherwise). An address
   through an identity inline (`static inline T *Id(T *p) { return p; }`)
@@ -4487,13 +4487,13 @@ D71d).
   `facing = &l->unk14;` before the call that comes between
   (`SndEmitterFacingVolume`), `pv = &v;` before the first call (`SndEmitterPlace`,
   found by the permuter), `p = &d` for a vector filled and then passed
-  (`SndPlaceFrom`).
+  (`SndEngine::PlaceFrom`).
 - **Initialise after the call.** Locals the original sets to 0 only
   after a call (in caller-saved registers) are assigned there, not in
   their declaration, which would keep them in saved registers across it
-  (`SndVoicesStatus`). And the other way round: a result counter the
+  (`Voice::Status`). And the other way round: a result counter the
   original zeroes before a call is declared before it, `int n = 0;
-  SoundSlot *slot = f(handle);` (`SndPlay3D`), and a result set to 0
+  SoundSlot *slot = f(handle);` (`SndEngine::Play3D`), and a result set to 0
   at its declaration stays in a saved register across a call where `r = 0`
   after it doesn't (`SndWorldLoadBank`).
 - **Declaration order sets stack slots.** GCC 2.91.66 gives locals stack
@@ -4932,7 +4932,7 @@ D71d).
   `Anim::PoseMatrices`, from 6 off to 0).
 - **Unused locals.** A frame bigger than its variables need means the
   original had locals the optimiser dropped: `int unused[6];` gives
-  `SndWaitQuiet`'s 0x30-byte frame.
+  `SndEngine::WaitQuiet`'s 0x30-byte frame.
 - **The base re-read inside the loop.** When a loop's test uses a field
   of the object it walks (`r->m_1E38`) and the original keeps a second
   copy of the base in another register, read it again through its owner
@@ -5310,7 +5310,7 @@ on two paths (`addu $t5, $s3` in a branch's delay slot and again after a
 call) and ours gives it a saved register, the source likely had the
 assignment once, at the join: reorg fills the branch's slot from its
 target and moves the branch past it. Written in both places, CSE drops
-the second and the value crosses the call. the sound engine's `SndNoteFindVoice`
+the second and the value crosses the call. the sound engine's `SndNote::FindVoice`
 (`found = best;` after both stolen voices, 99 to 46 aligned).
 
 **A comparison copied into another register: `&&`, not `?:`.** `free =
@@ -5715,15 +5715,15 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 - **Narrow parameters are extended by the callee.** A `char` or `short`
   parameter gets an `sll`/`sra` (or `andi`) at the start of the function;
   if the original has none, the parameter is an `int`, even when only its
-  low byte is used (`SndSetGroupVolume`, `SndStart`, `SndNoteChainLength`).
+  low byte is used (`Dir::SetGroupVolume`, `SndEngine::Start`, `SndNote::ChainLength`).
 
 - **`s8` where the original loads with `lb`.** Plain `char` is unsigned
   in these builds (see above), so a status array read with `lb` is
-  `s8 status[24]` (`SndVoicesStatus`; the libspu call takes `char *`).
+  `s8 status[24]` (`Voice::Status`; the libspu call takes `char *`).
 - **A branchless `abs`.** `abs()` compiles to `bgez`/`negu`; the sound
   engine's `|x|` is `sra`, `xor`, `subu`: `ABS(x)` in
   `include/langimg/sound.h`, `((x) ^ ((x) >> 31)) - ((x) >> 31)`
-  (`SndNoteStartVoice`).
+  (`SlotVoice::Start`).
 - **`abs()` against a macro.** GCC's builtin `abs(x)` branches on `x`
   itself (`bgez x`, `negu` in the delay slot); a macro `IABS(x)` copies
   `x` to a temporary first. chunk_12's `CobjetMotoHumain::TurnMove` needed `abs()`.
@@ -5870,7 +5870,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   the slot).
 - **Another file's prototype.** A caller can extend arguments a way the
   callee's own declaration doesn't explain: `CdDaSetVolume` passes `short`s
-  (`sll`/`sra` by 16) to `SndSetCdVolume`, which takes `s8`s. That file
+  (`sll`/`sra` by 16) to `SndEngine::SetCdVolume`, which takes `s8`s. That file
   had another declaration; call through a cast to that type
   (`SET_CD_VOLUME` in the CD audio (cdaudio.cpp)).
 - **A callee declared `void` that returns something.** `SndEmitterPlace`
@@ -5917,7 +5917,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   an `int` one the function pointer took `$v0` and the vtable `$v1`, the
   original the other way round (16 off to 0).
 - **Arguments passed through.** A function that seems to take nothing may
-  pass its own argument on: `SndStop` calls `SndSlotOf` with
+  pass its own argument on: `SndEngine::Stop` calls `SoundSlot::Of` with
   `$a0` untouched, so it takes the handle and passes it. Written without
   parameters it can even match, and is wrong.
 - **A varargs argument copied.** chunk_65's `BitStream::ReadVar` keeps its
@@ -6134,7 +6134,7 @@ D20e).
 computes a product into a scratch register and shifts it into a saved
 one (`mflo $v0; srl $s0, $v0, 7`) where the build multiplies into the
 saved register (`mflo $s0; srl $s0, $s0, 7`), the source may reuse the
-variable rather than add one: the sound engine's `SndNotePlay3D` matched with
+variable rather than add one: the sound engine's `SndNote::Play3D` matched with
 `vol = (u32)(vol * f(...)) >> 7;` and `vol` used after, not with
 `vol *= f(...); v = (u32)vol >> 7;` or `v = (u32)(vol * f(...)) >> 7;`
 (group D1c).
@@ -6350,13 +6350,13 @@ first. Setting the flag after the last call (`if (!again)
 SpuSetKey(1, bit); r = 1;` instead of `r = 1;` before the `if`)
 shortens its life to 42 (714), and reorg copies the `r = 1` into the
 branch's delay slot, keeping it on the fall-through too: the two
-`addiu $fp, $zero, 1` of the original. chunk_00b's `SndNoteStartVoice`
+`addiu $fp, $zero, 1` of the original. chunk_00b's `SlotVoice::Start`
 (group D45, 15 aligned to a match), with the voice's entry through a
-pointer (`Voice *vp = &gSndVoices[voice];` for `unk8` and `unkA`, which
+pointer (`Voice *vp = &SndEngine::s_voices[voice];` for `unk8` and `unkA`, which
 kept the sum in `$a2` but had made the parameter outrank the flag) and
 `&sv[1]` through a local (`SlotVoice *n = &sv[1];`, its `addiu` ahead of
 the `sb`). With the flag first, the owner fields went back to
-`gSndVoices[voice].owner`: the constant `gSndVoices + 12` stays in `$fp`
+`SndEngine::s_voices[voice].owner`: the constant `SndEngine::s_voices + 12` stays in `$fp`
 (with the flag outside the branch), where a separate array symbol kept
 only its `%hi` there.
 
@@ -7070,7 +7070,7 @@ reads `t` there and the copies go. With `ca` declared `u8` the copy is
 a zero extension of a subreg, which copy propagation doesn't touch;
 combine then sees the byte's upper bits are clear and makes it a plain
 move again (`addu`), after the propagation. the sound engine's
-`SndDirCompare` (group D27, 14 to 4 aligned, then a match with the
+`Dir::Compare` (group D27, 14 to 4 aligned, then a match with the
 `OPAQUE` below): `t = ca = *a;` before the loop, `t = *a; ca = t;` at
 its bottom (chained there, 14), `cb` set the same way from a load of its
 own. `OPAQUE(ca)` after each copy kept them too (7), but an asm insn
@@ -7102,7 +7102,7 @@ and reorg hoisted it into that test's delay slot. The original computes
 it in each arm into `$v0`, and reorg merges the two into `cb`'s test's
 slot. `OPAQUE(cb);` as the loop body's first statement gives `cb` a new
 value there, so the shift isn't anticipated across `ca`'s test, and
-the sound engine's `SndDirCompare` matched (group D27). `-dG` shows the new
+the sound engine's `Dir::Compare` matched (group D27). `-dG` shows the new
 pseudo and where PRE inserted it.
 
 **A flag set in each arm, so that the arms' tails merge.** When the
@@ -10107,15 +10107,15 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   file's `.align 3` did. chunk_73 uses it now: `Card::Update`'s three
   tables, each 4 bytes off one way or the other with `--jtbl-align=2`.
 - **A base pointer kept across field stores: read it through a cast.** An
-  array element (`Card::s_slots[0]`, a global array of struct pointers) is a
+  array element (`Card::SndEngine::s_slots[0]`, a global array of struct pointers) is a
   `MEM_IN_STRUCT_P` load to GCC 2.91, so any store to a field through a
   varying address may alias it and it's loaded again after each. Read
-  through a cast (`(*(Card73 **)Card::s_slots)[n]`), the same load is a
+  through a cast (`(*(Card73 **)Card::SndEngine::s_slots)[n]`), the same load is a
   scalar at a fixed address, which such a store can't change, so the base
   stays in its register. Same address, same symbol: CSE shares the `%hi`
   and the loads with the array form (an `__asm__` alias of the symbol gets
   a `lui` of its own). chunk_73's `Card::Update`, from 4 instructions long
-  to matching in two states. (#1731: `Card::s_slots` was a scalar pointer all
+  to matching in two states. (#1731: `Card::SndEngine::s_slots` was a scalar pointer all
   along, 4 bytes, the word after it the next array's alignment to 8:
   declared so, every reader and chunk_27's allocation match without the
   casts or a second name.)
@@ -10254,8 +10254,8 @@ parked function of the sound engine and broken a matched one:
 
 | Flag | Matches | Breaks |
 |---|---|---|
-| GCC's default split addresses (no `-mno-split-addresses`) | `SndVolumeAt` (the table address as `la` + `addu`) | `SndSetOutput` (a `lui` stolen into a branch delay slot) |
-| `-fno-rerun-cse-after-loop` | `SndSlotsFree` (with `ClearFlags`; each field's pointer from its own `la`) | `SndDirFind` (4 bytes longer), `SndVoicesStop`, `SndVoicesUpdate`, `SndEmitterFacingVolume` |
+| GCC's default split addresses (no `-mno-split-addresses`) | `SndEngine::VolumeAt` (the table address as `la` + `addu`) | `SndEngine::SetOutput` (a `lui` stolen into a branch delay slot) |
+| `-fno-rerun-cse-after-loop` | `SoundSlot::FreeAll` (with `ClearFlags`; each field's pointer from its own `la`) | `Dir::Find` (4 bytes longer), `Voice::StopAll`, `Voice::UpdateAll`, `SndEmitterFacingVolume` |
 
 Either the functions come from source files built with different flags,
 or there is a source shape that matches both ways; until one is shown,
@@ -10264,10 +10264,10 @@ In the sound engine it was the files: cut at the ranges below into chunk_00b
 (split addresses) and chunk_00c (`-fno-rerun-cse-after-loop`), both
 functions matched with their parked C, nothing else changing (group D1,
 libraries.md). The second flag turned out to be a stand-in: cc1's `-G1024`
-gives `SndSlotsFree` its `la`s with the second CSE pass on, so chunk_00c
+gives `SoundSlot::FreeAll` its `la`s with the second CSE pass on, so chunk_00c
 now builds with the library's flags (group D1b), and the first flag came
 out too: chunk_00, 00b and 00c are one object with split addresses, the one
-function that wanted an `la` (`SndSetOutput`) given it by declaring its two
+function that wanted an `la` (`SndEngine::SetOutput`) given it by declaring its two
 tables small. A flag that fixes one
 function may be fixing it for the wrong reason: when one does, look for
 what else gives the same code. Test a
@@ -10499,9 +10499,9 @@ cygnus-2.7.2's cc1:
 - **Loops from 0 over a global array** (the sound engine), each field's
   pointer from its own `la`: **solved** by cc1's `-G` (above, "Arrays small
   to cc1 only"): with the slot array small to cc1 an `la` costs what an
-  `addiu` does and CSE leaves them. `SndFreeAll` matches, and
-  `SndSlotsCollect` and `SndVoicesCollect` match too (a pointer biv stepped
-  first, Loops; `-fmove-all-movables`), and so does `SndVoicesReset`. chunk_45's
+  `addiu` does and CSE leaves them. `SndEngine::FreeAll` matches, and
+  `SoundSlot::Collect` and `Voice::Collect` match too (a pointer biv stepped
+  first, Loops; `-fmove-all-movables`), and so does `Voice::Reset`. chunk_45's
   `Sfx::FindBank` and `Sfx::LoadRace` may be worth a `-G` try.
 - **Stack addresses kept in registers**: largely solved, see "Stack
   addresses kept or recomputed: inline functions" under Register

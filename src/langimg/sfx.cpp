@@ -190,7 +190,7 @@ void Sfx::Update(void) { gSndWorld.Frame(gTimer.m_frameRate); }
 void Sfx::LoadMenu(void) {
   if (gSndWorld.LoadBank("data\\sounds\\menu.snd")) {
     gSndWorld.AddNotes(SFX_MENU_NAMES, s_menuNames);
-    SndSetReverb(SPU_REV_MODE_STUDIO_C, 40);
+    SndEngine::SetReverb(SPU_REV_MODE_STUDIO_C, 40);
     gSndWorld.reverb = 1;
   }
 }
@@ -239,7 +239,7 @@ void Sfx::LoadRace(int kind, int bike, int track) {
   for (i = 0; i < SFX_REVERBS; i++) {
     if (track == Reverbs()[i].m_track || kind == Reverbs()[i].m_kind) {
       s_flagEmitters = Reverbs()[i].m_flagEmitters;
-      SndSetReverb(Reverbs()[i].m_type, Reverbs()[i].m_depth);
+      SndEngine::SetReverb(Reverbs()[i].m_type, Reverbs()[i].m_depth);
       break;
     }
   }

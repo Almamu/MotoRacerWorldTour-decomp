@@ -17,23 +17,23 @@ int SndEmitter::Frame(int dt) {
   int start = loopStart;
 
   if ((flags & (FLAG_WAIT | FLAG_START)) == FLAG_START) {
-    sound = SndStart(note);
+    sound = SndEngine::Start(note);
   }
   if ((flags & (FLAG_LOOP | FLAG_STARTED)) == (FLAG_LOOP | FLAG_STARTED)) {
     u32 handle = sound;
 
     if (!(flags & FLAG_PLAYING)) {
-      if (!SndSlotOf(handle)) {
+      if (!SoundSlot::Of(handle)) {
         handle = (u32)-1;
       }
       if (handle == (u32)-1) {
-        handle = SndStart(note);
+        handle = SndEngine::Start(note);
         if (handle == (u32)-1) {
           goto store;
         }
       }
       flags |= FLAG_CHANGED;
-      start = gSndNotes[note].loop;
+      start = SndEngine::s_notes[note].loop;
     store:
       sound = handle;
     }
@@ -43,14 +43,14 @@ int SndEmitter::Frame(int dt) {
     goto tail;
   }
   if (flags & FLAG_LFO) {
-    gSndNotes[note].flags |= SndNote::FLAG_LFO;
+    SndEngine::s_notes[note].flags |= SndNote::FLAG_LFO;
   }
   if (flags & FLAG_FIXED_VOICE) {
-    gSndNotes[note].flags |= SndNote::FLAG_FIXED_VOICE;
-    SndSetFixedVoice(link->sound);
+    SndEngine::s_notes[note].flags |= SndNote::FLAG_FIXED_VOICE;
+    SndEngine::SetFixedVoice(link->sound);
   }
-  gSndReverbAll = (flags >> 19) & 1; /* FLAG_REVERB_ALL */
-  gSndReverb = (flags >> 20) & 1;    /* FLAG_REVERB */
+  SndEngine::s_reverbAll = (flags >> 19) & 1; /* FLAG_REVERB_ALL */
+  SndEngine::s_reverb = (flags >> 20) & 1;    /* FLAG_REVERB */
   if (flags & FLAG_3D) {
     if (!(flags & FLAG_WAIT)) {
       Vector3 at;
@@ -63,23 +63,23 @@ int SndEmitter::Frame(int dt) {
       noteFlags = 0;
       heardPitch = FacingVolume(&at, &heading) * heardPitch >> 12;
       ownPan = pan;
-      gSndPanFixed = ownPan != SND_PAN_MIDDLE;
-      gSndPan = ownPan;
+      SndEngine::s_panFixed = ownPan != SND_PAN_MIDDLE;
+      SndEngine::s_pan = ownPan;
       if (flags & FLAG_OWN_DISTANCES) {
         int near = nearDist;
         int far = farDist;
 
-        gSndNearDist = near;
-        gSndFarDist = far;
+        SndEngine::s_nearDist = near;
+        SndEngine::s_farDist = far;
       }
       if (flags & FLAG_NOT_PANNED) {
         noteFlags = SndNote::FLAG_NOT_PANNED;
       }
-      SndPlay3D(sound, volume, heardPitch, &listener->pos, &at, listener->angle,
-                start, noteFlags);
+      SndEngine::Play3D(sound, volume, heardPitch, &listener->pos, &at,
+                        listener->angle, start, noteFlags);
       flags &= ~FLAG_START;
-      gSndNearDist = gSndBaseNearDist;
-      gSndFarDist = gSndBaseFarDist;
+      SndEngine::s_nearDist = SndEngine::s_baseNearDist;
+      SndEngine::s_farDist = SndEngine::s_baseFarDist;
       loopStart = -1;
       if (!(flags & FLAG_TRACKED)) {
         flags &= ~FLAG_CHANGED;
@@ -89,7 +89,7 @@ int SndEmitter::Frame(int dt) {
       lastPos.Set(*posRef);
     }
   } else {
-    SndPlay(sound, volume, pan, pitch, start);
+    SndEngine::Play(sound, volume, pan, pitch, start);
     flags &= ~(FLAG_CHANGED | FLAG_START);
     loopStart = -1;
   }
@@ -97,22 +97,23 @@ int SndEmitter::Frame(int dt) {
   if (flags & (FLAG_LFO | FLAG_FIXED_VOICE)) {
     // The note's flags by its offset added to the base (index first, as the
     // original adds them)
-    u16 *noteFlagsAt = (u16 *)(note * sizeof(SndNote) + (int)gSndNotes + 4);
+    u16 *noteFlagsAt =
+        (u16 *)(note * sizeof(SndNote) + (int)SndEngine::s_notes + 4);
     u16 old = *noteFlagsAt;
 
-    gSndFixedVoice = -1;
+    Voice::s_fixed = -1;
     *noteFlagsAt = old & ~(SndNote::FLAG_LFO | SndNote::FLAG_FIXED_VOICE);
   }
   volume += (targetVolume - volume) / 2;
 tail:
-  if (SndIsPlaying(sound) || (flags & FLAG_WAIT)) {
+  if (SndEngine::IsPlaying(sound) || (flags & FLAG_WAIT)) {
     flags |= FLAG_PLAYING;
   } else {
     flags &= ~FLAG_PLAYING;
   }
   if (flags & FLAG_STOP) {
     flags |= FLAG_STOPPED;
-    SndStop(sound);
+    SndEngine::Stop(sound);
     flags &= ~(FLAG_LOOP | FLAG_STOP);
   }
   if (!(flags & (FLAG_LOOP | FLAG_PLAYING))) {
@@ -278,8 +279,8 @@ void SndWorld::Frame(int dt) {
   for (i = 0; i < doneCount; i++) {
     GiveEmitter(done[i]);
   }
-  SndVoicesUpdate();
-  gSndReverb = 0;
+  Voice::UpdateAll();
+  SndEngine::s_reverb = 0;
 }
 
 /* Takes a free emitter; -1 when none is. */
@@ -327,7 +328,7 @@ u32 SndWorld::NewEmitter(int place) {
       e->serial = next;
       e->note = note;
       old = e->flags;
-      if (gSndNotes[note].flags & SndNote::FLAG_LOOP) {
+      if (SndEngine::s_notes[note].flags & SndNote::FLAG_LOOP) {
         flags = old | SndEmitter::FLAG_LOOP;
       } else {
         flags = old;
@@ -487,7 +488,7 @@ u32 SndWorld::PlayPaired(int place, int flags, u32 other) {
 }
 
 /* Sets up the SPU. */
-void SndWorld::InitSpu() { on = SndInit(0x1000, 0x12C000, SND_VOICES); }
+void SndWorld::InitSpu() { on = SndEngine::Init(0x1000, 0x12C000, SND_VOICES); }
 
 /* Loads a sound bank, with a clear note map. */
 int SndWorld::LoadBank(const char *name) {
@@ -495,7 +496,7 @@ int SndWorld::LoadBank(const char *name) {
 
   ClearNotes();
   if (on) {
-    loaded = SndLoadBank(name);
+    loaded = SndEngine::LoadBank(name);
   }
   return loaded;
 }
@@ -503,12 +504,12 @@ int SndWorld::LoadBank(const char *name) {
 void SndWorld::FreeBank() {
   if (on) {
     Wait();
-    SndFreeBank();
+    SndEngine::FreeBank();
   }
 }
 
 /* A note's number by name. */
-short SndWorld::NoteNumber(const char *name) { return SndDirFind(name); }
+short SndWorld::NoteNumber(const char *name) { return Dir::Find(name); }
 
 /* Puts a note in the map by name. It has no return statement (the file is
  * built with -Wno-return-type): callers use what SndWorld::NoteNumber left in
@@ -519,8 +520,8 @@ int SndWorld::AddNote(NoteDef *def) {
 
 void SndWorld::Quit() {
   if (on) {
-    SndFreeBank();
-    SndQuit();
+    SndEngine::FreeBank();
+    SndEngine::Quit();
   }
 }
 
@@ -642,7 +643,7 @@ const char *SndWorld::NoteName(int place) {
     int number = notes[place];
 
     if (number != -1) {
-      name = gSndNotes[number].name;
+      name = SndEngine::s_notes[number].name;
     }
     name = name ? name : "Unknow Id";
   }
@@ -657,13 +658,13 @@ u16 SndWorld::NoteLoop(int place) {
     int number = notes[place];
 
     if (number != -1) {
-      loop = gSndNotes[number].loop;
+      loop = SndEngine::s_notes[number].loop;
     }
   }
   return loop;
 }
 
-/* The length of the note at place of the map (SndNoteChainLength), 0 for
+/* The length of the note at place of the map (SndNote::ChainLength), 0 for
  * none. */
 u32 SndWorld::NoteLength(int place) {
   u32 length = 0;
@@ -672,11 +673,11 @@ u32 SndWorld::NoteLength(int place) {
     int number = notes[place];
 
     if (number != -1) {
-      length = SndNoteChainLength(number);
+      length = SndNote::ChainLength(number);
     }
   }
   return length;
 }
 
 /* A string nothing reads, the last of the file's data (0x800C48F4) */
-char gSndNullHandleMessage[] = "Null handle";
+char SndWorld::s_nullHandleMessage[] = "Null handle";

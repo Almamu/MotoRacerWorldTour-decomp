@@ -1008,15 +1008,15 @@ void Sfx::SetOutput(int mode) {
   switch (mode) {
   case OUTPUT_MONO:
     CdAudio::Mono();
-    SndSetOutput(OUTPUT_MONO);
+    SndEngine::SetOutput(OUTPUT_MONO);
     break;
   case OUTPUT_STEREO:
     CdAudio::Stereo();
-    SndSetOutput(OUTPUT_STEREO);
+    SndEngine::SetOutput(OUTPUT_STEREO);
     break;
   case 2: // the third mode (the menu's), stereo too
     CdAudio::Stereo();
-    SndSetOutput(OUTPUT_STEREO);
+    SndEngine::SetOutput(OUTPUT_STEREO);
     break;
   }
 }
@@ -1041,7 +1041,7 @@ void Sfx::SetVolume(int channel, int vol) {
   } else if (channel == CHANNEL_CD) {
     CdAudio::SetVolume(clamped * 2);
   } else {
-    SndSetGroupVolume(s_volumeGroups[channel], clamped * 2);
+    Dir::SetGroupVolume(s_volumeGroups[channel], clamped * 2);
   }
   s_volumes[channel] = clamped;
 }

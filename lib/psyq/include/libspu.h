@@ -7,6 +7,13 @@
 #define SpuOff 0
 #define SpuOn 1
 
+/* SpuGetKeyStatus's and SpuGetAllKeysStatus's states: the key, and its
+ * envelope */
+#define SPU_OFF 0
+#define SPU_ON 1
+#define SPU_OFF_ENV_ON 2
+#define SPU_ON_ENV_OFF 3
+
 /* SpuSetTransferMode's modes */
 #define SpuTransferByDMA 0
 #define SpuTransferByIO 1
