@@ -76,7 +76,7 @@ void CrashBody::Start(Vector3 *velocity, CollPos *ground, int touching,
       m_matrix.Rotate(&point->m_body, &placed);
       placed += *((Vector3 *)m_matrix.t);
       point->m_placed.Set(placed);
-      if (touching && (point->m_flags & CrashPoint::FLAG_START_TOUCHING)) {
+      if (touching && (point->m_flags & CRASH_POINT_FLAG_START_TOUCHING)) {
         point->m_touches = 1;
       } else {
         point->m_touches = 0;
@@ -509,14 +509,14 @@ void CrashBody::Contact() {
     if (touchCount >= 3) {
       m_startTouching = 0;
     } else if (touchCount == 1) {
-      if ((touching[0]->m_flags & CrashPoint::FLAG_START_TOUCHING) == 0) {
+      if ((touching[0]->m_flags & CRASH_POINT_FLAG_START_TOUCHING) == 0) {
         m_startTouching = 0;
       }
     } else if (touchCount == 2) {
-      if ((touching[1]->m_flags & CrashPoint::FLAG_START_TOUCHING) == 0) {
+      if ((touching[1]->m_flags & CRASH_POINT_FLAG_START_TOUCHING) == 0) {
         m_startTouching = 0;
       }
-      if ((touching[0]->m_flags & CrashPoint::FLAG_START_TOUCHING) == 0) {
+      if ((touching[0]->m_flags & CRASH_POINT_FLAG_START_TOUCHING) == 0) {
         m_startTouching = 0;
       }
     }

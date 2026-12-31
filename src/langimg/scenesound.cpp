@@ -44,7 +44,7 @@ void SceneSoundData::StartUnowned(SceneSoundSet *set) {
   for (i = 0; i < count; i++) {
     SceneSoundDef *def = &m_defs[i];
 
-    if (def->m_flags & SceneSoundDef::FLAG_UNOWNED) {
+    if (def->m_flags & SCENE_SOUND_DEF_FLAG_UNOWNED) {
       set->SceneSoundSet::Start(0, def);
     }
   }

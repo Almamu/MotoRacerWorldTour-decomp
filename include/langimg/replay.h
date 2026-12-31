@@ -130,15 +130,18 @@ struct ReplayPathFrame {
 #define REPLAY_PATH_MIN_ROOM 0x1C
 #define REPLAY_PATH_MAX_LAPS 8 // ReplayPath::m_lapTimes
 
+// a frame recorded every REPLAY_PATH_FRAME_TICKS ticks
+#define REPLAY_PATH_FRAME_TICKS 3
+// m_raceTime: not recorded in a race
+#define REPLAY_PATH_NO_RACE_TIME (-1)
+
 // The path's recorder (0x118 bytes): its bit stream, and the positions' and
 // angles' histories
 struct ReplayPath {
-  enum { FRAME_TICKS = 3 };   // a frame recorded every FRAME_TICKS ticks
-  enum { NO_RACE_TIME = -1 }; // m_raceTime: not recorded in a race
-  int m_written;              // frames written
-  int m_read;                 // frames read
-  BitStream m_stream;         // 0x08
-  int m_ticks;                // ticks to the next frame
+  int m_written;      // frames written
+  int m_read;         // frames read
+  BitStream m_stream; // 0x08
+  int m_ticks;        // ticks to the next frame
   ReplayHist m_posHist;
   ReplayHist m_angHist;
   ReplayPathFrame m_last;  // the last frame read
@@ -148,8 +151,9 @@ struct ReplayPath {
   int m_lastTime;          // the time of the frame before the last
   int m_time;              // the last frame's (recording: the ticks so far)
   int m_playTime; // the ticks played: m_lastTime to m_time interpolates
-  int m_raceTime; // the race's time the path was recorded in (or NO_RACE_TIME;
-                  // CModuleMr3::RaceOver gives it to the replayed entry)
+  int m_raceTime; // the race's time the path was recorded in (or
+                  // REPLAY_PATH_NO_RACE_TIME; CModuleMr3::RaceOver gives it to
+                  // the replayed entry)
   int m_lapTimes[REPLAY_PATH_MAX_LAPS]; // its lap times (only written, never
                                         // read)
   int m_unused114; // only written (-1, eight times in a loop: just past

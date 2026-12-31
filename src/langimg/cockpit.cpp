@@ -40,15 +40,15 @@ void Cockpit::Update(RaceEntry *entry) {
     int gear, blink, beep;
 
     index = strlen((char *)speedText);
-    for (; i < SPEED_DIGITS; i++) {
+    for (; i < COCKPIT_SPEED_DIGITS; i++) {
       index--;
       m_digits[i].SetFrame(index >= 0 ? speedText[index] - '0' : 0);
     }
     m_units->SetFrame(gGameState.m_settings.m_speedUnits == 0); // 0: mph
     player = gRace->m_race->EntryAt(gRace->m_playerEntry[0]);
     playerBike = player->RiderBike();
-    // the heat's 0 to ONE (its top) to the frames below HEAT_STEPS
-    m_heatGauge->SetFrame(playerBike->m_heat * HEAT_STEPS / (ONE + 1));
+    // the heat's 0 to ONE (its top) to the frames below COCKPIT_HEAT_STEPS
+    m_heatGauge->SetFrame(playerBike->m_heat * COCKPIT_HEAT_STEPS / (ONE + 1));
     // overheated: the light blinks over eight frames (off for three), the
     // alarm at the start of each
     blink = (gCockpitBlink + 1) & 7;
@@ -79,7 +79,7 @@ void Cockpit::Update(RaceEntry *entry) {
       if (gear != m_gear) {
         m_gear = gear;
         if (gear) {
-          m_shiftSteps = SHIFT_STEPS;
+          m_shiftSteps = COCKPIT_SHIFT_STEPS;
         }
       } else {
         if (bike->m_throttleHeld) {

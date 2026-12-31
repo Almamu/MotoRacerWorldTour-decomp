@@ -17,16 +17,15 @@
 
 struct CModuleMr3;
 
+#define BIKE_COMBO_TABLE_COMBO_COUNT 24 // the sequences
+#define BIKE_COMBO_TABLE_COMBO_KEYS 9   // a sequence's keys and its 0
+
 // The button sequences (racebikes.cpp's gBikeCombos, BikeControls::Combos):
 // each up to 8 keys (ControlsKey::m_key's bits), 0-terminated
 struct BikeComboTable {
-  enum {
-    COMBO_COUNT = 24, // the sequences
-    COMBO_KEYS = 9    // a sequence's keys and its 0
-  };
-
-  u16 m_keys[COMBO_COUNT][COMBO_KEYS];
-  int m_count; // COMBO_COUNT, as many as there are (nothing reads it)
+  u16 m_keys[BIKE_COMBO_TABLE_COMBO_COUNT][BIKE_COMBO_TABLE_COMBO_KEYS];
+  int m_count; // BIKE_COMBO_TABLE_COMBO_COUNT, as many as there are (nothing
+               // reads it)
 };
 extern BikeComboTable gBikeCombos;
 
@@ -48,6 +47,14 @@ struct ControlsCombo {
 
 // BikeControls::m_steer, m_throttle and m_pitch: from minus this to this
 #define BIKE_CONTROLS_AXIS_MAX 0x7F
+
+// The ring of keys, and how the sequences take them (in frames)
+#define BIKE_CONTROLS_KEY_RING_SIZE 32
+// a key let go this recently still counts
+#define BIKE_CONTROLS_KEY_RELEASE_GRACE 2
+#define BIKE_CONTROLS_KEY_MAX_AGE 6 // a key pressed longer ago doesn't
+// a sequence with no key for this long is dropped
+#define BIKE_CONTROLS_COMBO_TIMEOUT 14
 
 struct BikeControls {
   // The buttons held (m_held, m_axisHeld; bike.h's MotoState takes them)
@@ -85,13 +92,6 @@ struct BikeControls {
     PAD_CROSS = 0x4000,
     PAD_SQUARE = 0x8000
   };
-  // The ring of keys, and how the sequences take them (in frames)
-  enum {
-    KEY_RING_SIZE = 32,
-    KEY_RELEASE_GRACE = 2, // a key let go this recently still counts
-    KEY_MAX_AGE = 6,       // a key pressed longer ago doesn't
-    COMBO_TIMEOUT = 14     // a sequence with no key for this long is dropped
-  };
 
   u16 m_held;     // the buttons held: BUTTON_*
   u16 m_axisHeld; // the same set by the axes
@@ -108,9 +108,9 @@ struct BikeControls {
   s8 m_seqDone;      // the sequence finished this frame, -1 when none
   s8 m_horn;     // the horn held (a finished sequence counts when it's let go)
   s8 m_lastHorn; // the last frame's m_horn
-  ControlsKey m_keys[KEY_RING_SIZE]; // a ring
-  int m_newest;                      // its newest
-  int m_count;                       // how many
+  ControlsKey m_keys[BIKE_CONTROLS_KEY_RING_SIZE]; // a ring
+  int m_newest;                                    // its newest
+  int m_count;                                     // how many
   // a bit per combo: its last key taken from the record before the newest
   // (once per combo, until it's entered or dropped)
   int m_comboOutOfOrder;
@@ -118,7 +118,7 @@ struct BikeControls {
   // this frame, its old the last frame's (its val, pressed and released only
   // cleared, its port untouched)
   Ev m_axisEvent;
-  ControlsCombo m_combos[BikeComboTable::COMBO_COUNT];
+  ControlsCombo m_combos[BIKE_COMBO_TABLE_COMBO_COUNT];
   u8 m_pad32C[4];
 
   BikeControls(); // cleared (Clear)

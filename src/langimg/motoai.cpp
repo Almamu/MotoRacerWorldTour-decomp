@@ -967,7 +967,7 @@ void MotoAi::Turn(MotoAi *bike, CModuleMr3 *module) {
           bike->m_velHistory[bike->m_velNext].Set(bike->m_velocity);
           bike->m_velNext++;
           bike->m_velCount++;
-          bike->m_velNext %= VEL_HISTORY;
+          bike->m_velNext %= MOTO_AI_VEL_HISTORY;
         } else {
           int r;
 
@@ -980,8 +980,8 @@ void MotoAi::Turn(MotoAi *bike, CModuleMr3 *module) {
               int k = 0;
               int i;
 
-              if (n > VEL_HISTORY) {
-                n = VEL_HISTORY;
+              if (n > MOTO_AI_VEL_HISTORY) {
+                n = MOTO_AI_VEL_HISTORY;
               }
               for (i = 1; i < n; i++) {
                 if (best < bike->m_velHistory[i].vy) {
@@ -1233,7 +1233,7 @@ void MotoAi::ClearPoints() {
 
   m_velNext = 0;
   m_velCount = 0;
-  for (i = 0; i < VEL_HISTORY; i++) {
+  for (i = 0; i < MOTO_AI_VEL_HISTORY; i++) {
     m_velHistory[i].vx = 0;
     m_velHistory[i].vy = 0;
     m_velHistory[i].vz = 0;
@@ -1249,7 +1249,7 @@ void MotoAi::SetHitVelocity(Vector3 *vel, int crash) {
   if (crash) {
     m_entry->m_crashAsk = -3;
   } else {
-    m_hitFrames = HIT_FRAMES;
+    m_hitFrames = MOTO_AI_HIT_FRAMES;
   }
 }
 
@@ -1270,9 +1270,9 @@ void MotoAi::ResetMotion() {
   m_unused30C.Zero();
   m_unused318.Zero();
   if (this) {
-    m_hitFrames = HIT_FRAMES;
+    m_hitFrames = MOTO_AI_HIT_FRAMES;
   } else {
-    m_hitFrames = HIT_FRAMES;
+    m_hitFrames = MOTO_AI_HIT_FRAMES;
   }
   m_jumpGate = -1;
   v = &m_avoidEased;

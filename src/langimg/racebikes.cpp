@@ -663,12 +663,12 @@ void BikeControls::Clear() {
   m_lastHorn = 0;
   m_newest = 0;
   m_count = 0;
-  for (i = 0; i < KEY_RING_SIZE; i++) {
+  for (i = 0; i < BIKE_CONTROLS_KEY_RING_SIZE; i++) {
     m_keys[i].m_key = 0;
     m_keys[i].m_pressed = 0;
     m_keys[i].m_releaseTime = 0;
   }
-  for (i = 0; i < BikeComboTable::COMBO_COUNT; i++) {
+  for (i = 0; i < BIKE_COMBO_TABLE_COMBO_COUNT; i++) {
     m_combos[i].m_entered = 0;
     m_combos[i].m_lastTime = -1;
     m_combos[i].m_lastPress = -1;
@@ -989,7 +989,7 @@ BikeComboTable gBikeCombos = {
          BikeControls::PAD_UP, BikeControls::PAD_LEFT, BikeControls::PAD_DOWN,
          0, 0, 0},
     },
-    BikeComboTable::COMBO_COUNT,
+    BIKE_COMBO_TABLE_COMBO_COUNT,
 };
 int IntCompare(const void *a, const void *b);
 // the 24 parts a rider's poses set (Anim::SetPoseListed)
@@ -1029,8 +1029,8 @@ ControlsKey *BikeControls::FindKey(int key) {
       i--;
       left--;
       if (i < 0) {
-        i = KEY_RING_SIZE - 1;
-        record = &m_keys[KEY_RING_SIZE - 1];
+        i = BIKE_CONTROLS_KEY_RING_SIZE - 1;
+        record = &m_keys[BIKE_CONTROLS_KEY_RING_SIZE - 1];
       } else {
         record--;
       }
@@ -1053,11 +1053,11 @@ void BikeControls::Key(int key, int value) {
   }
   if (value == KEY_PRESSED) {
     if (!held) {
-      if (++m_newest >= KEY_RING_SIZE) {
+      if (++m_newest >= BIKE_CONTROLS_KEY_RING_SIZE) {
         m_newest = 0;
       }
-      if (++m_count > KEY_RING_SIZE) {
-        m_count = KEY_RING_SIZE;
+      if (++m_count > BIKE_CONTROLS_KEY_RING_SIZE) {
+        m_count = BIKE_CONTROLS_KEY_RING_SIZE;
       }
       m_keys[m_newest].m_key = key;
       m_keys[m_newest].m_pressed = gTimer.m_frames;
@@ -1089,12 +1089,12 @@ void BikeControls::Combos() {
   best = -1;
   most = 0;
   now = gTimer.m_frames;
-  for (i = BikeComboTable::COMBO_COUNT - 1; i >= 0; i--) {
+  for (i = BIKE_COMBO_TABLE_COMBO_COUNT - 1; i >= 0; i--) {
     u32 entered = m_combos[i].m_entered;
     int key;
     int miss;
 
-    if (entered >= BikeComboTable::COMBO_KEYS) {
+    if (entered >= BIKE_COMBO_TABLE_COMBO_KEYS) {
       continue;
     }
     key = gBikeCombos.m_keys[i][entered];
@@ -1111,8 +1111,9 @@ void BikeControls::Combos() {
       ControlsKey *record = FindKey(key);
       int ok = 0;
 
-      if (record && (record->m_releaseTime < 0 ||
-                     record->m_releaseTime >= now - KEY_RELEASE_GRACE)) {
+      if (record &&
+          (record->m_releaseTime < 0 ||
+           record->m_releaseTime >= now - BIKE_CONTROLS_KEY_RELEASE_GRACE)) {
         ok = 1;
       }
       if (ok) {
@@ -1121,7 +1122,7 @@ void BikeControls::Combos() {
         if (m_combos[i].m_lastTime >= pressed) {
           ok = 0;
         }
-        if (pressed < now - KEY_MAX_AGE) {
+        if (pressed < now - BIKE_CONTROLS_KEY_MAX_AGE) {
           ok = 0;
         }
         if (m_combos[i].m_lastPress != -1 &&
@@ -1156,7 +1157,7 @@ void BikeControls::Combos() {
           int comboBits;
 
           if (before < 0) {
-            before = KEY_RING_SIZE - 1;
+            before = BIKE_CONTROLS_KEY_RING_SIZE - 1;
           }
           comboBits = outOfOrder >> i;
           if (m_keys[before].m_key == prev && !(comboBits & 1) &&
@@ -1175,7 +1176,8 @@ void BikeControls::Combos() {
         }
       }
     }
-    if (m_combos[i].m_entered && m_combos[i].m_lastTime < now - COMBO_TIMEOUT) {
+    if (m_combos[i].m_entered &&
+        m_combos[i].m_lastTime < now - BIKE_CONTROLS_COMBO_TIMEOUT) {
       m_combos[i].m_entered = 0;
       m_combos[i].m_lastTime = -1;
       m_comboOutOfOrder &= ~(1 << i);
@@ -1186,14 +1188,14 @@ void BikeControls::Combos() {
     int k;
 
     m_seqDone = best;
-    for (j = 0; j < BikeComboTable::COMBO_COUNT; j++) {
+    for (j = 0; j < BIKE_COMBO_TABLE_COMBO_COUNT; j++) {
       m_combos[j].m_entered = 0;
       m_combos[j].m_lastTime = now;
       m_combos[j].m_lastPress = -1;
       m_combos[j].m_lastRelease = -1;
     }
     m_comboOutOfOrder = 0;
-    for (k = 0; k < KEY_RING_SIZE; k++) {
+    for (k = 0; k < BIKE_CONTROLS_KEY_RING_SIZE; k++) {
       if (m_keys[k].m_releaseTime == -1) {
         m_keys[k].m_releaseTime = now;
       }
@@ -1211,7 +1213,7 @@ void BikeControls::Buttons(Ev *event) {
   if (!m_horn) {
     int j;
 
-    for (j = 0; j < KEY_RING_SIZE; j++) {
+    for (j = 0; j < BIKE_CONTROLS_KEY_RING_SIZE; j++) {
       if (m_keys[j].m_releaseTime == -1) {
         m_keys[j].m_releaseTime = gTimer.m_frames;
       }

@@ -228,10 +228,10 @@ void MotoBase::GetPlace(int *sec, int *pt) {
 // are rebuilt at each call (MotoBase::PlaceColl)
 inline void Matrix::RotateInto(Vector3 *v, Vector3 *out) { Rotate(v, out); }
 inline void Vector3::Add(const Vector3 *t) { *this += *t; }
-/* The cells under the object and at COLL_REACH to either side, pushed into its
- * states. The two turns' calls are one-call inlines, so &reach is built for
- * each (its register born only at the sum, through pReach), with &yaw.t taken
- * between the first two calls and &out before the turn. */
+/* The cells under the object and at MOTO_BASE_COLL_REACH to either side, pushed
+ * into its states. The two turns' calls are one-call inlines, so &reach is
+ * built for each (its register born only at the sum, through pReach), with
+ * &yaw.t taken between the first two calls and &out before the turn. */
 void MotoBase::PlaceColl(CollSurface *surface) {
   Vector3 at;
   Matrix yaw;
@@ -257,7 +257,7 @@ void MotoBase::PlaceColl(CollSurface *surface) {
   rot.t[0] = 0;
   yaw.YawFrom(rot);
   pOut = &out;
-  ahead.Set(0, 0, COLL_REACH);
+  ahead.Set(0, 0, MOTO_BASE_COLL_REACH);
   yaw.RotateInto(&ahead, &reach);
   yawMove = (Vector3 *)yaw.t;
   reach.Add(yawMove);
@@ -267,7 +267,7 @@ void MotoBase::PlaceColl(CollSurface *surface) {
   face = surface->FaceAt(&at);
   m_aheadColl->Place(face, &at);
   m_frontColl->Place(face, &at);
-  behind.Set(0, 0, COLL_REACH);
+  behind.Set(0, 0, MOTO_BASE_COLL_REACH);
   yaw.RotateInto(&behind, &reach);
   reach.Add(yawMove);
   out.SetDiff(*pos, reach);
@@ -583,8 +583,8 @@ void MotoBase::Avoid(Vector3 *pos, Vector3 *vel, int otherSpeed, int pushMax,
 }
 
 void MotoBase::KeepGround() {
-  if (++m_groundCount > GROUND_HISTORY_MAX) {
-    m_groundCount = GROUND_HISTORY_MAX;
+  if (++m_groundCount > MOTO_BASE_GROUND_HISTORY_MAX) {
+    m_groundCount = MOTO_BASE_GROUND_HISTORY_MAX;
   }
   m_groundHistory <<= 2;
   m_groundHistory |= m_onGround & GROUND_BOTH;

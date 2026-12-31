@@ -88,7 +88,7 @@ void ReplayPath::Reset(int all) {
   m_angHist.m_value.Copy(zero);
   m_angHist.m_diff.Set(m_angHist.m_value);
   if (all) {
-    m_raceTime = NO_RACE_TIME;
+    m_raceTime = REPLAY_PATH_NO_RACE_TIME;
     for (i = 0; i < REPLAY_PATH_MAX_LAPS; i++) {
       m_unused114 = -1;
     }
@@ -232,7 +232,7 @@ void ReplayPath::Record(int elapsed, Vector3 pos, SVector ang) {
     m_lastTime = m_time;
     frame.m_stepChange = step - lastStep;
     WriteFrame(frameRef);
-    m_ticks = FRAME_TICKS;
+    m_ticks = REPLAY_PATH_FRAME_TICKS;
   }
   m_ticks--;
 }

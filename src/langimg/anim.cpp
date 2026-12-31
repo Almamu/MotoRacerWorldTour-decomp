@@ -1065,11 +1065,11 @@ void Anim::DrawKind0(Matrix *view) {
   table->m_unused0C = 0x80;
   otBase = (int)gPacketNext;
   table->m_ot = (u_long *)otBase;
-  gPacketNext = (u8 *)((u_long *)otBase + AnimOt::LENGTH);
-  ClearOTagR((u_long *)otBase, AnimOt::LENGTH);
+  gPacketNext = (u8 *)((u_long *)otBase + ANIM_OT_LENGTH);
+  ClearOTagR((u_long *)otBase, ANIM_OT_LENGTH);
   otEntry = gOt + depthSlot;
   *table->m_ot = *otEntry;
-  *otEntry = (u_long)(table->m_ot + AnimOt::LENGTH - 1) & 0xFFFFFF;
+  *otEntry = (u_long)(table->m_ot + ANIM_OT_LENGTH - 1) & 0xFFFFFF;
   packet = (u_long *)gPacketNext;
   table->m_nearest = nearest - 0x80;
   table->m_otUsed = table->m_ot;
@@ -1133,7 +1133,7 @@ void Anim::DrawKind0(Matrix *view) {
           GTE_SWC2(19, 4, projected + point2);
         }
         GTE_CFC2(gteFlag, 31);
-        if (point3 == AnimFace::NO_POINT) {
+        if (point3 == ANIM_FACE_NO_POINT) {
           // D91: the bias and the second flag a pair per arm: block-local, the
           // flag tried over the add before it takes the original's $v1
           int faceBias, depthFlag;
@@ -1186,7 +1186,7 @@ void Anim::DrawKind0(Matrix *view) {
           // FLAG bits 1 and 4 (meaning not pinned down)
           if (!(depthFlag & 0x12)) {
             depth -= ownOt.m_nearest;
-            if (!(depth & AnimOt::LENGTH)) {
+            if (!(depth & ANIM_OT_LENGTH)) {
               // D71c: the clamp on a copy of depth (the original's copy in the
               // branch's delay slot), here and in the three other clamps
               int slot = depth;
@@ -1256,7 +1256,7 @@ void Anim::DrawKind0(Matrix *view) {
           GTE_CFC2(depthFlag, 31);
           if (!(depthFlag & 0x12)) {
             depth -= ownOt.m_nearest;
-            if (!(depth & AnimOt::LENGTH)) {
+            if (!(depth & ANIM_OT_LENGTH)) {
               int slot = depth;
 
               if (slot >= otLength - 5) {
@@ -1372,7 +1372,7 @@ void Anim::DrawKind0(Matrix *view) {
       GTE_LWC2(19, 4, projected + point2);
       // D97: the indices first and winding, depth, faceBias, prim per arm, as
       // the channel faces
-      if (point3 == AnimFace::NO_POINT) {
+      if (point3 == ANIM_FACE_NO_POINT) {
         int winding, depth, faceBias, slot;
         u_long *prim;
 
@@ -1413,7 +1413,7 @@ void Anim::DrawKind0(Matrix *view) {
         // original's $a1 and the sum $v0 (10 aligned without, here and in the
         // quad arm)
         KEEP_LIVE(depth);
-        if (!(faceBias & AnimOt::LENGTH)) {
+        if (!(faceBias & ANIM_OT_LENGTH)) {
           slot = faceBias;
           if (slot >= otLength - 5) {
             slot = otLength - 6;
@@ -1468,7 +1468,7 @@ void Anim::DrawKind0(Matrix *view) {
         faceBias >>= 27;
         faceBias = depth + faceBias - ownOt.m_nearest;
         KEEP_LIVE(depth);
-        if (!(faceBias & AnimOt::LENGTH)) {
+        if (!(faceBias & ANIM_OT_LENGTH)) {
           slot = faceBias;
           if (slot >= otLength - 5) {
             slot = otLength - 6;
@@ -1636,11 +1636,11 @@ void Anim::DrawKind1(Matrix *view) {
   table->m_unused0C = 0x80;
   otBase = (int)gPacketNext;
   table->m_ot = (u_long *)otBase;
-  gPacketNext = (u8 *)((u_long *)otBase + AnimOt::LENGTH);
-  ClearOTagR((u_long *)otBase, AnimOt::LENGTH);
+  gPacketNext = (u8 *)((u_long *)otBase + ANIM_OT_LENGTH);
+  ClearOTagR((u_long *)otBase, ANIM_OT_LENGTH);
   otEntry = gOt + depthSlot;
   *table->m_ot = *otEntry;
-  *otEntry = (u_long)(table->m_ot + AnimOt::LENGTH - 1) & 0xFFFFFF;
+  *otEntry = (u_long)(table->m_ot + ANIM_OT_LENGTH - 1) & 0xFFFFFF;
   drawn = 0;
   packet = (u_long *)gPacketNext;
   table->m_nearest = nearest - 0x80;
@@ -1853,12 +1853,12 @@ void Anim::DrawKind1(Matrix *view) {
           // The tables' sums into depth (the original's $a3), then slot
           // twice: the subtraction's own register, then the mask
           GTE_MFC2(depth, 7);
-          depth += depthsX[(flags >> AnimFace::DEPTH_X_SHIFT) &
-                           AnimFace::DEPTH_INDEX_MASK];
-          depth += depthsZ[(flags >> AnimFace::DEPTH_Z_SHIFT) &
-                           AnimFace::DEPTH_INDEX_MASK];
+          depth += depthsX[(flags >> ANIM_FACE_DEPTH_X_SHIFT) &
+                           ANIM_FACE_DEPTH_INDEX_MASK];
+          depth += depthsZ[(flags >> ANIM_FACE_DEPTH_Z_SHIFT) &
+                           ANIM_FACE_DEPTH_INDEX_MASK];
           slot = depth + ((int)((flags << 19) & 0xC0000000) >> 27);
-          slot = (slot - ownOt.m_nearest) & (AnimOt::LENGTH - 1);
+          slot = (slot - ownOt.m_nearest) & (ANIM_OT_LENGTH - 1);
           ADD_PRIM(ot + slot, packet);
         }
         packet = (u_long *)((u8 *)packet + size);
@@ -2021,11 +2021,11 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
   table->m_unused0C = 0x80;
   otBase = (int)gPacketNext;
   table->m_ot = (u_long *)otBase;
-  gPacketNext = (u8 *)((u_long *)otBase + AnimOt::LENGTH);
-  ClearOTagR((u_long *)otBase, AnimOt::LENGTH);
+  gPacketNext = (u8 *)((u_long *)otBase + ANIM_OT_LENGTH);
+  ClearOTagR((u_long *)otBase, ANIM_OT_LENGTH);
   otEntry = gOt + depthSlot;
   *table->m_ot = *otEntry;
-  *otEntry = (u_long)(table->m_ot + AnimOt::LENGTH - 1) & 0xFFFFFF;
+  *otEntry = (u_long)(table->m_ot + ANIM_OT_LENGTH - 1) & 0xFFFFFF;
   drawn = 0;
   packet = (u_long *)gPacketNext;
   table->m_nearest = nearest - 0x80;
@@ -2341,17 +2341,17 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
         // index) a barrier that stayed first after reload, where the original
         // computes depthsZ's first
         GTE_MFC2(depth, 7);
-        depth += depthsX[(flags >> AnimFace::DEPTH_X_SHIFT) &
-                         AnimFace::DEPTH_INDEX_MASK];
-        depth += depthsZ[(flags >> AnimFace::DEPTH_Z_SHIFT) &
-                         AnimFace::DEPTH_INDEX_MASK];
+        depth += depthsX[(flags >> ANIM_FACE_DEPTH_X_SHIFT) &
+                         ANIM_FACE_DEPTH_INDEX_MASK];
+        depth += depthsZ[(flags >> ANIM_FACE_DEPTH_Z_SHIFT) &
+                         ANIM_FACE_DEPTH_INDEX_MASK];
         faceBias = ((int)((flags << 19) & 0xC0000000)) >> 27;
         {
           // The sum's last steps in a variable set twice (group D62,
           // Anim::DrawKind1's form): the original's $v1/$v0 for them, where in
           // one expression they stayed in depth's $a3
           int slot = depth + faceBias;
-          slot = (slot - ownOt.m_nearest) & (AnimOt::LENGTH - 1);
+          slot = (slot - ownOt.m_nearest) & (ANIM_OT_LENGTH - 1);
           u_long *otEntry = ot + slot;
 
           ADD_PRIM(otEntry, packet);
@@ -2649,7 +2649,7 @@ PosePosition *Pose::GetPosition(int id) {
   int found = 0;
   int i;
 
-  if (m_posCount == Pose::COUNT_DIRECT) {
+  if (m_posCount == POSE_COUNT_DIRECT) {
     return &m_positions[id];
   }
   if (m_posCount == 0) {
@@ -2669,7 +2669,7 @@ PoseAngles *Pose::GetAngles(int id) {
   int found = 0;
   int i;
 
-  if (m_angleCount == Pose::COUNT_DIRECT) {
+  if (m_angleCount == POSE_COUNT_DIRECT) {
     return &m_angles[id];
   }
   if (m_angleCount == 0) {
@@ -2690,7 +2690,7 @@ PoseAngles *Pose::GetAngles(int id) {
 void Pose::CopyFrom(Pose *source) {
   int i;
 
-  if (source->m_posCount == Pose::COUNT_DIRECT) {
+  if (source->m_posCount == POSE_COUNT_DIRECT) {
     CopyPositions(m_positions, source->m_positions, (s8)source->m_count);
   } else {
     for (i = 0; i < (s8)source->m_count; i++) {
@@ -2705,7 +2705,7 @@ void Pose::CopyFrom(Pose *source) {
       positions[i].vz = z;
     }
   }
-  if (source->m_angleCount == Pose::COUNT_DIRECT) {
+  if (source->m_angleCount == POSE_COUNT_DIRECT) {
     CopyAngles(m_angles, source->m_angles, (s8)source->m_count);
   } else {
     for (i = 0; i < (s8)source->m_count; i++) {
@@ -3179,7 +3179,8 @@ void AnimTrackPlayer::Start(AnimTrack *track, int time, Pose *from) {
 }
 
 /* A track played to a time: the pose between its two keys, blended in
- * from where it started over the first BLEND_IN_TIME; at its end, its last key.
+ * from where it started over the first ANIM_TRACK_PLAYER_BLEND_IN_TIME; at its
+ * end, its last key.
  */
 /* The keys are indexed where they're used (no pointer to the first): a
  * pointer made the first address base + offset, the original's is offset +
@@ -3195,9 +3196,10 @@ int AnimTrackPlayer::Play(unsigned int now) {
     unsigned int blend = ((elapsed - keys[key].m_time) << 12) /
                          (keys[nextKey].m_time - keys[key].m_time);
 
-    if (elapsed < BLEND_IN_TIME) {
+    if (elapsed < ANIM_TRACK_PLAYER_BLEND_IN_TIME) {
       pose->Blend(blend, (Pose *)&keys[key], (Pose *)&keys[nextKey]);
-      pose->Blend((elapsed << 12) / BLEND_IN_TIME, &m_from, pose);
+      pose->Blend((elapsed << 12) / ANIM_TRACK_PLAYER_BLEND_IN_TIME, &m_from,
+                  pose);
     } else {
       pose->Blend(blend, (Pose *)&keys[key], (Pose *)&keys[nextKey]);
     }

@@ -55,6 +55,8 @@ inline void Matrix::ScaleRowY(CameraLens *l) {
 // their bike by. Camera is a placeholder name.
 #define CAMERA_SCALE_ONE 0x100000 // Camera::SetGteMatrix's scale of 1.0
 
+#define CAMERA_VIEW_COUNT 6 // the views (Camera::VIEW_*)
+
 struct Camera {
   // The player's choice of view (m_viewKind; CModuleMr3::SetCameraView)
   enum {
@@ -64,8 +66,7 @@ struct Camera {
     // gCamViewHeights): from VIEW_CHASE, nearest, to VIEW_LAST
     VIEW_CHASE,
     VIEW_DEFAULT, // a chase view: the one it's made with, and the replays'
-    VIEW_LAST = 5,
-    VIEW_COUNT
+    VIEW_LAST = 5
   };
   // How m_swing eases (m_swingState; CModuleMr3::CameraFollow)
   enum {

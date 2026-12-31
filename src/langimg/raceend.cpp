@@ -34,7 +34,7 @@ int CModuleMr3::EndUpdate() {
       int player;
 
       // each player's record (the last first), its initials kept
-      for (player = PLAYER_COUNT - 1; player >= 0; player--) {
+      for (player = MODULE_MR3_PLAYER_COUNT - 1; player >= 0; player--) {
         Record *found = 0;
         Record *record = run->m_record->m_best;
         int left = RECORD_TABLE_BEST_COUNT;

@@ -25,6 +25,8 @@ struct Traffic;
 // Traffic::s_patternScripts: a pattern's entry with no car
 #define TRAFFIC_NO_SCRIPT 0xFFFF
 
+#define TRAFFIC_CAR_SCRIPT_COUNT 6 // the scripts (TrafficCar::SCRIPT_*)
+
 // A car (0xCC bytes)
 struct TrafficCar {
   // Its script's steps (m_step; s_scriptNext says which follows which)
@@ -48,7 +50,6 @@ struct TrafficCar {
     SCRIPT_OVERTAKE,       // to the next lane and back
     SCRIPT_BRAKE_OVERTAKE, // braking first, then to the next lane and back
     SCRIPT_PULL_IN,
-    SCRIPT_COUNT,
     SCRIPT_NONE = 7 // a free car's
   };
   // m_flags
@@ -100,20 +101,18 @@ struct TrafficCar {
   // The scripts (traffic.cpp's .data), by SCRIPT_*: their lane (from the
   // pattern's first), the step each starts at, the step following each step,
   // each step's distance from the script's start, and their speed
-  static int s_scriptLane[SCRIPT_COUNT];
-  static int s_scriptFirst[SCRIPT_COUNT];
-  static int s_scriptNext[SCRIPT_COUNT][11];
-  static int s_scriptDist[SCRIPT_COUNT][11];
-  static int s_scriptSpeed[SCRIPT_COUNT];
+  static int s_scriptLane[TRAFFIC_CAR_SCRIPT_COUNT];
+  static int s_scriptFirst[TRAFFIC_CAR_SCRIPT_COUNT];
+  static int s_scriptNext[TRAFFIC_CAR_SCRIPT_COUNT][11];
+  static int s_scriptDist[TRAFFIC_CAR_SCRIPT_COUNT][11];
+  static int s_scriptSpeed[TRAFFIC_CAR_SCRIPT_COUNT];
 };
+
+#define TRAFFIC_PATTERN_COUNT 5 // the patterns of cars (s_pattern*)
+#define TRAFFIC_PATTERN_NONE 6  // m_pattern: none chosen yet
 
 // The pool and its racers (0x54 bytes)
 struct Traffic {
-  enum {
-    PATTERN_COUNT = 5,
-    PATTERN_NONE = 6 // m_pattern: none chosen yet
-  };
-
   int m_dt;         // the frame's time (4.12 seconds)
   int m_seed;       // 0x04: the random seed
   int m_unused08;   // only written, never read
@@ -159,9 +158,9 @@ struct Traffic {
   // The patterns (traffic.cpp's .data), by pattern: how many cars, how many
   // lanes, each car's script (TrafficCar::SCRIPT_*, TRAFFIC_NO_SCRIPT none);
   // and each lane's speed
-  static const int s_patternCars[PATTERN_COUNT]; // only read
-  static int s_patternLanes[PATTERN_COUNT];
-  static int s_patternScripts[PATTERN_COUNT][4];
+  static const int s_patternCars[TRAFFIC_PATTERN_COUNT]; // only read
+  static int s_patternLanes[TRAFFIC_PATTERN_COUNT];
+  static int s_patternScripts[TRAFFIC_PATTERN_COUNT][4];
   static int s_laneSpeed[4];
 };
 
