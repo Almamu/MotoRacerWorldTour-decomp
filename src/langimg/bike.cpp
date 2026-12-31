@@ -5879,30 +5879,30 @@ void CobjetMotoHumain::SteerDigital(int x, int f) {
  * (docs/matching/issue-17-langimg-chunk16.md). */
 
 // The link copied member by member
-static inline void LinkCopy(RacePos *d, RacePos *s) {
-  d->m_next = s->m_next;
-  d->m_prev = s->m_prev;
-  d->m_lastPrev = s->m_lastPrev;
-  d->m_ahead = s->m_ahead;
-  d->m_behind = s->m_behind;
-  d->m_n1.Set(s->m_n1);
-  d->m_d1 = s->m_d1;
-  d->m_s1 = s->m_s1;
-  d->m_frac = s->m_frac;
-  d->m_n2.Set(s->m_n2);
-  d->m_d2 = s->m_d2;
-  d->m_s2 = s->m_s2;
-  d->m_sec1 = s->m_sec1;
-  d->m_pt1 = s->m_pt1;
-  d->m_sec2 = s->m_sec2;
-  d->m_pt2 = s->m_pt2;
-  d->m_lastDist = s->m_lastDist;
-  d->m_dist = s->m_dist;
-  d->m_58 = s->m_58;
-  d->m_lane = s->m_lane;
-  d->m_place = s->m_place;
-  d->m_groupRank = s->m_groupRank;
-  d->m_placed = s->m_placed;
+inline void RacePos::CopyFrom(RacePos *s) {
+  m_next = s->m_next;
+  m_prev = s->m_prev;
+  m_lastPrev = s->m_lastPrev;
+  m_ahead = s->m_ahead;
+  m_behind = s->m_behind;
+  m_n1.Set(s->m_n1);
+  m_d1 = s->m_d1;
+  m_s1 = s->m_s1;
+  m_frac = s->m_frac;
+  m_n2.Set(s->m_n2);
+  m_d2 = s->m_d2;
+  m_s2 = s->m_s2;
+  m_sec1 = s->m_sec1;
+  m_pt1 = s->m_pt1;
+  m_sec2 = s->m_sec2;
+  m_pt2 = s->m_pt2;
+  m_lastDist = s->m_lastDist;
+  m_dist = s->m_dist;
+  m_58 = s->m_58;
+  m_lane = s->m_lane;
+  m_place = s->m_place;
+  m_groupRank = s->m_groupRank;
+  m_placed = s->m_placed;
 }
 
 /* Matched over groups 2o to D41c (docs/matching/issue-17-langimg-chunk16.md):
@@ -6635,7 +6635,7 @@ void CobjetMotoHumain::PlaceFrom(CobjetMotoHumain *s) {
   s->m_matp->AnglesYXZ(&a);
   r = a;
   m_angles = r;
-  LinkCopy(&m_racePos, &s->m_racePos);
+  m_racePos.CopyFrom(&s->m_racePos);
   Place();
   m_lastPos.Set(s->m_lastPos);
   m_lastPos <<= 5;

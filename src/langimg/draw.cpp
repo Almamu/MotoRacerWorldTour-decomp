@@ -1885,8 +1885,8 @@ void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n) {
 // statement before the call, and the scheduler (all of priority 1, in luid
 // order) puts the pointer first. The inline's moves come out ahead of the
 // pointer's set.
-static inline u16 *CullBeginFor(Frustum *f, int n, u16 *r) {
-  f->CullBegin(n);
+inline u16 *Frustum::CullBegin(int n, u16 *r) {
+  CullBegin(n);
   return r;
 }
 
@@ -1910,7 +1910,7 @@ void ModelDrawCells(Model *o0) {
   d = o->m_mesh;
   a = (FaceQuad *)d->m_faces;
   b = d->m_points;
-  p = CullBeginFor(&gFrustum, -1, o->m_codes);
+  p = gFrustum.CullBegin(-1, o->m_codes);
   gFrustum.SpheresVisible(d->m_cells->m_spheres, d->m_cells->m_sphereCount,
                           (u8 *)0x1F800008, 16);
   gFrustum.CullEnd();

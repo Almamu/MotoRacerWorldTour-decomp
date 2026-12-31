@@ -63,6 +63,11 @@ struct TrackMemBudget {
   // scale in steps of y (z: an item's cost)
   int Size();
   int Scale(int x, int y, int z);
+  // The budget's figures and its display (inlines, below)
+  int Base();
+  int Length();
+  int ThirdWeightScaled(int k);
+  void Show(int n, CModuleMr3 *g, WorldView *v, int f);
 };
 
 // What the code from Mr3LevelFileName to RaceStart (the old chunk_28's tail)
@@ -82,12 +87,11 @@ extern int _stacksize;
 extern char gMemUsedFormat[];
 
 // The four values of a screen, then a sound set from them
-static inline void ShowBudget(TrackMemBudget *e, int n, CModuleMr3 *g,
-                              WorldView *v, int f) {
-  int a = e->Scale(n, e->m_20[e->m_38], 0x92);
-  int b = e->Scale(n, e->m_08[e->m_38], 0x3C);
-  int c = e->Scale(n, e->m_10[e->m_38], 0x48);
-  int d = e->Scale(n, e->m_18[e->m_38], 0x7C);
+inline void TrackMemBudget::Show(int n, CModuleMr3 *g, WorldView *v, int f) {
+  int a = Scale(n, m_20[m_38], 0x92);
+  int b = Scale(n, m_08[m_38], 0x3C);
+  int c = Scale(n, m_10[m_38], 0x48);
+  int d = Scale(n, m_18[m_38], 0x7C);
 
   v->Setup(g->m_world->m_blockCount, a, b, c, d, g->m_world->m_mesh,
            g->m_world->m_blocks, f);
@@ -245,10 +249,10 @@ int RaceSlots::Start() {
            (u32)(_ramsize - m - n + t + s + _stacksize + 0x3FF) >> 10);
   }
   n -= s;
-  ShowBudget(e, n, g, &gWorldViews[0], 0);
+  e->Show(n, g, &gWorldViews[0], 0);
   gRndSplitLength = 80;
   if (e->m_38) {
-    ShowBudget(e, n, g, &gWorldViews[1], 1);
+    e->Show(n, g, &gWorldViews[1], 1);
     gRndSplitLength = 190;
   }
   n = HeapLargestFree() - m;
@@ -829,23 +833,19 @@ void TrackRecordsDraw(int a) {
 }
 
 // The scale's start: its size times 281/256, doubled
-static inline int BudgetBase(TrackMemBudget *o) {
-  return o->m_28[o->m_38] * 281 / 256 * 2;
-}
+inline int TrackMemBudget::Base() { return m_28[m_38] * 281 / 256 * 2; }
 
 // A kind's third weight times 31 (an inline of its own: the original reads it
 // through a copy of the column's address)
-static inline int ThirdWeightScaled(TrackMemBudget *o, int k) {
-  return o->m_18[k] * 31;
-}
+inline int TrackMemBudget::ThirdWeightScaled(int k) { return m_18[k] * 31; }
 
 // Its length: the kind's weighted sum (doubled past the first kind), plus the
 // start
-static inline int BudgetLength(TrackMemBudget *o) {
-  int k = o->m_38;
-  int t = (o->m_08[k] * 15 + ThirdWeightScaled(o, k)) * 4 + o->m_10[k] * 72 +
-          o->m_20[k] * 146;
-  int b = BudgetBase(o);
+inline int TrackMemBudget::Length() {
+  int k = m_38;
+  int t =
+      (m_08[k] * 15 + ThirdWeightScaled(k)) * 4 + m_10[k] * 72 + m_20[k] * 146;
+  int b = Base();
 
   return (k ? t * 2 : t) + b;
 }
@@ -853,14 +853,14 @@ static inline int BudgetLength(TrackMemBudget *o) {
 /* Inline, after their callers: GCC writes them at the file's end, newest
  * first, before the slots owner's methods and the class table's destructors
  * (docs/decomp.md, "The order at the end of a file"). */
-inline int TrackMemBudget::Size() { return BudgetLength(this); }
+inline int TrackMemBudget::Size() { return Length(); }
 
 /* x placed on the scale, in steps of y. */
 inline int TrackMemBudget::Scale(int x, int y, int z) {
-  int b = BudgetBase(this);
+  int b = Base();
 
   x -= b;
-  return x / z * y / ((BudgetLength(this) - b) / z + 1);
+  return x / z * y / ((Length() - b) / z + 1);
 }
 
 /* The file's .sbss (0x800CB1C0-0x800CB2F0; docs/data_map.md, ".bss"):

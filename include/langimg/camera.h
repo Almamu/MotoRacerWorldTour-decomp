@@ -106,6 +106,13 @@ struct Camera {
   // m_billboard and m_billboardY from m_matrix (Matrix::LookAlong, and
   // MatRotationY transposed)
   void SetLook();
+  // The race's camera turns (racecamera.cpp's inlines; Turn
+  // worldview_cam.cpp's)
+  void MoveBy(Matrix *out, Matrix *r);
+  void TurnByAngles(Matrix *in, Matrix *o1, Matrix *out);
+  void TurnByPlayerAngles(Matrix *in, Matrix *o1, Matrix *out);
+  void YawPitchView(Matrix *a, Matrix *out);
+  void Turn(Matrix *r);
 };
 extern Camera *gCamera; // the camera in use
 // The view matrix in use (a camera's m_viewRot: Camera::SetView's, chunk_30's

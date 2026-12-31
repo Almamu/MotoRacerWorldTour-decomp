@@ -51,6 +51,8 @@ struct RacePos {
   int m_placed;          // set once its gates are found
 
   void Unset(); // its gates, planes and section unknown (UNSET)
+  // Every field copied from s, one by one (bike.cpp's inline)
+  void CopyFrom(RacePos *s);
 };
 
 // A point of an entry's path (32 bytes; chunks 31-33): where it goes and its
@@ -705,6 +707,9 @@ struct Track {
   // A bike's gates behind and ahead, its distance and the entries around its
   // place (again: placed once more after a gate was crossed)
   void PlaceBike(int i, CModuleMr3 *w, int again);
+  // The track's walk (frustum.cpp's inlines)
+  void NextPoint(int *s, int *p);
+  int InGateSpan(TrackGateList *tab, int s, int p, int to);
 };
 
 // A gate (0x14 bytes): a point of a gate list
@@ -735,6 +740,11 @@ struct TrackGateList {
   TrackLine **m_lines; // 0x08: its racing lines (null-terminated)
   int m_pad0C;         // no use as a field
   int m_rejoin;        // 0x10: the gate of list 0 it rejoins (-1 for list 0)
+  // Inlines of motoai.cpp's (LanePoint, NextGate*) and traffic.cpp's
+  void LanePoint(int i, int k, Vector3 *out, Vector3 *d);
+  void NextGate(int *s, int *pt);
+  void NextGateFrom(int *s, int *pt, int q);
+  void PointAndDir(int j, Vector3 *v, Vector3 *d, int k);
 };
 
 // qsort's, the words without their low 3 bits

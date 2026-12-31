@@ -85,6 +85,10 @@ struct ReplayHist {
 
   void FromDiff(Vector3 *v);
   void FromValue(Vector3 *v);
+  // The history's pushes (replaypath.cpp's inlines)
+  void PushValue(Vector3 *v);
+  void PushDiff(Vector3 *v);
+  void PushAngleDiff(SVECTOR *a);
 };
 
 // A path's frame: its time step's change, a position and an angle

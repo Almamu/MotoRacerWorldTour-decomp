@@ -118,6 +118,8 @@ struct Frustum {
 
   Frustum();  // no arrays, its far distance 0x64000
   ~Frustum(); // its arrays freed
+  // The cells' walk started (draw.cpp's inline)
+  u16 *CullBegin(int n, u16 *r);
 };
 
 // A sphere: a position and a radius

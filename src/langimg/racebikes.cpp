@@ -307,9 +307,9 @@ void CModuleMr3::ReplayCheck() {
 }
 
 // The bump under a point, from the surface's map
-static inline int Bump38At(CModuleMr3 *o, CollPos *c, Vector3 *p) {
+inline int CModuleMr3::BumpAt(CollPos *c, Vector3 *p) {
   int s = c->m_face->m_surface;
-  u8 *map = o->m_bumps->m_maps[o->m_bumps->m_bySurface[s & 7] & 7];
+  u8 *map = m_bumps->m_maps[m_bumps->m_bySurface[s & 7] & 7];
 
   int h;
 
@@ -446,7 +446,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
       } else {
         m->m_frontColl->m_face->PushOut(&front, &front, n);
       }
-      front.vy += Bump38At(this, m->m_frontColl, &front);
+      front.vy += BumpAt(m->m_frontColl, &front);
       i = m->m_rearColl->Move(&back);
       if (i != -1) {
         if (m->m_justPlaced && i >= 0) {
@@ -475,7 +475,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
       } else {
         m->m_rearColl->m_face->PushOut(&back, &back, n);
       }
-      back.vy += Bump38At(this, m->m_rearColl, &back);
+      back.vy += BumpAt(m->m_rearColl, &back);
       at = m->m_pos;
       i = m->m_bodyColl->Move(&at);
       if (m->m_justPlaced && i >= 0) {

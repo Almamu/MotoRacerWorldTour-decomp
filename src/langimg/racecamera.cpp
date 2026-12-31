@@ -43,11 +43,11 @@ extern int *gCamViewHeights;
 extern int gCamCollider;
 // A scale's four weights for each of its kinds, and its sizes
 
-static inline s8 *PlayerEntries(CModuleMr3 *g) { return g->m_playerEntry; }
+inline s8 *CModuleMr3::PlayerEntries() { return m_playerEntry; }
 
 int CModuleMr3::SetPlayerEntry(int i, int k) {
   Display *r = gDisplayTable.GetDisplay(m_display);
-  s8 *pk = PlayerEntries(this) + i;
+  s8 *pk = PlayerEntries() + i;
   RaceEntry *b;
 
   if (*pk != (s8)-1) {
@@ -382,15 +382,15 @@ void CModuleMr3::CameraObject(int i) {
 
 // The player's view turned about y, then about x: a gets the first turn, out
 // the product
-static inline void YawPitchView(Camera *p, Matrix *a, Matrix *out) {
+inline void Camera::YawPitchView(Matrix *a, Matrix *out) {
   SVECTOR ra;
   Matrix b;
   SVECTOR rb;
 
-  SVecSet(&ra, 0, p->m_yaw, 0);
+  SVecSet(&ra, 0, m_yaw, 0);
   a->Rotation(&ra);
   a->t[0] = a->t[1] = a->t[2] = 0;
-  SVecSet(&rb, p->m_pitch, 0, 0);
+  SVecSet(&rb, m_pitch, 0, 0);
   b.Rotation(&rb);
   b.t[0] = b.t[1] = b.t[2] = 0;
   a->Mul(&b, out);
@@ -422,7 +422,7 @@ void CModuleMr3::CameraAtPoint(int i) {
   {
     Matrix a;
 
-    YawPitchView(p, &a, &out);
+    p->YawPitchView(&a, &out);
     *(out.Trans()) += *(a.Trans());
   }
   {
@@ -439,20 +439,19 @@ extern char gNothingToTrackText[];
 
 // in turned about y by the player's first angle into o1, then about x by
 // the second into out, the translations carried along
-static inline void TurnByPlayerAngles(Camera *p, Matrix *in, Matrix *o1,
-                                      Matrix *out) {
+inline void Camera::TurnByPlayerAngles(Matrix *in, Matrix *o1, Matrix *out) {
   Matrix r1;
   SVECTOR s1;
   Matrix r2;
   SVECTOR s2;
 
-  SVecSet(&s1, 0, p->m_yaw, 0);
+  SVecSet(&s1, 0, m_yaw, 0);
   r1.Rotation(&s1);
   r1.t[0] = r1.t[1] = r1.t[2] = 0;
   in->Mul(&r1, o1);
   ((Vector3 *)r1.t)->RotateGte((Vector3 *)o1->t);
   *(o1->Trans()) += *(in->Trans());
-  SVecSet(&s2, p->m_pitch, 0, 0);
+  SVecSet(&s2, m_pitch, 0, 0);
   r2.Rotation(&s2);
   r2.t[0] = r2.t[1] = r2.t[2] = 0;
   o1->Mul(&r2, out);
@@ -486,7 +485,7 @@ void CModuleMr3::CameraBody(int i) {
       {
         Matrix o1;
 
-        TurnByPlayerAngles(p, &r, &o1, &o2);
+        p->TurnByPlayerAngles(&r, &o1, &o2);
       }
       {
         Vector3 y, x, w, h;
@@ -1162,20 +1161,19 @@ void CModuleMr3::CameraFollow(int i) {
 // inline, the eye through Matrix::Apply), its calls in the original's order.
 // in turned about y by the camera's first angle into o1, then about x by the
 // second into out, the translations carried along
-static inline void TurnByCameraAngles(Camera *p, Matrix *in, Matrix *o1,
-                                      Matrix *out) {
+inline void Camera::TurnByAngles(Matrix *in, Matrix *o1, Matrix *out) {
   Matrix r1;
   SVECTOR s1;
   Matrix r2;
   SVECTOR s2;
 
-  SVecSet(&s1, 0, p->m_yaw, 0);
+  SVecSet(&s1, 0, m_yaw, 0);
   r1.Rotation(&s1);
   r1.t[0] = r1.t[1] = r1.t[2] = 0;
   in->Mul(&r1, o1);
   ((Vector3 *)r1.t)->RotateGte((Vector3 *)o1->t);
   *(o1->Trans()) += *(in->Trans());
-  SVecSet(&s2, p->m_pitch, 0, 0);
+  SVecSet(&s2, m_pitch, 0, 0);
   r2.Rotation(&s2);
   r2.t[0] = r2.t[1] = r2.t[2] = 0;
   o1->Mul(&r2, out);
@@ -1224,7 +1222,7 @@ void CModuleMr3::CameraChase(int i) {
       {
         Matrix o1;
 
-        TurnByCameraAngles(p, &r, &o1, &out);
+        p->TurnByAngles(&r, &o1, &out);
       }
       Vector3 a, x;
       {
@@ -1319,8 +1317,8 @@ static inline void SetYawAngle(SVECTOR *a, int y) {
   a->vy = y;
 }
 
-static inline void MoveByCamera(Camera *c, Matrix *out, Matrix *r) {
-  ((Vector3 *)c->m_matrix.t)->RotateGte((Vector3 *)out->t);
+inline void Camera::MoveBy(Matrix *out, Matrix *r) {
+  ((Vector3 *)m_matrix.t)->RotateGte((Vector3 *)out->t);
   *((Vector3 *)out->t) += *((Vector3 *)r->t);
 }
 
@@ -1357,7 +1355,7 @@ void CModuleMr3::CameraPath(int i) {
       }
       SetRotZ(&r, y);
       r.Mul(&c->m_matrix, &out);
-      MoveByCamera(c, &out, &r);
+      c->MoveBy(&out, &r);
       c->m_matrix = out;
       f = p->m_lensMax;
       if (f < 100) {
@@ -1370,9 +1368,9 @@ void CModuleMr3::CameraPath(int i) {
 }
 
 // The fog set on the world's and the player's view frustums
-static inline void SetFogViews(CModuleMr3 *o, int i, int far, int fog) {
+inline void CModuleMr3::SetFogViews(int i, int far, int fog) {
   gFrustum.SetView(far, fog, 0x800, 0);
-  o->m_frustums[i].SetView(far, fog, 0x800, 0);
+  m_frustums[i].SetView(far, fog, 0x800, 0);
 }
 
 /* Each camera by its mode: the fog set and the mode's own update, then the
@@ -1397,7 +1395,7 @@ void CModuleMr3::CameraUpdate(int i) {
       if (m_paused) {
         break;
       }
-      SetFogViews(this, i, far, fog);
+      SetFogViews(i, far, fog);
       CameraFollow(i);
       break;
     case CAM_COCKPIT:
@@ -1414,7 +1412,7 @@ void CModuleMr3::CameraUpdate(int i) {
       if (m_paused) {
         break;
       }
-      SetFogViews(this, i, far, fog);
+      SetFogViews(i, far, fog);
       CameraEyeView(i);
       break;
     case CAM_TRACK:
@@ -1429,30 +1427,30 @@ void CModuleMr3::CameraUpdate(int i) {
       if (!m_chars[i]) {
         break;
       }
-      SetFogViews(this, i, far, fog);
+      SetFogViews(i, far, fog);
       CameraObject(i);
       break;
     case CAM_POINT:
-      SetFogViews(this, i, far, fog);
+      SetFogViews(i, far, fog);
       CameraAtPoint(i);
       break;
     case CAM_BODY:
-      SetFogViews(this, i, far, fog);
+      SetFogViews(i, far, fog);
       CameraBody(i);
       break;
     case CAM_REAR:
-      SetFogViews(this, i, far, fog);
+      SetFogViews(i, far, fog);
       CameraRearView(i);
       break;
     case CAM_CHASE:
       if (m_paused) {
         break;
       }
-      SetFogViews(this, i, far, fog);
+      SetFogViews(i, far, fog);
       CameraChase(i);
       break;
     case CAM_PATH:
-      SetFogViews(this, i, far, fog);
+      SetFogViews(i, far, fog);
       CameraPath(i);
       break;
     }

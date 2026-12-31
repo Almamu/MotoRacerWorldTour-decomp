@@ -82,6 +82,10 @@ struct TrackCam {
   // The view of the camera c moved for a frame, looking at v (b's bike)
   void Update(Camera *view, void *body, RaceEntry *b, Vector3 *v,
               CModuleMr3 *g);
+  // MODE_SWING's angles (worldview_cam.cpp's inlines)
+  int YawSpan();
+  int LeanAt(int d, int span);
+  int YawAt(int span, int s);
 };
 
 // The track's cameras (CModuleMr3's m_458): their list, the one in use, and

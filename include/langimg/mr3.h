@@ -665,6 +665,15 @@ struct CModuleMr3 : CModuleKeep {
   // psylink's order with their sentries'): the ghost played back, and the
   // player's path recorded
   static ReplayPath s_ghostReplay, s_recordingPath;
+  // File inlines: the bump under a point (racebikes.cpp), a feed's message
+  // (raceframe.cpp), the players' entries and fog (racecamera.cpp), the
+  // recorder's words (racesetup.cpp), a racer put back (racestep.cpp)
+  int BumpAt(CollPos *c, Vector3 *p);
+  int FeedAdd(u32 i, const char *a, int b, int img, int c, int d);
+  s8 *PlayerEntries();
+  u32 *ReplayWords();
+  void RestartRacer(RaceEntry *b, TrackSections *t, int n);
+  void SetFogViews(int i, int far, int fog);
 };
 
 // The race's module while its Start, Draw or Frame runs

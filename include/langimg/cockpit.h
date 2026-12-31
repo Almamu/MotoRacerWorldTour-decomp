@@ -75,6 +75,8 @@ struct Cockpit {
   void Draw(RaceEntry *r, Camera *e);
   void ResetPose(RaceEntry *r);
   void PoseTo(Pose *t);
+  // A point offset by the cockpit's matrix (cockpit.cpp's inline)
+  void Offset(Matrix *out, Vector3 *t, Vector3 *pos);
 };
 
 void CockpitAngles(SVECTOR *a, SVECTOR *out, short *pitch);

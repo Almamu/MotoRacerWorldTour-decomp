@@ -1972,19 +1972,18 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
 
 /* The point after p of section s, wrapping to the section's rejoin point
  * of section 0 (Track::Seek finds it the same way). */
-static inline void TrackNextPoint(Track *t, int *s, int *p) {
+inline void Track::NextPoint(int *s, int *p) {
   (*p)++;
-  if (*p >= t->m_lists[*s].m_count) {
+  if (*p >= m_lists[*s].m_count) {
     *p = 0;
     if (*s) {
-      *p = t->m_lists[*s].m_rejoin;
+      *p = m_lists[*s].m_rejoin;
       *s = 0;
     }
   }
 }
 
-static inline int InGateSpan(Track *t, TrackGateList *tab, int s, int p,
-                             int to) {
+inline int Track::InGateSpan(TrackGateList *tab, int s, int p, int to) {
   // The entry as an integer sum with the index first: the original's addu has
   // the scaled index as its first operand
   TrackGateList *e = (TrackGateList *)(s * 20 + (int)tab);
@@ -2004,7 +2003,7 @@ static inline int InGateSpan(Track *t, TrackGateList *tab, int s, int p,
     }
     b = tab[ns].m_gates[np].m_dist;
     if (b < a) {
-      b += t->m_lapLength;
+      b += m_lapLength;
     }
     return to < b;
   }
@@ -2031,7 +2030,7 @@ void Track::Seek(int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
   // copied for InGateSpan in the first search)
   if (to - from > 0) {
     s = *sec;
-    while (p = *pt, !InGateSpan(this, m_lists, s, p, to)) {
+    while (p = *pt, !InGateSpan(m_lists, s, p, to)) {
       *pt = p + 1;
       s = *sec;
       if (p + 1 >= m_lists[s].m_count) {
@@ -2047,7 +2046,7 @@ void Track::Seek(int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
     }
     tab = m_lists;
   } else {
-    while (s = *sec, p = *pt, !InGateSpan(this, m_lists, s, p, to)) {
+    while (s = *sec, p = *pt, !InGateSpan(m_lists, s, p, to)) {
       *pt = p - 1;
       if (p - 1 < 0 && !*sec) {
         *pt = m_lists[0].m_count - 1;
@@ -2098,7 +2097,7 @@ void Track::Seek(int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
   }
   s = ns;
   p = np;
-  TrackNextPoint(this, &s, &p);
+  NextPoint(&s, &p);
   LinePos(dir, s, p, lane, f, 0);
   *dir -= tmp;
   dir->Normalize();
@@ -2119,7 +2118,7 @@ void Track::LinePos(Vector3 *out, int sec, int pt, int lane, int frac,
   int w0, w1, w;
   Vector3 r1, r2, q;
 
-  TrackNextPoint(this, &ns, &np);
+  NextPoint(&ns, &np);
   a = (TrackGateList *)(sec * 20 + (int)m_lists);
   w0 = a->m_lines[lane][pt].m_offset;
   b = (TrackGateList *)(ns * 20 + (int)m_lists);
