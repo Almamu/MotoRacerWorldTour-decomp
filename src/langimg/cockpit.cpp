@@ -110,7 +110,7 @@ void Cockpit::Update(RaceEntry *r) {
   }
 }
 
-void Cockpit::Angles(SVECTOR *a, SVECTOR *out, short *pitch) {
+void Cockpit::Angles(SVector *a, SVector *out, short *pitch) {
   int t;
 
   a->vx >>= 1;
@@ -132,7 +132,7 @@ void Cockpit::Angles(SVECTOR *a, SVECTOR *out, short *pitch) {
 
 // A matrix turned about x by ang, times the transpose of r1, into out
 static inline void CockpitTurn(int ang, Matrix *r1, Matrix *m2, Matrix *out) {
-  SVECTOR s;
+  SVector s;
   Matrix m3;
 
   s.vy = 0;
@@ -160,7 +160,7 @@ inline void Cockpit::Offset(Matrix *out, Vector3 *t, Vector3 *pos) {
 void Cockpit::PlaceCamera(RaceEntry *r, Camera *c) {
   if (m_on) {
     CobjetMotoHumain *b = r->RiderBike();
-    SVECTOR a;
+    SVector a;
     Matrix r1, out;
 
     a = b->m_angles;

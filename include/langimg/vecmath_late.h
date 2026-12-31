@@ -1,6 +1,7 @@
 #ifndef LANGIMG_VECMATH_LATE_H
 #define LANGIMG_VECMATH_LATE_H
 
+#include "langimg/svector.h"
 #include "langimg/vecmath.h"
 #include <libgte.h>
 
@@ -21,7 +22,7 @@ inline void SVector::FromVector(const Vector3 &s) {
   vz = z;
 }
 
-inline void Matrix::Rotation(SVECTOR *r) {
+inline void Matrix::Rotation(SVector *r) {
   this->RotationXYZ(r->vx, r->vy, r->vz);
 }
 

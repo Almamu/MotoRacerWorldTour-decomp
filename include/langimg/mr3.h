@@ -13,6 +13,7 @@
 #include "langimg/race.h"
 #include "langimg/replay.h"
 #include "langimg/rumble.h"
+#include "langimg/svector.h"
 #include "langimg/world.h"
 #include <libgte.h>
 
@@ -43,24 +44,24 @@ struct Mr3Pic {
   Model *m_model;   // its model
   short m_cx, m_cy; // the model's centre
   short m_w, m_h;   // its size
-  SVECTOR m_box;   // where it goes: x, y, then its size there (drawn while both
+  SVector m_box;   // where it goes: x, y, then its size there (drawn while both
                    // are > 0)
-  SVECTOR m_lines; // the lines' places: the first's x and y, then the second's
-  SVECTOR m_linesFrom;     // m_lines moves from here
-  SVECTOR m_linesTo;       // to here
+  SVector m_lines; // the lines' places: the first's x and y, then the second's
+  SVector m_linesFrom;     // m_lines moves from here
+  SVector m_linesTo;       // to here
   int m_line2Dx;           // added to the second line's x
   char *m_line1, *m_line2; // the lines
   void *m_font1, *m_font2; // their fonts
-  SVECTOR m_boxFrom;       // m_box moves from here
-  SVECTOR m_boxTo;         // to here
+  SVector m_boxFrom;       // m_box moves from here
+  SVector m_boxTo;         // to here
   int m_moveStart;         // when it started moving (gTimer.m_runTime)
   int m_moveTime;          // how long it takes
   short m_progress;        // how far along, in 4096ths
   short m_owner; // whose it is (the module's m_hudScreen, chunks 32 and 37)
 
   // Put at `at`, moved to `to` in `ms`, moved along, drawn (chunk_58)
-  void SetPlace(SVECTOR *at);
-  void MoveTo(SVECTOR *to, int ms);
+  void SetPlace(SVector *at);
+  void MoveTo(SVector *to, int ms);
   void Update();
 
   void Draw();
@@ -373,7 +374,7 @@ struct CModuleMr3 : CModuleKeep {
   Mr3Pic *m_pics;       // the places' boxes, by entry
   // Where the boxes move from and to, and their lines (chunk_37b sets them by
   // the layout)
-  SVECTOR m_picFrom, m_picTo, m_picLinesFrom, m_picLinesTo;
+  SVector m_picFrom, m_picTo, m_picLinesFrom, m_picLinesTo;
   short m_picFont1, m_picFont2; // the two fonts' indices (chunk_37)
   int m_animList;               // the race's animations (AnimList)
   Mr3BikeModels *m_lods;        // the bikes' models by detail (an SDF root)

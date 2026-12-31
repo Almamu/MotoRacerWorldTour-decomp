@@ -558,7 +558,7 @@ static inline void XformPoint(Matrix *m, Vector3 *v, Vector3 *r) {
 
 // The matrix of three angles, through an inline: the matrix's address goes
 // to MatRotationSV (0x80022CD4) straight, not kept for the later uses of &m
-static inline void RotationOf(Matrix *m, SVECTOR *s) { m->Rotation(s); }
+static inline void RotationOf(Matrix *m, SVector *s) { m->Rotation(s); }
 
 /* The rider's pose from the input: the lean (m_70, 0x149's flag) blends
  * the channel at 0x68; the input's angles make a matrix that turns m_18

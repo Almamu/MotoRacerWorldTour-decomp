@@ -4,6 +4,7 @@
 #include "common.h"
 #include "langimg/camera.h"
 #include "langimg/canim.h"
+#include "langimg/svector.h"
 #include "langimg/vecmath.h"
 #include "langimg/vector.h"
 #include <libgte.h>
@@ -104,19 +105,19 @@ public:
   int AllocLods(int n);
   // Its n levels of detail set from a list (racebikes.cpp)
   void SetLodList(int n, int *parts);
-  int SetLods(Vector3 *pos, SVECTOR *rot, int n, ...); // pos, rot unread
+  int SetLods(Vector3 *pos, SVector *rot, int n, ...); // pos, rot unread
   Model *GetModel();
   // Its matrix: another's (own 0: flag 0x40000) or its own; its position (the
   // matrix's translation) and angles
   void SetMatrix(Matrix *m, int own);
   void UseOwnMatrix();
   void GetPosition(Vector3 *out);
-  void GetAngles(SVECTOR *out);
+  void GetAngles(SVector *out);
   // The rotation, about x, y and z in that order (or x, z, y; or z, y, x), and
   // the position: with none, it keeps its own (but ZYX's)
-  void SetRotationXYZ(SVECTOR *rot, Vector3 *pos);
-  void SetRotationXZY(SVECTOR *rot, Vector3 *pos);
-  void SetRotationZYX(SVECTOR *rot, Vector3 *pos);
+  void SetRotationXYZ(SVector *rot, Vector3 *pos);
+  void SetRotationXZY(SVector *rot, Vector3 *pos);
+  void SetRotationZYX(SVector *rot, Vector3 *pos);
   // What a rule (chunk_20) rotates an object by, in 4096ths of a turn, about
   // x, y or z: empty
   void RotateX(int angle);
@@ -124,7 +125,7 @@ public:
   void RotateZ(int angle);
   // Its angles set (what ApplyAnim gives an animation's vector at 0x74 to):
   // empty
-  void SetAngles(SVECTOR *v);
+  void SetAngles(SVector *v);
   // Its tree (m_tree): the objects after it along m_next; m_top set on it and
   // its tree (0 there), unless already set or forced
   int CountNext();
@@ -217,21 +218,21 @@ struct CobjetList {
 };
 
 // cobjet.cpp's tables' elements: an angle cache entry's angles and a matrix
-// stack entry, SVECTOR and Matrix with the empty constructors the file's
+// stack entry, SVector and Matrix with the empty constructors the file's
 // static initializer runs over them
-struct CobjetAngles : SVECTOR {
+struct CobjetAngles : SVector {
   CobjetAngles() {}
-  // the cache stores an object's angles (an SVECTOR) in its entry
-  CobjetAngles &operator=(const SVECTOR &v) {
-    SVECTOR::operator=(v);
+  // the cache stores an object's angles (an SVector) in its entry
+  CobjetAngles &operator=(const SVector &v) {
+    SVector::operator=(v);
     return *this;
   }
 
   // The cache (below): cleared, an object's angles stored, and found (0 if
   // not there)
   static void Clear();
-  static void Cache(Cobjet *o, SVECTOR *v);
-  static int Cached(Cobjet *o, SVECTOR *out);
+  static void Cache(Cobjet *o, SVector *v);
+  static int Cached(Cobjet *o, SVector *out);
 };
 struct CobjetStackMatrix : Matrix {
   CobjetStackMatrix() {}

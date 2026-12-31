@@ -366,7 +366,7 @@ void Backdrop::Draw(int i, int half) {
     int n;
     Model *mdl;
     ModelMesh *ms;
-    SVECTOR *pts;
+    SVector *pts;
 
     m_player = i;
     GTE_CFC2(h, 26);
@@ -451,7 +451,7 @@ void Backdrop::Draw(int i, int half) {
     pts = ms->m_points;
     if (ms->m_faceCount) {
       int k = ms->m_pointCount;
-      SVECTOR *p = pts;
+      SVector *p = pts;
       u8 *clip;
       int *d;
       int j;
@@ -570,7 +570,7 @@ void Backdrop::Draw(int i, int half) {
  * The pointer starts one face before the first, the third index is read
  * through a cast (through the union's u16 its load came after the first
  * store), and the clip flags are read into locals before they're and-ed. */
-void Backdrop::DrawTris(SVECTOR *v, BackdropFace *f, int n) {
+void Backdrop::DrawTris(SVector *v, BackdropFace *f, int n) {
   int i = n;
   u8 *clip = (u8 *)0x1F800030;
 
@@ -587,9 +587,9 @@ void Backdrop::DrawTris(SVECTOR *v, BackdropFace *f, int n) {
     i0 = i1 & 0xFFFF;
     i1 >>= 16;
 
-    ((SVECTOR **)0x1F800000)[0] = &v[i0];
-    ((SVECTOR **)0x1F800000)[1] = &v[i1];
-    ((SVECTOR **)0x1F800000)[2] = &v[i2];
+    ((SVector **)0x1F800000)[0] = &v[i0];
+    ((SVector **)0x1F800000)[1] = &v[i1];
+    ((SVector **)0x1F800000)[2] = &v[i2];
     c0 = clip[i0];
     c1 = clip[i1];
     c2 = clip[i2];
@@ -600,7 +600,7 @@ void Backdrop::DrawTris(SVECTOR *v, BackdropFace *f, int n) {
 }
 
 /* As DrawTris, with four points. */
-void Backdrop::DrawQuads(SVECTOR *v, BackdropFace *f, int n) {
+void Backdrop::DrawQuads(SVector *v, BackdropFace *f, int n) {
   int i = n;
   u8 *clip = (u8 *)0x1F800030;
 
@@ -617,10 +617,10 @@ void Backdrop::DrawQuads(SVECTOR *v, BackdropFace *f, int n) {
     i2 = i3 & 0xFFFF;
     i3 >>= 16;
 
-    ((SVECTOR **)0x1F800000)[0] = &v[i0];
-    ((SVECTOR **)0x1F800000)[1] = &v[i1];
-    ((SVECTOR **)0x1F800000)[2] = &v[i2];
-    ((SVECTOR **)0x1F800000)[3] = &v[i3];
+    ((SVector **)0x1F800000)[0] = &v[i0];
+    ((SVector **)0x1F800000)[1] = &v[i1];
+    ((SVector **)0x1F800000)[2] = &v[i2];
+    ((SVector **)0x1F800000)[3] = &v[i3];
     c0 = clip[i0];
     c1 = clip[i1];
     c2 = clip[i2];

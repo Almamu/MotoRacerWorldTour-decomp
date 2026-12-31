@@ -10,7 +10,7 @@
 /* A vertex projected from its own position (V0 from its first two words): the
  * screen position at 0x0C, the depth at 6, the flags at 0x11 and 0x13 from the
  * GTE's (2 when any of their bits is set), and p's position kept at 0x14. */
-void RenderVertex::ProjectVertex(SVECTOR *p) {
+void RenderVertex::ProjectVertex(SVector *p) {
   int f;
   int d;
   int a, b;

@@ -3,6 +3,7 @@
 #pragma interface
 
 #include "langimg/matrix.h"
+#include "langimg/svector.h"
 #include <libgte.h>
 
 // Matrix::Rotation (vecmath_late.h's) for the race's file that racestep.cpp
@@ -13,7 +14,7 @@
 // the original's, and racestep.cpp's calls reach it. A file including this
 // one doesn't include vecmath_late.h.
 
-inline void Matrix::Rotation(SVECTOR *r) {
+inline void Matrix::Rotation(SVector *r) {
   this->RotationXYZ(r->vx, r->vy, r->vz);
 }
 

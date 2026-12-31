@@ -938,7 +938,7 @@ CollPos::~CollPos() {}
  * (CollFace::InsideLocal).
  */
 int CollFace::Contains(Vector3 *v) {
-  SVECTOR c;
+  SVector c;
 
   if (!ToLocal(v, &c)) {
     return 0;
@@ -1113,7 +1113,7 @@ done:
 // before the
 //   table's la, and the pin's register isn't closed by the colour's widened
 //   life.
-int CollFace::InsideLocal(SVECTOR *c, int *d) {
+int CollFace::InsideLocal(SVector *c, int *d) {
   int p = m_edges[0];
   int p1 = m_edges[1];
   int p2 = m_edges[2];
@@ -1192,7 +1192,7 @@ int CollFace::InsideLocal(SVECTOR *c, int *d) {
 // original's registers. As pseudos, combine folds *(int *)b into
 // GTE_SET_LIGHT's asm as a memory operand (loaded by reload, in an address
 // register), and local alloc and sched order the rest otherwise.
-int CollFace::EdgeDistances(int *plane, SVECTOR *a, SVECTOR *b, long *d) {
+int CollFace::EdgeDistances(int *plane, SVector *a, SVector *b, long *d) {
   int p = *plane;
   register int sc asm("$4") = *(int *)rcossin_tbl[p & 0xFFF];
   int dist = p >> 16;
@@ -1230,7 +1230,7 @@ int CollFace::EdgeRatio(int a, int b) {
 }
 
 /* From a towards b by t (4.12). */
-void CollFace::Lerp(int t, SVECTOR *a, SVECTOR *b, SVECTOR *out) {
+void CollFace::Lerp(int t, SVector *a, SVector *b, SVector *out) {
   out->vx = a->vx + (b->vx - a->vx) * t / 4096;
   out->vy = a->vy + (b->vy - a->vy) * t / 4096;
   out->vz = a->vz + (b->vz - a->vz) * t / 4096;
@@ -1239,7 +1239,7 @@ void CollFace::Lerp(int t, SVECTOR *a, SVECTOR *b, SVECTOR *out) {
 /* Where a to b crosses the plane: a moved along it when a is behind, the
  * interpolation otherwise. The plane's angle is taken from the pointer
  * itself, as the original does. */
-int CollFace::EdgeClamp(int *plane, SVECTOR *a, SVECTOR *b, SVECTOR *out) {
+int CollFace::EdgeClamp(int *plane, SVector *a, SVector *b, SVector *out) {
   long d[2];
 
   EdgeDistances(plane, a, b, d);
@@ -1256,7 +1256,7 @@ int CollFace::EdgeClamp(int *plane, SVECTOR *a, SVECTOR *b, SVECTOR *out) {
 }
 
 /* A position's cell in the grid; 0 if out of range. */
-int CollFace::ToLocal(Vector3 *v, SVECTOR *c) {
+int CollFace::ToLocal(Vector3 *v, SVector *c) {
   int x = (v->vx - m_x) >> 5;
   int y = (v->vy - (m_y >> 8)) >> 5;
   int z = (v->vz - m_z) >> 5;
@@ -1274,7 +1274,7 @@ int CollFace::ToLocal(Vector3 *v, SVECTOR *c) {
 }
 
 /* A cell's position. */
-void CollFace::FromLocal(SVECTOR *c, Vector3 *v) {
+void CollFace::FromLocal(SVector *c, Vector3 *v) {
   int y;
 
   v->vx = (c->vx << 5) + m_x;
@@ -1511,10 +1511,10 @@ int CollPos::Move(Vector3 *v0) {
     FacePair init;
     int dist[2];
   } u;
-  SVECTOR c;
+  SVector c;
   int d[4];
-  SVECTOR p;
-  SVECTOR q;
+  SVector p;
+  SVector q;
   int n;
   int best;
   CollFace *cur;

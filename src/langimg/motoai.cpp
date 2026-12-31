@@ -60,7 +60,7 @@ static inline void AddVec(Vector3 *v, Vector3 *t) { *v += *t; }
  * constructors, its fields. */
 MotoAi::MotoAi() {
   Vector3 *v;
-  SVECTOR *w;
+  SVector *w;
   u8 *q;
   int j;
 
@@ -106,7 +106,7 @@ static inline void RotFromAngles(MotoAi *o) {
   SVector b;
   Matrix m5;
   SVector c;
-  SVECTOR *p = &o->m_angles;
+  SVector *p = &o->m_angles;
 
   o->m_pitch = p->vx;
   o->m_yaw = p->vy;
@@ -1569,7 +1569,7 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
         m->m_matp->SetTrans(q);
       }
       {
-        SVECTOR a;
+        SVector a;
 
         a.vx = (m->m_frontWheelAngle << 12) / 0x6488;
         a.vy = 0;
@@ -1577,7 +1577,7 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
         m->m_entry->m_anim.m_chans[24].m_angles = a;
       }
       {
-        SVECTOR a;
+        SVector a;
 
         a.vx = (m->m_frontWheelAngle << 12) / 0x6488;
         a.vy = 0;
@@ -1591,7 +1591,7 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
         m->m_entry->m_anim.m_chans[22].m_offset.Set(a);
       }
       {
-        SVECTOR a;
+        SVector a;
         int x = m->m_pitchTurn;
 
         a.vx = x;
@@ -1979,7 +1979,7 @@ static inline void AddTrans(Vector3 *qt, Matrix *r) {
 // A rotation through a one-call inline (D80b, D80c): its matrix's address is
 // substituted, so each call gets it fresh, as the original's, and loop.c hoists
 // only the original's six addresses
-static inline void RotationFrom(Matrix *r, SVECTOR *e) { r->Rotation(e); }
+static inline void RotationFrom(Matrix *r, SVector *e) { r->Rotation(e); }
 
 /* Each bike of the run from this one: the floor under it and its wheels, its
  * state on the ground, its height from the race's height map, a hit wall's
@@ -2130,11 +2130,11 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
         // original's slots from 0x58
         {
           Matrix q, r;
-          SVECTOR e1;
+          SVector e1;
           Matrix t;
-          SVECTOR e2;
+          SVector e2;
           Matrix s;
-          SVECTOR e3;
+          SVector e3;
 
           // Each angle read before its vector's stores (D88): sched1 then has
           // it, and the rotation's &r, ahead of the m_groundEvent block's and
@@ -2333,8 +2333,8 @@ void MotoAi::Wheels(MotoAi *b) {
           int p;
           int v;
           int w;
-          SVECTOR t;
-          SVECTOR *pt;
+          SVector t;
+          SVector *pt;
 
           if (st == 2) {
             p = b->m_lean * 80;

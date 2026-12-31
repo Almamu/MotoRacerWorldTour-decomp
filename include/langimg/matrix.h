@@ -1,6 +1,7 @@
 #ifndef LANGIMG_MATRIX_H
 #define LANGIMG_MATRIX_H
 
+#include "langimg/svector.h"
 #include "langimg/vector.h"
 #include <libgte.h>
 
@@ -80,7 +81,7 @@ struct Matrix : MATRIX {
   inline void Compose(Matrix *a, Matrix *b);
   // A rotation from r's angles (Matrix::RotationXYZ's): an inline the game
   // calls, its body in vecmath_late.h, after its callers (a copy in each file)
-  inline void Rotation(SVECTOR *r);
+  inline void Rotation(SVector *r);
   // v turned into out, plus the translation (or plus tr)
   inline void Apply(Vector3 *v, Vector3 *out);
   inline void Apply(Vector3 *v, Vector3 *tr, Vector3 *out);
@@ -88,16 +89,16 @@ struct Matrix : MATRIX {
   // The math library's operations (chunks 67-68)
   Matrix *LookAt(Vector3 *a, Vector3 *b);   // from a to b, y up
   void RotationXYZ(int ax, int ay, int az); // Rx Ry Rz from three angles
-  void RotationYXZ(SVECTOR *r);             // Ry Rx Rz from r's angles
+  void RotationYXZ(SVector *r);             // Ry Rx Rz from r's angles
   void Transpose(Matrix *s);                // s's transpose
   void Invert();
   Matrix *Inverse(Matrix *s);
   static Matrix LookAlong(Matrix *s); // along s's third column, y up
-  SVECTOR *AnglesYXZ(SVECTOR *r);     // its angles, as Ry Rx Rz
+  SVector *AnglesYXZ(SVector *r);     // its angles, as Ry Rx Rz
   // A rotation about y from its direction (x and z of its third column;
   // vecmath.cpp)
   Matrix RotationY();
-  SVECTOR *AnglesXYZ(SVECTOR *r); // as Rx Ry Rz (through y's cosine)
+  SVector *AnglesXYZ(SVector *r); // as Rx Ry Rz (through y's cosine)
   Matrix *MulGte(Matrix *out);    // the GTE's rotation times this
   Matrix *Mul(Matrix *n, Matrix *out);
   Vector3 *Rotate(Vector3 *v, Vector3 *out); // v through its rotation

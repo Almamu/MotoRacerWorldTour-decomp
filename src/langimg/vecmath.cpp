@@ -479,7 +479,7 @@ void Matrix::RotationXYZ(int ax, int ay, int az) {
 
 /* The rotation matrix from a vector of three angles, the products in the
  * other order of axes from Matrix::RotationXYZ's. */
-void Matrix::RotationYXZ(SVECTOR *r) {
+void Matrix::RotationYXZ(SVector *r) {
   int r4;
   int r5;
   short (*t)[2] = rcossin_tbl;
@@ -708,7 +708,7 @@ Matrix Matrix::RotationY() return r {
 }
 
 /* The angles of a rotation matrix. */
-SVECTOR *Matrix::AnglesYXZ(SVECTOR *r) {
+SVector *Matrix::AnglesYXZ(SVector *r) {
   r->vx = 0x400 - gAcosTable[(0x1000 - this->m[1][2]) >> 1];
   r->vy = ratan2(this->m[0][2], this->m[2][2]);
   r->vz = ratan2(this->m[1][0], this->m[1][1]);
@@ -717,7 +717,7 @@ SVECTOR *Matrix::AnglesYXZ(SVECTOR *r) {
 
 /* The angles of a rotation matrix, as Rx Ry Rz (Matrix::AnglesYXZ' are Ry Rx
  * Rz): y from m[0][2] (its sine), x and z through its cosine. */
-SVECTOR *Matrix::AnglesXYZ(SVECTOR *r) {
+SVector *Matrix::AnglesXYZ(SVector *r) {
   int a = this->m[0][2];
   int c = MathSqrt(0x1000000 - a * a);
   int y;

@@ -712,7 +712,7 @@ the game's own classes (MotoBase, MotoAi):
   includes vecmath_late.h (Matrix::Rotation's body) after its callers and
   then cobjetmotion.h (CobjetLightMotion, CobjetCameraMotion,
   CobjetInterface), and gets the original's `_._18CobjetCameraMotion`,
-  `_._17CobjetLightMotion`, `Rotation__6MatrixP7SVECTOR`. Among
+  `_._17CobjetLightMotion`, `Rotation__6MatrixP7SVector`. Among
   themselves the destructors (and the vtables) come newest class first.
 - **Mid-file is a file's end.** GCC writes a synthesized destructor only at
   the end of a file (finish_file), whatever uses it (a direct call, a local
@@ -871,7 +871,7 @@ or static) is compiled into each of the original files that use it. So the
 same code turns up at several addresses, one per original file, and a
 chunk can hold its own copy of another chunk's function. For example,
 chunk_08's two small functions are the same as chunk_64's two, side by
-side in both: a rotation matrix from an `SVECTOR`'s angles and an
+side in both: a rotation matrix from an `SVector`'s angles and an
 three shorts from a `Vector3`.
 
 Such a function is defined once, in its header, and GCC writes the copies

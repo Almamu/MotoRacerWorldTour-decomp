@@ -29,7 +29,7 @@ struct MeshQuad {
   int m_flags;  // bits 11-12: the depth's bias
 
   // Drawn on its own with the points v, its packet's code (a sprite's quad)
-  void Draw(SVECTOR *v, u_long code);
+  void Draw(SVector *v, u_long code);
 };
 // A flat triangle: its points' indices, its colour and flags
 struct MeshTri {
@@ -255,36 +255,36 @@ struct Model {
   static void SetMatrix(Matrix *e, int scale);
   // The drawers by face kind, gModelDrawByKind's entries: n faces from f, by
   // the points v (draw.cpp; the Env set draw_env.cpp)
-  static void DrawF3(MeshTri *t, SVECTOR *v, int n);
-  static void DrawF3Semi(MeshTri *t, SVECTOR *v, int n);
-  static void DrawG3(MeshTriG *t, SVECTOR *v, int n);
-  static void DrawG3Semi(MeshTriG *t, SVECTOR *v, int n);
-  static void DrawF4(MeshQuad *t, SVECTOR *v, int n);
-  static void DrawF4Semi(FaceQuad *f, SVECTOR *v, int n);
-  static void DrawG4(MeshQuadG *t, SVECTOR *v, int n);
-  static void DrawG4Semi(FaceQuadG *f, SVECTOR *v, int n);
-  static void DrawFT3(FaceTri *f, SVECTOR *v, int n);
-  static void DrawGT3(FaceTriG *f, SVECTOR *v, int n);
-  static void DrawFT4(FaceQuad *f, SVECTOR *v, int n);
-  static void DrawGT4(FaceQuadG *f, SVECTOR *v, int n);
-  static void DrawF3Env(FaceTri *f, SVECTOR *v, int n);
-  static void DrawG3Env(FaceTriG *f, SVECTOR *v, int n);
-  static void DrawF4Env(FaceQuad *f, SVECTOR *v, int n);
-  static void DrawG4Env(FaceQuadG *f, SVECTOR *v, int n);
-  static void DrawFT3Env(FaceTri *f, SVECTOR *v, int n);
-  static void DrawGT3Env(FaceTriG *f, SVECTOR *v, int n);
-  static void DrawFT4Env(FaceQuad *f, SVECTOR *v, int n);
-  static void DrawGT4Env(FaceQuadG *f, SVECTOR *v, int n);
+  static void DrawF3(MeshTri *t, SVector *v, int n);
+  static void DrawF3Semi(MeshTri *t, SVector *v, int n);
+  static void DrawG3(MeshTriG *t, SVector *v, int n);
+  static void DrawG3Semi(MeshTriG *t, SVector *v, int n);
+  static void DrawF4(MeshQuad *t, SVector *v, int n);
+  static void DrawF4Semi(FaceQuad *f, SVector *v, int n);
+  static void DrawG4(MeshQuadG *t, SVector *v, int n);
+  static void DrawG4Semi(FaceQuadG *f, SVector *v, int n);
+  static void DrawFT3(FaceTri *f, SVector *v, int n);
+  static void DrawGT3(FaceTriG *f, SVector *v, int n);
+  static void DrawFT4(FaceQuad *f, SVector *v, int n);
+  static void DrawGT4(FaceQuadG *f, SVector *v, int n);
+  static void DrawF3Env(FaceTri *f, SVector *v, int n);
+  static void DrawG3Env(FaceTriG *f, SVector *v, int n);
+  static void DrawF4Env(FaceQuad *f, SVector *v, int n);
+  static void DrawG4Env(FaceQuadG *f, SVector *v, int n);
+  static void DrawFT3Env(FaceTri *f, SVector *v, int n);
+  static void DrawGT3Env(FaceTriG *f, SVector *v, int n);
+  static void DrawFT4Env(FaceQuad *f, SVector *v, int n);
+  static void DrawGT4Env(FaceQuadG *f, SVector *v, int n);
   // gModelDrawByKindCell's: as above, a face drawn when its code's cell (c,
   // two bytes a face) is visible
-  static void DrawF4Cell(FaceQuad *f, SVECTOR *v, int n, s8 *c);
-  static void DrawFT3Cell(FaceTri *f, SVECTOR *v, int n, s8 *c);
-  static void DrawGT3Cell(FaceTriG *f, SVECTOR *v, int n, s8 *c);
-  static void DrawFT4Cell(FaceQuad *f, SVECTOR *v, int n, s8 *c);
-  static void DrawGT4Cell(FaceQuadG *f, SVECTOR *v, int n, s8 *c);
+  static void DrawF4Cell(FaceQuad *f, SVector *v, int n, s8 *c);
+  static void DrawFT3Cell(FaceTri *f, SVector *v, int n, s8 *c);
+  static void DrawGT3Cell(FaceTriG *f, SVector *v, int n, s8 *c);
+  static void DrawFT4Cell(FaceQuad *f, SVector *v, int n, s8 *c);
+  static void DrawGT4Cell(FaceQuadG *f, SVector *v, int n, s8 *c);
   // chunk_54c's: an environment-mapped mesh's UVs (n points a, into b) from
   // matrix e and the eye v, and the model's colour applied to a packet
-  static void EnvMapUVs(Matrix *e, Vector3 *v, SVECTOR *a, u32 *b, int n);
+  static void EnvMapUVs(Matrix *e, Vector3 *v, SVector *a, u32 *b, int n);
   static void ApplyColour(u8 *p, u32 c);
 };
 

@@ -2,6 +2,7 @@
 #define LANGIMG_RENDER_H
 
 #include "common.h"
+#include "langimg/svector.h"
 #include "langimg/vector.h"
 #include <libgte.h>
 #include <sys/types.h>
@@ -45,7 +46,7 @@ struct RenderVertex {
   void DrawEdges(int n);
   // v projected from its own position; p, the next point, kept as v[1]'s
   // position (render_vertex.cpp)
-  void ProjectVertex(SVECTOR *p);
+  void ProjectVertex(SVector *p);
 };
 
 // The renderer's state, kept in $t9 by the drawing functions
@@ -71,7 +72,7 @@ struct RenderState {
 
   // Whether the face a, b, c (the vertices' positions) faces the camera, by
   // the scratchpad's state (render_world.cpp)
-  static int FaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c);
+  static int FaceIsFront(SVector *a, SVector *b, SVector *c);
 };
 
 // Edges longer than this are split (RenderState::m_splitLength; the race's
