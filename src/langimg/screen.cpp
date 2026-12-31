@@ -420,9 +420,9 @@ int Screen::AllocOt(int kind, int length, int margin) {
   CameraLens *lens = &m_lens;
 
   if (gWidescreen) {
-    lens->m_aspectScale = 0x1555; // 4/3 (4.12)
+    lens->m_aspectScale = FIXED(4.0 / 3);
   } else {
-    lens->m_aspectScale = 0x1000; // 1.0
+    lens->m_aspectScale = ONE;
   }
   if (length > 0) {
     if (m_ot || (m_ot = new OtBuffer)) {

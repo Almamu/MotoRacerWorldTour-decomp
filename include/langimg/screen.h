@@ -4,6 +4,7 @@
 #include "common.h"
 #include "langimg/camera.h"
 #include "langimg/frame.h"
+#include "langimg/units.h"
 #include <libgpu.h>
 
 // A screen (a view drawn to): its rectangle, its ordering tables, its camera
@@ -71,8 +72,8 @@ struct Screen {
     l->m_width = 0x200;
     l->m_aspectDen = 0x4C;
     l->m_height = 0x100;
-    l->m_fov = l->m_baseFov = 0x2AA;
-    l->m_aspectScale = 0x1000;
+    l->m_fov = l->m_baseFov = DEGREES(60);
+    l->m_aspectScale = ONE;
     l->Setup();
     Init();
   }
