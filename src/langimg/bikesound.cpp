@@ -29,7 +29,7 @@ SndWorld gSndWorld;
 BikeSounds gSfxMotoSounds[5];
 int gSfxRaceSelectedBike;
 
-extern short gBikeSurfaceSoundsKind5[8], gBikeSurfaceSoundsKind1[8],
+extern short gBikeSurfaceSoundsSpeed[8], gBikeSurfaceSoundsMotocross[8],
     gBikeSurfaceSounds[12];
 
 BikeSound::BikeSound() { Setup(); }
@@ -89,10 +89,10 @@ void BikeSound::Update(RaceEntry *b) {
     if (gSfxRaceKind != 5) {
       t = gBikeSurfaceSounds;
       if (gSfxRaceKind == 1) {
-        t = gBikeSurfaceSoundsKind1;
+        t = gBikeSurfaceSoundsMotocross;
       }
     } else {
-      t = gBikeSurfaceSoundsKind5;
+      t = gBikeSurfaceSoundsSpeed;
     }
     k = t[g];
   }
@@ -374,23 +374,25 @@ void BikeSoundA::Stop() {
   SndWorldStopVoice(&m_voices[4]);
 }
 
-// A list of samples (with BikeSoundSet, the layout of this file's
-// gBikeSoundSets, read only here)
+// A list of loop starts (with BikeSoundSet, the layout of this file's
+// gBikeSoundSets, read only here): each time its sound starts, the next one is
+// where it loops from (SndWorld::SetLoop)
 struct SampleList {
   int *m_samples;
   int m_count; // how many
 };
-// The first kind's samples by mode and bike: idle, low, shift, high, air, then
-// two more
+// The first kind's loop starts for a race kind and bike: the engine's (low
+// revs, high revs, on a shift, landing), the run's and the skid's
 struct BikeSoundSet {
   SampleList m_low;     // below 0x4CC
   SampleList m_high;    // above
   SampleList m_shift;   // on a shift
   SampleList m_landing; // landing
-  SampleList m_idle;    // the idle sound's
+  SampleList m_run;     // the run sound's (off the throttle)
   SampleList m_skid;    // the skid's
 };
-// The sets by mode and bike
+// The sets by race kind (motocross, supercross, freestyle, the others; the
+// bikes share the last two) and bike (gGameState.m_bike)
 extern BikeSoundSet gBikeSoundSets[4][2];
 
 // A list's next sample (-1 when empty), the index stepped round
@@ -571,7 +573,7 @@ void BikeSoundA::Update(RaceEntry *b) {
     SndWorldStopVoice(&m_voices[VOICE_RUN]);
   } else {
     if (m_voices[VOICE_RUN] == -1) {
-      int smp = NextSample(&set->m_idle, &m_sampleNext[4]);
+      int smp = NextSample(&set->m_run, &m_sampleNext[4]);
       int h;
 
       m_idleLength = gSndWorld.NoteLength(0x4E) - 1000;
@@ -621,101 +623,104 @@ void BikeSounds::Reset() {
   m_b.Reset();
 }
 
-/* The bikes' samples, this file's .data (0x800C7F94, after the header's
- * colours): the sets (gBikeSoundSets, by mode and bike) and the sounds by the
- * rear wheel's surface under second names, as the functions read them through
- * the small declarations above. D_800C7F94 isn't read. */
-int D_800C7F94[18] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0, 0x599, 0x14CC,
-                      0x400,    0x1333,   0x79,     0x800,    0x0,   0x333,
-                      0x2666,   0x333,    0x1CCC,   0x79,     0x800, 0x0};
-int D_800C7FDC[1] = {0};
-int D_800C7FE0[2] = {365, 750};
-int D_800C7FE8[2] = {748, 1528};
-int D_800C7FF0[2] = {365, 750};
-int D_800C7FF8[5] = {0, 192, 328, 972, 1649};
-int D_800C800C[4] = {0, 139, 241, 483};
-int D_800C801C[1] = {0};
-int D_800C8020[1] = {0};
-int D_800C8024[2] = {315, 1009};
-int D_800C802C[2] = {315, 1009};
-int D_800C8034[3] = {0, 157, 386};
-int D_800C8040[3] = {0, 88, 194};
-int D_800C804C[1] = {0};
-int D_800C8050[4] = {1861, 2293, 2772, 3420};
-int D_800C8060[5] = {477, 780, 1289, 4569, 5331};
-int D_800C8074[3] = {3643, 6084, 4078};
-int D_800C8080[5] = {0, 192, 328, 972, 1649};
-int D_800C8094[5] = {0, 139, 241, 483, 757};
-int D_800C80A8[2] = {0, 3516};
-int D_800C80B0[6] = {3516, 6017, 6829, 6829, 7528, 9011};
-int D_800C80C8[5] = {310, 1066, 1603, 2483, 4455};
-int D_800C80DC[4] = {8410, 10068, 6863, 6017};
-int D_800C80EC[3] = {0, 157, 386};
-int D_800C80F8[3] = {0, 88, 194};
-int D_800C8104[1] = {0};
-int D_800C8108[2] = {760, 1228};
-int D_800C8110[2] = {760, 1228};
-int D_800C8118[2] = {760, 1228};
-int D_800C8120[3] = {0, 201, 323};
-int D_800C812C[2] = {0, 83};
-int D_800C8134[6] = {0, 101, 145, 250, 282, 388};
-int D_800C814C[6] = {0, 101, 145, 250, 282, 388};
-int D_800C8164[6] = {0, 101, 145, 250, 282, 388};
-int D_800C817C[6] = {0, 101, 145, 250, 282, 388};
-int D_800C8194[1] = {0};
-int D_800C8198[6] = {0, 101, 145, 250, 282, 388};
+/* The file's .data (0x800C7F94): a header's colours nothing reads, then the
+ * bikes' loop starts, each list named by its set (race kind and bike, as
+ * BikeSoundA::Update picks it) and its sound; then the sets
+ * (gBikeSoundSets) and the sounds by the rear wheel's surface. */
+static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
+// Two rows of seven, nothing reads them (0x1333 is the first bike's highest
+// engine pitch in BikeSoundA::Update, 0x79 and 0x800 are in both)
+static int sUnreadEngineParams[2][7] UNUSED = {
+    {0x599, 0x14CC, 0x400, 0x1333, 0x79, 0x800, 0x0},
+    {0x333, 0x2666, 0x333, 0x1CCC, 0x79, 0x800, 0x0}};
+int gMotocrossBike0LowLoops[1] = {0};
+int gMotocrossBike0HighLoops[2] = {365, 750};
+int gMotocrossBike0ShiftLoops[2] = {748, 1528};
+int gMotocrossBike0LandingLoops[2] = {365, 750};
+int gMotocrossBike0RunLoops[5] = {0, 192, 328, 972, 1649};
+int gMotocrossBike0SkidLoops[4] = {0, 139, 241, 483};
+int gMotocrossBike1LowLoops[1] = {0};
+int gMotocrossBike1HighLoops[1] = {0};
+int gMotocrossBike1ShiftLoops[2] = {315, 1009};
+int gMotocrossBike1LandingLoops[2] = {315, 1009};
+int gMotocrossBike1RunLoops[3] = {0, 157, 386};
+int gMotocrossBike1SkidLoops[3] = {0, 88, 194};
+int gSupercrossBike0LowLoops[1] = {0};
+int gSupercrossBike0HighLoops[4] = {1861, 2293, 2772, 3420};
+int gSupercrossBike0ShiftLoops[5] = {477, 780, 1289, 4569, 5331};
+int gSupercrossBike0LandingLoops[3] = {3643, 6084, 4078};
+int gSupercrossBike0RunLoops[5] = {0, 192, 328, 972, 1649};
+int gSupercrossBike0SkidLoops[5] = {0, 139, 241, 483, 757};
+int gSupercrossBike1LowLoops[2] = {0, 3516};
+int gSupercrossBike1HighLoops[6] = {3516, 6017, 6829, 6829, 7528, 9011};
+int gSupercrossBike1ShiftLoops[5] = {310, 1066, 1603, 2483, 4455};
+int gSupercrossBike1LandingLoops[4] = {8410, 10068, 6863, 6017};
+int gSupercrossBike1RunLoops[3] = {0, 157, 386};
+int gSupercrossBike1SkidLoops[3] = {0, 88, 194};
+int gFreestyleLowLoops[1] = {0};
+int gFreestyleHighLoops[2] = {760, 1228};
+int gFreestyleShiftLoops[2] = {760, 1228};
+int gFreestyleLandingLoops[2] = {760, 1228};
+int gFreestyleRunLoops[3] = {0, 201, 323};
+int gFreestyleSkidLoops[2] = {0, 83};
+int gDefaultLowLoops[6] = {0, 101, 145, 250, 282, 388};
+int gDefaultHighLoops[6] = {0, 101, 145, 250, 282, 388};
+int gDefaultShiftLoops[6] = {0, 101, 145, 250, 282, 388};
+int gDefaultLandingLoops[6] = {0, 101, 145, 250, 282, 388};
+int gDefaultRunLoops[1] = {0};
+int gDefaultSkidLoops[6] = {0, 101, 145, 250, 282, 388};
 BikeSoundSet gBikeSoundSets[4][2] = {
-    {{{D_800C7FDC, 1},
-      {D_800C7FE0, 2},
-      {D_800C7FE8, 2},
-      {D_800C7FF0, 2},
-      {D_800C7FF8, 5},
-      {D_800C800C, 4}},
-     {{D_800C801C, 1},
-      {D_800C8020, 1},
-      {D_800C8024, 2},
-      {D_800C802C, 2},
-      {D_800C8034, 3},
-      {D_800C8040, 3}}},
-    {{{D_800C804C, 1},
-      {D_800C8050, 4},
-      {D_800C8060, 5},
-      {D_800C8074, 3},
-      {D_800C8080, 5},
-      {D_800C8094, 5}},
-     {{D_800C80A8, 2},
-      {D_800C80B0, 6},
-      {D_800C80C8, 5},
-      {D_800C80DC, 4},
-      {D_800C80EC, 3},
-      {D_800C80F8, 3}}},
-    {{{D_800C8104, 1},
-      {D_800C8108, 2},
-      {D_800C8110, 2},
-      {D_800C8118, 2},
-      {D_800C8120, 3},
-      {D_800C812C, 2}},
-     {{D_800C8104, 1},
-      {D_800C8108, 2},
-      {D_800C8110, 2},
-      {D_800C8118, 2},
-      {D_800C8120, 3},
-      {D_800C812C, 2}}},
-    {{{D_800C8134, 6},
-      {D_800C814C, 6},
-      {D_800C8164, 6},
-      {D_800C817C, 6},
-      {D_800C8194, 1},
-      {D_800C8198, 6}},
-     {{D_800C8134, 6},
-      {D_800C814C, 6},
-      {D_800C8164, 6},
-      {D_800C817C, 6},
-      {D_800C8194, 1},
-      {D_800C8198, 6}}},
+    {{{gMotocrossBike0LowLoops, 1},
+      {gMotocrossBike0HighLoops, 2},
+      {gMotocrossBike0ShiftLoops, 2},
+      {gMotocrossBike0LandingLoops, 2},
+      {gMotocrossBike0RunLoops, 5},
+      {gMotocrossBike0SkidLoops, 4}},
+     {{gMotocrossBike1LowLoops, 1},
+      {gMotocrossBike1HighLoops, 1},
+      {gMotocrossBike1ShiftLoops, 2},
+      {gMotocrossBike1LandingLoops, 2},
+      {gMotocrossBike1RunLoops, 3},
+      {gMotocrossBike1SkidLoops, 3}}},
+    {{{gSupercrossBike0LowLoops, 1},
+      {gSupercrossBike0HighLoops, 4},
+      {gSupercrossBike0ShiftLoops, 5},
+      {gSupercrossBike0LandingLoops, 3},
+      {gSupercrossBike0RunLoops, 5},
+      {gSupercrossBike0SkidLoops, 5}},
+     {{gSupercrossBike1LowLoops, 2},
+      {gSupercrossBike1HighLoops, 6},
+      {gSupercrossBike1ShiftLoops, 5},
+      {gSupercrossBike1LandingLoops, 4},
+      {gSupercrossBike1RunLoops, 3},
+      {gSupercrossBike1SkidLoops, 3}}},
+    {{{gFreestyleLowLoops, 1},
+      {gFreestyleHighLoops, 2},
+      {gFreestyleShiftLoops, 2},
+      {gFreestyleLandingLoops, 2},
+      {gFreestyleRunLoops, 3},
+      {gFreestyleSkidLoops, 2}},
+     {{gFreestyleLowLoops, 1},
+      {gFreestyleHighLoops, 2},
+      {gFreestyleShiftLoops, 2},
+      {gFreestyleLandingLoops, 2},
+      {gFreestyleRunLoops, 3},
+      {gFreestyleSkidLoops, 2}}},
+    {{{gDefaultLowLoops, 6},
+      {gDefaultHighLoops, 6},
+      {gDefaultShiftLoops, 6},
+      {gDefaultLandingLoops, 6},
+      {gDefaultRunLoops, 1},
+      {gDefaultSkidLoops, 6}},
+     {{gDefaultLowLoops, 6},
+      {gDefaultHighLoops, 6},
+      {gDefaultShiftLoops, 6},
+      {gDefaultLandingLoops, 6},
+      {gDefaultRunLoops, 1},
+      {gDefaultSkidLoops, 6}}},
 };
-short gBikeSurfaceSoundsKind5[8] = {-1, 101, 101, 101, 100, -1, -1, -1};
-short gBikeSurfaceSoundsKind1[8] = {-1, -1, -1, 102, -1, -1, -1, -1};
+short gBikeSurfaceSoundsSpeed[8] = {-1, 101, 101, 101, 100, -1, -1, -1};
+short gBikeSurfaceSoundsMotocross[8] = {-1, -1, -1, 102, -1, -1, -1, -1};
 short gBikeSurfaceSounds[12] = {-1, -1, -1, -1, -1, -1, -1, -1, 74, 0, 78, 0};
 short gBikeSoundBSurfaceSounds[16] = {85, 86, 86, 86, 85, 85, 85, 85,
                                       0,  0,  0,  0,  0,  0,  0,  0};
@@ -723,14 +728,14 @@ short gBikeSoundBSurfaceSounds[16] = {85, 86, 86, 86, 85, 85, 85, 85,
 /* Was chunk_47 (docs/matching/issue-48-langimg-chunk47.md) */
 
 extern int gSfxTwoPlayerPans[2];
-extern s8 D_800C8388;
+extern s8 gSfxBikesMuted;
 
 // The sine and cosine tables' lookups (a 12-bit angle)
 /* The file's data, after the old chunk_46's: chunk_47's variables, then the
    bike sounds' vtables, last, as GCC writes a file's vtables at its end; their
    functions are chunk_46's above, which is how the two chunks show as one file
    (docs/data_map.md). */
-s8 D_800C8388 = 0; // only read (0): nothing sets it
+s8 gSfxBikesMuted = 0; // only read (0): nothing sets it
 // Each player's pan in a two-player race (SfxBikeUpdate sets the engine's pan
 // for new sounds, gSndWorld.emitterPan, from it)
 int gSfxTwoPlayerPans[2] = {14, 114};
@@ -921,7 +926,7 @@ void SfxBikeUpdate(int i, RaceEntry *x, int d) {
   if (x->m_putBack) {
     SfxBikeReset(i, x);
   }
-  if (d <= 0x95FFF && !D_800C8388) {
+  if (d <= 0x95FFF && !gSfxBikesMuted) {
     gSfxMotoSounds[i].Update(x);
   } else {
     gSfxMotoSounds[i].Stop();
