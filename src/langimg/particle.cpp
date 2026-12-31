@@ -29,7 +29,7 @@ void Particles::Reset() {
   m_live = 0;
   m_drawn = 0;
   m_streaks = 0;
-  i = ITEM_COUNT;
+  i = PARTICLES_ITEM_COUNT;
   q = m_items;
   do {
     q->m_life = 0;
@@ -508,7 +508,7 @@ void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
         p->m_b.m_shift[1] = 16;
         p->m_b.m_step[1] = (b << 16) / m;
       }
-      if (++k == ITEM_COUNT) {
+      if (++k == PARTICLES_ITEM_COUNT) {
         k = 0;
       }
       m_next = k;
@@ -521,7 +521,7 @@ void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
 /* The particles' frame: moved, slowed, aged and faded; the live ones
  * counted. */
 void Particles::Step() {
-  int i = ITEM_COUNT;
+  int i = PARTICLES_ITEM_COUNT;
   Particle *p = m_items;
   int dt = (gTimer.m_frameMs << 12) / 1000;
   int live = 0;
@@ -619,7 +619,7 @@ void Particles::Draw() {
   // After the if (group D103): i's life one insn shorter (179), so with n's 154
   // it stays ahead of n in global alloc's order. reorg still moves it into the
   // branch's delay slot.
-  i = ITEM_COUNT;
+  i = PARTICLES_ITEM_COUNT;
   e = m_items;
   cam = gCamera;
   // The matrix address pinned to $v0 as well (group D98; the do { } while (0)
@@ -872,7 +872,7 @@ void Particles::DrawStreaks() {
   Particle *e;
   int i;
 
-  i = ITEM_COUNT;
+  i = PARTICLES_ITEM_COUNT;
   GTE_SET_ROT_VA_SPLIT(&cam->m_view);
   // A workaround (docs/decomp.md, "Loop-note workarounds"): the lens's load in
   // a do-while (0), or it and k swap $v0 and $v1
@@ -1138,7 +1138,7 @@ void SkidMarks::Reset() {
       m_nodes[i].SkidNode::Init();
     }
   }
-  for (i = 0; (u32)i < MARK_COUNT; i++) {
+  for (i = 0; (u32)i < SKID_MARKS_MARK_COUNT; i++) {
     m_marks[i].SkidMark::Init();
   }
 }
@@ -1298,7 +1298,7 @@ int SkidMarks::Start(Matrix *m, Vector3 *pos, int c) {
   m_marks[m_nextMark].m_first = m_nextNode;
   r = (m_nextNode << 16) | m_nextMark;
   Advance();
-  if ((u16)++m_nextMark == MARK_COUNT) {
+  if ((u16)++m_nextMark == SKID_MARKS_MARK_COUNT) {
     m_nextMark = 0;
   }
   return r;
@@ -1338,7 +1338,7 @@ void SkidMarks::Draw() {
 void SkidMarks::Cull(u8 *seen) {
   Frustum *r = &gFrustum; // small: its address one la into $s4
   SkidMark *s = m_marks;
-  int i = MARK_COUNT;
+  int i = SKID_MARKS_MARK_COUNT;
   int far = r->m_far >> 8;
   int cx = gCamera->m_pos.vx;
   int cy = gCamera->m_pos.vy;
@@ -1484,7 +1484,7 @@ void SkidMarks::DrawSeen(u8 *seen_) {
   }
   code = 0x2E202020;
   spr = (SkidSprite *)Vrm::s_table[46];
-  s = &m_marks[MARK_COUNT];
+  s = &m_marks[SKID_MARKS_MARK_COUNT];
   ot = gOt;
   seen += 200;
   seenEnd = seen;

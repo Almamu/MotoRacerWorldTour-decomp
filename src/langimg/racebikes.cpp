@@ -183,9 +183,9 @@ int CModuleMr3::RecordControls(int buttons, BikeControls *controls) {
   entry = m_race->m_entries;
   do {
     // the player's entry, racing
-    if ((entry->m_flags & (RaceEntry::FLAGS_KIND | RaceEntry::FLAG_RACING)) ==
-        (RaceEntry::KIND_PLAYER << RaceEntry::KIND_SHIFT |
-         RaceEntry::FLAG_RACING)) {
+    if ((entry->m_flags & (RACE_ENTRY_KIND_MASK | RACE_ENTRY_FLAG_RACING)) ==
+        (RaceEntry::KIND_PLAYER << RACE_ENTRY_KIND_SHIFT |
+         RACE_ENTRY_FLAG_RACING)) {
       m_replayInput->SetControls(buttons, controls);
       break;
     }
@@ -1769,11 +1769,13 @@ void RaceEntry::Animate(Pose *poses) {
           controls->m_seqDone = startTrack;
         } else {
           if (controls->m_seqDone != startTrack) {
-            if (controls->m_seqDone < m_riderTrackCount - FIRST_TRICK_TRACK) {
-              m_trick = controls->m_seqDone + FIRST_TRICK_TRACK;
+            if (controls->m_seqDone <
+                m_riderTrackCount - RACE_ENTRY_FIRST_TRICK_TRACK) {
+              m_trick = controls->m_seqDone + RACE_ENTRY_FIRST_TRICK_TRACK;
               if (!onGround && !m_trickTime) {
                 if (m_index != startTrack && TrickMsg::Get()) {
-                  TrickMsg::Get()->Show(m_index, m_trick - FIRST_TRICK_TRACK);
+                  TrickMsg::Get()->Show(m_index,
+                                        m_trick - RACE_ENTRY_FIRST_TRICK_TRACK);
                 }
                 m_trickTime = gTimer.m_gameTime;
               }
@@ -1794,10 +1796,10 @@ void RaceEntry::Animate(Pose *poses) {
     }
   }
   player = &m_player;
-  if (showName && m_riderTrackCount > FIRST_TRICK_TRACK &&
-      m_trick >= FIRST_TRICK_TRACK) {
+  if (showName && m_riderTrackCount > RACE_ENTRY_FIRST_TRICK_TRACK &&
+      m_trick >= RACE_ENTRY_FIRST_TRICK_TRACK) {
     // the tricks' tracks have messages
-    TrickName *trick = &gTrickMessages[m_trick - FIRST_TRICK_TRACK];
+    TrickName *trick = &gTrickMessages[m_trick - RACE_ENTRY_FIRST_TRICK_TRACK];
 
     if (trick->m_name) {
       int screenId;
@@ -1835,7 +1837,8 @@ void RaceEntry::Animate(Pose *poses) {
     m_chains = player->m_track->m_sound;
     done = !m_player.m_on;
     if (m_trickState) {
-      TrickName *trick = &gTrickMessages[m_trick - FIRST_TRICK_TRACK];
+      TrickName *trick =
+          &gTrickMessages[m_trick - RACE_ENTRY_FIRST_TRICK_TRACK];
       u32 start = player->m_start;
       u32 length = player->m_track->m_length;
       u32 elapsed =
@@ -1936,7 +1939,7 @@ void RaceEntry::Restart() {
   Reset();
   m_putBack = 0;
   m_trickText = 0;
-  m_trick = FIRST_TRICK_TRACK;
+  m_trick = RACE_ENTRY_FIRST_TRICK_TRACK;
 }
 
 // Both shadows placed at a model's position

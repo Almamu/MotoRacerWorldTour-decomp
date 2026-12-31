@@ -233,6 +233,11 @@ union SceneLayerColour {
   u8 c[4];
 };
 
+// SceneLayer::m_blend's bits: the tiles' blending (their pages' mode), and
+// the tiles drawn semi-transparent
+#define SCENE_LAYER_BLEND_TILES 3
+#define SCENE_LAYER_BLEND_SEMI_TRANSPARENT 4
+
 // The scene's layer behind it (0x70 bytes; chunk_61c's functions): four tiled
 // images scrolled (mode 1), or a grid of quads in four colours faded from one
 // set to another (2 and 3), and the scroll
@@ -243,11 +248,6 @@ struct SceneLayer {
     MODE_TILES,          // the four tiled images
     MODE_COLOURS,        // the grid of colours
     MODE_COLOURS_UNDRAWN // the colours faded and scrolled, not drawn
-  };
-  // m_blend's bits
-  enum {
-    BLEND_TILES = 3,           // the tiles' blending (their pages' mode)
-    BLEND_SEMI_TRANSPARENT = 4 // the tiles drawn semi-transparent
   };
   enum {
     TILE_COUNT = 4,     // the tiles, 2 by 2 (m_tiles)

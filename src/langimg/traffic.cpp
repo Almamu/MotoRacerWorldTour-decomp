@@ -345,14 +345,14 @@ int TrackPathPoint::Between(Vector3 pos, TrackPathPoint *from,
 // 0xCD bytes: a fill (no step yet).
 void TrafficCar::Reset() {
   m_pos.SetAll(0);
-  m_point = RacePos::UNSET;
-  m_lane = RacePos::UNSET;
+  m_point = RACE_POS_UNSET;
+  m_lane = RACE_POS_UNSET;
   m_mat.Identity();
-  m_speed = RacePos::UNSET;
-  m_dist = RacePos::UNSET;
-  m_shift = RacePos::UNSET;
-  m_stepEnd = RacePos::UNSET;
-  m_stepStart = RacePos::UNSET;
+  m_speed = RACE_POS_UNSET;
+  m_dist = RACE_POS_UNSET;
+  m_shift = RACE_POS_UNSET;
+  m_stepEnd = RACE_POS_UNSET;
+  m_stepStart = RACE_POS_UNSET;
   memset(m_stepTimes, 0xCD, sizeof(m_stepTimes));
   m_step = 0xCDCD;
   m_script = SCRIPT_NONE;

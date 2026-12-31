@@ -130,7 +130,7 @@ void SceneLayer::Draw() {
           u32 *packet = (u32 *)gPacketNext;
 
           packet[0] = 0x04000000; // the tag: a sprite's 4 words
-          if (m_blend & BLEND_SEMI_TRANSPARENT) {
+          if (m_blend & SCENE_LAYER_BLEND_SEMI_TRANSPARENT) {
             u32 blue = m_tint[2] << 16;
             u32 greenAndCode = (m_tint[1] << 8) | (GPU_SPRT | GPU_SEMI_TRANS)
                                                       << GPU_CODE_SHIFT;
@@ -150,7 +150,8 @@ void SceneLayer::Draw() {
         }
       } while ((y += 2) < TILES_DOWN);
       tile->m_tpage &= ~GPU_DRAW_RATE;
-      tile->m_tpage |= (*(u16 *)&m_blend & BLEND_TILES) << GPU_DRAW_RATE_SHIFT;
+      tile->m_tpage |= (*(u16 *)&m_blend & SCENE_LAYER_BLEND_TILES)
+                       << GPU_DRAW_RATE_SHIFT;
       {
         u32 *packet = (u32 *)gPacketNext;
 

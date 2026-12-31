@@ -44,6 +44,8 @@ struct MenuVarBuf {
   MenuVars m_menu;
 };
 
+#define STAND_PAGE_MEASURE_COUNT 11 // the measures (StandPage::MEASURE_*)
+
 // The STAND (the pits), BDVITESSE (the gearing's speed graph) and CURVE (the
 // engine's power curve, chunk_68b) pages' data (their ScenePage::m_data,
 // StandPage::Get())
@@ -65,8 +67,7 @@ struct StandPage {
     MEASURE_DIST1_SPEED,    // the speed at the first distance
     MEASURE_SPEED1,         // the first speed's label
     MEASURE_SPEED2,         // the second's
-    MEASURE_RANGE,          // the range's
-    MEASURE_COUNT
+    MEASURE_RANGE           // the range's
   };
 
   Motor *m_motors;    // by setup bank, bike and (gGameP1Bike) the series
@@ -104,10 +105,10 @@ struct StandPage {
   CobjetText *m_curvePower;  // 0x216C: the peak's power, in hp
   CobjetText *m_curveRpm;    // and engine speed
   CobjetText *m_curveRedline;
-  int m_graphTop;                            // the graph's top value
-  int m_graphBottom;                         // its bottom value
-  CobjetText *m_measureTexts[MEASURE_COUNT]; // the measures' lines
-  int m_unitTexts[2];                        // the units' names, kph and mph
+  int m_graphTop;                                       // the graph's top value
+  int m_graphBottom;                                    // its bottom value
+  CobjetText *m_measureTexts[STAND_PAGE_MEASURE_COUNT]; // the measures' lines
+  int m_unitTexts[2];  // the units' names, kph and mph
   int m_topSpeedLabel; // the measures' labels' text ids: the top speed's time
   u8 m_pad21B8[4];     // nothing reads them
   int m_dist1Label;    // and the speed at the first distance
