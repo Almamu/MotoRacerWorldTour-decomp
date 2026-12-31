@@ -156,7 +156,8 @@ void Display::ClearCallbacks() {
 
 int Display::BeginFrame() {
   int r;
-  int ok = PacketsSet(m_packets + m_packetsSize * gDrawBuffer, m_packetsSize);
+  int ok = OtBufferBase::SetPackets(m_packets + m_packetsSize * gDrawBuffer,
+                                    m_packetsSize);
 
   r = 0;
   if (ok) {

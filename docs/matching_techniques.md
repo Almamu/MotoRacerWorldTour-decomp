@@ -1448,7 +1448,7 @@ Loads through a pointer returned by a call never alias a global for GCC.
 alias.c takes the copied `$v0` as the pointer's base, and a register
 base never conflicts with a symbol. So stores to globals move freely
 around those loads, where the original may keep them on either side.
-chunk_65's `VrmLoad` (group D12, 3 aligned to a match) keeps the count's
+chunk_65's `Vrm::Load` (group D12, 3 aligned to a match) keeps the count's
 store above `h[1]`'s load and the entries' store under it, with both
 stores volatile.
 
@@ -3640,7 +3640,7 @@ shows what was rolled.
   $a3` is a copy taken before the inner variable is changed: `int t =
   size; int r = t; t -= y; r -= t; size = r;`. Combine can't move the copy
   of `t` into the last subtraction across `t`'s own update, so nothing
-  folds (chunk_65's `VrmLoad`, 27 to 23 off aligned from this alone).
+  folds (chunk_65's `Vrm::Load`, 27 to 23 off aligned from this alone).
 - **A call's result in a statement of its own.** `int t =
   TrackMemSize(e) * 281 / 256;` put the multiplication's last `addu` in
   `$v1`, and `t` kept it; the original's is in `$v0` (the call's result
@@ -4800,7 +4800,7 @@ D71d).
   had both `void`, and declared as they are `MotoAi::UpdateMatrix` and
   `MotoAi::Slope` matched (a constant the original keeps in `$v1` was in
   `$v0`). The PsyQ library's own count too: `ApplyRotMatrixLV` returns its
-  output (`VECTOR *`), and chunk_65's `WorldSetAnchor` matched only with it
+  output (`VECTOR *`), and chunk_65's `World::SetAnchor` matched only with it
   declared so (the words loaded after the call took `$v1` and `$a0`, not
   `$v0` and `$v1`). A sweep of a chunk's `void` prototypes against the C
   definitions' return types finds these. The asm-only helpers count as
@@ -4833,7 +4833,7 @@ D71d).
   arguments than the definition leaves out a value the original passes.
   The near-miss then reads as "a value in `$a1` where we have another
   register" or "the original loads a field we never use". This was the
-  case for chunk_52's `Display::BeginFrame` (`PacketsSet` takes the buffer's
+  case for chunk_52's `Display::BeginFrame` (`OtBufferBase::SetPackets` takes the buffer's
   size too) and chunk_34's `CModuleMr3::EntryLapDone` (`CModuleMr3::PlayerHudLayout` takes the
   bike's index). Both matched once the argument was declared and passed.
   A sweep of every chunk's prototypes against the definitions' parameter
@@ -6286,7 +6286,7 @@ computed into `quad`'s own pseudo (`andi $s5, $s2, 0xC`, then `sltiu $s5,
 ...`): two sets and a use more, weighted by the loop depth, which raised
 its priority over a pointer's and swapped their saved registers. The
 original computes the mask into `$v0`: `u32 q = fl & 0xC; quad = q ==
-0xC;` gives that (chunk_65's `WorldDrawObjects`, 29 to 4 aligned). Look for
+0xC;` gives that (chunk_65's `World::DrawObjects`, 29 to 4 aligned). Look for
 it when a boolean's register is used as a scratch for its own operands.
 
 **A value set twice goes global; one set, then changed in place, stays
@@ -6445,7 +6445,7 @@ sets it after the loop's hoisted invariants (`addiu $fp, $sp, 0x24` ...
 (`((int *)f)[1]`, `*(int *)(f + 8)`) instead of a second pointer: loop's
 strength reduction makes the same giv, initialised after the movables. A
 `fw = f + 8;` of the source is set before them, and the scheduler doesn't
-move insns over the loop note (chunk_65's `WorldDrawObjects`).
+move insns over the loop note (chunk_65's `World::DrawObjects`).
 
 **Two fields' givs apart, and one of them lighter: the address alone in a
 `do`.** When the original strength-reduces two fields of `b->m_04[i]`
@@ -6480,7 +6480,7 @@ of the block depends on it (`-dS`, the `.sched` dump: `REG_DEP_OUTPUT` on
 it even for a call argument's `$a0 = 0`). So if the original puts an insn
 whose statement comes later in the source (a call's argument, a later
 statement's load) above the insn a `do` would wrap, that `do` can't be the
-original's, however close it gets. chunk_65's `VrmLoad` is 2 aligned
+original's, however close it gets. chunk_65's `Vrm::Load` is 2 aligned
 with the buffer's store in a `do`, but the original sets `DrawSync`'s `$a0`
 right after the first call, above the count's load the barrier falls on
 (group 2ag); its matching form has no barrier there, and the assignment
@@ -6496,7 +6496,7 @@ position), expand the best one not yet expanded by every one-step change
 fresh one; one statement moved to another place its uses allow), queue
 each change no worse than its parent, and cache the scores by the
 canonical form (variables relabelled in a fixed value order, so equal
-forms compile once). chunk_65's `VrmLoad` went from 18 aligned plain
+forms compile once). chunk_65's `Vrm::Load` went from 18 aligned plain
 to 3 in 2500 compiles (the full sweep was 79,117 for one placement), with
 every register as the original's. The plateaus are long: most of the
 budget went to forms tied at 4 before one reached 3.
@@ -6506,7 +6506,7 @@ The delay slot of `if (!nf) continue;` holds `sw $zero, j` in the
 original: reorg fills a slot from the insns before the branch (a store
 can't go in from the fall-through path, as it would also run on the
 taken one), so `j = 0;` goes above the test, not with the loop
-(`WorldDrawObjects`).
+(`World::DrawObjects`).
 
 **A value set in each branch, not once before them: one more
 reference.** `k = -1; if (cur) { ... } else { ... }` with `k = -1;` at the
@@ -7146,7 +7146,7 @@ variables, a few minutes at `-j1`). The winner: the first and third low
 words in one variable and the second low word and the result in
 another, exactly the original's register groups (`$t0`, `$v0`), which
 the pairwise sweeps couldn't reach from the old grouping.
-chunk_65's `VrmLoad` went from 13 to 3 aligned the same way, with
+chunk_65's `Vrm::Load` went from 13 to 3 aligned the same way, with
 one more axis: the position of one load (`h[1]`) crossed with the
 assignments. At the old position no assignment got under 9; moved up
 right after the store before it, one gave every register. Cross the
@@ -9489,7 +9489,7 @@ it, as the original's (found by the permuter; issue #1589).
   before (`e = d; ... GTE_SWC2(11, 16, e);`, from the permuter). The copy
   costs nothing (it's coalesced), but it changes the order in which the
   pseudos are allocated.
-- **Moves through one fixed register.** chunk_65's `RndFaceIsFront` moves
+- **Moves through one fixed register.** chunk_65's `RenderState::FaceIsFront` moves
   every value between the GTE and the stack through `$t3`, with other work
   scheduled between a move and its load or store: a `register int t
   asm("$11")` local and one single-instruction macro per move (`t = e.x;
@@ -9509,7 +9509,7 @@ it, as the original's (found by the permuter; issue #1589).
 - **Two reads in one `asm` for two registers.** Two `mfc2`/`cfc2`s in a
   row whose results are both live get one register each only as one `asm`
   with two outputs (chunk_65's `GTE_GET_FLAG_MAC1`, as `GTE_GET_ZSF`).
-- **A register variable set by an `asm`.** chunk_65's `WorldDraw`
+- **A register variable set by an `asm`.** chunk_65's `World::Draw`
   points `$t9` at the scratchpad first thing (`lui $25, 0x1F80` as an
   `asm`, the `register` variable never assigned in C): assigned in C, the
   scheduler moved the next global's load above the prologue's stores.
@@ -9808,7 +9808,7 @@ GTE functions to the original's size and frame, in the order it mattered:
   With the flag the face loop's other constants (0x09000000, 0xC0000000,
   the depths' table) went into saved registers as the original's, and
   `Anim::DrawKind1` went from 349 to 245 aligned; the chunk's six other
-  functions still match with it. chunk_65's `WorldDrawObjects` compares
+  functions still match with it. chunk_65's `World::DrawObjects` compares
   with -1 through `addiu $t2, $zero, -0x1` (`$t2` a reload register):
   the same flag gave it (46 to 42 aligned), where a local `int none =
   -1;` was the workaround that did the same.
@@ -9919,7 +9919,7 @@ caller's `register ... asm("$25")`, not a sign: the matched functions of
 that chunk read it the same way.
 
 **Check "hand-written" GTE loops for GCC's tells first.** chunk_60c's
-`WorldViewProject` was listed as a loop software-pipelined by hand and
+`WorldView::Project` was listed as a loop software-pipelined by hand and
 entered in its middle. It's a `do { } while` entered by a `goto` to the
 middle of its body. Its second `swc2` goes through `addiu $v0, $v1, 4`
 (an `asm` taking `q + 1` as a register, where hand-written code would

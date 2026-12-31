@@ -716,7 +716,7 @@ through a `void` asm-label alias: none of them helped.
 |---|---|---|
 | `Anim::DrawKind0`, `Anim::DrawKind1` | none (`ClearOTagR` already `void`; `void` -> `int` no change) | - |
 | `CModuleMenu::Start` (2) | `CardSetup` (int), `CobjetCtor27` in `Fonts27`/`EnvMap27`, `memset`/`memcpy` in `SYM27`, `sprintf` in `LangPrint27` | 8, 2, 23 (`memset`) and 337 (`memcpy`), 2 aligned |
-| `RaceSlots::Load` (4) | `VrmLoad` (int), `CobjetCtor28` twice, `ClearImage` (int) | 4, 4, 7 aligned (`memset` in `CLS28` is `void *` on purpose, D25b) |
+| `RaceSlots::Load` (4) | `Vrm::Load` (int), `CobjetCtor28` twice, `ClearImage` (int) | 4, 4, 7 aligned (`memset` in `CLS28` is `void *` on purpose, D25b) |
 | `TrickMsg::Place`, `SceneLayer::Draw`, `Particles::Draw` | none (their callees and the virtual are `void`) | - |
 
 ## Group D91: `Anim::DrawKind0` (100 to 76 aligned, still parked)

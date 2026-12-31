@@ -38,7 +38,7 @@ globals `gModuleNextId`, `gModuleList`, `gModuleAdding`, `gModuleUnread` and
   Zero26[n]`, a struct whose inline constructor sets its one word to 0,
   it matched (chunk_44's and chunk_60's form).
 - **Two addresses, two calls.** `CModuleMenu::Load` passes one of two names
-  to `VrmLoad`, each built in `$a0` in its own branch with the
+  to `Vrm::Load`, each built in `$a0` in its own branch with the
   `lui` in a delay slot. `c ? a : b` loaded the first before the test;
   `if (c) f(a); else f(b);` matched, with the names declared as arrays
   (split addresses).

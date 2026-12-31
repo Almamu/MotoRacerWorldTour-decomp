@@ -99,7 +99,7 @@ into `$v0`).
 ## Group B large functions, third pass
 
 `Display::BeginFrame` matches. Its last four instructions were a missing
-argument: `PacketsSet` takes the buffer and its size (`m_24`), and
+argument: `OtBufferBase::SetPackets` takes the buffer and its size (`m_24`), and
 the prototype here declared only the buffer. The `m_24` in `$a1` was the
 second argument, not a temporary.
 

@@ -43,7 +43,7 @@ int OtBuffer::Clear() {
     return 0;
   }
   ClearOTagR(m_tables + m_stride * gDrawBuffer, m_stride);
-  PacketsReset();
+  OtBufferBase::ResetPackets();
   r = (int)gPacketNext;
   return r != 0;
 }

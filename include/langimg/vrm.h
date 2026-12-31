@@ -47,7 +47,7 @@ struct VrmTexture {
 };
 
 #define VRM_TAG_BLKS 0x534B4C42 // a texture
-#define VRM_TAG_LPAL 0x4C41504C // relocated by VrmLoad (no bank has one)
+#define VRM_TAG_LPAL 0x4C41504C // relocated by Vrm::Load (no bank has one)
 
 extern void *gVrm; // the bank loaded, cut to its descriptors
 // Five words before them in chunk_65's .sbss that nothing reads
@@ -61,9 +61,12 @@ extern char *gVrmData;       // its descriptors
 extern int gVrmChunkCount;   // the entries
 extern int gUnreadVrmWord5;  // after them in chunk_65's .sbss; nothing reads it
 
-VrmChunk *VrmFindChunk(int hash); // the chunk with this hash, or 0
-int VrmLoad(const char *name); // a bank loaded (Archive::LoadFile), its image
-                               // sent to VRAM
-int VrmFree(void);             // the bank freed
+// The texture bank (gVrm, its chunks and descriptors; render_world.cpp)
+struct Vrm {
+  static VrmChunk *FindChunk(int hash); // the chunk with this hash, or 0
+  // A bank loaded (Archive::LoadFile), its image sent to VRAM
+  static int Load(const char *name);
+  static int Free(); // the bank freed
+};
 
 #endif

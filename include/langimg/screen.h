@@ -108,8 +108,8 @@ struct Screen {
   int AllocOt(int a, int n, int x);
   void FreeOt(); // its ordering tables deleted
   int SetDepth(int depth);
-};
 
-void ScreenRectMin(RECT *r); // at least 2 by 2
+  static void RectMin(RECT *r); // a rectangle made at least 2 by 2
+};
 
 #endif

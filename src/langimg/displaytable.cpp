@@ -423,7 +423,7 @@ int DisplayBase::Close() {
 }
 
 int DisplayBase::BeginFrame() {
-  int ok = PacketsSet(m_packets, m_packetsSize);
+  int ok = OtBufferBase::SetPackets(m_packets, m_packetsSize);
   int r = 0;
 
   if (ok) {

@@ -33,15 +33,15 @@ with `lui`/`addiu`), divisions without checks, five small globals
 
 | Function | State | Notes |
 |---|---|---|
-| `RndFaceIsFront`, `WorldDraw` | match | a face's light test; the models drawn through chunk_65 (group 5, wave 2) |
+| `RenderState::FaceIsFront`, `World::Draw` | match | a face's light test; the models drawn through chunk_65 (group 5, wave 2) |
 | `Screen::Place` | matches | the layout against the neighbours (group D4) |
-| `WorldSetAnchor` | matches | a track point into the camera's frame (Group 5, wave 6) |
+| `World::SetAnchor` | matches | a track point into the camera's frame (Group 5, wave 6) |
 | `NameListFind` to `Screen::PlaceDepth` | match | a lookup by name, the constructor, setters, the placement |
 | `Screen::UpdateLens` | matches | a view's projection set (third pass) |
 | `Screen::AllocOt` | matches | the sub-object made and called (group 5, wave 3) |
-| `Screen::FreeOt` to `VrmFindChunk` | match | a virtual call, a rate, a lookup by id |
-| `VrmLoad` | matches | a pack loaded, its LPAL entries made absolute |
-| `VrmFree` | matches | the pack freed |
+| `Screen::FreeOt` to `Vrm::FindChunk` | match | a virtual call, a rate, a lookup by id |
+| `Vrm::Load` | matches | a pack loaded, its LPAL entries made absolute |
+| `Vrm::Free` | matches | the pack freed |
 | `CdReadVolume` | matches | the disc's sector 16 kept, the path reset (third pass) |
 | `CdShellOpen` to `CdReadRawRetry` | match | the CD's shell, sectors read, retried |
 | `BitStream::Clear`, `BitStream::Rewind` | match | the stream emptied, back to its start |
@@ -102,7 +102,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
   absolute, else a fraction of the whole read inside that branch (an
   inline function taking the whole by pointer, so the `lw` stays in the
   branch, and returning an `int`, so the shift stays `sra`); the result is
-  set before the clamp's call (`r = 1; ScreenRectMin(&rc);`), which keeps
+  set before the clamp's call (`r = 1; Screen::RectMin(&rc);`), which keeps
   it in `$s1` as the original. What differs is the tails: GCC merges the
   branches' final `+ 1` into one block where the original repeats it in
   each branch's delay slot, which shifts the rest. Obj66's 0x18 to 0x34
@@ -112,7 +112,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 
 Both GTE functions are C around single GTE instructions.
 
-- `RndFaceIsFront` (whether a face turns away from the light: two edges
+- `RenderState::FaceIsFront` (whether a face turns away from the light: two edges
   normalised by chunk_65's `Vector3::ShiftTo22Bits`, their outer product with `op`,
   normalised, rotated, against the first vertex's position scaled by the
   renderer state's 0x24, through the light matrix) matches. The moves
@@ -122,9 +122,9 @@ Both GTE functions are C around single GTE instructions.
   original does. The rotation is saved in a local `int m[5]` and put back.
   The last flags and MAC1 are read in one `asm` with two outputs
   (`GTE_GET_FLAG_MAC1`): as two moves GCC gave them the same register.
-- `WorldDraw` (chunk_65's renderer state set up in the scratchpad from
+- `World::Draw` (chunk_65's renderer state set up in the scratchpad from
   the screen, the rotation and translation doubled, the stack moved into the
-  scratchpad around `WorldDrawObjects`, the matrix put back) matches. What it
+  scratchpad around `World::DrawObjects`, the matrix put back) matches. What it
   took: the state's address set in `$t9` by an `asm` (`lui $25, 0x1F80`;
   assigned in C, GCC loaded the screen's pointer before the prologue's
   stores); the screen's corners added in place (`x += sc->m_08; g->m_02 =
@@ -154,11 +154,11 @@ Both GTE functions are C around single GTE instructions.
   next width is read in the loop's test (`while ((w = va_arg(ap, int)) !=
   -1)`): the bottom test then reads it into `$v0` and copies it to `w` in the
   back branch's delay slot, as the original does.
-- `WorldSetAnchor` stays parked (28 off at best, from 43): the translation's
+- `World::SetAnchor` stays parked (28 off at best, from 43): the translation's
   three words read into locals and moved with three `GTE_CTC2`s, the vector
   stored y, z, x, get the stores' order; the camera and course loads are
   still in the other order.
-- `VrmLoad` stays parked: the original computes `size - (size - x)`
+- `Vrm::Load` stays parked: the original computes `size - (size - x)`
   from two copies of the size; every way of writing it (a temporary, a copy
   of the size) folds to `x`.
 
@@ -208,7 +208,7 @@ Both GTE functions are C around single GTE instructions.
 
 ## Group 5, wave 6
 
-- `WorldSetAnchor` matches (from 43 off), in four steps: the camera read
+- `World::SetAnchor` matches (from 43 off), in four steps: the camera read
   first and its `y` computed before the track point's address (31); `x`
   and `z` shifted, then offset, then each shifted down as it's stored, `vy`,
   `vx`, `vz` (15: the original interleaves the two); the translation moved
@@ -217,7 +217,7 @@ Both GTE functions are C around single GTE instructions.
   loads all three into `$t1`-`$t3` in operand order); and
   `ApplyRotMatrixLV` declared returning its `Vector3 *` (0, found by
   `tools/sweep.py ret`).
-- `VrmLoad` (65 off) still folds `size - (size - x)`: the inner
+- `Vrm::Load` (65 off) still folds `size - (size - x)`: the inner
   `size` as `*&size`, `((int *)&size)[0]`, through a pointer, a copy in a
   local, or both subtractions in inline helpers all give the folded code.
   The original's `lw $a3` / `addu $v1, $a3, $zero` is two pseudos for the
@@ -225,7 +225,7 @@ Both GTE functions are C around single GTE instructions.
 
 ## Group 5o, wave 4
 
-- `VrmLoad` from 27 off aligned to 15: the `size - (size - x)`
+- `Vrm::Load` from 27 off aligned to 15: the `size - (size - x)`
   no longer folds. The inner size is updated in place and the outer one
   is a copy made before it: `int t = size; int r = t; ... t -= k; r -= t;
   size = r;`. Combine can't substitute `r`'s copy into the last
@@ -244,7 +244,7 @@ Both GTE functions are C around single GTE instructions.
 
 ## Group 5p, wave 4
 
-- `VrmLoad` (15 aligned), looked at again. `h[1]` is `*(h + 1)`,
+- `Vrm::Load` (15 aligned), looked at again. `h[1]` is `*(h + 1)`,
   which GCC 2 marks as in a struct, so it can't alias the scalar globals
   and the scheduler is free to move it; `h[0]` is not, and stays after
   the stores before it. The entries' pointer computed before the count's
@@ -280,7 +280,7 @@ Both GTE functions are C around single GTE instructions.
 
 - `Screen::Place` from 86 to 80 aligned: a greedy `tools/sweep.py` pass,
   `o->m_20`'s and `o->m_FA`'s stores in `do { } while (0)`.
-- `VrmLoad` from 15 to 13 aligned (18 to 21 by position): greedy,
+- `Vrm::Load` from 15 to 13 aligned (18 to 21 by position): greedy,
   `gVrm = h` in `do { } while (0)`.
 
 ## Group 2ab, wave 4
@@ -292,17 +292,17 @@ Both GTE functions are C around single GTE instructions.
 
 Workarounds in matched functions:
 
-- `RndFaceIsFront`: the `register int t asm("$11")` pin is gone; a plain
+- `RenderState::FaceIsFront`: the `register int t asm("$11")` pin is gone; a plain
   `int t` matches. `GTE_GET_FLAG_MAC1` (one asm for the flags and MAC1)
   stays: as `GTE_CFC2(y, 31); GTE_MFC2(x, 25);` the unused flags take
   `$v0` (the original's `$v1`). `g` in `$t9` is chunk_65's renderer state,
   a global register, not a workaround.
-- `WorldDraw`: the `lui $25, 0x1F80` asm stays. As `g = (Rnd66
+- `World::Draw`: the `lui $25, 0x1F80` asm stays. As `g = (Rnd66
   *)0x1F800000;` the screen's pointer is still loaded before the prologue.
 
 ## Group 2ad, wave 4
 
-- `VrmLoad` (13 aligned): a 24-minute `-j1` permuter run. Its best
+- `Vrm::Load` (13 aligned): a 24-minute `-j1` permuter run. Its best
   (450 from 600) reads the count before the buffer's store (`n = h[0];`
   before `gVrm = h;`, the original's `lw $a1, 0($s0)` after the
   `sw`, but scheduled): 19 by position (from 21), still 13 aligned, with
@@ -310,7 +310,7 @@ Workarounds in matched functions:
 
 ## Group 2af, wave 4
 
-- `VrmLoad` from 13 to 2 aligned (21 to 6 by position): an
+- `Vrm::Load` from 13 to 2 aligned (21 to 6 by position): an
   exhaustive sweep of which variable each value of the top lives in
   (`tools/sweep.py edits` with a generated spec: the count, the entries'
   pointer, the count times 12, the data's pointer, the size and its copy,
@@ -330,7 +330,7 @@ Workarounds in matched functions:
 
 ## Group 2ag, wave 4
 
-- `VrmLoad` (2 aligned, unchanged). Flags, each added to the
+- `Vrm::Load` (2 aligned, unchanged). Flags, each added to the
   chunk's (none) by `tools/try_func.py --cflags`: `-fno-schedule-insns`
   17, `-fno-schedule-insns2` 33, `-fno-gcse` 6, `-O1` 43, the
   strength-reduction, expensive-optimizations, rerun-cse and
@@ -352,7 +352,7 @@ Workarounds in matched functions:
 
 ## Group 2ah, wave 4
 
-- `VrmLoad` from 2 aligned (with the impossible `do { } while (0)`)
+- `Vrm::Load` from 2 aligned (with the impossible `do { } while (0)`)
   to 3 aligned plain (10 by position): a pruned search instead of the
   79,117-assignment sweep. Best-first: from the committed form and group
   2af's two keeps, all without the `do` (18 aligned each), expand the best
@@ -381,7 +381,7 @@ Workarounds in matched functions:
 
 ## Group 2ai, wave 4
 
-- `VrmLoad` (3 aligned, unchanged). Group 2ah's best-first search
+- `Vrm::Load` (3 aligned, unchanged). Group 2ah's best-first search
   again, its compiles four at a time, with a budget of 20,000 and one
   aligned of slack, seeded from the committed form and group 2af's two
   keeps (all without the `do { } while (0)`), the moves as before (one
@@ -425,7 +425,7 @@ took, in the x half and the same in the y half:
 
 ## Group D12
 
-**`VrmLoad` matches** (3 aligned before). Read from the `-dS`
+**`Vrm::Load` matches** (3 aligned before). Read from the `-dS`
 dumps:
 - For GCC the loads through `h` never alias the `$gp` globals. `h` is
   a copy of the call's `$v0`, so alias.c gives it the hard register as

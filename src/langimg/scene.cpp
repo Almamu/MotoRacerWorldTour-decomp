@@ -1487,7 +1487,7 @@ void ScenePage::SetSprite(Cobjet *e, int id) {
     } else if (e->m_flags & 0x40) {
       t = ((CobjetVFonts *)e)->m_text;
     }
-    b = VrmFindChunk(id);
+    b = Vrm::FindChunk(id);
     if (b && b->m_tag == VRM_TAG_BLKS) {
       t->m_sprite = (int)(gVrmData + b->m_offset);
     }

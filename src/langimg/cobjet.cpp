@@ -1381,7 +1381,7 @@ void CobjetList::ResolveTextures() {
         }
         prim = ((Cobjet2dVFonts *)o)->m_text;
       } else if (o->m_flags & Cobjet::FLAG_ENV_MAPPED) {
-        VrmChunk *b = VrmFindChunk(((CobjetModel *)o)->m_texture);
+        VrmChunk *b = Vrm::FindChunk(((CobjetModel *)o)->m_texture);
 
         if (b && b->m_tag == magic) {
           ((CobjetModel *)o)->m_texture = (int)(gVrmData + b->m_offset);
@@ -1394,7 +1394,7 @@ void CobjetList::ResolveTextures() {
       }
       if ((prim->m_flags & CobjetText::KIND_MASK) == CobjetText::KIND_SPRITE) {
         if (gVrmChunks && !(prim->m_flags & done)) {
-          VrmChunk *b = VrmFindChunk(prim->m_sprite);
+          VrmChunk *b = Vrm::FindChunk(prim->m_sprite);
 
           if (b && b->m_tag == magic) {
             prim->m_sprite = (int)(gVrmData + b->m_offset);

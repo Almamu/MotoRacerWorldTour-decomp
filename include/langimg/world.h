@@ -129,6 +129,14 @@ struct World {
   short *m_indices; // 0x58: the sectors' point indices
   u8 m_pad5C[4];    // the ground's draw item, from here (0x2C bytes)
   WorldMesh *m_mesh;
+
+  // The world's renderer (render_world.cpp; render.h): the state set up in
+  // the scratchpad and the world drawn, its objects drawn, and block i's
+  // origin moved into the camera's frame (the GTE's translation), returning
+  // its first point in the mesh's points
+  static void Draw();
+  static void DrawObjects();
+  static SVECTOR *SetAnchor(int i, SVECTOR *points);
 };
 
 // Each player's view of the ground (chunks 60b-61, 0x74 bytes; the two of them
@@ -290,13 +298,15 @@ struct WorldView {
   void DrawGT4(WorldPiece *p);
   void DrawFT3(WorldPiece *p);
   void DrawFT4(WorldPiece *p);
+
+  // A strip's n points (indices idx into pts) projected into the scratchpad
+  // (worldview.cpp)
+  static void Project(SVECTOR *pts, short *idx, int n);
 };
 
 // The players' views (modulemr3.cpp's)
 extern WorldView gWorldViews[2];
 
-// A strip's n points (indices idx into pts) projected into the scratchpad
-void WorldViewProject(SVECTOR *pts, short *idx, int n);
 // The hand-written drawers of a strip's list of faces' nodes
 // (src/langimg/worldview_draw.s)
 

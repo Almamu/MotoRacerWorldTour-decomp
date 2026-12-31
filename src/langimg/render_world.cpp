@@ -29,10 +29,10 @@
 /* The renderer's last part, after RenderVertex::ProjectVertex's file
  * (render_vertex.cpp, built without delayed branches): the quads' drawing, the
  * world's objects, the screens and the VRM banks (the rest of chunk_65, then
- * chunk_66 to VrmFree; cd.cpp, bitstream.cpp and plane.cpp follow). Its data
+ * chunk_66 to Vrm::Free; cd.cpp, bitstream.cpp and plane.cpp follow). Its data
  * follows render.cpp's, with no colours of its own (docs/source_files.md).
- * Built at -G1024: gFrustum is small data to cc1, so WorldDrawObjects' read of
- * m_far is one lw, which the assembler expands with its own lui, as the
+ * Built at -G1024: gFrustum is small data to cc1, so World::DrawObjects' read
+ * of m_far is one lw, which the assembler expands with its own lui, as the
  * original's. */
 
 /* A quadrangle drawn: a, b, d, c as a textured packet (FT4) or a textured,
@@ -199,7 +199,7 @@ void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
 }
 
 /* The course drawn through the renderer: each object's part, its points from
- * the track point it follows (WorldSetAnchor, again only when that changes),
+ * the track point it follows (World::SetAnchor, again only when that changes),
  * each face's points projected, culled (all out, or facing away unless
  * two-sided), bounded (RenderVertex::FaceOnScreen), given its texture and
  * colours and drawn, subdivided. The face's words are read off f itself (loop's
@@ -207,7 +207,7 @@ void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
  * &v[2]); j = 0 before the face count's test (its store fills the branch's
  * delay slot); the four-point flag's mask in a variable of its own (computed
  * into the flag, its extra references gave it $s5 over the face pointer's). */
-void WorldDrawObjects(void) {
+void World::DrawObjects() {
   register RenderState *rs asm("$25");
   RenderVertex v[5];
   CModuleMr3 *gm = gRace;
@@ -272,7 +272,7 @@ void WorldDrawObjects(void) {
     nf = pa->m_faceCount;
     if (pa->m_block != last) {
       last = pa->m_block;
-      pts = WorldSetAnchor(last, recs);
+      pts = World::SetAnchor(last, recs);
     }
     j = 0;
     if (!nf) {
@@ -334,10 +334,12 @@ void WorldDrawObjects(void) {
                 goto next;
               }
             }
-          } else if (!RndFaceIsFront((SVECTOR *)&v[0], (SVECTOR *)&v[1],
-                                     (SVECTOR *)&v[3]) &&
-                     !RndFaceIsFront((SVECTOR *)&v[2], (SVECTOR *)&v[3],
-                                     (SVECTOR *)&v[1])) {
+          } else if (!RenderState::FaceIsFront((SVECTOR *)&v[0],
+                                               (SVECTOR *)&v[1],
+                                               (SVECTOR *)&v[3]) &&
+                     !RenderState::FaceIsFront((SVECTOR *)&v[2],
+                                               (SVECTOR *)&v[3],
+                                               (SVECTOR *)&v[1])) {
             goto next;
           }
         } else {
@@ -348,8 +350,9 @@ void WorldDrawObjects(void) {
             if (m < 0) {
               goto next;
             }
-          } else if (!RndFaceIsFront((SVECTOR *)&v[0], (SVECTOR *)&v[1],
-                                     (SVECTOR *)&v[2])) {
+          } else if (!RenderState::FaceIsFront((SVECTOR *)&v[0],
+                                               (SVECTOR *)&v[1],
+                                               (SVECTOR *)&v[2])) {
             goto next;
           }
         }
@@ -518,13 +521,13 @@ void Vector3::ShiftTo22Bits() {
 
 /* (docs/matching/issue-67-langimg-chunk66.md) */
 
-/* Whether the face a, b, c faces the camera (WorldDrawObjects' test where a
+/* Whether the face a, b, c faces the camera (World::DrawObjects' test where a
  * point is off the screen and NCLIP can't tell): its normal (the cross product
  * of two edges, each normalised by Vector3::ShiftTo22Bits) through the
  * rotation, against a's position through the rotation and translation scaled by
  * the state's 0x24 (the light matrix holds it for the product): 1 when their
  * product is below 1. */
-int RndFaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c) {
+int RenderState::FaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c) {
   register RenderState *g asm("$25");
   int t;
   Vector3 e1;
@@ -613,7 +616,7 @@ int RndFaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c) {
  * it indexes. ApplyRotMatrixLV returns its output (PsyQ's VECTOR *): declared
  * void, the rotated words were loaded into $v0 and $v1. The translation goes in
  * with three ctc2s, its words read into fresh locals in the order y, z, x. */
-SVECTOR *WorldSetAnchor(int i, SVECTOR *recs) {
+SVECTOR *World::SetAnchor(int i, SVECTOR *recs) {
   Vector3 v;
   int x;
   int y;
@@ -645,8 +648,8 @@ SVECTOR *WorldSetAnchor(int i, SVECTOR *recs) {
 /* The models drawn through chunk_65's renderer: its state set up in the
  * scratchpad from the screen (4 subdivisions, 5 for some views of the run),
  * the rotation and translation doubled for it, the stack moved into the
- * scratchpad around WorldDrawObjects, then the matrix put back. */
-void WorldDraw(void) {
+ * scratchpad around World::DrawObjects, then the matrix put back. */
+void World::Draw() {
   register RenderState *g asm("$25");
   Screen *sc;
   Race *r;
@@ -729,7 +732,7 @@ void WorldDraw(void) {
     GTE_CTC2(k, 7);
   }
   sp = SetSp(0x1F8003F0);
-  WorldDrawObjects();
+  World::DrawObjects();
   SetSp(sp);
   GTE_CTC2(r0, 0);
   GTE_CTC2(r1, 1);
@@ -915,7 +918,7 @@ int Screen::SetMarginBottom(int a) {
 }
 
 /* At least 2 by 2. */
-void ScreenRectMin(RECT *r) {
+void Screen::RectMin(RECT *r) {
   if (r->w < 2) {
     r->w = 2;
   }
@@ -1097,7 +1100,7 @@ int Screen::Place() {
   }
   if (m_placed) {
     r = 1;
-    ScreenRectMin(&rc);
+    Screen::RectMin(&rc);
     x = rc.x;
     w = rc.w;
     y = rc.y;
@@ -1204,7 +1207,7 @@ int Screen::SetDepth(int a) {
 }
 
 /* The entry with this id, or 0. */
-VrmChunk *VrmFindChunk(int hash) {
+VrmChunk *Vrm::FindChunk(int hash) {
   int i;
   VrmChunk *r = 0;
 
@@ -1224,7 +1227,7 @@ VrmChunk *VrmFindChunk(int hash) {
  * globals, since h's base is the call's $v0). The entries' pointer e is set
  * only once: as a pseudo set once, sched1 raises its priority, and it goes
  * under DrawSync's $a0 = 0 as the original's. */
-int VrmLoad(const char *name) {
+int Vrm::Load(const char *name) {
   int size;
   int *h = (int *)Archive::LoadFile(name, 0, &size);
   char *a;
@@ -1279,7 +1282,7 @@ int VrmLoad(const char *name) {
   return 1;
 }
 
-int VrmFree(void) {
+int Vrm::Free() {
   if (gVrm) {
     free(gVrm);
     gVrm = 0;

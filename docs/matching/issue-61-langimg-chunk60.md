@@ -36,7 +36,7 @@ had `-fno-rerun-cse-after-loop` too (Group 5, wave 6), dropped in Group 5ad.
 | `WorldView::AddSector` | matched | a sprite's node from the pool, chunk_60b (Group 5ad: matched once `-fno-rerun-cse-after-loop` was dropped) |
 | `WorldView::BuildPending` | matches | the entries of this frame dispatched once |
 | `WorldView::PlacePoints` | matches | a group's points seen from the camera (Group 4 pass) |
-| `WorldViewProject` | matches | a strip's points projected into the scratchpad (group 5q: compiled after all) |
+| `WorldView::Project` | matches | a strip's points projected into the scratchpad (group 5q: compiled after all) |
 
 - **An empty constructor's loop.** `IdTable::Alloc` allocates an array of
   36-byte items and then counts down to -1 doing nothing: the loop GCC
@@ -114,7 +114,7 @@ and `WorldView::AddSector` are as far off with it as before (41 and 121).
   read through an inline taking `&u` (the first load at the stack
   offset, the others through the address); read in the function, all
   three went through a register or all through the stack.
-- `WorldViewProject` is listed in `config/langimg/handwritten.txt`: a loop
+- `WorldView::Project` is listed in `config/langimg/handwritten.txt`: a loop
   software-pipelined by hand, entered in its middle with a pointer set 8
   below its first store, `rtps` without the two `nop`s.
 - `OtBuffer::Clear` matches: `gPacketNext_far` declared as an `int` (small)
@@ -292,9 +292,9 @@ and `WorldView::AddSector` are as far off with it as before (41 and 121).
   (the first scheduling pass orders them anyway); before the code's
   test: 277.
 
-## Group 5q: `WorldViewProject` is compiled
+## Group 5q: `WorldView::Project` is compiled
 
-- `WorldViewProject` matches; it's out of `config/langimg/handwritten.txt`.
+- `WorldView::Project` matches; it's out of `config/langimg/handwritten.txt`.
   The "loop entered in its middle" is GCC's: a `do { } while` entered with
   a `goto` to the projection, so each pass stores the previous point's
   results (`swc2` through `q` and `q + 1`: GCC's `addiu $v0, $v1, 4` for
@@ -307,7 +307,7 @@ and `WorldView::AddSector` are as far off with it as before (41 and 121).
 
 - `WorldView::MakePackets` from 99 off (92 aligned) to 97 (90): the four-point
   mask in a variable of its own (`u32 q = fl & 0xC; int k = q == 0xC;`),
-  as in chunk_65's `WorldDrawObjects`: written as one expression the mask is
+  as in chunk_65's `World::DrawObjects`: written as one expression the mask is
   computed into `k`'s register (`andi $a1`, then `xori $v0, $a1`), where
   the original uses `$v0` for both. Left, in each case's body: the
   packet's code, colour word and flags take the register after the

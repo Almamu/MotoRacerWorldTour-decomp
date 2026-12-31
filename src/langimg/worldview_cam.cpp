@@ -29,7 +29,7 @@ void WorldView::DrawSectors() {
       GTE_CTC2(s->m_view.vx, 5);
       GTE_CTC2(s->m_view.vy, 6);
       GTE_CTC2(s->m_view.vz, 7);
-      WorldViewProject(s->m_points, p->m_indices, p->m_pointCount);
+      WorldView::Project(s->m_points, p->m_indices, p->m_pointCount);
       if (p->m_ft3[odd]) {
         DrawFT3(p->m_ft3[odd]);
       }

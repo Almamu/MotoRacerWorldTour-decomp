@@ -310,7 +310,7 @@ void CModuleMr3::DrawView(int i) {
     sp = SetSp(0x1F8003F0);
     MarkCells(m_world->m_visA, m_world->m_countA);
     SetSp(sp);
-    WorldDraw();
+    World::Draw();
     sp2 = SetSp(0x1F8003F0);
     MarkCells(m_world->m_visB, m_world->m_countB);
     for (j = 0; j < m_world->m_countB; j++) {
