@@ -6152,7 +6152,7 @@ EXCHANGE (0, 1); if (cmp (1, 2) > 0) EXCHANGE (2, 1); if (cmp (0, 1) >
 (2, 1, 0), (0, 1, 2) and (0, 2, 1). When the original's registers need
 another order, no priority change gives it. Add a quantity (a block-local
 variable for a value that was global, for instance) so the block is
-qsorted, then set the priorities. chunk_55's `FontSetColour` (4 aligned
+qsorted, then set the priorities. chunk_55's `Font::SetColour` (4 aligned
 to matching): the grey colour `(f << 16) | ((f << 8) | k) | f` with `k
 = 0x66000000` had quantities k, `f << 16` and `f << 8` (born in that
 order), and the original allocates `f << 8`, k, `f << 16` (v0, v1, a0),

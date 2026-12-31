@@ -40,7 +40,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
   `-G0` files in link order (".bss", below): the rumble's patterns
   (chunk_44b), the display's frame (chunk_52), `Cd::s_reading`, the math
   tables and `gGameStatePtr` (the game state's file, chunk_71b), the memory
-  card's (chunk_73), the timer's file's (`gClockMs`: chunk_74b) and what
+  card's (chunk_73), the timer's file's (`Timer::s_clockMs`: chunk_74b) and what
   follows it (`gCaseFold`, the CRC table, ...: chunk_74c). It was one object, globals.c (#1221), until
   the files were cut out of the chunks.
 - **0x800BCF5C-0x800C46F0**: the PsyQ libraries' `.data` (lib_00 to lib_07 in
@@ -203,7 +203,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
     27, 71, 72 read, the game modes' table and the tracks' short names'
     table, the game state's words in gamestate.h, the data file's name
     `Database::s_fileName`, which only chunk_71 reads, with $gp), then chunk_72's
-    loading screen (`gSpinnerSize`, `gDefaultPicture`, ...). chunk_71 and
+    loading screen (`Loading::s_spinnerSize`, `Loading::s_defaultPicture`, ...). chunk_71 and
     chunk_72 define them, as named arrays: their strings are in `.rodata`,
     no `-fwritable-strings` (below). The game modes' table is `{id, name}`
     pairs from 0x800C9DFC (the `""` splat shows is mode 0's id);
@@ -513,8 +513,8 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   | --- | --- |
   | chunk_44's `Rumble::Init` to `Rumble::Update` | `MotorConfig::ApplySetup` before is either; the HUD after (`HudItem::MoveTo` on) |
   | chunk_52's `Display::ApplySettings` to `Display::DrawArea` | `Camera::SetGteMatrix` to `Model::DrawSprite` (it reads chunk_51's `gViewMatrix` in one `la`) |
-  | chunk_71's `MemCopyBack` to the end, chunk_72's start to its static initializer | chunk_71 up to `Database::Load`; chunk_72's `LoadingSpinnerDraw`, `GameInit`, `VrmTableFill` |
-  | chunk_72's `Cd::ReadingBegin` to `Cd::MusicUpdate`, and `MemFill` | `StartPhaseSet` (`$gp`: `gStartPhase`) |
+  | chunk_71's `MemCopyBack` to the end, chunk_72's start to its static initializer | chunk_71 up to `Database::Load`; chunk_72's `Loading::DrawSpinner`, `GameInit`, `VrmTableFill` |
+  | chunk_72's `Cd::ReadingBegin` to `Cd::MusicUpdate`, and `MemFill` | `Loading::SetStartPhase` (`$gp`: `Loading::s_startPhase`) |
   | chunk_72b, 72c, 73, 74: all | chunk_74's SDF functions are either, but their `"SDF0"` is `.sdata` (0x800C9F38) |
 
   and the `.data` run and the `.bss` follow those runs in link order, each
@@ -525,7 +525,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   sentry `__sngGameState`, `gTextWork`, `gGameState` at 0x800D4788), the CD
   reader's (`Cd::s_readHook`, 0x800D6000), the memory card's (`Card::s_gameOnly`
   to `Card::s_pollFrames`; `Card::s_readFd` to `Card::s_prefix`, 0x800D6008), the
-  timer's (`gClockMs`; `__sngTimer`, `gTimer`, 0x800D60E0) and what follows
+  timer's (`Timer::s_clockMs`; `__sngTimer`, `gTimer`, 0x800D60E0) and what follows
   it (`gCaseFold` to `gSpadStackSave`;
   `Music::s_tracks`). The files' strings are `.rodata` too (no
   `-fwritable-strings`: the archive's CRC message, `"\\MR3.DAT;1"`, the
@@ -535,8 +535,8 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   `-G8` tail is chunk_52a), chunk_71b (the game state: chunk_71's tail and
   chunk_72's head, one source; it matches with both chunks' flags,
   `-fno-cse-follow-jumps -fmove-all-movables`), chunk_72d (the CD reader
-  and the archive; `StartPhaseSet` and `MemFill` are chunk_72e, `-G8`, as
-  `StartPhaseSet` uses `$gp`), chunk_72b/72c/73 (the memory card: one file,
+  and the archive; `Loading::SetStartPhase` and `MemFill` are chunk_72e, `-G8`, as
+  `Loading::SetStartPhase` uses `$gp`), chunk_72b/72c/73 (the memory card: one file,
   three objects for their flags, the data defined by chunk_73), chunk_74b
   (the timer, to its static initializer `_GLOBAL_.I.__5Timer`) and chunk_74c (the
   strings, CRC-32 and the rest after it; chunk_74's SDF reader, with

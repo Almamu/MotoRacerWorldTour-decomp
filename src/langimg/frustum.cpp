@@ -228,13 +228,13 @@ void CobjetText::DrawLetters(int page, int x, int y) {
             if (Font::s_mode != Font::MODE_COLOUR || Font::s_grey != 0x80) {
               Font::s_mode = Font::MODE_COLOUR;
               Font::s_grey = 0x80;
-              FontSetColour();
+              Font::SetColour();
             }
             Font::s_flags = align;
             col = page & 0xFFFFFF;
             if (col != Font::s_colour) {
               Font::s_colour = col;
-              FontSetColour();
+              Font::SetColour();
             }
             switch (((u32)m_flags >> CobjetText::STYLE_SHIFT) & 0xF) {
             case CobjetText::STYLE_PLAIN:
@@ -245,7 +245,7 @@ void CobjetText::DrawLetters(int page, int x, int y) {
               font->DrawText(text, x, y);
               if (Font::s_colour) {
                 Font::s_colour = 0;
-                FontSetColour();
+                Font::SetColour();
               }
               font->DrawText(text, x + font->m_height / 9,
                              y + font->m_height / 10);
@@ -324,19 +324,19 @@ void CobjetText::DrawLetters(int page, int x, int y) {
               if (Font::s_mode != m || Font::s_grey != 0x80) {
                 Font::s_mode = m;
                 Font::s_grey = 0x80;
-                FontSetColour();
+                Font::SetColour();
               }
               n = m_which;
             } else {
               if (Font::s_mode != Font::MODE_COLOUR || Font::s_grey != 0x80) {
                 Font::s_mode = Font::MODE_COLOUR;
                 Font::s_grey = 0x80;
-                FontSetColour();
+                Font::SetColour();
               }
               Font::s_flags = align;
               if (page != Font::s_colour) {
                 Font::s_colour = page;
-                FontSetColour();
+                Font::SetColour();
               }
               n = -1;
             }
@@ -821,11 +821,11 @@ void Dashboard::Draw(int wide) {
   if (Font::s_mode != Font::MODE_COLOUR || Font::s_grey) {
     Font::s_mode = Font::MODE_COLOUR;
     Font::s_grey = 0;
-    FontSetColour();
+    Font::SetColour();
   }
   if (Font::s_colour != 0xFFFF) {
     Font::s_colour = 0xFFFF;
-    FontSetColour();
+    Font::SetColour();
   }
   {
     /* the font through a pointer: the original reads it there */

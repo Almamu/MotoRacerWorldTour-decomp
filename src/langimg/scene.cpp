@@ -602,7 +602,7 @@ void WidgetText::Select(int i, Scene *g, ScenePage *it) {
     c->m_flags |= 0x800000;
     c->m_which = i;
     c->m_typingFontMode = m_firstLetter;
-    c->m_letter = FontToSymbol(c->m_letters[i]);
+    c->m_letter = Font::ToSymbol(c->m_letters[i]);
   } else if (c->m_flags & 0x800000) {
     if (it) {
       it->m_state = Scene::STATE_SHOWN;
@@ -2097,7 +2097,7 @@ void Scene::Frame() {
   }
   k = &m_layer;
   k->SceneLayer::Update();
-  FontBlinkUpdate();
+  Font::BlinkUpdate();
   switch (m_state) {
   case STATE_SHOWN:
   case STATE_TYPING:
@@ -2463,7 +2463,7 @@ void Scene::Press(WidgetList *e) {
   } else {
     cur = m_page;
   }
-  StartPhaseSet(2);
+  Loading::SetStartPhase(2);
   if (!e || !e->m_count) {
     return;
   }
@@ -3278,7 +3278,7 @@ void Scene::DrawButtons() {
       if (Font::s_mode || Font::s_grey != 0x80) {
         Font::s_mode = 0;
         Font::s_grey = 0x80;
-        FontSetColour();
+        Font::SetColour();
       }
       gSpriteMode = 0;
       gSpriteLevel = 0x80;

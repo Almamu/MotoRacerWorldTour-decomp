@@ -103,16 +103,16 @@ void CModuleMr3::DrawPoints(int a, RaceEntry *l) {
   if (Font::s_mode != 8 || Font::s_grey) {
     Font::s_mode = 8;
     Font::s_grey = 0;
-    FontSetColour();
+    Font::SetColour();
   }
   if (Font::s_colour != 0xFFFFFF) {
     Font::s_colour = 0xFFFFFF;
-    FontSetColour();
+    Font::SetColour();
   }
   gRaceFont0[1]->Draw(Text(0x32), x, y, &h);
   if (Font::s_colour != 0xFFFF) {
     Font::s_colour = 0xFFFF;
-    FontSetColour();
+    Font::SetColour();
   }
   y += h.h;
   IntToStr(buf, l->m_points);

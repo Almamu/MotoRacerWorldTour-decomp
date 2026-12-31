@@ -40,13 +40,13 @@ Timer::Timer() {
 
 Timer::~Timer() {}
 
-int ClockUpdate(void) {
+int Timer::UpdateClock(void) {
   int t = gDisplay->m_frameLen;
 
   if (t) {
-    gClockMs[0] += t * 64 / 1000;
+    s_clockMs[0] += t * 64 / 1000;
   }
-  return gClockMs[0];
+  return s_clockMs[0];
 }
 
 void Timer::Reset() {
@@ -68,7 +68,7 @@ void Timer::Start() {
   int e;
   int r;
 
-  m_nowWord = (m_nowWord & ~TIME_MASK) | (ClockUpdate() & TIME_MASK);
+  m_nowWord = (m_nowWord & ~TIME_MASK) | (UpdateClock() & TIME_MASK);
   m_last = m_now.m_t - RESTART_FRAME_MS;
   e = m_now.m_t - m_last;
   if (e > 0) {
@@ -92,11 +92,11 @@ void Timer::Update() {
     m_togglePause = 0;
   }
   if (m_first) {
-    m_nowWord = (m_nowWord & ~TIME_MASK) | (ClockUpdate() & TIME_MASK);
+    m_nowWord = (m_nowWord & ~TIME_MASK) | (UpdateClock() & TIME_MASK);
     m_last = m_now.m_t - RESTART_FRAME_MS;
   } else {
     m_last = m_now.m_t;
-    m_nowWord = (m_nowWord & ~TIME_MASK) | (ClockUpdate() & TIME_MASK);
+    m_nowWord = (m_nowWord & ~TIME_MASK) | (UpdateClock() & TIME_MASK);
   }
   e = m_now.m_t - m_last;
   if (e > 0) {
@@ -199,7 +199,7 @@ int TimeSplit(u32 ms, int *m, int *sec, int *cs) {
  * (their readers, -G8 files, declare them ints, small data: one la or lw each,
  * where gTimer's fields are split). */
 /* timer.h: the clock (chunk_74) */
-int gClockMs[1] = {0};
+int Timer::s_clockMs[1] = {0};
 
 // With -fconserve-space (this file's flags) a common symbol, which the file's
 // static initializer and finalizer (GCC's _GLOBAL_.I and _GLOBAL_.D, the

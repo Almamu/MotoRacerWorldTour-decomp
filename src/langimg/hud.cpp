@@ -170,12 +170,12 @@ int HudText::DrawAt(Screen *a, RECT *h) {
       Font::s_flags = m_align;
       if (m_colour != Font::s_colour) {
         Font::s_colour = m_colour;
-        FontSetColour();
+        Font::SetColour();
       }
       if (Font::s_mode != (u16)m_drawMode || Font::s_grey != (u16)m_drawLevel) {
         Font::s_mode = m_drawMode;
         Font::s_grey = m_drawLevel;
-        FontSetColour();
+        Font::SetColour();
       }
       font->Draw(m_text, m_sx, m_sy, h);
     }

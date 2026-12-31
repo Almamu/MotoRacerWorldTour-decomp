@@ -203,7 +203,7 @@ void RaceGap::Draw(int i) {
     if (Font::s_mode != 8 || Font::s_grey) {
       Font::s_mode = 8;
       Font::s_grey = 0;
-      FontSetColour();
+      Font::SetColour();
     }
     {
       Font **f = &gRaceFont0[m_font[i]];
@@ -455,11 +455,11 @@ int TrickMsg::Draw(int i, RaceEntry *unused) {
     if (Font::s_mode != 8 || Font::s_grey) {
       Font::s_mode = 8;
       Font::s_grey = 0;
-      FontSetColour();
+      Font::SetColour();
     }
     if (Font::s_colour != 0xFFFFFF) {
       Font::s_colour = 0xFFFFFF;
-      FontSetColour();
+      Font::SetColour();
     }
     gRaceFont0[1]->Draw(m_text[i], x, y, 0);
     if (m_image[i]) {
@@ -497,7 +497,7 @@ int TrickMsg::Draw(int i, RaceEntry *unused) {
         Font::s_flags = 0x110;
         if (Font::s_colour != 0xFF) {
           Font::s_colour = 0xFF;
-          FontSetColour();
+          Font::SetColour();
         }
         gRaceFont0[f]->Draw(buf, x + w, y + hh, 0);
       }
@@ -646,7 +646,7 @@ void HudLayout::Draw(int first, int last, int stored) {
       rgb = tab[c] & 0xFFFFFF;
       if (rgb != (u32)Font::s_colour) {
         Font::s_colour = rgb;
-        FontSetColour();
+        Font::SetColour();
       }
     }
     Font::s_flags = o->m_links.z2 | o->m_links.z1;
@@ -965,7 +965,7 @@ void CModuleMr3::DrawPauseText() {
     font = (Font *)gVrmTable[18];
     if (Font::s_colour != 0xFFFF) {
       Font::s_colour = 0xFFFF;
-      FontSetColour();
+      Font::SetColour();
     }
     sprintf(gTextWork, "PAUSE");
     if (gDisplay->m_screens.CurrentRect(&r)) {
@@ -1862,11 +1862,11 @@ void Mr3Pic::Draw() {
   if (Font::s_mode != 8 || Font::s_grey != 0) {
     Font::s_mode = 8;
     Font::s_grey = 0;
-    FontSetColour();
+    Font::SetColour();
   }
   if (Font::s_colour != 0x808080) {
     Font::s_colour = 0x808080;
-    FontSetColour();
+    Font::SetColour();
   }
   Font::s_flags = 16;
   ((Font *)m_font1)->Draw(m_line1, x, y, 0);

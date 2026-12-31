@@ -59,7 +59,7 @@ struct Font {
 
   // The fonts' settings (font.cpp's .data), set before a text is drawn:
   // s_flags (ALIGN_*, ANCHOR_*, BLINK_EDITING and DRAWER_*) and s_mode
-  // (MODE_*); FontSetColour makes s_primColour from s_colour or s_grey
+  // (MODE_*); Font::SetColour makes s_primColour from s_colour or s_grey
   // (without MODE_SEMI_TRANS the mode's low bits pick grey, or only red, green
   // or blue). s_spacing and s_palette override the font's, or are -1.
   static int s_flags;
@@ -69,7 +69,7 @@ struct Font {
   static int s_primColour;
   static int s_spacing;
   static short s_palette;
-  // The editing character's grey, up and down (FontBlinkUpdate)
+  // The editing character's grey, up and down (Font::BlinkUpdate)
   static int s_blinkGrey;
   static int s_blinkFalling;
   // Where DrawKerned's last text went, and its size (font.cpp's .sbss)
@@ -110,6 +110,14 @@ struct Font {
   int TextWidth(const char *s);
   int DrawEditing(char *s, int x, int y, int n, s8 *a, int *b);
   int DrawText(const char *s, int x, int y);
+
+  // '-', '+', ' ' and the digits to the font's symbols (0x5B on), and back
+  static int ToSymbol(s8 c);
+  static int FromSymbol(s8 c);
+  // The editing character's grey stepped (s_blinkGrey), each frame
+  static void BlinkUpdate(void);
+  // s_primColour made from s_colour, or s_grey (MODE_*)
+  static void SetColour(void);
 };
 
 // A kerning table of the language's file (root 8: MR3, CENTURGI, CENTURYG): by
@@ -157,9 +165,5 @@ extern KernTables *gKernTables;
 // A text built to be drawn (chunk_71b's; chunks 9-57): small data to its
 // readers (-G5956), its address one la
 extern char gTextWork[0x100];
-int FontToSymbol(s8 c);
-int FontFromSymbol(s8 c);
-void FontBlinkUpdate(void);
-void FontSetColour(void);
 
 #endif

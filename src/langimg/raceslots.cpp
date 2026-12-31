@@ -784,7 +784,7 @@ char gRecordNoShortText[] = "       --";
 static inline void SetTextColour(int c) {
   if (Font::s_colour != c) {
     Font::s_colour = c;
-    FontSetColour();
+    Font::SetColour();
   }
 }
 
@@ -803,7 +803,7 @@ void Track::DrawRecords(int a) {
       font = (Font *)gVrmTable[19];
     }
     d->Flip();
-    ShowPicture(0, name);
+    Loading::ShowPicture(0, name);
     d->BeginFrame();
     if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE) {
       b = &((TrackRecords *)&gGameState.m_records[0])[gGameState.m_track];
@@ -814,7 +814,7 @@ void Track::DrawRecords(int a) {
     if (Font::s_mode != 8 || Font::s_grey) {
       Font::s_mode = 8;
       Font::s_grey = 0;
-      FontSetColour();
+      Font::SetColour();
     }
     gDisplay->SelectScreen(0);
     for (i = 0; i < 5; i++) {
@@ -867,7 +867,7 @@ void Track::DrawRecords(int a) {
     d->Render();
     d->Flip();
   } else {
-    ShowPicture(1, 0);
+    Loading::ShowPicture(1, 0);
   }
 }
 

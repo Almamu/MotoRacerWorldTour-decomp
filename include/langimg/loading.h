@@ -7,12 +7,24 @@
 
 #include "common.h"
 
-extern int gSpinnerSize;       // 0 to 5, back and forth
-extern int gSpinnerStep;       // +1 or -1
-extern char gDefaultPicture[]; // shown when a picture can't be loaded
-// 1 at the start, 2 once a scene's key is pressed (Scene::Press, through
-// StartPhaseSet); nothing reads it
-extern int gStartPhase;
+// The loading screens: the spinner the CD audio draws while it waits, a
+// picture shown full screen
+class Loading {
+public:
+  static int s_spinnerSize;       // 0 to 5, back and forth
+  static int s_spinnerStep;       // +1 or -1
+  static char s_defaultPicture[]; // shown when a picture can't be loaded
+  // 1 at the start, 2 once a scene's key is pressed (Scene::Press, through
+  // SetStartPhase); nothing reads it
+  static int s_startPhase;
+
+  // 32 lines out from (460, 425), their length swinging with s_spinnerSize
+  static void DrawSpinner(void);
+  // A picture (name, else s_defaultPicture) shown full screen
+  static void ShowPicture(int x, const char *name);
+  // s_startPhase set (chunk_72e; the scene's Scene::Press sets 2)
+  static void SetStartPhase(int a);
+};
 
 // chunk_72's .sbss: 0x108 bytes nothing reads, then gVrmTable. Declared here in
 // that order: the C++ front end writes a global without an initializer in the
@@ -30,16 +42,10 @@ extern int *gVrmTableHashes; // the hashes of gVrmTable's chunks (163)
 // The game started: its state reset (gGameState), the GTE, the CD and its audio
 // (the spinner drawn while it waits), the display, MR3.DAT
 int GameInit(void);
-// 32 lines out from (460, 425), their length swinging with gSpinnerSize
-void LoadingSpinnerDraw(void);
-// A picture (name, else gDefaultPicture) shown full screen
-void ShowPicture(int x, const char *name);
 // Empty: main calls it after GameInit and GameSetup, before its loop
 void GameStartHook(void);
 // The VRAM bank's chunks found by their ids (chunk_72's gVrmTableHashes) into
 // gVrmTable, 0 for those not in the bank
 void VrmTableFill(void);
-// gStartPhase set (chunk_72e; the scene's Scene::Press sets 2)
-void StartPhaseSet(int a);
 
 #endif

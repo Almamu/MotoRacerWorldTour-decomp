@@ -305,7 +305,7 @@ int CModuleMr3::Attach(int f) {
                          m_race->m_settings->m_modelFarFlagged);
     if (p->m_kind == 6) {
       (gDisplayTable.GetDisplay(m_display))
-          ->SetVSyncHook((VSyncHook)RumbleVSync, 0);
+          ->SetVSyncHook((VSyncHook)Rumble::OnVSync, 0);
       r = 1;
       m_rumble.Reset();
     }

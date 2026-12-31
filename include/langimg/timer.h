@@ -61,16 +61,17 @@ struct Timer {
   // The frame's length for the game (n, if not negative), and its time
   void EndFrame(int n);
   void TogglePause();
+
+  // The clock advanced by the display's last frame (its lines, 64 us each)
+  static int UpdateClock(void);
+  static int s_clockMs[]; // the clock (read split: an array used as [0])
 };
 
 // (the classes above stay outside extern "C": a destructor declared inside it
 // loses its delete flag's test, docs/decomp.md "C++ names")
 
-extern int gClockMs[]; // the clock (read split: an array used as [0])
 extern Timer gTimer;
 
-// The clock advanced by the display's last frame (its lines, 64 us each)
-int ClockUpdate(void);
 // gTimer constructed by the first acquire, destroyed by the last release
 
 #endif

@@ -6,10 +6,10 @@
 #include "langimg/strutil.h"
 #include "langimg/vrm.h"
 
-/* StartPhaseSet, a file of its own (-G8 between two -G0 files), and MemFill
- * (docs/source_files.md; docs/matching/issue-73-langimg-chunk72.md) */
+/* Loading::SetStartPhase, a file of its own (-G8 between two -G0 files), and
+ * MemFill (docs/source_files.md; docs/matching/issue-73-langimg-chunk72.md) */
 
-void StartPhaseSet(int a) { gStartPhase = a; }
+void Loading::SetStartPhase(int a) { s_startPhase = a; }
 
 /* n bytes of d set to c, by words where it can. */
 void MemFill(void *dst, u32 c, int n) {
