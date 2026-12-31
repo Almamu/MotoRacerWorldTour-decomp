@@ -185,7 +185,7 @@ MotorSetup *GameState::CurrentSetup() {
     r = &m_trackSetups[k][m_p1Bike + m_bike * 8];
   } else {
     int t[3] = {2, 1, 0};
-    int j = t[gTrackList->m_tracks[k].m_class - 1];
+    int j = t[TrackList::Get()->m_tracks[k].m_class - 1];
 
     r = &m_setups[m_p1Bike + m_bike * 8 + j * 16];
   }
@@ -1388,7 +1388,7 @@ short gTanTable[4096] = {
 /* gamestate.h: the game state, handed to the memory card's menus (chunks 14,
  * 38, 58, 69-71) */
 void *gGameStatePtr = &gGameState;
-BootInfo *gBootInfo = (BootInfo *)0x80010000; /* chunks 27, 70b */
+BootInfo *BootInfo::s_instance = (BootInfo *)0x80010000; /* chunks 27, 70b */
 int gGameFlagSpare[3] = {
     1, 0, 1}; /* chunk_72: where a card's m_flagPtrs[0] and [3] point */
 Archive *Archive::s_main[1]; // MR3.DAT

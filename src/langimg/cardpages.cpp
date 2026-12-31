@@ -1293,11 +1293,11 @@ int Game::Setup(void) {
   r = Database::Load();
   gGameState.SetFlagPtrs();
   if (r) {
-    if (gTrackList->m_count == 0x12) {
+    if (TrackList::Get()->m_count == 0x12) {
       int i;
 
       for (i = 0; i < 0x12; i++) {
-        gTrackTypes[i] = gTrackList->m_tracks[i].m_class;
+        gTrackTypes[i] = TrackList::Get()->m_tracks[i].m_class;
       }
     }
     int t = gDisplayTable.Find(gDisplayTable.Get(0));
@@ -1321,8 +1321,8 @@ char *Database::FileName(void) {
     strncpy(s_fileName, s_fileNameFormat, 16);
     s_fileName[15] = 0;
     s_fileName[8] = 'D';
-    if (gBootInfo && gBootInfo->m_magic == 0x12345670) {
-      v = gBootInfo->m_languageB;
+    if (BootInfo::Get() && BootInfo::Get()->m_magic == 0x12345670) {
+      v = BootInfo::Get()->m_languageB;
     } else {
       v = (u8)gDefaultLanguage[0];
     }
@@ -1508,8 +1508,8 @@ int Database::Load(void) {
   t[5] = &gPlacePoints;
   t[6] = &gDemoReplays;
   t[7] = &gDbTexts;
-  t[8] = &gKernTables;
-  t[9] = &gTrackList;
+  t[8] = &KernTables::s_instance;
+  t[9] = &TrackList::s_instance;
   t[10] = &gDefaultRecords;
   FileName();
   return Sdf::Load(s_fileName, p, 11, 0, 0, 0, 0) != 0;

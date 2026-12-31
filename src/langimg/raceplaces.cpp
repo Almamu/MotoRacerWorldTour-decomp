@@ -333,7 +333,7 @@ void CModuleMr3::RaceReset() {
       }
       music = gRaceMusicPicked;
     } else {
-      int kind = gTrackList->m_tracks[gGameState.m_track].m_class;
+      int kind = TrackList::Get()->m_tracks[gGameState.m_track].m_class;
       // The race's music, picked at random: a race's on a road track (a) or an
       // off-road one (b: the off-road kinds, RaceSettings' disciplines), a
       // demo's (c, d) and a replay's (e)

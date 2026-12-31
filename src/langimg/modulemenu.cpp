@@ -100,8 +100,8 @@ void CModuleMenu::Load(int f) {
 
     CModuleMenu::SetupScene();
     ((Font *)Vrm::s_table[48])
-        ->SetKerning((u16)gKernTables->Find("CENTURGI"), 0x15E);
-    v = (u16)gKernTables->Find("CENTURYG");
+        ->SetKerning((u16)KernTables::Get()->Find("CENTURGI"), 0x15E);
+    v = (u16)KernTables::Get()->Find("CENTURYG");
     ((Font *)Vrm::s_table[47])->SetKerning(v, 1000);
     ((Font *)Vrm::s_table[49])->SetKerning(v, 1000);
     gFontTable = new KeyTable;
@@ -235,7 +235,7 @@ void CModuleMenu::ShowRaceResult() {
 // the name's address is set after the fallback's load)
 #define LANGUAGE_SPRINTF(name, fmt)                                            \
   {                                                                            \
-    BootInfo *s = gBootInfo;                                                   \
+    BootInfo *s = BootInfo::Get();                                             \
                                                                                \
     if (s && s->m_magic == 0x12345670) {                                       \
       sprintf(name, fmt, s->m_language);                                       \
@@ -407,7 +407,7 @@ int CModuleMenu::Start(int *a) {
   {
     int k;
 
-    k = gTrackList->m_tracks[gGameState.m_track].m_class - 1;
+    k = TrackList::Get()->m_tracks[gGameState.m_track].m_class - 1;
     q->m_nMotos = -1;
     if ((u32)k < 3) {
       q->m_nMotos = t.m_byClass[k];
@@ -485,7 +485,8 @@ int CModuleMenu::Start(int *a) {
       dst = &gGameState.m_trackSetups[0][j];
       off = 0;
       for (; k < 11; k++) {
-        int m = ((TrackInfo *)(off + (u32)gTrackList->m_tracks))->m_class - 1;
+        int m =
+            ((TrackInfo *)(off + (u32)TrackList::Get()->m_tracks))->m_class - 1;
 
         off += sizeof(TrackInfo);
 

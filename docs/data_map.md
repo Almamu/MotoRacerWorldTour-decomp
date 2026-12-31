@@ -157,14 +157,14 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
     strings (named, declared first, so not small data) and the bike name;
   - chunk_65/66 were one file: the colours at 0x800C8D44 start it, then
     `gRndSplitLength` (read by chunk_66 and chunk_28, not by chunk_65), chunk_65's
-    subdivision tables and chunk_66's `gKernTables`, `gScreen` and `gVrm`; their
+    subdivision tables and chunk_66's `KernTables::s_instance`, `gScreen` and `gVrm`; their
     `.rodata` is adjacent too (0x800B78FC, 0x800B7940). One source now, chunk_65
     (0x80093150-0x80097128; chunk_66 is gone, and matches with chunk_65's
     `-fmove-all-movables`), its data 0x800C8D44-0x800C8D98. The two declared
     `rcossin_tbl` differently (shorts in pairs; chunk_66 reads a pair as one
     word: `gSinCosTableW`, an asm alias) and passed `World::SetAnchor` and
     `RenderState::FaceIsFront` their own structs (casts at chunk_65's calls now);
-  - shared small globals (gModels, gScreen, gKernTables, ...) sit in the file
+  - shared small globals (gModels, gScreen, KernTables::s_instance, ...) sit in the file
     that defines them, not in their users';
   - `gSignImages` and `gWrongWaySigns` (0x800C8A70-0x800C8A7C), which only
     chunk_36 reads, with `lui` as a declaration of unknown size, sit between
@@ -430,7 +430,7 @@ the sentry of `gMr3Static`, the 0x30-byte object GCC's static initializer constr
 reads after it.
 
 chunk_24, 26, 28, 29 and 30 (0x800CAB68-0x800CB368, once the files were cut
-as docs/source_files.md has them): the game menu's (`gTrackVis`, a buffer
+as docs/source_files.md has them): the game menu's (`TrackVis::s_instance`, a buffer
 and its last byte, two words), the module runner's (`gMr3ModuleRunner`, 0x2B8
 bytes, its fields read as fields: small data in its own file, where its
 `m_nextId` and `m_list` are read through `$gp`), `gModuleUnusedPair`, `gModuleAdding`, `gModuleUnread`, its sentry `__sngMr3ModuleRunner`), CModuleMr3's (the two replay
@@ -521,7 +521,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   file's in its order: the rumble's (`Rumble::s_patterns`; `Rumble::s_*` at
   0x800D11A8), the frame's (`gDrawBuffer`, `gDrawTime`, `gVSyncHook`: only
   chunk_52 reads the last three), the game state's (`Cd::s_reading`, the math
-  tables, `gGameStatePtr`, `gBootInfo`, `gGameFlagSpare`; `Archive::s_main`, the
+  tables, `gGameStatePtr`, `BootInfo::s_instance`, `gGameFlagSpare`; `Archive::s_main`, the
   sentry `__sngGameState`, `gTextWork`, `gGameState` at 0x800D4788), the CD
   reader's (`Cd::s_readHook`, 0x800D6000), the memory card's (`Card::s_gameOnly`
   to `Card::s_pollFrames`; `Card::s_readFd` to `Card::s_prefix`, 0x800D6008), the

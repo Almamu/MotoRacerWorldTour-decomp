@@ -436,7 +436,8 @@ void StandPage::Open(Scene *o, int) {
 
   if (!s->m_motor) {
     Motor *d = s->m_motors;
-    int k = t.m_byClass[gTrackList->m_tracks[gGameState.m_track].m_class - 1];
+    int k =
+        t.m_byClass[TrackList::Get()->m_tracks[gGameState.m_track].m_class - 1];
 
     s->m_bankWord = k;
     d += gGameState.m_p1Bike + gGameState.m_bike * 8 + k * 16;
@@ -530,7 +531,7 @@ void WorldPage::SrChampPreOpen(Scene *o, int) {
     q->m_curSelectTrack = sc->m_next = gGameState.m_track;
     sc->m_shown = -1;
     q->m_nMotos =
-        t.m_byClass[gTrackList->m_tracks[gGameState.m_track].m_class - 1];
+        t.m_byClass[TrackList::Get()->m_tracks[gGameState.m_track].m_class - 1];
     l = Championship::Current();
     ps = ChampProgress::Current();
     e = l->m_stages + ps->m_stage;
@@ -560,7 +561,7 @@ void WorldPage::SrSinglePreOpen(Scene *o, int) {
     q->m_curSelectTrack = sc->m_next = gGameState.m_track;
     sc->m_shown = -1;
     q->m_nMotos =
-        t.m_byClass[gTrackList->m_tracks[gGameState.m_track].m_class - 1];
+        t.m_byClass[TrackList::Get()->m_tracks[gGameState.m_track].m_class - 1];
     q->m_curSelectTrack = sc->m_next = gGameState.m_track;
     q->m_nMotosType = gGameState.m_bike + q->m_nMotos * 2;
   }

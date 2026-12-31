@@ -216,7 +216,7 @@ void CModuleMr3::MarkCells(WorldCell **z, int n) {
     WorldCell *e = *z;
     int k;
     Cobjet **q;
-    if (test && !gTrackVis->Cell(e)) {
+    if (test && !TrackVis::Get()->Cell(e)) {
       *z = 0;
       continue;
     }
@@ -292,7 +292,7 @@ void CModuleMr3::DrawView(int i) {
   Matrix t;
   Matrix u;
 
-  gTrackVis->SetPlayer(i);
+  TrackVis::Get()->SetPlayer(i);
   t = gCamera->m_inverse.RotationY();
   u = t;
   {
@@ -663,8 +663,8 @@ int CModuleMr3::Frame() {
 
           if (b) {
             b->m_bike->GetPlace(&a, &v);
-            gTrackVis->SetPlayer(1);
-            gTrackVis->Follow(v);
+            TrackVis::Get()->SetPlayer(1);
+            TrackVis::Get()->Follow(v);
           }
         }
         {
@@ -675,8 +675,8 @@ int CModuleMr3::Frame() {
             if (a) {
               v = 0;
             }
-            gTrackVis->SetPlayer(0);
-            gTrackVis->Follow(v);
+            TrackVis::Get()->SetPlayer(0);
+            TrackVis::Get()->Follow(v);
           }
         }
       }

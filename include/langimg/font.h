@@ -84,7 +84,7 @@ struct Font {
   u8 m_space;    // a space's width
   // With m_pairs: a table of count * count kernings before the glyphs (else
   // m_pairs pairs); without: the language's kerning table it uses
-  // (gKernTables), unless m_kernScale is 0xFFFF
+  // (KernTables::Get()), unless m_kernScale is 0xFFFF
   u8 m_kern;
   u16 m_pairs;      // the kerning pairs before the glyphs
   u16 m_kernScale;  // what the kerning table's values are divided by (times the
@@ -137,6 +137,13 @@ struct KernTable {
 };
 struct KernTables : NameList {
   KernTable *Table(int i) { return (KernTable *)m_items[i]; }
+
+  // The data file's (bound by Database::Load)
+  static KernTables *Get() { return s_instance; }
+
+private:
+  friend struct Database;
+  static KernTables *s_instance;
 };
 
 // A table of fonts (0 for none) and their values (gFontTable; KeyTable a
@@ -161,7 +168,6 @@ struct KeyTable {
 // i-th key)
 extern KeyTable *gFontTable;
 // The language file's kerning tables (its root 8)
-extern KernTables *gKernTables;
 // A text built to be drawn (chunk_71b's; chunks 9-57): small data to its
 // readers (-G5956), its address one la
 extern char gTextWork[0x100];

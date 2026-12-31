@@ -371,14 +371,19 @@ struct Database {
   static char s_fileNameFormat[]; // "Data\\DB_X_X.sdf"
 };
 
-// The data file's track list (Database::Load's tenth table; chunk_30 defines
-// the pointer)
-typedef struct TrackList {
+// The data file's track list (Database::Load's tenth table; racecamera.cpp
+// defines the pointer)
+struct TrackList {
   int m_count; // 0x12 when the file is the expected one
   TrackInfo *m_tracks;
-} TrackList;
 
-extern TrackList *gTrackList;
+  // The data file's (bound by Database::Load)
+  static TrackList *Get() { return s_instance; }
+
+private:
+  friend struct Database;
+  static TrackList *s_instance;
+};
 
 // What the boot executable (sces's Startup) leaves at 0x80010000 for the game:
 // a magic, then the language chosen on its menu (the archive's state follows,
@@ -389,8 +394,13 @@ struct BootInfo {
     int m_language;
     u8 m_languageB; // its low byte (chunk_70b reads it so)
   };
+
+  // At 0x80010000, where the boot executable leaves it
+  static BootInfo *Get() { return s_instance; }
+
+private:
+  static BootInfo *s_instance;
 };
-extern BootInfo *gBootInfo; // 0x80010000 (chunk_71b's data)
 // [0]: the language when the boot executable hasn't run (cardpages.cpp's; the
 // other words nothing reads)
 extern int gDefaultLanguage[8];

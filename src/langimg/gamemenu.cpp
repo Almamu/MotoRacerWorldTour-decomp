@@ -32,13 +32,13 @@
  * (modulekeep.cpp). */
 
 /* The .sbss of the game menu's file (0x800CAB68-0x800CABC0; docs/data_map.md,
- * ".bss"), in this order: gTrackVis (which the race's files read), two words
- * nothing reads, a 63-byte buffer and the byte after it
+ * ".bss"), in this order: TrackVis::s_instance (which the race's files read),
+ * two words nothing reads, a 63-byte buffer and the byte after it
  * (CModuleGameMenu::EntryFormatV: its last byte, through $gp), and the bike
  * management option (CModuleGameMenu::Frame). Defined sized here, ahead of
  * their uses: the buffer's address is then one la to cc1 (-G5956), as the
  * original's. */
-TrackVis *gTrackVis;
+TrackVis *TrackVis::s_instance;
 int gGameMenuUnusedWords[2]; // nothing reads them
 char gGameMenuTextBuf[0x3F];
 char gGameMenuTextBufLast;
@@ -299,8 +299,8 @@ void CModuleGameMenu::LoadFonts() {
   int v;
 
   ((Font *)Vrm::s_table[17])
-      ->SetKerning((u16)gKernTables->Find("CENTURGI"), 0x15E);
-  v = (u16)gKernTables->Find("CENTURYG");
+      ->SetKerning((u16)KernTables::Get()->Find("CENTURGI"), 0x15E);
+  v = (u16)KernTables::Get()->Find("CENTURYG");
   ((Font *)Vrm::s_table[18])->SetKerning(v, 1000);
   ((Font *)Vrm::s_table[19])->SetKerning(v, 1000);
   gFontTable = new KeyTable;
