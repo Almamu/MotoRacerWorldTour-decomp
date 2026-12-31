@@ -13,30 +13,30 @@
 
 /* The model's colour applied to the packets drawn since prim: each packet's
  * first colour depth-cued (DPCL, IR0 0) towards it, as 15 bits. */
-void Model::ApplyColour(u8 *prim, u32 c) {
-  u8 *p = prim;
+void Model::ApplyColour(u8 *prim, u32 colour) {
+  u8 *packet = prim;
   u8 *end = gPacketNext;
-  int z = 0;
-  u32 k;
+  int depthCue = 0;
+  u32 irgb;
 
-  GTE_MTC2(z, 8);
+  GTE_MTC2(depthCue, 8);
   {
-    u32 r = (c >> 2) & 0x1F;
-    u32 g = (c >> 5) & 0x3E0;
+    u32 red = (colour >> 2) & 0x1F;
+    u32 green = (colour >> 5) & 0x3E0;
 
-    c >>= 8;
-    c &= 0x7C00;
-    k = r | g;
-    k |= c;
+    colour >>= 8;
+    colour &= 0x7C00;
+    irgb = red | green;
+    irgb |= colour;
   }
-  while (p < end) {
-    int n = ((s8 *)p)[3];
+  while (packet < end) {
+    int words = ((s8 *)packet)[3];
 
-    GTE_LWC2(6, 4, p);
-    GTE_MTC2(k, 28);
+    GTE_LWC2(6, 4, packet);
+    GTE_MTC2(irgb, 28);
     GTE_DPCL();
-    GTE_SWC2(22, 4, p);
-    p += n * 4 + 4;
+    GTE_SWC2(22, 4, packet);
+    packet += words * 4 + 4;
   }
 }
 

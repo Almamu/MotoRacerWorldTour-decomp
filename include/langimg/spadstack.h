@@ -11,6 +11,9 @@
  * scheduler can move other instructions around it but GCC can't split the
  * constant (chunk_35's CModuleMr3::BikesFrame, docs/matching_techniques.md). */
 
+// The scratchpad's address (1 KB of fast RAM)
+enum { SCRATCHPAD = 0x1F800000 };
+
 extern int gSpadStackSave[]; // $sp while on the scratchpad's stack
 extern "C" {
 // f called with the arguments that follow on the scratchpad's stack, $sp and

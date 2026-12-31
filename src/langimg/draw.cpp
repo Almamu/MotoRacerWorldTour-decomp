@@ -5,6 +5,7 @@
 #include "langimg/frustum.h"
 #include "langimg/mesh.h"
 #include "langimg/screen.h"
+#include "langimg/spadstack.h"
 #include "langimg/ui.h"
 #include "langimg/vecmath.h"
 #include "match.h"
@@ -21,39 +22,39 @@
  * data is the old chunk_53's (0x800C88FC), the drawing loops by kind.
  * (docs/matching/issue-53-langimg-chunk52.md) */
 
-// The camera times m (its translation through the camera first) as an inline
-// taking the camera, with `s = &t` after it: the parameter's copy to $a0 goes
-// in the first call's delay slot.
-inline void Matrix::ViewOf(Matrix *m, Matrix *s) {
-  Rotate((Vector3 *)m->t, (Vector3 *)s->t);
-  *((Vector3 *)s->t) += *((Vector3 *)t);
-  m->MulGte(s);
+// The camera times matrix (its translation through the camera first) as an
+// inline taking the camera, with `view = &combined` after it: the parameter's
+// copy to $a0 goes in the first call's delay slot.
+inline void Matrix::ViewOf(Matrix *matrix, Matrix *out) {
+  Rotate((Vector3 *)matrix->t, (Vector3 *)out->t);
+  *((Vector3 *)out->t) += *((Vector3 *)t);
+  matrix->MulGte(out);
 }
 
-/* The GTE's matrix: the camera's, or m's through it; the translation scaled
- * (1.0 is 0x100000). */
-void Camera::SetGteMatrix(Matrix *m, int scale) {
-  Matrix t;
-  Matrix *s;
+/* The GTE's matrix: the camera's, or matrix's through it; the translation
+ * scaled (1.0 is 0x100000). */
+void Camera::SetGteMatrix(Matrix *matrix, int scale) {
+  Matrix combined;
+  Matrix *view;
   int x;
   int y;
   int z;
 
-  if (m) {
-    gViewMatrix->ViewOf(m, &t);
-    s = &t;
+  if (matrix) {
+    gViewMatrix->ViewOf(matrix, &combined);
+    view = &combined;
   } else {
-    s = gViewMatrix;
-    GTE_SET_ROT_V(s);
+    view = gViewMatrix;
+    GTE_SET_ROT_V(view);
   }
   if (scale == 0x100000) {
-    x = s->t[0] >> 4;
-    y = s->t[1] >> 4;
-    z = s->t[2] >> 4;
+    x = view->t[0] >> 4;
+    y = view->t[1] >> 4;
+    z = view->t[2] >> 4;
   } else {
-    x = MULSHIFT(s->t[0], scale, 24);
-    y = MULSHIFT(s->t[1], scale, 24);
-    z = MULSHIFT(s->t[2], scale, 24);
+    x = MULSHIFT(view->t[0], scale, 24);
+    y = MULSHIFT(view->t[1], scale, 24);
+    z = MULSHIFT(view->t[2], scale, 24);
   }
   GTE_SET_TRANS(x, y, z);
 }
@@ -62,199 +63,202 @@ void Camera::SetGteMatrix(Matrix *m, int scale) {
  * projected, the quad dropped when the GTE flags an error, linked at its
  * average depth (biased by the quad's bits 11-12, kept below the table's last
  * five entries). */
-void MeshQuad::Draw(SVector *v, u_long code) {
-  int mask = 0x7FC7E000;
-  u_long *p = (u_long *)gPacketNext;
+void MeshQuad::Draw(SVector *points, u_long code) {
+  int errorMask = GTE_FLAG_ERRORS;
+  u_long *packet = (u_long *)gPacketNext;
   u_long *ot = gOt;
-  SVector *v0 = &v[m_p01 & 0xFFFF];
-  SVector *v1 = &v[m_p01 >> 16];
-  SVector *v2 = &v[m_p23 & 0xFFFF];
-  SVector *v3 = &v[m_p23 >> 16];
-  int n = gOtBuffer->m_len;
-  u_long *s;
+  SVector *point0 = &points[m_p01 & 0xFFFF];
+  SVector *point1 = &points[m_p01 >> 16];
+  SVector *point2 = &points[m_p23 & 0xFFFF];
+  SVector *point3 = &points[m_p23 >> 16];
+  int otLength = gOtBuffer->m_len;
+  u_long *prim;
   int flags;
-  int flag;
-  int z;
+  int gteFlags;
+  int depth;
 
-  GTE_LWC2(0, 0, v0);
-  GTE_LWC2(1, 4, v0);
-  GTE_LWC2(2, 0, v1);
-  GTE_LWC2(3, 4, v1);
-  GTE_LWC2(4, 0, v3);
-  GTE_LWC2(5, 4, v3);
+  GTE_LWC2(0, 0, point0);
+  GTE_LWC2(1, 4, point0);
+  GTE_LWC2(2, 0, point1);
+  GTE_LWC2(3, 4, point1);
+  GTE_LWC2(4, 0, point3);
+  GTE_LWC2(5, 4, point3);
   GTE_RTPT();
   flags = m_flags;
-  s = p;
-  p[0] = 0x09000000;
-  p[1] = code;
-  GTE_CFC2(flag, 31);
-  if (!(flag & mask)) {
-    GTE_SWC2(12, 8, s);
-    GTE_SWC2(13, 16, s);
-    GTE_SWC2(14, 24, s);
-    GTE_LWC2(0, 0, v2);
-    GTE_LWC2(1, 4, v2);
+  prim = packet;
+  packet[0] = 9 << GPU_TAG_LEN_SHIFT;
+  packet[1] = code;
+  GTE_CFC2(gteFlags, 31);
+  if (!(gteFlags & errorMask)) {
+    GTE_SWC2(12, 8, prim);
+    GTE_SWC2(13, 16, prim);
+    GTE_SWC2(14, 24, prim);
+    GTE_LWC2(0, 0, point2);
+    GTE_LWC2(1, 4, point2);
     GTE_RTPS();
     {
-      u_long a = m_uv1;
-      u_long b = m_uv0;
-      u16 c = m_uv3;
-      u16 d = m_uv2;
+      u_long uv1 = m_uv1;
+      u_long uv0 = m_uv0;
+      u16 uv3 = m_uv3;
+      u16 uv2 = m_uv2;
 
-      p[5] = a;
-      p[3] = b;
-      ((u16 *)p)[18] = c;
-      ((u16 *)p)[14] = d;
-      ((u16 *)p)[11] += 0x20;
+      packet[5] = uv1;
+      packet[3] = uv0;
+      ((u16 *)packet)[18] = uv3;
+      ((u16 *)packet)[14] = uv2;
+      ((u16 *)packet)[11] += 1 << GPU_DRAW_RATE_SHIFT;
     }
-    GTE_CFC2(flag, 31);
-    if (!(flag & mask)) {
-      int otz;
-      int bias;
+    GTE_CFC2(gteFlags, 31);
+    if (!(gteFlags & errorMask)) {
+      int averageZ;
+      int depthBias;
 
-      GTE_SWC2(14, 32, s);
+      GTE_SWC2(14, 32, prim);
       GTE_AVSZ4();
-      bias = (int)((flags << 19) & 0xC0000000) >> 25;
-      GTE_MFC2(otz, 7);
-      z = bias + otz;
-      if (z >= n - 5) {
-        z = n - 6;
+      depthBias = (int)((flags << 19) & 0xC0000000) >> 25;
+      GTE_MFC2(averageZ, 7);
+      depth = depthBias + averageZ;
+      if (depth >= otLength - 5) {
+        depth = otLength - 6;
       }
-      ADD_PRIM(ot + z, p);
-      p += 10;
+      ADD_PRIM(ot + depth, packet);
+      packet += sizeof(PacketFT4) / sizeof(*packet);
     }
   }
-  gPacketNext = (u8 *)p;
+  gPacketNext = (u8 *)packet;
 }
 
 // The table's cosine and sine of an angle already within a turn: vecmath.h's
 // TableCos and TableSin (which mask it) change 117 of Model::DrawSprite's 248
 // instructions, and the table read in place without an inline more
-static inline int CosInTurn(int a) { return rcossin_tbl[a][1]; }
+static inline int CosInTurn(int angle) { return rcossin_tbl[angle][1]; }
 
-static inline int SinInTurn(int a) { return rcossin_tbl[a][0]; }
+static inline int SinInTurn(int angle) { return rcossin_tbl[angle][0]; }
 
 // The numerator read into a local before the first shifted denominator, and the
 // screen position sign-extended in a statement of its own, gave most registers
-// (38 off before); the angle kept in the screen position's variable (`ofx >>=
-// 16; sxy = ((sxy - ofx) << 2) & 0xFFF;`) its $a1, and MAC1-3 read and set one
-// register at a time (GTE_MFC2 and GTE_CTC2, not GTE_GET_MAC and GTE_SET_TRANS)
-// their $v1, $a0, $v0. The OPAQUE(k) before GTE_SET_ROT_VA is an insn of its
-// own between the last MULSHIFT and the rotation: local alloc widens a value's
-// life by its neighbours (room for sched2), and without it the MULSHIFT's
-// unused temporary reached GTE_SET_ROT_VA's clobbers ($v1, $a0) and took $a3
-// for the original's $v1.
-/* A sprite in 3D: the model's quad drawn facing the camera at m's position,
- * turned by where it lands on the screen, as bright as m faces the camera
- * (nothing when it faces away). */
-void Model::DrawSprite(Matrix *m) {
-  int za, zb;
-  Camera *c;
-  Matrix *ci;
-  SVector d;
-  Vector3 n;
-  Vector3 a;
-  Vector3 b;
-  Matrix r;
-  u8 col[4];
-  int k;
+// (38 off before); the angle kept in the screen position's variable (`offsetX
+// >>= 16; screenAngle = ((screenAngle - offsetX) << 2) & 0xFFF;`) its $a1, and
+// MAC1-3 read and set one register at a time (GTE_MFC2 and GTE_CTC2, not
+// GTE_GET_MAC and GTE_SET_TRANS) their $v1, $a0, $v0. The OPAQUE(brightness)
+// before GTE_SET_ROT_VA is an insn of its own between the last MULSHIFT and the
+// rotation: local alloc widens a value's life by its neighbours (room for
+// sched2), and without it the MULSHIFT's unused temporary reached
+// GTE_SET_ROT_VA's clobbers ($v1, $a0) and took $a3 for the original's $v1.
+/* A sprite in 3D: the model's quad drawn facing the camera at matrix's
+ * position, turned by where it lands on the screen, as bright as matrix faces
+ * the camera (nothing when it faces away). */
+void Model::DrawSprite(Matrix *matrix) {
+  int savedZsf3, savedZsf4;
+  Camera *camera;
+  Matrix *cameraInverse;
+  SVector toSprite;
+  Vector3 direction;
+  Vector3 facing;
+  Vector3 cameraAxis;
+  Matrix rotation;
+  u8 colour[4];
+  int brightness;
 
-  GTE_GET_ZSF(za, zb);
-  c = gCamera;
-  d.vx = (m->t[0] - c->m_pos.vx) >> 5;
-  d.vy = (m->t[1] - c->m_pos.vy) >> 5;
-  d.vz = (m->t[2] - c->m_pos.vz) >> 5;
-  n.vx = d.vx;
-  n.vy = d.vy;
-  n.vz = d.vz;
-  ci = (Matrix *)&c->m_inverse;
-  n.Normalize();
+  GTE_GET_ZSF(savedZsf3, savedZsf4);
+  camera = gCamera;
+  toSprite.vx = (matrix->t[0] - camera->m_pos.vx) >> 5;
+  toSprite.vy = (matrix->t[1] - camera->m_pos.vy) >> 5;
+  toSprite.vz = (matrix->t[2] - camera->m_pos.vz) >> 5;
+  direction.vx = toSprite.vx;
+  direction.vy = toSprite.vy;
+  direction.vz = toSprite.vz;
+  cameraInverse = (Matrix *)&camera->m_inverse;
+  direction.Normalize();
   {
-    int x = m->m[0][2];
-    int y = m->m[1][2];
-    int z = m->m[2][2];
+    int x = matrix->m[0][2];
+    int y = matrix->m[1][2];
+    int z = matrix->m[2][2];
 
-    a.vx = x;
-    a.vy = y;
-    a.vz = z;
+    facing.vx = x;
+    facing.vy = y;
+    facing.vz = z;
   }
   {
-    int x = ci->m[0][2];
-    int y = ci->m[1][2];
-    int z = ci->m[2][2];
+    int x = cameraInverse->m[0][2];
+    int y = cameraInverse->m[1][2];
+    int z = cameraInverse->m[2][2];
 
-    b.vx = x;
-    b.vy = y;
-    b.vz = z;
+    cameraAxis.vx = x;
+    cameraAxis.vy = y;
+    cameraAxis.vz = z;
   }
-  k = ((n.vx * a.vx + n.vy * a.vy + n.vz * a.vz) >> 16) - 40;
-  if (k < 0) {
-    GTE_SET_ZSF(za, zb);
+  brightness = ((direction.vx * facing.vx + direction.vy * facing.vy +
+                 direction.vz * facing.vz) >>
+                16) -
+               40;
+  if (brightness < 0) {
+    GTE_SET_ZSF(savedZsf3, savedZsf4);
     return;
   }
-  if (k >= 0x100) {
-    k = 0xFF;
+  if (brightness >= 0x100) {
+    brightness = 0xFF;
   }
   {
-    CameraLens *l = gCamera->m_lens;
-    int num = l->m_otLength << 16;
-    int h = l->m_curFar << 11;
-    int z3 = num / ((l->m_curFar << 12) + h);
-    int z4 = num / (l->m_curFar << 13);
-    int flag;
-    int sxy, ofx;
+    CameraLens *lens = gCamera->m_lens;
+    int numerator = lens->m_otLength << 16;
+    int halfFar = lens->m_curFar << 11;
+    int zsf3 = numerator / ((lens->m_curFar << 12) + halfFar);
+    int zsf4 = numerator / (lens->m_curFar << 13);
+    int gteFlags;
+    int screenAngle, offsetX;
     int x, y, z;
 
-    GTE_CTC2(z3, 29);
-    GTE_CTC2(z4, 30);
+    GTE_CTC2(zsf3, 29);
+    GTE_CTC2(zsf4, 30);
     GTE_SET_ROT_V_DO(&gCamera->m_viewRot);
     GTE_CTC2(0, 5);
     GTE_CTC2(0, 6);
     GTE_CTC2(0, 7);
-    GTE_LWC2(0, 0, &d);
-    GTE_LWC2(1, 4, &d);
+    GTE_LWC2(0, 0, &toSprite);
+    GTE_LWC2(1, 4, &toSprite);
     GTE_RTPS();
-    GTE_CFC2(flag, 31);
-    if (flag & 0x7FC7E000) {
-      GTE_SET_ZSF(za, zb);
+    GTE_CFC2(gteFlags, 31);
+    if (gteFlags & GTE_FLAG_ERRORS) {
+      GTE_SET_ZSF(savedZsf3, savedZsf4);
       return;
     }
-    GTE_MFC2(sxy, 14);
-    GTE_CFC2(ofx, 24);
-    ofx >>= 16;
-    sxy = (short)sxy;
-    sxy = ((sxy - ofx) << 2) & 0xFFF;
+    GTE_MFC2(screenAngle, 14);
+    GTE_CFC2(offsetX, 24);
+    offsetX >>= 16;
+    screenAngle = (short)screenAngle;
+    screenAngle = ((screenAngle - offsetX) << 2) & 0xFFF;
     GTE_MFC2(x, 25);
     GTE_MFC2(y, 26);
     GTE_MFC2(z, 27);
     GTE_CTC2(x, 5);
     GTE_CTC2(y, 6);
     GTE_CTC2(z, 7);
-    r.m[0][0] = CosInTurn(sxy);
-    r.m[0][1] = SinInTurn(sxy);
-    r.m[0][2] = 0;
-    r.m[1][0] = SinInTurn(sxy);
-    r.m[1][1] = -CosInTurn(sxy);
-    r.m[1][2] = 0;
-    r.m[2][0] = 0;
-    r.m[2][1] = 0;
-    r.m[2][2] = 0x1000;
-    r.ScaleRowY(l);
-    OPAQUE(k);
-    GTE_SET_ROT_VA(&r);
+    rotation.m[0][0] = CosInTurn(screenAngle);
+    rotation.m[0][1] = SinInTurn(screenAngle);
+    rotation.m[0][2] = 0;
+    rotation.m[1][0] = SinInTurn(screenAngle);
+    rotation.m[1][1] = -CosInTurn(screenAngle);
+    rotation.m[1][2] = 0;
+    rotation.m[2][0] = 0;
+    rotation.m[2][1] = 0;
+    rotation.m[2][2] = ONE;
+    rotation.ScaleRowY(lens);
+    OPAQUE(brightness);
+    GTE_SET_ROT_VA(&rotation);
     {
-      u8 *pc = col;
-      u8 v;
+      u8 *colourBytes = colour;
+      u8 grey;
 
-      pc[3] = 0x2E;
-      v = k;
-      pc[0] = v;
-      pc[1] = v;
-      pc[2] = v;
+      colourBytes[3] = GPU_POLY_FT4 | GPU_SEMI_TRANS;
+      grey = brightness;
+      colourBytes[0] = grey;
+      colourBytes[1] = grey;
+      colourBytes[2] = grey;
     }
-    ((MeshQuad *)m_mesh->m_faces)->Draw(Points(), *(u_long *)col);
+    ((MeshQuad *)m_mesh->m_faces)->Draw(Points(), *(u_long *)colour);
   }
-  GTE_SET_ZSF(za, zb);
+  GTE_SET_ZSF(savedZsf3, savedZsf4);
 }
 
 /* Was chunk_52b */
@@ -289,768 +293,771 @@ void Model::DrawSprite(Matrix *m) {
 /* A mesh's copies drawn: its parts' points and quads copied to the scratchpad,
  * the groups the camera sees found, and each seen part's quad (POLY_FT4) drawn
  * at each of its positions, moved there with the GTE's translation. */
-void Model::DrawCopies(Matrix *m) {
-  ModelMesh *h = m_mesh;
-  s8 *d; // the scratchpad past the points: the quads, then the seen flags
-  u_long *e = (u_long *)0x1F800000;
-  u_long *s = (u_long *)h->m_points;
-  int n = h->m_faceCount;
+void Model::DrawCopies(Matrix *matrix) {
+  ModelMesh *mesh = m_mesh;
+  s8 *seen; // the scratchpad past the points: the quads, then the seen flags
+  u_long *dest = (u_long *)SCRATCHPAD;
+  u_long *source = (u_long *)mesh->m_points;
+  int count = mesh->m_faceCount;
   u_long *quads;
-  Camera *c;
-  Matrix r;
+  Camera *camera;
+  Matrix rotation;
   Matrix *view;
-  Matrix *rp;
-  long t[3];
+  Matrix *rotationOut;
+  long offset[3];
 
   do {
-    u_long a0 = s[0];
-    u_long a1 = s[1];
-    u_long a2 = s[2];
-    u_long a3 = s[3];
-    u_long a4 = s[4];
-    u_long a5 = s[5];
-    u_long a6 = s[6];
-    u_long a7 = s[7];
+    u_long word0 = source[0];
+    u_long word1 = source[1];
+    u_long word2 = source[2];
+    u_long word3 = source[3];
+    u_long word4 = source[4];
+    u_long word5 = source[5];
+    u_long word6 = source[6];
+    u_long word7 = source[7];
 
-    e[0] = a0;
-    e[1] = a1;
-    e[2] = a2;
-    e[3] = a3;
-    e[4] = a4;
-    e[5] = a5;
-    e[6] = a6;
-    e[7] = a7;
-    e += 8;
-    s += 8;
-  } while (--n);
-  d = (s8 *)e;
-  quads = e;
+    dest[0] = word0;
+    dest[1] = word1;
+    dest[2] = word2;
+    dest[3] = word3;
+    dest[4] = word4;
+    dest[5] = word5;
+    dest[6] = word6;
+    dest[7] = word7;
+    dest += 8;
+    source += 8;
+  } while (--count);
+  seen = (s8 *)dest;
+  quads = dest;
   {
-    u_long *f = (u_long *)d;
-    MeshQuad *q = (MeshQuad *)h->m_faces;
+    u_long *destQuad = (u_long *)seen;
+    MeshQuad *quad = (MeshQuad *)mesh->m_faces;
 
-    n = h->m_faceCount;
+    count = mesh->m_faceCount;
     do {
-      u_long a0 = q->m_colour;
-      u_long a1 = q->m_uv0;
-      u_long a2 = q->m_uv1;
-      u_long a3 = *(u_long *)&q->m_uv3;
+      u_long word0 = quad->m_colour;
+      u_long word1 = quad->m_uv0;
+      u_long word2 = quad->m_uv1;
+      u_long word3 = *(u_long *)&quad->m_uv3;
 
-      f[0] = a0;
-      f[1] = a1;
-      f[2] = a2;
-      f[3] = a3;
-      f += 4;
-      q++;
-    } while (--n);
-    d = (s8 *)f;
+      destQuad[0] = word0;
+      destQuad[1] = word1;
+      destQuad[2] = word2;
+      destQuad[3] = word3;
+      destQuad += 4;
+      quad++;
+    } while (--count);
+    seen = (s8 *)destQuad;
   }
   gFrustum.CullBegin(0);
-  gFrustum.SpheresVisible(h->m_cells->m_spheres, h->m_cells->m_sphereCount,
-                          (u8 *)d, 16);
+  gFrustum.SpheresVisible(mesh->m_cells->m_spheres,
+                          mesh->m_cells->m_sphereCount, (u8 *)seen, 16);
   gFrustum.CullEnd();
-  c = gCamera;
+  camera = gCamera;
   {
-    CameraLens *l = c->m_lens;
-    int num = l->m_otLength << 16;
-    int a = l->m_curFar << 11;
-    int z3 = num / ((l->m_curFar << 12) + a);
-    int z4 = num / (l->m_curFar << 13);
+    CameraLens *lens = camera->m_lens;
+    int numerator = lens->m_otLength << 16;
+    int halfFar = lens->m_curFar << 11;
+    int zsf3 = numerator / ((lens->m_curFar << 12) + halfFar);
+    int zsf4 = numerator / (lens->m_curFar << 13);
 
-    GTE_CTC2(z3, 29);
-    GTE_CTC2(z4, 30);
+    GTE_CTC2(zsf3, 29);
+    GTE_CTC2(zsf4, 30);
   }
-  view = &c->m_view;
-  rp = &r;
-  view->Mul(m, rp);
+  view = &camera->m_view;
+  rotationOut = &rotation;
+  view->Mul(matrix, rotationOut);
   {
-    long *a = m->t;
-    long *b;
+    long *modelPos = matrix->t;
+    long *viewPos;
     long x, y, z;
 
-    // read in first, then the pointer from view: c's register takes b, b[0]
-    // read through c before it moves (0x74($s0))
-    x = a[0];
-    y = a[1];
-    z = a[2];
-    b = view->t;
-    x -= b[0];
-    y -= b[1];
-    z -= b[2];
+    // read in first, then the pointer from view: camera's register takes
+    // viewPos, viewPos[0] read through camera before it moves (0x74($s0))
+    x = modelPos[0];
+    y = modelPos[1];
+    z = modelPos[2];
+    viewPos = view->t;
+    x -= viewPos[0];
+    y -= viewPos[1];
+    z -= viewPos[2];
 
-    t[0] = x;
-    t[1] = y;
-    t[2] = z;
+    offset[0] = x;
+    offset[1] = y;
+    offset[2] = z;
   }
-  ((Vector3 *)t)->RotateGte((Vector3 *)rp->t);
+  ((Vector3 *)offset)->RotateGte((Vector3 *)rotationOut->t);
   SET_LIGHT_V2(view);
-  GTE_SET_ROT_V(rp);
+  GTE_SET_ROT_V(rotationOut);
   {
-    int last;
+    int otLength;
     u_long *ot;
-    u_long *grp;
-    int parts;
-    Vector3 *pos;
-    u_long *p;
-    ModelCells *in;
-    int cx;
-    int cy;
-    int cz;
+    u_long *group;
+    int partCount;
+    Vector3 *positions;
+    u_long *packet;
+    ModelCells *cells;
+    int cameraX;
+    int cameraY;
+    int cameraZ;
 
     ot = gOt;
-    p = (u_long *)gPacketNext;
-    last = gOtBuffer->m_len;
-    in = h->m_cells;
-    grp = (u_long *)in->m_copyRuns;
-    parts = in->m_count;
-    pos = (Vector3 *)in->m_copyPositions;
-    n = in->m_sphereCount;
-    cx = gCamera->m_pos.vx;
-    cy = gCamera->m_pos.vy;
-    cz = gCamera->m_pos.vz;
+    packet = (u_long *)gPacketNext;
+    otLength = gOtBuffer->m_len;
+    cells = mesh->m_cells;
+    group = (u_long *)cells->m_copyRuns;
+    partCount = cells->m_count;
+    positions = (Vector3 *)cells->m_copyPositions;
+    count = cells->m_sphereCount;
+    cameraX = gCamera->m_pos.vx;
+    cameraY = gCamera->m_pos.vy;
+    cameraZ = gCamera->m_pos.vz;
 
     do {
-      if (*d) {
-        u_long *w = grp;
-        u_long *q = quads;
-        int k = parts;
-        u_long *v = (u_long *)0x1F800000;
+      if (*seen) {
+        u_long *runs = group;
+        u_long *quad = quads;
+        int partsLeft = partCount;
+        u_long *partPoints = (u_long *)SCRATCHPAD;
 
         do {
-          int e = *w;
+          int run = *runs;
 
-          if (e) {
-            Vector3 *pp;
-            int lim;
+          if (run) {
+            Vector3 *position;
+            int otLimit;
             int x, y, z;
 
-            GTE_LWC2(2, 8, v);
-            GTE_LWC2(3, 12, v);
-            GTE_LWC2(4, 16, v);
-            GTE_LWC2(5, 20, v);
-            pp = &pos[e & 0xFFFF];
-            e >>= 16;
-            lim = last - 5;
-            x = pp->vx;
-            y = pp->vy;
-            z = pp->vz;
-            x -= cx;
-            y -= cy;
-            z -= cz;
+            GTE_LWC2(2, 8, partPoints);
+            GTE_LWC2(3, 12, partPoints);
+            GTE_LWC2(4, 16, partPoints);
+            GTE_LWC2(5, 20, partPoints);
+            position = &positions[run & 0xFFFF];
+            run >>= 16;
+            otLimit = otLength - 5;
+            x = position->vx;
+            y = position->vy;
+            z = position->vz;
+            x -= cameraX;
+            y -= cameraY;
+            z -= cameraZ;
             x >>= 5;
             y >>= 5;
             z >>= 5;
             do {
-              u_long *ps;
-              int flag;
-              int tx, ty, tz;
-              int otz;
+              u_long *prim;
+              int gteFlags;
+              int transX, transY, transZ;
+              int averageZ;
 
               GTE_MTC2(x, 9);
               GTE_MTC2(y, 10);
               GTE_MTC2(z, 11);
-              pp++;
-              ps = p;
+              position++;
+              prim = packet;
               GTE_MVMVA_B(1, 1, 3, 3, 0);
-              x = pp->vx;
-              y = pp->vy;
-              z = pp->vz;
-              x -= cx;
-              y -= cy;
-              z -= cz;
+              x = position->vx;
+              y = position->vy;
+              z = position->vz;
+              x -= cameraX;
+              y -= cameraY;
+              z -= cameraZ;
               x >>= 5;
               y >>= 5;
               z >>= 5;
-              GTE_CFC2(flag, 31);
-              if (flag) {
+              GTE_CFC2(gteFlags, 31);
+              if (gteFlags) {
                 continue;
               }
-              GTE_LWC2(0, 0, v);
-              GTE_LWC2(1, 4, v);
-              GTE_MFC2(tx, 25);
-              GTE_MFC2(ty, 26);
-              GTE_MFC2(tz, 27);
-              GTE_CTC2(tx, 5);
-              GTE_CTC2(ty, 6);
-              GTE_CTC2(tz, 7);
-              if (tz < 0) {
+              GTE_LWC2(0, 0, partPoints);
+              GTE_LWC2(1, 4, partPoints);
+              GTE_MFC2(transX, 25);
+              GTE_MFC2(transY, 26);
+              GTE_MFC2(transZ, 27);
+              GTE_CTC2(transX, 5);
+              GTE_CTC2(transY, 6);
+              GTE_CTC2(transZ, 7);
+              if (transZ < 0) {
                 continue;
               }
               GTE_RTPT_B();
               {
-                u_long col = q[0];
-                u_long uv0 = q[1];
-                u_long uv1 = q[2];
-                u_long uv3 = ((u16 *)q)[6];
-                u_long uv2 = ((u16 *)q)[7];
+                u_long colour = quad[0];
+                u_long uv0 = quad[1];
+                u_long uv1 = quad[2];
+                u_long uv3 = ((u16 *)quad)[6];
+                u_long uv2 = ((u16 *)quad)[7];
 
-                p[0] = 0x09000000;
-                p[1] = col;
-                p[3] = uv0;
-                p[5] = uv1;
-                p[7] = uv2;
-                p[9] = uv3;
+                packet[0] = 9 << GPU_TAG_LEN_SHIFT;
+                packet[1] = colour;
+                packet[3] = uv0;
+                packet[5] = uv1;
+                packet[7] = uv2;
+                packet[9] = uv3;
               }
-              GTE_CFC2(flag, 31);
-              if (flag) {
+              GTE_CFC2(gteFlags, 31);
+              if (gteFlags) {
                 continue;
               }
-              GTE_LWC2(0, 24, v);
-              GTE_LWC2(1, 28, v);
-              GTE_SWC2(12, 8, ps);
-              GTE_SWC2(13, 16, ps);
-              GTE_SWC2(14, 32, ps);
+              GTE_LWC2(0, 24, partPoints);
+              GTE_LWC2(1, 28, partPoints);
+              GTE_SWC2(12, 8, prim);
+              GTE_SWC2(13, 16, prim);
+              GTE_SWC2(14, 32, prim);
               GTE_RTPS_B();
-              GTE_CFC2(flag, 31);
+              GTE_CFC2(gteFlags, 31);
               GTE_AVSZ4();
-              if (flag) {
+              if (gteFlags) {
                 continue;
               }
-              GTE_SWC2(14, 24, ps);
-              GTE_MFC2(otz, 7);
-              if (otz >= lim) {
-                otz = last - 6;
+              GTE_SWC2(14, 24, prim);
+              GTE_MFC2(averageZ, 7);
+              if (averageZ >= otLimit) {
+                averageZ = otLength - 6;
               }
-              ADD_PRIM(ot + otz, p);
-              p += 10;
-            } while (--e);
+              ADD_PRIM(ot + averageZ, packet);
+              packet += sizeof(PacketFT4) / sizeof(*packet);
+            } while (--run);
           }
-          w++;
-          q += 4;
-          v += 8;
-        } while (--k);
+          runs++;
+          quad += 4;
+          partPoints += 8;
+        } while (--partsLeft);
       }
-      grp += 16;
-      d++;
-    } while (--n);
-    gPacketNext = (u8 *)p;
+      group += 16;
+      seen++;
+    } while (--count);
+    gPacketNext = (u8 *)packet;
   }
 }
 
-/* n flat triangles (POLY_F3) drawn, when the buffer has room: each projected,
- * dropped when the GTE flags an error or when it faces away (unless its bit 30
- * says otherwise; bit 7 then halves its colour), linked at its average depth as
- * MeshQuad::Draw's. */
-void Model::DrawF3(MeshTri *t, SVector *v, int n) {
+/* count flat triangles (POLY_F3) drawn, when the buffer has room: each
+ * projected, dropped when the GTE flags an error or when it faces away (unless
+ * its bit 30 says otherwise; bit 7 then halves its colour), linked at its
+ * average depth as MeshQuad::Draw's. */
+void Model::DrawF3(MeshTri *face, SVector *points, int count) {
   int used = gPacketNext - gPacketStart + 4;
 
-  if (used + n * 4 < gPacketSize) {
-    u_long *p = (u_long *)gPacketNext;
-    int mask = 0x7FC7E000;
-    MeshTri *c = t;
-    SVector *v0 = &v[c->m_p01 & 0xFFFF];
-    SVector *v1 = &v[c->m_p01 >> 16];
-    int last = gOtBuffer->m_len;
+  if (used + count * 4 < gPacketSize) {
+    u_long *packet = (u_long *)gPacketNext;
+    int errorMask = GTE_FLAG_ERRORS;
+    MeshTri *next = face;
+    SVector *point0 = &points[next->m_p01 & 0xFFFF];
+    SVector *point1 = &points[next->m_p01 >> 16];
+    int otLength = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVector *v2 = &v[c->m_p2];
+    SVector *point2 = &points[next->m_p2];
 
-    if (n) {
+    if (count) {
       do {
-        u_long *s;
+        u_long *prim;
         int flags;
-        int flag;
-        int opz;
-        int otz;
-        int bias;
-        int z;
-        u_long col;
+        int gteFlags;
+        int area;
+        int averageZ;
+        int depthBias;
+        int depth;
+        u_long colour;
 
-        GTE_LWC2(0, 0, v0);
-        GTE_LWC2(1, 4, v0);
-        GTE_LWC2(2, 0, v1);
-        GTE_LWC2(3, 4, v1);
-        GTE_LWC2(4, 0, v2);
-        GTE_LWC2(5, 4, v2);
-        t = c++;
+        GTE_LWC2(0, 0, point0);
+        GTE_LWC2(1, 4, point0);
+        GTE_LWC2(2, 0, point1);
+        GTE_LWC2(3, 4, point1);
+        GTE_LWC2(4, 0, point2);
+        GTE_LWC2(5, 4, point2);
+        face = next++;
         GTE_RTPT_B();
-        v0 = &v[c->m_p01 & 0xFFFF];
-        v1 = &v[c->m_p01 >> 16];
-        v2 = &v[c->m_p2];
-        flags = t->m_flags;
-        GTE_CFC2(flag, 31);
-        if (flag & mask) {
+        point0 = &points[next->m_p01 & 0xFFFF];
+        point1 = &points[next->m_p01 >> 16];
+        point2 = &points[next->m_p2];
+        flags = face->m_flags;
+        GTE_CFC2(gteFlags, 31);
+        if (gteFlags & errorMask) {
           continue;
         }
         GTE_NCLIP();
-        col = t->m_colour;
-        s = p;
-        p[0] = 0x04000000;
-        GTE_MFC2(opz, 24);
-        if (opz < 0) {
+        colour = face->m_colour;
+        prim = packet;
+        packet[0] = 4 << GPU_TAG_LEN_SHIFT;
+        GTE_MFC2(area, 24);
+        if (area < 0) {
           if ((flags >> FaceTri::TWO_SIDED_BIT & 1) != 1) {
             continue;
           }
           if (flags & FaceTri::FLAG_DARK_BEHIND) {
-            col = (col >> 1) + 0x10000000;
+            colour = (colour >> 1) + ((GPU_POLY_F3 >> 1) << GPU_CODE_SHIFT);
           }
         }
-        p[1] = col;
-        GTE_SWC2(12, 8, s);
-        GTE_SWC2(13, 12, s);
-        GTE_SWC2(14, 16, s);
+        packet[1] = colour;
+        GTE_SWC2(12, 8, prim);
+        GTE_SWC2(13, 12, prim);
+        GTE_SWC2(14, 16, prim);
         GTE_AVSZ3();
-        bias = (int)((flags << 19) & 0xC0000000) >> 25;
-        GTE_MFC2(otz, 7);
-        z = bias + otz;
-        if (z >= last - 5) {
-          z = last - 6;
+        depthBias = (int)((flags << 19) & 0xC0000000) >> 25;
+        GTE_MFC2(averageZ, 7);
+        depth = depthBias + averageZ;
+        if (depth >= otLength - 5) {
+          depth = otLength - 6;
         }
-        ADD_PRIM(ot + z, p);
-        p += 5;
-      } while (--n);
+        ADD_PRIM(ot + depth, packet);
+        packet += sizeof(PacketF3) / sizeof(*packet);
+      } while (--count);
     }
-    gPacketNext = (u8 *)p;
+    gPacketNext = (u8 *)packet;
   }
 }
 
-/* n semi-transparent flat triangles drawn as Model::DrawF3's, each with a draw
- * mode packet before it (its blending from the triangle's bits 5-6). */
-void Model::DrawF3Semi(MeshTri *t, SVector *v, int n) {
+/* count semi-transparent flat triangles drawn as Model::DrawF3's, each with a
+ * draw mode packet before it (its blending from the triangle's bits 5-6). */
+void Model::DrawF3Semi(MeshTri *face, SVector *points, int count) {
   int used = gPacketNext - gPacketStart + 12;
 
-  if (used + n * 4 < gPacketSize) {
-    u_long *p = (u_long *)gPacketNext;
-    int mask = 0x7FC7E000;
-    MeshTri *c = t;
-    SVector *v0 = &v[c->m_p01 & 0xFFFF];
-    SVector *v1 = &v[c->m_p01 >> 16];
-    int last = gOtBuffer->m_len;
+  if (used + count * 4 < gPacketSize) {
+    u_long *packet = (u_long *)gPacketNext;
+    int errorMask = GTE_FLAG_ERRORS;
+    MeshTri *next = face;
+    SVector *point0 = &points[next->m_p01 & 0xFFFF];
+    SVector *point1 = &points[next->m_p01 >> 16];
+    int otLength = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVector *v2 = &v[c->m_p2];
+    SVector *point2 = &points[next->m_p2];
 
-    if (n) {
+    if (count) {
       do {
-        u_long *s;
+        u_long *prim;
         int flags;
-        int flag;
-        int opz;
-        int otz;
-        int bias;
-        int z;
-        u_long col;
+        int gteFlags;
+        int area;
+        int averageZ;
+        int depthBias;
+        int depth;
+        u_long colour;
 
-        GTE_LWC2(0, 0, v0);
-        GTE_LWC2(1, 4, v0);
-        GTE_LWC2(2, 0, v1);
-        GTE_LWC2(3, 4, v1);
-        GTE_LWC2(4, 0, v2);
-        GTE_LWC2(5, 4, v2);
-        t = c++;
+        GTE_LWC2(0, 0, point0);
+        GTE_LWC2(1, 4, point0);
+        GTE_LWC2(2, 0, point1);
+        GTE_LWC2(3, 4, point1);
+        GTE_LWC2(4, 0, point2);
+        GTE_LWC2(5, 4, point2);
+        face = next++;
         GTE_RTPT_B();
-        v0 = &v[c->m_p01 & 0xFFFF];
-        v1 = &v[c->m_p01 >> 16];
-        v2 = &v[c->m_p2];
-        flags = t->m_flags;
-        GTE_CFC2(flag, 31);
-        if (flag & mask) {
+        point0 = &points[next->m_p01 & 0xFFFF];
+        point1 = &points[next->m_p01 >> 16];
+        point2 = &points[next->m_p2];
+        flags = face->m_flags;
+        GTE_CFC2(gteFlags, 31);
+        if (gteFlags & errorMask) {
           continue;
         }
         GTE_NCLIP();
-        col = t->m_colour;
-        s = p + 2;
-        p[0] = 0x06000000;
-        p[2] = 0;
-        p[1] =
+        colour = face->m_colour;
+        prim = packet + 2;
+        packet[0] = 6 << GPU_TAG_LEN_SHIFT;
+        packet[2] = 0;
+        packet[1] =
             (flags & GPU_DRAW_RATE) + (GPU_DRAW_MODE << GPU_CODE_SHIFT |
                                        GPU_DRAW_TO_DISPLAY | GPU_DRAW_DITHER);
-        GTE_MFC2(opz, 24);
-        if (opz < 0) {
+        GTE_MFC2(area, 24);
+        if (area < 0) {
           if ((flags >> FaceTri::TWO_SIDED_BIT & 1) != 1) {
             continue;
           }
           if (flags & FaceTri::FLAG_DARK_BEHIND) {
-            col = (col >> 1) + 0x11000000;
+            colour = (colour >> 1) +
+                     (((GPU_POLY_F3 | GPU_SEMI_TRANS) >> 1) << GPU_CODE_SHIFT);
           }
         }
-        GTE_SWC2(12, 8, s);
-        GTE_SWC2(13, 12, s);
-        GTE_SWC2(14, 16, s);
+        GTE_SWC2(12, 8, prim);
+        GTE_SWC2(13, 12, prim);
+        GTE_SWC2(14, 16, prim);
         GTE_AVSZ3();
-        s[1] = col;
-        bias = (int)((flags << 19) & 0xC0000000) >> 25;
-        GTE_MFC2(otz, 7);
-        z = bias + otz;
-        if (z >= last - 5) {
-          z = last - 6;
+        prim[1] = colour;
+        depthBias = (int)((flags << 19) & 0xC0000000) >> 25;
+        GTE_MFC2(averageZ, 7);
+        depth = depthBias + averageZ;
+        if (depth >= otLength - 5) {
+          depth = otLength - 6;
         }
-        ADD_PRIM(ot + z, p);
-        p += 7;
-      } while (--n);
+        ADD_PRIM(ot + depth, packet);
+        packet += 2 + sizeof(PacketF3) / sizeof(*packet);
+      } while (--count);
     }
-    gPacketNext = (u8 *)p;
+    gPacketNext = (u8 *)packet;
   }
 }
 
-/* n Gouraud-shaded triangles (POLY_G3) drawn as Model::DrawF3's, all three
+/* count Gouraud-shaded triangles (POLY_G3) drawn as Model::DrawF3's, all three
  * colours halved from behind. */
-void Model::DrawG3(MeshTriG *t, SVector *v, int n) {
+void Model::DrawG3(MeshTriG *face, SVector *points, int count) {
   int used = gPacketNext - gPacketStart + 4;
 
-  if (used + n * 6 < gPacketSize) {
-    u_long *p = (u_long *)gPacketNext;
-    int mask = 0x7FC7E000;
-    MeshTriG *c = t;
-    SVector *v0 = &v[c->m_p01 & 0xFFFF];
-    SVector *v1 = &v[c->m_p01 >> 16];
-    int last = gOtBuffer->m_len;
+  if (used + count * 6 < gPacketSize) {
+    u_long *packet = (u_long *)gPacketNext;
+    int errorMask = GTE_FLAG_ERRORS;
+    MeshTriG *next = face;
+    SVector *point0 = &points[next->m_p01 & 0xFFFF];
+    SVector *point1 = &points[next->m_p01 >> 16];
+    int otLength = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVector *v2 = &v[c->m_p2];
+    SVector *point2 = &points[next->m_p2];
 
-    if (n) {
+    if (count) {
       do {
-        u_long *s;
+        u_long *prim;
         int flags;
-        int flag;
-        int opz;
-        int otz;
-        int bias;
-        int z;
-        u_long *cols;
-        u_long c0;
-        u_long c1;
-        u_long c2;
+        int gteFlags;
+        int area;
+        int averageZ;
+        int depthBias;
+        int depth;
+        u_long *colours;
+        u_long colour0;
+        u_long colour1;
+        u_long colour2;
 
-        GTE_LWC2(0, 0, v0);
-        GTE_LWC2(1, 4, v0);
-        GTE_LWC2(2, 0, v1);
-        GTE_LWC2(3, 4, v1);
-        GTE_LWC2(4, 0, v2);
-        GTE_LWC2(5, 4, v2);
-        t = c++;
+        GTE_LWC2(0, 0, point0);
+        GTE_LWC2(1, 4, point0);
+        GTE_LWC2(2, 0, point1);
+        GTE_LWC2(3, 4, point1);
+        GTE_LWC2(4, 0, point2);
+        GTE_LWC2(5, 4, point2);
+        face = next++;
         GTE_RTPT_B();
-        v0 = &v[c->m_p01 & 0xFFFF];
-        v1 = &v[c->m_p01 >> 16];
-        v2 = &v[c->m_p2];
-        flags = t->m_flags;
-        cols = t->m_colours;
-        c0 = cols[0];
-        c1 = cols[1];
-        c2 = cols[2];
-        GTE_CFC2(flag, 31);
-        if (flag & mask) {
+        point0 = &points[next->m_p01 & 0xFFFF];
+        point1 = &points[next->m_p01 >> 16];
+        point2 = &points[next->m_p2];
+        flags = face->m_flags;
+        colours = face->m_colours;
+        colour0 = colours[0];
+        colour1 = colours[1];
+        colour2 = colours[2];
+        GTE_CFC2(gteFlags, 31);
+        if (gteFlags & errorMask) {
           continue;
         }
         GTE_NCLIP();
-        s = p;
-        p[0] = 0x06000000;
-        p[1] = c0;
-        p[3] = c1;
-        p[5] = c2;
-        GTE_MFC2(opz, 24);
-        if (opz < 0) {
+        prim = packet;
+        packet[0] = 6 << GPU_TAG_LEN_SHIFT;
+        packet[1] = colour0;
+        packet[3] = colour1;
+        packet[5] = colour2;
+        GTE_MFC2(area, 24);
+        if (area < 0) {
           if ((flags >> FaceTri::TWO_SIDED_BIT & 1) != 1) {
             continue;
           }
           if (flags & FaceTri::FLAG_DARK_BEHIND) {
-            p[1] = (c0 >> 1) + 0x18000000;
-            p[3] = c1 >> 1;
-            p[5] = c2 >> 1;
+            packet[1] = (colour0 >> 1) + ((GPU_POLY_G3 >> 1) << GPU_CODE_SHIFT);
+            packet[3] = colour1 >> 1;
+            packet[5] = colour2 >> 1;
           }
         }
-        GTE_SWC2(12, 8, s);
-        GTE_SWC2(13, 16, s);
-        GTE_SWC2(14, 24, s);
+        GTE_SWC2(12, 8, prim);
+        GTE_SWC2(13, 16, prim);
+        GTE_SWC2(14, 24, prim);
         GTE_AVSZ3();
-        bias = (int)((flags << 19) & 0xC0000000) >> 25;
-        GTE_MFC2(otz, 7);
-        z = bias + otz;
-        if (z >= last - 5) {
-          z = last - 6;
+        depthBias = (int)((flags << 19) & 0xC0000000) >> 25;
+        GTE_MFC2(averageZ, 7);
+        depth = depthBias + averageZ;
+        if (depth >= otLength - 5) {
+          depth = otLength - 6;
         }
-        ADD_PRIM(ot + z, p);
-        p += 7;
-      } while (--n);
+        ADD_PRIM(ot + depth, packet);
+        packet += sizeof(PacketG3) / sizeof(*packet);
+      } while (--count);
     }
-    gPacketNext = (u8 *)p;
+    gPacketNext = (u8 *)packet;
   }
 }
 
-/* n semi-transparent Gouraud-shaded triangles drawn as Model::DrawG3's, each
- * with a draw mode packet before it as Model::DrawF3Semi's. */
-void Model::DrawG3Semi(MeshTriG *t, SVector *v, int n) {
+/* count semi-transparent Gouraud-shaded triangles drawn as Model::DrawG3's,
+ * each with a draw mode packet before it as Model::DrawF3Semi's. */
+void Model::DrawG3Semi(MeshTriG *face, SVector *points, int count) {
   int used = gPacketNext - gPacketStart + 12;
 
-  if (used + n * 6 < gPacketSize) {
-    u_long *p = (u_long *)gPacketNext;
-    int mask = 0x7FC7E000;
-    MeshTriG *c = t;
-    SVector *v0 = &v[c->m_p01 & 0xFFFF];
-    SVector *v1 = &v[c->m_p01 >> 16];
-    int last = gOtBuffer->m_len;
+  if (used + count * 6 < gPacketSize) {
+    u_long *packet = (u_long *)gPacketNext;
+    int errorMask = GTE_FLAG_ERRORS;
+    MeshTriG *next = face;
+    SVector *point0 = &points[next->m_p01 & 0xFFFF];
+    SVector *point1 = &points[next->m_p01 >> 16];
+    int otLength = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVector *v2 = &v[c->m_p2];
+    SVector *point2 = &points[next->m_p2];
 
-    if (n) {
+    if (count) {
       do {
-        u_long *s;
+        u_long *prim;
         int flags;
-        int flag;
-        int opz;
-        int otz;
-        int bias;
-        int z;
-        u_long *cols;
-        u_long c0;
-        u_long c1;
-        u_long c2;
+        int gteFlags;
+        int area;
+        int averageZ;
+        int depthBias;
+        int depth;
+        u_long *colours;
+        u_long colour0;
+        u_long colour1;
+        u_long colour2;
 
-        GTE_LWC2(0, 0, v0);
-        GTE_LWC2(1, 4, v0);
-        GTE_LWC2(2, 0, v1);
-        GTE_LWC2(3, 4, v1);
-        GTE_LWC2(4, 0, v2);
-        GTE_LWC2(5, 4, v2);
-        t = c++;
+        GTE_LWC2(0, 0, point0);
+        GTE_LWC2(1, 4, point0);
+        GTE_LWC2(2, 0, point1);
+        GTE_LWC2(3, 4, point1);
+        GTE_LWC2(4, 0, point2);
+        GTE_LWC2(5, 4, point2);
+        face = next++;
         GTE_RTPT_B();
-        v0 = &v[c->m_p01 & 0xFFFF];
-        v1 = &v[c->m_p01 >> 16];
-        v2 = &v[c->m_p2];
-        flags = t->m_flags;
-        cols = t->m_colours;
-        c0 = cols[0];
-        c1 = cols[1];
-        c2 = cols[2];
-        GTE_CFC2(flag, 31);
-        if (flag & mask) {
+        point0 = &points[next->m_p01 & 0xFFFF];
+        point1 = &points[next->m_p01 >> 16];
+        point2 = &points[next->m_p2];
+        flags = face->m_flags;
+        colours = face->m_colours;
+        colour0 = colours[0];
+        colour1 = colours[1];
+        colour2 = colours[2];
+        GTE_CFC2(gteFlags, 31);
+        if (gteFlags & errorMask) {
           continue;
         }
         GTE_NCLIP();
-        s = p + 2;
-        p[0] = 0x08000000;
-        p[2] = 0;
-        p[1] =
+        prim = packet + 2;
+        packet[0] = 8 << GPU_TAG_LEN_SHIFT;
+        packet[2] = 0;
+        packet[1] =
             (flags & GPU_DRAW_RATE) + (GPU_DRAW_MODE << GPU_CODE_SHIFT |
                                        GPU_DRAW_TO_DISPLAY | GPU_DRAW_DITHER);
-        p[3] = c0;
-        p[5] = c1;
-        p[7] = c2;
-        GTE_MFC2(opz, 24);
-        if (opz < 0) {
+        packet[3] = colour0;
+        packet[5] = colour1;
+        packet[7] = colour2;
+        GTE_MFC2(area, 24);
+        if (area < 0) {
           if ((flags >> FaceTri::TWO_SIDED_BIT & 1) != 1) {
             continue;
           }
           if (flags & FaceTri::FLAG_DARK_BEHIND) {
-            p[3] = (c0 >> 1) + 0x19000000;
-            p[5] = c1 >> 1;
-            p[7] = c2 >> 1;
+            packet[3] = (colour0 >> 1) + (((GPU_POLY_G3 | GPU_SEMI_TRANS) >> 1)
+                                          << GPU_CODE_SHIFT);
+            packet[5] = colour1 >> 1;
+            packet[7] = colour2 >> 1;
           }
         }
-        GTE_SWC2(12, 8, s);
-        GTE_SWC2(13, 16, s);
-        GTE_SWC2(14, 24, s);
+        GTE_SWC2(12, 8, prim);
+        GTE_SWC2(13, 16, prim);
+        GTE_SWC2(14, 24, prim);
         GTE_AVSZ3();
-        bias = (int)((flags << 19) & 0xC0000000) >> 25;
-        GTE_MFC2(otz, 7);
-        z = bias + otz;
-        if (z >= last - 5) {
-          z = last - 6;
+        depthBias = (int)((flags << 19) & 0xC0000000) >> 25;
+        GTE_MFC2(averageZ, 7);
+        depth = depthBias + averageZ;
+        if (depth >= otLength - 5) {
+          depth = otLength - 6;
         }
-        ADD_PRIM(ot + z, p);
-        p += 9;
-      } while (--n);
+        ADD_PRIM(ot + depth, packet);
+        packet += 2 + sizeof(PacketG3) / sizeof(*packet);
+      } while (--count);
     }
-    gPacketNext = (u8 *)p;
+    gPacketNext = (u8 *)packet;
   }
 }
 
-/* n Gouraud-shaded quads (POLY_G4) drawn as Model::DrawF4's flat ones, all four
- * colours halved from behind. */
-void Model::DrawG4(MeshQuadG *t, SVector *v, int n) {
+/* count Gouraud-shaded quads (POLY_G4) drawn as Model::DrawF4's flat ones, all
+ * four colours halved from behind. */
+void Model::DrawG4(MeshQuadG *face, SVector *points, int count) {
   int used = gPacketNext - gPacketStart + 4;
 
-  if (used + n * 8 < gPacketSize) {
-    u_long *p = (u_long *)gPacketNext;
-    int mask = 0x7FC7E000;
-    MeshQuadG *c = t;
-    SVector *v0 = &v[c->m_p01 & 0xFFFF];
-    SVector *v1 = &v[c->m_p01 >> 16];
-    SVector *v2 = &v[c->m_p23 & 0xFFFF];
-    SVector *v3 = &v[c->m_p23 >> 16];
-    int last = gOtBuffer->m_len;
+  if (used + count * 8 < gPacketSize) {
+    u_long *packet = (u_long *)gPacketNext;
+    int errorMask = GTE_FLAG_ERRORS;
+    MeshQuadG *next = face;
+    SVector *point0 = &points[next->m_p01 & 0xFFFF];
+    SVector *point1 = &points[next->m_p01 >> 16];
+    SVector *point2 = &points[next->m_p23 & 0xFFFF];
+    SVector *point3 = &points[next->m_p23 >> 16];
+    int otLength = gOtBuffer->m_len;
     u_long *ot = gOt;
 
-    if (n) {
+    if (count) {
       do {
-        u_long *s;
-        SVector *w;
+        u_long *prim;
+        SVector *thisPoint2;
         int flags;
-        int flag;
-        int opz;
-        int otz;
-        int bias;
-        int z;
-        u_long *cols;
-        u_long c0;
-        u_long c1;
-        u_long c2;
-        u_long c3;
-        u_long *e;
+        int gteFlags;
+        int area;
+        int averageZ;
+        int depthBias;
+        int depth;
+        u_long *colours;
+        u_long colour0;
+        u_long colour1;
+        u_long colour2;
+        u_long colour3;
+        u_long *otEntry;
 
-        GTE_LWC2(0, 0, v0);
-        GTE_LWC2(1, 4, v0);
-        GTE_LWC2(2, 0, v1);
-        GTE_LWC2(3, 4, v1);
-        GTE_LWC2(4, 0, v3);
-        GTE_LWC2(5, 4, v3);
-        t = c++;
-        w = v2;
+        GTE_LWC2(0, 0, point0);
+        GTE_LWC2(1, 4, point0);
+        GTE_LWC2(2, 0, point1);
+        GTE_LWC2(3, 4, point1);
+        GTE_LWC2(4, 0, point3);
+        GTE_LWC2(5, 4, point3);
+        face = next++;
+        thisPoint2 = point2;
         GTE_RTPT_B();
-        v0 = &v[c->m_p01 & 0xFFFF];
-        v1 = &v[c->m_p01 >> 16];
-        v2 = &v[c->m_p23 & 0xFFFF];
-        v3 = &v[c->m_p23 >> 16];
-        flags = t->m_flags;
-        GTE_CFC2(flag, 31);
-        if (flag & mask) {
+        point0 = &points[next->m_p01 & 0xFFFF];
+        point1 = &points[next->m_p01 >> 16];
+        point2 = &points[next->m_p23 & 0xFFFF];
+        point3 = &points[next->m_p23 >> 16];
+        flags = face->m_flags;
+        GTE_CFC2(gteFlags, 31);
+        if (gteFlags & errorMask) {
           continue;
         }
         GTE_NCLIP();
-        s = p;
-        p[0] = 0x08000000;
-        GTE_MFC2(opz, 24);
-        GTE_SWC2(12, 8, s);
-        GTE_SWC2(13, 16, s);
-        GTE_SWC2(14, 24, s);
-        GTE_LWC2(0, 0, w);
-        GTE_LWC2(1, 4, w);
+        prim = packet;
+        packet[0] = 8 << GPU_TAG_LEN_SHIFT;
+        GTE_MFC2(area, 24);
+        GTE_SWC2(12, 8, prim);
+        GTE_SWC2(13, 16, prim);
+        GTE_SWC2(14, 24, prim);
+        GTE_LWC2(0, 0, thisPoint2);
+        GTE_LWC2(1, 4, thisPoint2);
         GTE_RTPS();
-        cols = t->m_colours;
-        c0 = cols[0];
-        c1 = cols[1];
-        c2 = cols[2];
-        c3 = cols[3];
-        GTE_CFC2(flag, 31);
-        if (flag & mask) {
+        colours = face->m_colours;
+        colour0 = colours[0];
+        colour1 = colours[1];
+        colour2 = colours[2];
+        colour3 = colours[3];
+        GTE_CFC2(gteFlags, 31);
+        if (gteFlags & errorMask) {
           continue;
         }
-        GTE_SWC2(14, 32, s);
-        if (opz < 0) {
-          int opz2;
+        GTE_SWC2(14, 32, prim);
+        if (area < 0) {
+          int secondArea;
 
           GTE_NCLIP();
-          GTE_MFC2(opz2, 24);
-          if (opz2 >= -12) {
+          GTE_MFC2(secondArea, 24);
+          if (secondArea >= -12) {
             if ((flags >> FaceTri::TWO_SIDED_BIT & 1) != 1) {
               continue;
             }
             if (flags & FaceTri::FLAG_DARK_BEHIND) {
-              c0 = (c0 >> 1) + 0x1C000000;
-              c1 >>= 1;
-              c2 >>= 1;
-              c3 >>= 1;
+              colour0 = (colour0 >> 1) + ((GPU_POLY_G4 >> 1) << GPU_CODE_SHIFT);
+              colour1 >>= 1;
+              colour2 >>= 1;
+              colour3 >>= 1;
             }
           }
         }
         GTE_AVSZ4();
-        p[1] = c0;
-        p[3] = c1;
-        p[5] = c3;
-        p[7] = c2;
-        bias = (int)((flags << 19) & 0xC0000000) >> 25;
-        GTE_MFC2(otz, 7);
-        z = bias + otz;
-        if (z >= last - 5) {
-          z = last - 6;
+        packet[1] = colour0;
+        packet[3] = colour1;
+        packet[5] = colour3;
+        packet[7] = colour2;
+        depthBias = (int)((flags << 19) & 0xC0000000) >> 25;
+        GTE_MFC2(averageZ, 7);
+        depth = depthBias + averageZ;
+        if (depth >= otLength - 5) {
+          depth = otLength - 6;
         }
-        e = ot + z;
-        ADD_PRIM(e, p);
-        p += 9;
-      } while (--n);
+        otEntry = ot + depth;
+        ADD_PRIM(otEntry, packet);
+        packet += sizeof(PacketG4) / sizeof(*packet);
+      } while (--count);
     }
-    gPacketNext = (u8 *)p;
+    gPacketNext = (u8 *)packet;
   }
 }
 
-/* n flat quads (POLY_F4) drawn as Model::DrawF3's triangles: points 0, 1 and 3
- * projected, then point 2; a quad whose first three points face away is tested
- * again on its last three. */
-void Model::DrawF4(MeshQuad *t, SVector *v, int n) {
+/* count flat quads (POLY_F4) drawn as Model::DrawF3's triangles: points 0, 1
+ * and 3 projected, then point 2; a quad whose first three points face away is
+ * tested again on its last three. */
+void Model::DrawF4(MeshQuad *face, SVector *points, int count) {
   int used = gPacketNext - gPacketStart + 4;
 
-  if (used + n * 5 < gPacketSize) {
-    u_long *p = (u_long *)gPacketNext;
-    int mask = 0x7FC7E000;
-    MeshQuad *c = t;
-    SVector *v0 = &v[c->m_p01 & 0xFFFF];
-    SVector *v1 = &v[c->m_p01 >> 16];
-    SVector *v2 = &v[c->m_p23 & 0xFFFF];
-    SVector *v3 = &v[c->m_p23 >> 16];
-    int last = gOtBuffer->m_len;
+  if (used + count * 5 < gPacketSize) {
+    u_long *packet = (u_long *)gPacketNext;
+    int errorMask = GTE_FLAG_ERRORS;
+    MeshQuad *next = face;
+    SVector *point0 = &points[next->m_p01 & 0xFFFF];
+    SVector *point1 = &points[next->m_p01 >> 16];
+    SVector *point2 = &points[next->m_p23 & 0xFFFF];
+    SVector *point3 = &points[next->m_p23 >> 16];
+    int otLength = gOtBuffer->m_len;
     u_long *ot = gOt;
 
-    if (n) {
+    if (count) {
       do {
-        u_long *s;
-        SVector *w;
+        u_long *prim;
+        SVector *thisPoint2;
         int flags;
-        int flag;
-        int opz;
-        int otz;
-        int bias;
-        int z;
-        u_long col;
+        int gteFlags;
+        int area;
+        int averageZ;
+        int depthBias;
+        int depth;
+        u_long colour;
 
-        GTE_LWC2(0, 0, v0);
-        GTE_LWC2(1, 4, v0);
-        GTE_LWC2(2, 0, v1);
-        GTE_LWC2(3, 4, v1);
-        GTE_LWC2(4, 0, v3);
-        GTE_LWC2(5, 4, v3);
-        t = c++;
-        w = v2;
+        GTE_LWC2(0, 0, point0);
+        GTE_LWC2(1, 4, point0);
+        GTE_LWC2(2, 0, point1);
+        GTE_LWC2(3, 4, point1);
+        GTE_LWC2(4, 0, point3);
+        GTE_LWC2(5, 4, point3);
+        face = next++;
+        thisPoint2 = point2;
         GTE_RTPT_B();
-        v0 = &v[c->m_p01 & 0xFFFF];
-        v1 = &v[c->m_p01 >> 16];
-        v2 = &v[c->m_p23 & 0xFFFF];
-        v3 = &v[c->m_p23 >> 16];
-        flags = t->m_flags;
-        GTE_CFC2(flag, 31);
-        if (flag & mask) {
+        point0 = &points[next->m_p01 & 0xFFFF];
+        point1 = &points[next->m_p01 >> 16];
+        point2 = &points[next->m_p23 & 0xFFFF];
+        point3 = &points[next->m_p23 >> 16];
+        flags = face->m_flags;
+        GTE_CFC2(gteFlags, 31);
+        if (gteFlags & errorMask) {
           continue;
         }
         GTE_NCLIP();
-        s = p;
-        p[0] = 0x05000000;
-        GTE_MFC2(opz, 24);
-        GTE_SWC2(12, 8, s);
-        GTE_SWC2(13, 12, s);
-        GTE_SWC2(14, 16, s);
-        GTE_LWC2(0, 0, w);
-        GTE_LWC2(1, 4, w);
+        prim = packet;
+        packet[0] = 5 << GPU_TAG_LEN_SHIFT;
+        GTE_MFC2(area, 24);
+        GTE_SWC2(12, 8, prim);
+        GTE_SWC2(13, 12, prim);
+        GTE_SWC2(14, 16, prim);
+        GTE_LWC2(0, 0, thisPoint2);
+        GTE_LWC2(1, 4, thisPoint2);
         GTE_RTPS();
-        col = t->m_colour;
-        p[1] = col;
-        GTE_CFC2(flag, 31);
-        if (flag & mask) {
+        colour = face->m_colour;
+        packet[1] = colour;
+        GTE_CFC2(gteFlags, 31);
+        if (gteFlags & errorMask) {
           continue;
         }
-        GTE_SWC2(14, 20, s);
-        if (opz < 0) {
-          int opz2;
+        GTE_SWC2(14, 20, prim);
+        if (area < 0) {
+          int secondArea;
 
           GTE_NCLIP();
-          GTE_MFC2(opz2, 24);
-          if (opz2 >= -12) {
+          GTE_MFC2(secondArea, 24);
+          if (secondArea >= -12) {
             if ((flags >> FaceTri::TWO_SIDED_BIT & 1) != 1) {
               continue;
             }
             if (flags & FaceTri::FLAG_DARK_BEHIND) {
-              p[1] = (col >> 1) + 0x14000000;
+              packet[1] =
+                  (colour >> 1) + ((GPU_POLY_F4 >> 1) << GPU_CODE_SHIFT);
             }
           }
         }
         GTE_AVSZ4();
-        bias = (int)((flags << 19) & 0xC0000000) >> 25;
-        GTE_MFC2(otz, 7);
-        z = bias + otz;
-        if (z >= last - 5) {
-          z = last - 6;
+        depthBias = (int)((flags << 19) & 0xC0000000) >> 25;
+        GTE_MFC2(averageZ, 7);
+        depth = depthBias + averageZ;
+        if (depth >= otLength - 5) {
+          depth = otLength - 6;
         }
-        ADD_PRIM(ot + z, p);
-        p += 6;
-      } while (--n);
+        ADD_PRIM(ot + depth, packet);
+        packet += sizeof(PacketF4) / sizeof(*packet);
+      } while (--count);
     }
-    gPacketNext = (u8 *)p;
+    gPacketNext = (u8 *)packet;
   }
 }
 
@@ -1059,25 +1066,26 @@ void Model::DrawF4(MeshQuad *t, SVector *v, int n) {
 /* The game's code built with GCC 2.91.66, mostly GTE code marked
  * hand-written (docs/matching/issue-54-langimg-chunk53.md). */
 
-typedef void (*CellDrawFn)(FaceQuad *f, SVector *v, int n, s8 *c);
+typedef void (*CellDrawFn)(FaceQuad *faces, SVector *points, int count,
+                           s8 *codes);
 // The drawing functions by kind (Model::DrawCells's)
-extern CellDrawFn gModelDrawByKindCell[25];
-typedef void (*FaceDrawFn)(FaceQuad *f, SVector *v, int n);
+extern CellDrawFn gModelDrawByKindCell[Model::KIND_COUNT];
+typedef void (*FaceDrawFn)(FaceQuad *faces, SVector *points, int count);
 // The drawing loops by kind (Model::DrawFaces's)
-extern FaceDrawFn gModelDrawByKind[25];
+extern FaceDrawFn gModelDrawByKind[Model::KIND_COUNT];
 
 /* A model's shaded quads (POLY_G4) behind a draw mode (its transparency from
  * the face's flags) projected, culled and added to the ordering table;
  * semi-transparent faces get their colours halved. */
-void Model::DrawG4Semi(FaceQuadG *f, SVector *v, int n) {
-  u32 *p0 = (u32 *)gPacketNext;
+void Model::DrawG4Semi(FaceQuadG *face, SVector *points, int count) {
+  u32 *first = (u32 *)gPacketNext;
   int used = gPacketNext - gPacketStart + 12;
 
-  if (used + n * 8 < gPacketSize) {
-    u32 *p = p0;
-    int mask;
-    FaceQuadG *g;
-    u32 i;
+  if (used + count * 8 < gPacketSize) {
+    u32 *packet = first;
+    int errorMask;
+    FaceQuadG *next;
+    u32 nextP01;
 
     // the mask's halves around the face pointer's copy, as the original's:
     // the high half set first and hidden by OPAQUE, so CSE doesn't fold
@@ -1085,77 +1093,79 @@ void Model::DrawG4Semi(FaceQuadG *f, SVector *v, int n) {
     // Combine puts the constant into the asm's input, so reload loads it
     // just before the asm: the OPAQUE goes before the copy to keep the
     // lui there
-    mask = 0x7FC70000;
-    OPAQUE(mask);
-    g = f;
-    mask |= 0xE000;
-    i = g->m_p01;
-    u32 j = g->m_p23;
+    errorMask = GTE_FLAG_ERRORS_BUT_SCREEN;
+    OPAQUE(errorMask);
+    next = face;
+    errorMask |= GTE_FLAG_SCREEN;
+    nextP01 = next->m_p01;
+    u32 nextP23 = next->m_p23;
     u_long *ot = gOt;
-    SVector *a = v + (i & 0xFFFF);
-    SVector *b = v + (i >> 16);
-    SVector *d = v + (j & 0xFFFF);
-    int len;
-    SVector *c;
+    SVector *point0 = points + (nextP01 & 0xFFFF);
+    SVector *point1 = points + (nextP01 >> 16);
+    SVector *point2 = points + (nextP23 & 0xFFFF);
+    int otLength;
+    SVector *point3;
 
-    len = gOtBuffer->m_len;
-    c = v + (j >> 16);
+    otLength = gOtBuffer->m_len;
+    point3 = points + (nextP23 >> 16);
 
-    for (; n != 0; n--) {
-      u32 c0, c1, c2, c3;
-      int fl, z, m, s;
-      int k;
-      u32 *col;
-      u32 *q;
-      SVector *e;
+    for (; count != 0; count--) {
+      u32 colour0, colour1, colour2, colour3;
+      int gteFlags, depth, secondHalf, area;
+      int flags;
+      u32 *colours;
+      u32 *prim;
+      SVector *thisPoint2;
 
-      GTE_LDV3(a, b, c);
-      f = g;
-      g = f + 1;
-      e = d;
+      GTE_LDV3(point0, point1, point3);
+      face = next;
+      next = face + 1;
+      thisPoint2 = point2;
       GTE_RTPT_B();
-      i = g->m_p01;
-      u32 j = g->m_p23;
-      k = f->m_flags;
-      a = v + (i & 0xFFFF);
-      b = v + (i >> 16);
-      d = v + (j & 0xFFFF);
-      c = v + (j >> 16);
-      GTE_CFC2(fl, 31);
-      if (fl & mask) {
+      nextP01 = next->m_p01;
+      u32 nextP23 = next->m_p23;
+      flags = face->m_flags;
+      point0 = points + (nextP01 & 0xFFFF);
+      point1 = points + (nextP01 >> 16);
+      point2 = points + (nextP23 & 0xFFFF);
+      point3 = points + (nextP23 >> 16);
+      GTE_CFC2(gteFlags, 31);
+      if (gteFlags & errorMask) {
         continue;
       }
       GTE_NCLIP();
-      q = p + 2;
-      p[0] = 0xA000000;
-      p[2] = 0;
-      p[1] = (k & GPU_DRAW_RATE) + (GPU_DRAW_MODE << GPU_CODE_SHIFT |
-                                    GPU_DRAW_TO_DISPLAY | GPU_DRAW_DITHER);
-      GTE_MFC2(s, 24);
-      GTE_STSXY3(q, 8, 16, 24);
-      GTE_LWC2(0, 0, e);
-      GTE_LWC2(1, 4, e);
+      prim = packet + 2;
+      packet[0] = 10 << GPU_TAG_LEN_SHIFT;
+      packet[2] = 0;
+      packet[1] =
+          (flags & GPU_DRAW_RATE) + (GPU_DRAW_MODE << GPU_CODE_SHIFT |
+                                     GPU_DRAW_TO_DISPLAY | GPU_DRAW_DITHER);
+      GTE_MFC2(area, 24);
+      GTE_STSXY3(prim, 8, 16, 24);
+      GTE_LWC2(0, 0, thisPoint2);
+      GTE_LWC2(1, 4, thisPoint2);
       GTE_RTPS();
-      col = f->m_colours;
-      c0 = col[0];
-      c1 = col[1];
-      c2 = col[2];
-      c3 = col[3];
-      GTE_CFC2(m, 31);
-      if (m & mask) {
+      colours = face->m_colours;
+      colour0 = colours[0];
+      colour1 = colours[1];
+      colour2 = colours[2];
+      colour3 = colours[3];
+      GTE_CFC2(secondHalf, 31);
+      if (secondHalf & errorMask) {
         continue;
       }
-      GTE_SWC2(14, 32, q);
-      if (s < 0) {
+      GTE_SWC2(14, 32, prim);
+      if (area < 0) {
         GTE_NCLIP();
-        GTE_MFC2(m, 24);
-        if (m >= -12) {
-          if ((k >> FaceTri::TWO_SIDED_BIT) & 1) {
-            if (k & FaceTri::FLAG_DARK_BEHIND) {
-              c0 = (c0 >> 1) + 0x1D000000;
-              c1 >>= 1;
-              c2 >>= 1;
-              c3 >>= 1;
+        GTE_MFC2(secondHalf, 24);
+        if (secondHalf >= -12) {
+          if ((flags >> FaceTri::TWO_SIDED_BIT) & 1) {
+            if (flags & FaceTri::FLAG_DARK_BEHIND) {
+              colour0 = (colour0 >> 1) + (((GPU_POLY_G4 | GPU_SEMI_TRANS) >> 1)
+                                          << GPU_CODE_SHIFT);
+              colour1 >>= 1;
+              colour2 >>= 1;
+              colour3 >>= 1;
             }
           } else {
             continue;
@@ -1164,117 +1174,117 @@ void Model::DrawG4Semi(FaceQuadG *f, SVector *v, int n) {
       }
       GTE_AVSZ4();
       {
-        int oz;
-        int bz = (int)((k << 19) & 0xC0000000) >> 25;
+        int averageZ;
+        int depthBias = (int)((flags << 19) & 0xC0000000) >> 25;
 
-        q[1] = c0;
-        q[3] = c1;
-        q[5] = c3;
-        q[7] = c2;
-        GTE_MFC2(oz, 7);
-        z = bz + oz;
+        prim[1] = colour0;
+        prim[3] = colour1;
+        prim[5] = colour3;
+        prim[7] = colour2;
+        GTE_MFC2(averageZ, 7);
+        depth = depthBias + averageZ;
       }
-      if (z >= len - 5) {
-        z = len - 6;
+      if (depth >= otLength - 5) {
+        depth = otLength - 6;
       }
-      ADD_PRIM(ot + z, p);
-      p += 11;
+      ADD_PRIM(ot + depth, packet);
+      packet += 2 + sizeof(PacketG4) / sizeof(*packet);
     }
-    gPacketNext = (u8 *)p;
+    gPacketNext = (u8 *)packet;
   }
 }
 
 /* A model's shaded textured triangles (POLY_GT3) projected, culled and added
  * to the ordering table: Model::DrawFT3's loop with three colours. */
-void Model::DrawGT3(FaceTriG *f, SVector *v, int n) {
-  u32 *p = (u32 *)gPacketNext;
+void Model::DrawGT3(FaceTriG *face, SVector *points, int count) {
+  u32 *packet = (u32 *)gPacketNext;
   int used = gPacketNext - gPacketStart + 4;
 
-  if (used + n * 9 < gPacketSize) {
-    int mask = 0x7FC7E000;
-    FaceTriG *g = f;
-    u32 i = g->m_p01;
-    int len = gOtBuffer->m_len;
+  if (used + count * 9 < gPacketSize) {
+    int errorMask = GTE_FLAG_ERRORS;
+    FaceTriG *next = face;
+    u32 nextP01 = next->m_p01;
+    int otLength = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVector *a = v + (i & 0xFFFF);
-    SVector *b = v + (i >> 16);
-    SVector *c = v + g->m_p2;
+    SVector *point0 = points + (nextP01 & 0xFFFF);
+    SVector *point1 = points + (nextP01 >> 16);
+    SVector *point2 = points + next->m_p2;
 
-    for (; n != 0; n--) {
-      int fl, z;
-      u32 k;
-      u32 *col;
-      u32 *q;
+    for (; count != 0; count--) {
+      int gteFlags, depth;
+      u32 flags;
+      u32 *colours;
+      u32 *prim;
 
-      GTE_LDV3(a, b, c);
-      f = g;
-      g = f + 1;
+      GTE_LDV3(point0, point1, point2);
+      face = next;
+      next = face + 1;
       GTE_RTPT_B();
-      i = g->m_p01;
-      k = f->m_flags;
-      a = v + (i & 0xFFFF);
-      b = v + (i >> 16);
-      c = v + g->m_p2;
-      col = f->m_colours;
+      nextP01 = next->m_p01;
+      flags = face->m_flags;
+      point0 = points + (nextP01 & 0xFFFF);
+      point1 = points + (nextP01 >> 16);
+      point2 = points + next->m_p2;
+      colours = face->m_colours;
       {
-        u32 c0 = col[0];
-        u32 c1 = col[1];
-        u32 c2 = col[2];
+        u32 colour0 = colours[0];
+        u32 colour1 = colours[1];
+        u32 colour2 = colours[2];
 
-        GTE_CFC2(fl, 31);
-        if (fl & mask) {
+        GTE_CFC2(gteFlags, 31);
+        if (gteFlags & errorMask) {
           continue;
         }
         GTE_NCLIP();
-        q = p;
-        p[0] = 0x9000000;
-        p[7] = c2;
-        p[1] = c0;
-        p[4] = c1;
+        prim = packet;
+        packet[0] = 9 << GPU_TAG_LEN_SHIFT;
+        packet[7] = colour2;
+        packet[1] = colour0;
+        packet[4] = colour1;
       }
-      if (!((k >> FaceTri::TWO_SIDED_BIT) & 1)) {
-        GTE_MFC2(fl, 24);
-        if (fl < 0) {
+      if (!((flags >> FaceTri::TWO_SIDED_BIT) & 1)) {
+        GTE_MFC2(gteFlags, 24);
+        if (gteFlags < 0) {
           continue;
         }
       }
-      GTE_STSXY3(q, 8, 20, 32);
+      GTE_STSXY3(prim, 8, 20, 32);
       GTE_AVSZ3();
       {
-        int uv0 = gModelPalette + f->m_uv0;
-        int uv1 = f->m_uv1;
-        u16 uv2 = f->m_uv2;
-        int oz;
-        int bz;
+        int uv0 = gModelPalette + face->m_uv0;
+        int uv1 = face->m_uv1;
+        u16 uv2 = face->m_uv2;
+        int averageZ;
+        int depthBias;
 
-        p[3] = uv0;
-        bz = (int)((k << 19) & 0xC0000000) >> 25;
-        p[6] = uv1;
-        *(u16 *)&p[9] = uv2;
-        GTE_MFC2(oz, 7);
-        z = bz + oz;
+        packet[3] = uv0;
+        depthBias = (int)((flags << 19) & 0xC0000000) >> 25;
+        packet[6] = uv1;
+        *(u16 *)&packet[9] = uv2;
+        GTE_MFC2(averageZ, 7);
+        depth = depthBias + averageZ;
       }
-      if (z >= len - 5) {
-        z = len - 6;
+      if (depth >= otLength - 5) {
+        depth = otLength - 6;
       }
-      ADD_PRIM(ot + z, p);
-      p += 10;
+      ADD_PRIM(ot + depth, packet);
+      packet += sizeof(PacketGT3) / sizeof(*packet);
     }
-    gPacketNext = (u8 *)p;
+    gPacketNext = (u8 *)packet;
   }
 }
 
 /* A model's shaded textured quads (POLY_GT4): Model::DrawFT4's loop with four
  * colours. */
-void Model::DrawGT4(FaceQuadG *f, SVector *v, int n) {
-  u32 *p0 = (u32 *)gPacketNext;
+void Model::DrawGT4(FaceQuadG *face, SVector *points, int count) {
+  u32 *first = (u32 *)gPacketNext;
   int used = gPacketNext - gPacketStart + 4;
 
-  if (used + n * 7 < gPacketSize) {
-    u32 *p = p0;
-    int mask;
-    FaceQuadG *g;
-    u32 i;
+  if (used + count * 7 < gPacketSize) {
+    u32 *packet = first;
+    int errorMask;
+    FaceQuadG *next;
+    u32 nextP01;
 
     // the mask's halves around the face pointer's copy, as the original's:
     // the high half set first and hidden by OPAQUE, so CSE doesn't fold
@@ -1282,103 +1292,103 @@ void Model::DrawGT4(FaceQuadG *f, SVector *v, int n) {
     // Combine puts the constant into the asm's input, so reload loads it
     // just before the asm: the OPAQUE goes before the copy to keep the
     // lui there
-    mask = 0x7FC70000;
-    OPAQUE(mask);
-    g = f;
-    mask |= 0xE000;
-    i = g->m_p01;
-    u32 j = g->m_p23;
-    int len = gOtBuffer->m_len;
+    errorMask = GTE_FLAG_ERRORS_BUT_SCREEN;
+    OPAQUE(errorMask);
+    next = face;
+    errorMask |= GTE_FLAG_SCREEN;
+    nextP01 = next->m_p01;
+    u32 nextP23 = next->m_p23;
+    int otLength = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVector *a = v + (i & 0xFFFF);
-    SVector *b = v + (i >> 16);
-    SVector *d = v + (j & 0xFFFF);
-    SVector *c;
+    SVector *point0 = points + (nextP01 & 0xFFFF);
+    SVector *point1 = points + (nextP01 >> 16);
+    SVector *point2 = points + (nextP23 & 0xFFFF);
+    SVector *point3;
 
-    c = v + (j >> 16);
+    point3 = points + (nextP23 >> 16);
 
-    for (; n != 0; n--) {
-      u32 c0, c1, c2, c3;
-      int fl, z, m, s;
-      u32 k;
-      u32 *col;
-      u32 *q;
-      SVector *e;
+    for (; count != 0; count--) {
+      u32 colour0, colour1, colour2, colour3;
+      int gteFlags, depth, secondHalf, area;
+      u32 flags;
+      u32 *colours;
+      u32 *prim;
+      SVector *thisPoint2;
 
-      GTE_LDV3(a, b, c);
-      f = g;
-      g = f + 1;
-      e = d;
+      GTE_LDV3(point0, point1, point3);
+      face = next;
+      next = face + 1;
+      thisPoint2 = point2;
       GTE_RTPT_B();
-      i = g->m_p01;
-      u32 j = g->m_p23;
-      k = f->m_flags;
-      a = v + (i & 0xFFFF);
-      b = v + (i >> 16);
-      d = v + (j & 0xFFFF);
-      c = v + (j >> 16);
-      GTE_CFC2(fl, 31);
-      if (fl & mask) {
+      nextP01 = next->m_p01;
+      u32 nextP23 = next->m_p23;
+      flags = face->m_flags;
+      point0 = points + (nextP01 & 0xFFFF);
+      point1 = points + (nextP01 >> 16);
+      point2 = points + (nextP23 & 0xFFFF);
+      point3 = points + (nextP23 >> 16);
+      GTE_CFC2(gteFlags, 31);
+      if (gteFlags & errorMask) {
         continue;
       }
       GTE_NCLIP();
-      q = p;
-      p[0] = 0xC000000;
+      prim = packet;
+      packet[0] = 12 << GPU_TAG_LEN_SHIFT;
       {
-        int uv0 = gModelPalette + f->m_uv0;
-        int uv1 = f->m_uv1;
-        u16 uv3 = f->m_uv3;
-        u16 uv2 = f->m_uv2;
-        p[3] = uv0;
-        p[6] = uv1;
-        *(u16 *)&p[12] = uv3;
-        *(u16 *)&p[9] = uv2;
+        int uv0 = gModelPalette + face->m_uv0;
+        int uv1 = face->m_uv1;
+        u16 uv3 = face->m_uv3;
+        u16 uv2 = face->m_uv2;
+        packet[3] = uv0;
+        packet[6] = uv1;
+        *(u16 *)&packet[12] = uv3;
+        *(u16 *)&packet[9] = uv2;
       }
-      GTE_MFC2(s, 24);
-      GTE_STSXY3(q, 8, 20, 32);
-      GTE_LWC2(0, 0, e);
-      GTE_LWC2(1, 4, e);
+      GTE_MFC2(area, 24);
+      GTE_STSXY3(prim, 8, 20, 32);
+      GTE_LWC2(0, 0, thisPoint2);
+      GTE_LWC2(1, 4, thisPoint2);
       GTE_RTPS();
-      col = f->m_colours;
+      colours = face->m_colours;
       {
-        c0 = col[0];
-        c1 = col[1];
-        c2 = col[2];
-        c3 = col[3];
+        colour0 = colours[0];
+        colour1 = colours[1];
+        colour2 = colours[2];
+        colour3 = colours[3];
 
-        GTE_CFC2(m, 31);
-        if (m & mask) {
+        GTE_CFC2(secondHalf, 31);
+        if (secondHalf & errorMask) {
           continue;
         }
-        GTE_SWC2(14, 44, q);
-        if (!((k >> FaceTri::TWO_SIDED_BIT) & 1)) {
-          if (s < 0) {
+        GTE_SWC2(14, 44, prim);
+        if (!((flags >> FaceTri::TWO_SIDED_BIT) & 1)) {
+          if (area < 0) {
             GTE_NCLIP();
-            GTE_MFC2(m, 24);
-            if (m >= -12) {
+            GTE_MFC2(secondHalf, 24);
+            if (secondHalf >= -12) {
               continue;
             }
           }
         }
         GTE_AVSZ4();
         {
-          int oz;
-          int bz = (int)((k << 19) & 0xC0000000) >> 25;
-          p[1] = c0;
-          p[4] = c1;
-          p[7] = c3;
-          p[10] = c2;
-          GTE_MFC2(oz, 7);
-          z = bz + oz;
+          int averageZ;
+          int depthBias = (int)((flags << 19) & 0xC0000000) >> 25;
+          packet[1] = colour0;
+          packet[4] = colour1;
+          packet[7] = colour3;
+          packet[10] = colour2;
+          GTE_MFC2(averageZ, 7);
+          depth = depthBias + averageZ;
         }
       }
-      if (z >= len - 5) {
-        z = len - 6;
+      if (depth >= otLength - 5) {
+        depth = otLength - 6;
       }
-      ADD_PRIM(ot + z, p);
-      p += 13;
+      ADD_PRIM(ot + depth, packet);
+      packet += sizeof(PacketGT4) / sizeof(*packet);
     }
-    gPacketNext = (u8 *)p;
+    gPacketNext = (u8 *)packet;
   }
 }
 
@@ -1388,87 +1398,87 @@ void Model::DrawGT4(FaceQuadG *f, SVector *v, int n) {
  * coordinates stored through a copy of the packet pointer (`q = p` after the
  * nclip), and the depth limit written in the test (`len - 5`, which
  * -fmove-all-movables hoists to a saved register). */
-void Model::DrawFT3(FaceTri *f, SVector *v, int n) {
-  u32 *p = (u32 *)gPacketNext;
+void Model::DrawFT3(FaceTri *face, SVector *points, int count) {
+  u32 *packet = (u32 *)gPacketNext;
   int used = gPacketNext - gPacketStart + 4;
 
-  if (used + n * 7 < gPacketSize) {
-    int mask = 0x7FC7E000;
-    FaceTri *g = f;
-    u32 i = g->m_p01;
-    int len = gOtBuffer->m_len;
+  if (used + count * 7 < gPacketSize) {
+    int errorMask = GTE_FLAG_ERRORS;
+    FaceTri *next = face;
+    u32 nextP01 = next->m_p01;
+    int otLength = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVector *a = v + (i & 0xFFFF);
-    SVector *b = v + (i >> 16);
-    SVector *c = v + g->m_p2;
+    SVector *point0 = points + (nextP01 & 0xFFFF);
+    SVector *point1 = points + (nextP01 >> 16);
+    SVector *point2 = points + next->m_p2;
 
-    for (; n != 0; n--) {
-      int fl, z;
-      u32 col, k;
-      u32 *q;
+    for (; count != 0; count--) {
+      int gteFlags, depth;
+      u32 colour, flags;
+      u32 *prim;
 
-      GTE_LDV3(a, b, c);
-      f = g;
-      g = f + 1;
+      GTE_LDV3(point0, point1, point2);
+      face = next;
+      next = face + 1;
       GTE_RTPT_B();
-      i = g->m_p01;
-      k = f->m_flags;
-      a = v + (i & 0xFFFF);
-      b = v + (i >> 16);
-      c = v + g->m_p2;
-      col = f->m_colour;
-      GTE_CFC2(fl, 31);
-      if (fl & mask) {
+      nextP01 = next->m_p01;
+      flags = face->m_flags;
+      point0 = points + (nextP01 & 0xFFFF);
+      point1 = points + (nextP01 >> 16);
+      point2 = points + next->m_p2;
+      colour = face->m_colour;
+      GTE_CFC2(gteFlags, 31);
+      if (gteFlags & errorMask) {
         continue;
       }
       GTE_NCLIP();
-      q = p;
-      p[0] = 0x7000000;
-      p[1] = col;
+      prim = packet;
+      packet[0] = 7 << GPU_TAG_LEN_SHIFT;
+      packet[1] = colour;
       {
-        int uv0 = gModelPalette + f->m_uv0;
-        int uv1 = f->m_uv1;
-        u16 uv2 = f->m_uv2;
-        p[3] = uv0;
-        p[5] = uv1;
-        *(u16 *)&p[7] = uv2;
+        int uv0 = gModelPalette + face->m_uv0;
+        int uv1 = face->m_uv1;
+        u16 uv2 = face->m_uv2;
+        packet[3] = uv0;
+        packet[5] = uv1;
+        *(u16 *)&packet[7] = uv2;
       }
-      if (!((k >> FaceTri::TWO_SIDED_BIT) & 1)) {
-        GTE_MFC2(fl, 24);
-        if (fl < 0) {
+      if (!((flags >> FaceTri::TWO_SIDED_BIT) & 1)) {
+        GTE_MFC2(gteFlags, 24);
+        if (gteFlags < 0) {
           continue;
         }
       }
-      GTE_STSXY3(q, 8, 16, 24);
+      GTE_STSXY3(prim, 8, 16, 24);
       GTE_AVSZ3();
       {
-        int oz;
-        int bz = (int)((k << 19) & 0xC0000000) >> 25;
-        GTE_MFC2(oz, 7);
-        z = bz + oz;
+        int averageZ;
+        int depthBias = (int)((flags << 19) & 0xC0000000) >> 25;
+        GTE_MFC2(averageZ, 7);
+        depth = depthBias + averageZ;
       }
-      if (z >= len - 5) {
-        z = len - 6;
+      if (depth >= otLength - 5) {
+        depth = otLength - 6;
       }
-      ADD_PRIM(ot + z, p);
-      p += 8;
+      ADD_PRIM(ot + depth, packet);
+      packet += sizeof(PacketFT3) / sizeof(*packet);
     }
-    gPacketNext = (u8 *)p;
+    gPacketNext = (u8 *)packet;
   }
 }
 
 /* A model's flat textured quads (POLY_FT4) projected, culled and added to the
  * ordering table: the first three vertices through rtpt, the fourth through
  * rtps, a quad culled when both its halves face away (unless two-sided). */
-void Model::DrawFT4(FaceQuad *f, SVector *v, int n) {
-  u32 *p0 = (u32 *)gPacketNext;
+void Model::DrawFT4(FaceQuad *face, SVector *points, int count) {
+  u32 *first = (u32 *)gPacketNext;
   int used = gPacketNext - gPacketStart + 4;
 
-  if (used + n * 9 < gPacketSize) {
-    u32 *p = p0;
-    int mask;
-    FaceQuad *g;
-    u32 i;
+  if (used + count * 9 < gPacketSize) {
+    u32 *packet = first;
+    int errorMask;
+    FaceQuad *next;
+    u32 nextP01;
 
     // the mask's halves around the face pointer's copy, as the original's:
     // the high half set first and hidden by OPAQUE, so CSE doesn't fold
@@ -1476,90 +1486,90 @@ void Model::DrawFT4(FaceQuad *f, SVector *v, int n) {
     // Combine puts the constant into the asm's input, so reload loads it
     // just before the asm: the OPAQUE goes before the copy to keep the
     // lui there
-    mask = 0x7FC70000;
-    OPAQUE(mask);
-    g = f;
-    mask |= 0xE000;
-    i = g->m_p01;
-    u32 j = g->m_p23;
-    int len = gOtBuffer->m_len;
+    errorMask = GTE_FLAG_ERRORS_BUT_SCREEN;
+    OPAQUE(errorMask);
+    next = face;
+    errorMask |= GTE_FLAG_SCREEN;
+    nextP01 = next->m_p01;
+    u32 nextP23 = next->m_p23;
+    int otLength = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVector *a = v + (i & 0xFFFF);
-    SVector *b = v + (i >> 16);
-    SVector *d = v + (j & 0xFFFF);
-    SVector *c;
+    SVector *point0 = points + (nextP01 & 0xFFFF);
+    SVector *point1 = points + (nextP01 >> 16);
+    SVector *point2 = points + (nextP23 & 0xFFFF);
+    SVector *point3;
 
-    c = v + (j >> 16);
+    point3 = points + (nextP23 >> 16);
 
-    for (; n != 0; n--) {
-      int fl, z, m, s;
-      u32 k;
-      u32 *q;
-      SVector *e;
+    for (; count != 0; count--) {
+      int gteFlags, depth, secondHalf, area;
+      u32 flags;
+      u32 *prim;
+      SVector *thisPoint2;
 
-      GTE_LDV3(a, b, c);
-      f = g;
-      g = f + 1;
-      e = d;
+      GTE_LDV3(point0, point1, point3);
+      face = next;
+      next = face + 1;
+      thisPoint2 = point2;
       GTE_RTPT_B();
-      i = g->m_p01;
-      u32 j = g->m_p23;
-      k = f->m_flags;
-      a = v + (i & 0xFFFF);
-      b = v + (i >> 16);
-      d = v + (j & 0xFFFF);
-      c = v + (j >> 16);
-      GTE_CFC2(fl, 31);
-      if (fl & mask) {
+      nextP01 = next->m_p01;
+      u32 nextP23 = next->m_p23;
+      flags = face->m_flags;
+      point0 = points + (nextP01 & 0xFFFF);
+      point1 = points + (nextP01 >> 16);
+      point2 = points + (nextP23 & 0xFFFF);
+      point3 = points + (nextP23 >> 16);
+      GTE_CFC2(gteFlags, 31);
+      if (gteFlags & errorMask) {
         continue;
       }
       GTE_NCLIP();
-      p[0] = 0x9000000;
-      p[1] = f->m_colour;
-      q = p;
-      GTE_MFC2(s, 24);
-      GTE_STSXY3(q, 8, 16, 24);
-      GTE_LWC2(0, 0, e);
-      GTE_LWC2(1, 4, e);
+      packet[0] = 9 << GPU_TAG_LEN_SHIFT;
+      packet[1] = face->m_colour;
+      prim = packet;
+      GTE_MFC2(area, 24);
+      GTE_STSXY3(prim, 8, 16, 24);
+      GTE_LWC2(0, 0, thisPoint2);
+      GTE_LWC2(1, 4, thisPoint2);
       GTE_RTPS();
       {
-        int uv0 = gModelPalette + f->m_uv0;
-        int uv1 = f->m_uv1;
-        u16 uv3 = f->m_uv3;
-        u16 uv2 = f->m_uv2;
-        p[3] = uv0;
-        p[5] = uv1;
-        *(u16 *)&p[9] = uv3;
-        *(u16 *)&p[7] = uv2;
+        int uv0 = gModelPalette + face->m_uv0;
+        int uv1 = face->m_uv1;
+        u16 uv3 = face->m_uv3;
+        u16 uv2 = face->m_uv2;
+        packet[3] = uv0;
+        packet[5] = uv1;
+        *(u16 *)&packet[9] = uv3;
+        *(u16 *)&packet[7] = uv2;
       }
-      GTE_CFC2(m, 31);
-      if (m & mask) {
+      GTE_CFC2(secondHalf, 31);
+      if (secondHalf & errorMask) {
         continue;
       }
-      GTE_SWC2(14, 32, q);
-      if (!((k >> FaceTri::TWO_SIDED_BIT) & 1)) {
-        if (s < 0) {
+      GTE_SWC2(14, 32, prim);
+      if (!((flags >> FaceTri::TWO_SIDED_BIT) & 1)) {
+        if (area < 0) {
           GTE_NCLIP();
-          GTE_MFC2(m, 24);
-          if (m >= -12) {
+          GTE_MFC2(secondHalf, 24);
+          if (secondHalf >= -12) {
             continue;
           }
         }
       }
       GTE_AVSZ4();
       {
-        int oz;
-        int bz = (int)((k << 19) & 0xC0000000) >> 25;
-        GTE_MFC2(oz, 7);
-        z = bz + oz;
+        int averageZ;
+        int depthBias = (int)((flags << 19) & 0xC0000000) >> 25;
+        GTE_MFC2(averageZ, 7);
+        depth = depthBias + averageZ;
       }
-      if (z >= len - 5) {
-        z = len - 6;
+      if (depth >= otLength - 5) {
+        depth = otLength - 6;
       }
-      ADD_PRIM(ot + z, p);
-      p += 10;
+      ADD_PRIM(ot + depth, packet);
+      packet += sizeof(PacketFT4) / sizeof(*packet);
     }
-    gPacketNext = (u8 *)p;
+    gPacketNext = (u8 *)packet;
   }
 }
 
@@ -1570,78 +1580,79 @@ void Model::DrawFT4(FaceQuad *f, SVector *v, int n) {
  * put back and the model's colour applied to the packets drawn
  * (Model::ApplyColour) unless it's neutral. */
 void Model::DrawFaces() {
-  u8 *pk = (u8 *)gPacketNext;
-  int z3, z4, k, n, nv, sz, same;
-  ModelMesh *d;
-  SVector *v;
-  FaceQuad *f;
-  u16 *p;
-  u16 *c;
+  u8 *firstPacket = (u8 *)gPacketNext;
+  int savedZsf3, savedZsf4, runsLeft, code, pointCount, pointsSize,
+      alreadyCopied;
+  ModelMesh *mesh;
+  SVector *points;
+  FaceQuad *faces;
+  u16 *nextCode;
+  u16 *codes;
 
-  GTE_GET_ZSF(z3, z4);
+  GTE_GET_ZSF(savedZsf3, savedZsf4);
   GTE_CTC2(m_zsf3, 29);
   GTE_CTC2(m_zsf4, 30);
-  d = m_mesh;
-  v = d->m_points;
-  nv = d->m_pointCount;
-  f = (FaceQuad *)d->m_faces;
-  sz = nv * 8;
-  c = m_codes;
-  if (sz < 0x378) {
-    int *s = (int *)v;
-    int *t = (int *)0x1F800000;
-    int nf;
+  mesh = m_mesh;
+  points = mesh->m_points;
+  pointCount = mesh->m_pointCount;
+  faces = (FaceQuad *)mesh->m_faces;
+  pointsSize = pointCount * sizeof(SVector);
+  codes = m_codes;
+  if (pointsSize < SPAD_COPY_SIZE) {
+    int *source = (int *)points;
+    int *dest = (int *)SCRATCHPAD;
+    int faceCount;
 
-    same = gModelInScratch == this;
-    v = (SVector *)0x1F800000;
-    if (!same) {
+    alreadyCopied = gModelInScratch == this;
+    points = (SVector *)SCRATCHPAD;
+    if (!alreadyCopied) {
       int i;
 
       gModelInScratch = this;
-      i = nv;
+      i = pointCount;
       do {
-        int a = s[0];
-        int b = s[1];
+        int xy = source[0];
+        int zPad = source[1];
 
-        s += 2;
-        t[0] = a;
-        t[1] = b;
-        t += 2;
+        source += 2;
+        dest[0] = xy;
+        dest[1] = zPad;
+        dest += 2;
       } while (--i);
     }
-    nf = d->m_faceCount;
-    if ((u32)(nf * 28 + sz) < 0x378) {
-      FaceQuad *fs = f;
-      FaceQuad *ft;
+    faceCount = mesh->m_faceCount;
+    if ((u32)(faceCount * sizeof(FaceQuad) + pointsSize) < SPAD_COPY_SIZE) {
+      FaceQuad *sourceFace = faces;
+      FaceQuad *destFace;
 
-      f = (FaceQuad *)(sz + 0x1F800000);
-      ft = f;
-      if (!same) {
-        int i = nf;
+      faces = (FaceQuad *)(pointsSize + SCRATCHPAD);
+      destFace = faces;
+      if (!alreadyCopied) {
+        int i = faceCount;
 
         do {
-          *ft++ = *fs++;
+          *destFace++ = *sourceFace++;
         } while (--i);
       }
     }
   }
-  p = c;
-  k = 25;
-  while ((n = *p++)) {
-    FaceDrawFn g = gModelDrawByKind[n & 0x3F];
+  nextCode = codes;
+  runsLeft = MAX_RUNS;
+  while ((code = *nextCode++)) {
+    FaceDrawFn draw = gModelDrawByKind[code & CODE_KIND_MASK];
 
-    n >>= 6;
-    if (g) {
-      g(f, v, n);
+    code >>= CODE_COUNT_SHIFT;
+    if (draw) {
+      draw(faces, points, code);
     }
-    f += n;
-    if (!--k) {
+    faces += code;
+    if (!--runsLeft) {
       break;
     }
   }
-  GTE_SET_ZSF(z3, z4);
-  if (gModelColour != 0x808080) {
-    Model::ApplyColour(pk, gModelColour);
+  GTE_SET_ZSF(savedZsf3, savedZsf4);
+  if (gModelColour != COLOUR_NEUTRAL) {
+    Model::ApplyColour(firstPacket, gModelColour);
   }
 }
 
@@ -1662,100 +1673,100 @@ void Model::DrawFaces() {
                    : "r"(p)                                                    \
                    : "$2", "$3")
 #define CTC2_REG(r, c) __asm__("ctc2 $" #r ", $" #c)
-void Model::SetMatrix(Matrix *e, int scale) {
-  Camera *c = gCamera;
+void Model::SetMatrix(Matrix *model, int scale) {
+  Camera *camera = gCamera;
   // the scratchpad's matrix: the camera's view times the model's
-  Matrix *sm = (Matrix *)0x1F8003E0;
-  Vector3 d;
+  Matrix *view = (Matrix *)(SCRATCHPAD + SPAD_MATRIX);
+  Vector3 offset;
   int x, y, z;
 
-  c->m_view.Mul(e, sm);
+  camera->m_view.Mul(model, view);
   {
-    Vector3 *mt = (Vector3 *)e->t;
-    Vector3 *et = (Vector3 *)c->m_view.t;
-    long ax = mt->vx;
-    long ay = mt->vy;
-    long az = mt->vz;
-    long bx = et->vx;
-    long by = et->vy;
-    long bz = et->vz;
+    Vector3 *modelPos = (Vector3 *)model->t;
+    Vector3 *viewPos = (Vector3 *)camera->m_view.t;
+    long modelX = modelPos->vx;
+    long modelY = modelPos->vy;
+    long modelZ = modelPos->vz;
+    long viewX = viewPos->vx;
+    long viewY = viewPos->vy;
+    long viewZ = viewPos->vz;
 
-    ax -= bx;
-    ay -= by;
-    az -= bz;
-    d.vx = ax;
-    d.vy = ay;
-    d.vz = az;
+    modelX -= viewX;
+    modelY -= viewY;
+    modelZ -= viewZ;
+    offset.vx = modelX;
+    offset.vy = modelY;
+    offset.vz = modelZ;
   }
-  d.RotateGte((Vector3 *)((Matrix *)0x1F8003E0)->t);
+  offset.RotateGte((Vector3 *)((Matrix *)(SCRATCHPAD + SPAD_MATRIX))->t);
   if (scale == 0x80000) {
-    x = sm->t[0] >> 5;
-    y = sm->t[1] >> 5;
-    z = sm->t[2] >> 5;
+    x = view->t[0] >> 5;
+    y = view->t[1] >> 5;
+    z = view->t[2] >> 5;
   } else {
-    x = MULSHIFT(sm->t[0], scale, 24);
-    y = MULSHIFT(sm->t[1], scale, 24);
-    z = MULSHIFT(sm->t[2], scale, 24);
+    x = MULSHIFT(view->t[0], scale, 24);
+    y = MULSHIFT(view->t[1], scale, 24);
+    z = MULSHIFT(view->t[2], scale, 24);
   }
-  LW_REG(2, 0, (Matrix *)0x1F8003E0);
-  LW_REG(3, 4, (Matrix *)0x1F8003E0);
+  LW_REG(2, 0, (Matrix *)(SCRATCHPAD + SPAD_MATRIX));
+  LW_REG(3, 4, (Matrix *)(SCRATCHPAD + SPAD_MATRIX));
   CTC2_REG(2, 0);
   CTC2_REG(3, 1);
-  LW_REG2(2, 8, 3, 12, (Matrix *)0x1F8003E0);
+  LW_REG2(2, 8, 3, 12, (Matrix *)(SCRATCHPAD + SPAD_MATRIX));
   CTC2_REG(2, 2);
-  LW_REG(2, 16, (Matrix *)0x1F8003E0);
+  LW_REG(2, 16, (Matrix *)(SCRATCHPAD + SPAD_MATRIX));
   CTC2_REG(3, 3);
   CTC2_REG(2, 4);
   GTE_SET_TRANS(x, y, z);
 }
 
-void Model::Draw(Matrix *e) {
-  int sp;
+void Model::Draw(Matrix *matrix) {
+  int savedSp;
 
   if (m_mesh->m_flags & ModelMesh::FLAG_ENV_MAP) {
-    Vector3 v;
+    Vector3 eye;
 
-    v.vx = e->t[0];
-    v.vy = e->t[1];
-    v.vz = e->t[2];
+    eye.vx = matrix->t[0];
+    eye.vy = matrix->t[1];
+    eye.vz = matrix->t[2];
 
-    Model::EnvMapUVs(e, &v, m_mesh->m_points, m_mesh->m_cells->m_envUVs,
+    Model::EnvMapUVs(matrix, &eye, m_mesh->m_points, m_mesh->m_cells->m_envUVs,
                      m_mesh->m_pointCount);
   }
-  Model::SetMatrix(e, m_scale);
-  sp = SetSp(0x1F8003F0);
+  Model::SetMatrix(matrix, m_scale);
+  savedSp = SetSp(SCRATCHPAD + SPAD_STACK);
   if (m_mesh->m_flags & ModelMesh::FLAG_CELLS) {
     gModelInScratch = 0;
     DrawCells();
   } else {
     DrawFaces();
   }
-  SetSp(sp);
+  SetSp(savedSp);
 }
 
-void ModelMesh::DrawFT4Faces(Matrix *e, int d) {
-  int z3, z4, k, z;
+void ModelMesh::DrawFT4Faces(Matrix *matrix, int scale) {
+  int savedZsf3, savedZsf4, farScaled, numerator;
 
-  GTE_GET_ZSF(z3, z4);
-  Model::SetMatrix(e, d);
-  k = (d >> 8) * gCamera->m_lens->m_curFar;
-  z = gCamera->m_lens->m_otLength << 16;
-  GTE_SET_ZSF(z / (k * 3), z / (k * 4));
+  GTE_GET_ZSF(savedZsf3, savedZsf4);
+  Model::SetMatrix(matrix, scale);
+  farScaled = (scale >> 8) * gCamera->m_lens->m_curFar;
+  numerator = gCamera->m_lens->m_otLength << 16;
+  GTE_SET_ZSF(numerator / (farScaled * 3), numerator / (farScaled * 4));
   Model::DrawFT4((FaceQuad *)m_faces, m_points, m_faceCount);
-  GTE_SET_ZSF(z3, z4);
+  GTE_SET_ZSF(savedZsf3, savedZsf4);
 }
 
 /* A model's flat quads (POLY_F4) behind a draw mode, as Model::DrawG4Semi's
  * with one colour (halved for semi-transparent faces). */
-void Model::DrawF4Semi(FaceQuad *f, SVector *v, int n) {
-  u32 *p0 = (u32 *)gPacketNext;
+void Model::DrawF4Semi(FaceQuad *face, SVector *points, int count) {
+  u32 *first = (u32 *)gPacketNext;
   int used = gPacketNext - gPacketStart + 12;
 
-  if (used + n * 5 < gPacketSize) {
-    u32 *p = p0;
-    int mask;
-    FaceQuad *g;
-    u32 i;
+  if (used + count * 5 < gPacketSize) {
+    u32 *packet = first;
+    int errorMask;
+    FaceQuad *next;
+    u32 nextP01;
 
     // the mask's halves around the face pointer's copy, as the original's:
     // the high half set first and hidden by OPAQUE, so CSE doesn't fold
@@ -1763,71 +1774,74 @@ void Model::DrawF4Semi(FaceQuad *f, SVector *v, int n) {
     // Combine puts the constant into the asm's input, so reload loads it
     // just before the asm: the OPAQUE goes before the copy to keep the
     // lui there
-    mask = 0x7FC70000;
-    OPAQUE(mask);
-    g = f;
-    mask |= 0xE000;
-    i = g->m_p01;
-    u32 j = g->m_p23;
+    errorMask = GTE_FLAG_ERRORS_BUT_SCREEN;
+    OPAQUE(errorMask);
+    next = face;
+    errorMask |= GTE_FLAG_SCREEN;
+    nextP01 = next->m_p01;
+    u32 nextP23 = next->m_p23;
     u_long *ot = gOt;
-    SVector *a = v + (i & 0xFFFF);
-    SVector *b = v + (i >> 16);
-    SVector *d = v + (j & 0xFFFF);
-    int len;
-    SVector *c;
+    SVector *point0 = points + (nextP01 & 0xFFFF);
+    SVector *point1 = points + (nextP01 >> 16);
+    SVector *point2 = points + (nextP23 & 0xFFFF);
+    int otLength;
+    SVector *point3;
 
-    len = gOtBuffer->m_len;
-    c = v + (j >> 16);
+    otLength = gOtBuffer->m_len;
+    point3 = points + (nextP23 >> 16);
 
-    for (; n != 0; n--) {
-      int fl, z, m, s;
-      int k;
-      u32 *q;
-      SVector *e;
+    for (; count != 0; count--) {
+      int gteFlags, depth, secondHalf, area;
+      int flags;
+      u32 *prim;
+      SVector *thisPoint2;
 
-      GTE_LDV3(a, b, c);
-      f = g;
-      g = f + 1;
-      e = d;
+      GTE_LDV3(point0, point1, point3);
+      face = next;
+      next = face + 1;
+      thisPoint2 = point2;
       GTE_RTPT_B();
-      i = g->m_p01;
-      u32 j = g->m_p23;
-      k = f->m_flags;
-      a = v + (i & 0xFFFF);
-      b = v + (i >> 16);
-      d = v + (j & 0xFFFF);
-      c = v + (j >> 16);
-      GTE_CFC2(fl, 31);
-      if (fl & mask) {
+      nextP01 = next->m_p01;
+      u32 nextP23 = next->m_p23;
+      flags = face->m_flags;
+      point0 = points + (nextP01 & 0xFFFF);
+      point1 = points + (nextP01 >> 16);
+      point2 = points + (nextP23 & 0xFFFF);
+      point3 = points + (nextP23 >> 16);
+      GTE_CFC2(gteFlags, 31);
+      if (gteFlags & errorMask) {
         continue;
       }
       GTE_NCLIP();
-      q = p + 2;
-      p[0] = 0x7000000;
-      p[2] = 0;
-      p[1] = (k & GPU_DRAW_RATE) + (GPU_DRAW_MODE << GPU_CODE_SHIFT |
-                                    GPU_DRAW_TO_DISPLAY | GPU_DRAW_DITHER);
-      GTE_MFC2(s, 24);
-      GTE_STSXY3(q, 8, 12, 16);
-      GTE_LWC2(0, 0, e);
-      GTE_LWC2(1, 4, e);
+      prim = packet + 2;
+      packet[0] = 7 << GPU_TAG_LEN_SHIFT;
+      packet[2] = 0;
+      packet[1] =
+          (flags & GPU_DRAW_RATE) + (GPU_DRAW_MODE << GPU_CODE_SHIFT |
+                                     GPU_DRAW_TO_DISPLAY | GPU_DRAW_DITHER);
+      GTE_MFC2(area, 24);
+      GTE_STSXY3(prim, 8, 12, 16);
+      GTE_LWC2(0, 0, thisPoint2);
+      GTE_LWC2(1, 4, thisPoint2);
       GTE_RTPS();
       {
-        u32 col = f->m_colour;
+        u32 colour = face->m_colour;
 
-        p[3] = col;
-        GTE_CFC2(m, 31);
-        if (m & mask) {
+        packet[3] = colour;
+        GTE_CFC2(secondHalf, 31);
+        if (secondHalf & errorMask) {
           continue;
         }
-        GTE_SWC2(14, 20, q);
-        if (s < 0) {
+        GTE_SWC2(14, 20, prim);
+        if (area < 0) {
           GTE_NCLIP();
-          GTE_MFC2(m, 24);
-          if (m > 0) {
-            if ((k >> FaceTri::TWO_SIDED_BIT) & 1) {
-              if (f->m_flags & FaceTri::FLAG_DARK_BEHIND) {
-                p[3] = (col >> 1) + 0x15000000;
+          GTE_MFC2(secondHalf, 24);
+          if (secondHalf > 0) {
+            if ((flags >> FaceTri::TWO_SIDED_BIT) & 1) {
+              if (face->m_flags & FaceTri::FLAG_DARK_BEHIND) {
+                packet[3] =
+                    (colour >> 1) +
+                    (((GPU_POLY_F4 | GPU_SEMI_TRANS) >> 1) << GPU_CODE_SHIFT);
               }
             } else {
               continue;
@@ -1837,18 +1851,18 @@ void Model::DrawF4Semi(FaceQuad *f, SVector *v, int n) {
       }
       GTE_AVSZ4();
       {
-        int oz;
-        int bz = (int)((k << 19) & 0xC0000000) >> 25;
-        GTE_MFC2(oz, 7);
-        z = bz + oz;
+        int averageZ;
+        int depthBias = (int)((flags << 19) & 0xC0000000) >> 25;
+        GTE_MFC2(averageZ, 7);
+        depth = depthBias + averageZ;
       }
-      if (z >= len - 5) {
-        z = len - 6;
+      if (depth >= otLength - 5) {
+        depth = otLength - 6;
       }
-      ADD_PRIM(ot + z, p);
-      p += 8;
+      ADD_PRIM(ot + depth, packet);
+      packet += 2 + sizeof(PacketF4) / sizeof(*packet);
     }
-    gPacketNext = (u8 *)p;
+    gPacketNext = (u8 *)packet;
   }
 }
 
@@ -1859,9 +1873,9 @@ void Model::DrawF4Semi(FaceQuad *f, SVector *v, int n) {
 // statement before the call, and the scheduler (all of priority 1, in luid
 // order) puts the pointer first. The inline's moves come out ahead of the
 // pointer's set.
-inline u16 *Frustum::CullBegin(int n, u16 *r) {
-  CullBegin(n);
-  return r;
+inline u16 *Frustum::CullBegin(int dist, u16 *codes) {
+  CullBegin(dist);
+  return codes;
 }
 
 // The table's end is ot + (m * 4 - 1), so the count's register is the one
@@ -1871,57 +1885,58 @@ void Model::DrawCells() {
   // $s2. Through the inline, the returned pointer is a pseudo of its own that
   // the loop's pointer doesn't share (a saved register more), and the object's
   // copy takes the pointer's register.
-  register Model *o asm("$2") = this;
-  int z3, z4, sh, n, m, k;
-  FaceQuad *a;
-  SVector *b;
-  s8 *c;
-  ModelMesh *d;
-  register u16 *p asm("$18");
-  int *ot;
+  register Model *model asm("$2") = this;
+  int savedZsf3, savedZsf4, cellShift, count, cellSlots, runsLeft;
+  FaceQuad *faces;
+  SVector *points;
+  s8 *codes;
+  ModelMesh *mesh;
+  register u16 *nextCode asm("$18");
+  int *cellOt;
 
-  GTE_GET_ZSF(z3, z4);
-  d = o->m_mesh;
-  a = (FaceQuad *)d->m_faces;
-  b = d->m_points;
-  p = gFrustum.CullBegin(-1, o->m_codes);
-  gFrustum.SpheresVisible(d->m_cells->m_spheres, d->m_cells->m_sphereCount,
-                          (u8 *)0x1F800008, 16);
+  GTE_GET_ZSF(savedZsf3, savedZsf4);
+  mesh = model->m_mesh;
+  faces = (FaceQuad *)mesh->m_faces;
+  points = mesh->m_points;
+  nextCode = gFrustum.CullBegin(-1, model->m_codes);
+  gFrustum.SpheresVisible(mesh->m_cells->m_spheres,
+                          mesh->m_cells->m_sphereCount,
+                          (u8 *)(SCRATCHPAD + SPAD_CELL_VISIBLE), 16);
   gFrustum.CullEnd();
-  n = d->m_cells->m_count;
-  sh = 0;
-  while (n) {
-    n >>= 1;
-    sh++;
+  count = mesh->m_cells->m_count;
+  cellShift = 0;
+  while (count) {
+    count >>= 1;
+    cellShift++;
   }
-  m = 4 << sh;
-  ot = (int *)gPacketNext;
-  *(int *)0x1F800000 = sh + 2;
-  gPacketNext = (u8 *)(ot + m * 4);
-  *(int **)0x1F800004 = ot;
-  ClearOTagR((u_long *)ot, m * 4);
+  cellSlots = 4 << cellShift;
+  cellOt = (int *)gPacketNext;
+  *(int *)(SCRATCHPAD + SPAD_CELL_SHIFT) = cellShift + 2;
+  gPacketNext = (u8 *)(cellOt + cellSlots * 4);
+  *(int **)(SCRATCHPAD + SPAD_CELL_OT) = cellOt;
+  ClearOTagR((u_long *)cellOt, cellSlots * 4);
   {
-    u32 *e = (u32 *)gOt + (gOtBuffer->m_len + gOtBuffer->m_margin);
+    u32 *sceneOtEnd = (u32 *)gOt + (gOtBuffer->m_len + gOtBuffer->m_margin);
 
-    *ot = e[-6];
-    e[-6] = (u32)(ot + (m * 4 - 1)) & 0xFFFFFF;
+    *cellOt = sceneOtEnd[-6];
+    sceneOtEnd[-6] = (u32)(cellOt + (cellSlots * 4 - 1)) & 0xFFFFFF;
   }
-  k = 25;
-  c = d->m_cells->m_codes;
-  while ((n = *p++)) {
-    CellDrawFn f = gModelDrawByKindCell[n & 0x3F];
+  runsLeft = MAX_RUNS;
+  codes = mesh->m_cells->m_codes;
+  while ((count = *nextCode++)) {
+    CellDrawFn draw = gModelDrawByKindCell[count & CODE_KIND_MASK];
 
-    n >>= 6;
-    if (f) {
-      f(a, b, n, c);
+    count >>= CODE_COUNT_SHIFT;
+    if (draw) {
+      draw(faces, points, count, codes);
     }
-    a += n;
-    c += n * 2;
-    if (!--k) {
+    faces += count;
+    codes += count * 2;
+    if (!--runsLeft) {
       break;
     }
   }
-  GTE_SET_ZSF(z3, z4);
+  GTE_SET_ZSF(savedZsf3, savedZsf4);
 }
 
 /* A model's flat textured quads (POLY_FT4) seen from the camera's cell: a face
@@ -1931,112 +1946,114 @@ void Model::DrawCells() {
  * What matched it: the face pointer a copy of the argument made after the
  * mask, the bias in the second flags' variable, the shift read before it, and
  * the table's index summed into it in one statement (all register choices). */
-void Model::DrawFT4Cell(FaceQuad *f0, SVector *v, int n, s8 *c) {
-  s8 *vis = (s8 *)0x1F800008;
-  int mask = 0x7FC7E000;
-  FaceQuad *f = f0;
-  u32 *p = (u32 *)gPacketNext;
+void Model::DrawFT4Cell(FaceQuad *faces, SVector *points, int count,
+                        s8 *codes) {
+  s8 *visible = (s8 *)(SCRATCHPAD + SPAD_CELL_VISIBLE);
+  int errorMask = GTE_FLAG_ERRORS;
+  FaceQuad *next = faces;
+  u32 *packet = (u32 *)gPacketNext;
   u32 *ot;
-  SVector *a, *b, *d, *cc;
-  u32 i, j;
+  SVector *point0, *point1, *point2, *point3;
+  u32 nextP01, nextP23;
 
-  c -= 2;
-  ot = *(u32 **)0x1F800004;
+  codes -= 2;
+  ot = *(u32 **)(SCRATCHPAD + SPAD_CELL_OT);
 again:
-  while (!vis[c[3]]) {
-    f++;
-    c += 2;
-    if (--n == 0) {
+  while (!visible[codes[3]]) {
+    next++;
+    codes += 2;
+    if (--count == 0) {
       break;
     }
   }
-  i = f->m_p01;
-  j = f->m_p23;
-  a = v + (i & 0xFFFF);
-  b = v + (i >> 16);
-  d = v + (j & 0xFFFF);
-  cc = v + (j >> 16);
-  for (; n != 0; n--) {
-    int fl, m, lvl;
-    u32 k;
-    u32 col;
-    u32 *q;
-    FaceQuad *g;
-    SVector *e;
+  nextP01 = next->m_p01;
+  nextP23 = next->m_p23;
+  point0 = points + (nextP01 & 0xFFFF);
+  point1 = points + (nextP01 >> 16);
+  point2 = points + (nextP23 & 0xFFFF);
+  point3 = points + (nextP23 >> 16);
+  for (; count != 0; count--) {
+    int gteFlags, flagsThenIndex, mipLevel;
+    u32 flags;
+    u32 colour;
+    u32 *prim;
+    FaceQuad *face;
+    SVector *thisPoint2;
 
-    if (!vis[c[3]]) {
+    if (!visible[codes[3]]) {
       goto again;
     }
-    GTE_LDV3(a, b, cc);
-    g = f;
-    f = g + 1;
-    e = d;
+    GTE_LDV3(point0, point1, point3);
+    face = next;
+    next = face + 1;
+    thisPoint2 = point2;
     GTE_RTPT_B();
-    i = f->m_p01;
-    u32 j = f->m_p23;
-    a = v + (i & 0xFFFF);
-    b = v + (i >> 16);
-    d = v + (j & 0xFFFF);
-    cc = v + (j >> 16);
-    GTE_CFC2(fl, 31);
-    c += 2;
-    if (fl & mask) {
+    nextP01 = next->m_p01;
+    u32 nextP23 = next->m_p23;
+    point0 = points + (nextP01 & 0xFFFF);
+    point1 = points + (nextP01 >> 16);
+    point2 = points + (nextP23 & 0xFFFF);
+    point3 = points + (nextP23 >> 16);
+    GTE_CFC2(gteFlags, 31);
+    codes += 2;
+    if (gteFlags & errorMask) {
       continue;
     }
-    k = g->m_flags;
-    col = g->m_colour;
-    p[0] = 0x9000000;
-    p[1] = col;
-    q = p;
+    flags = face->m_flags;
+    colour = face->m_colour;
+    packet[0] = 9 << GPU_TAG_LEN_SHIFT;
+    packet[1] = colour;
+    prim = packet;
     GTE_AVSZ3();
-    GTE_LWC2(0, 0, e);
-    GTE_LWC2(1, 4, e);
-    lvl = 0;
-    if (k & 0x200) {
-      GTE_MFC2(lvl, 7);
+    GTE_LWC2(0, 0, thisPoint2);
+    GTE_LWC2(1, 4, thisPoint2);
+    mipLevel = 0;
+    if (flags & FaceTri::FLAG_MIPMAP) {
+      GTE_MFC2(mipLevel, 7);
     }
-    GTE_STSXY3(q, 8, 16, 24);
+    GTE_STSXY3(prim, 8, 16, 24);
     GTE_RTPS_B();
     {
-      int uv0 = g->m_uv0;
-      int uv1 = *(int *)&g->m_uv1;
-      int uv2 = *(int *)&g->m_uv3;
-      int clut, tp, uv3, msk, sh;
+      int uv0 = face->m_uv0;
+      int uv1 = *(int *)&face->m_uv1;
+      int uvFourth = *(int *)&face->m_uv3;
+      int clut, tpage, uvThird, uvMask, cellShift;
 
-      GTE_CFC2(m, 31);
-      GTE_SWC2(14, 32, q);
-      lvl >>= 9;
-      if (m & mask) {
+      GTE_CFC2(flagsThenIndex, 31);
+      GTE_SWC2(14, 32, prim);
+      mipLevel >>= 9;
+      if (flagsThenIndex & errorMask) {
         continue;
       }
-      if (lvl >= 4) {
-        lvl = 3;
+      if (mipLevel >= FaceTri::MIPMAP_LEVELS) {
+        mipLevel = FaceTri::MIPMAP_LEVELS - 1;
       }
       clut = uv0 >> 16;
-      uv0 >>= lvl;
-      tp = uv1 >> 16;
-      uv1 >>= lvl;
-      uv2 >>= lvl;
-      uv3 = uv2 >> 16;
-      msk = (0xF0F0 >> lvl) | 0xF0F;
-      uv0 &= msk;
-      uv1 &= msk;
-      uv2 &= msk;
-      uv3 &= msk;
-      ((u16 *)p)[11] = tp;
-      ((u16 *)p)[7] = clut;
-      ((u16 *)p)[6] = uv0;
-      sh = *(int *)0x1F800000;
-      m = (int)((k << 19) & 0xC0000000) >> 30;
-      ((u16 *)p)[10] = uv1;
-      ((u16 *)p)[14] = uv3;
-      ((u16 *)p)[18] = uv2;
-      m = ((m + 2) << sh) + c[0] * 4 + lvl;
-      ADD_PRIM(ot + m, p);
+      uv0 >>= mipLevel;
+      tpage = uv1 >> 16;
+      uv1 >>= mipLevel;
+      uvFourth >>= mipLevel;
+      uvThird = uvFourth >> 16;
+      uvMask = (0xF0F0 >> mipLevel) | 0xF0F;
+      uv0 &= uvMask;
+      uv1 &= uvMask;
+      uvFourth &= uvMask;
+      uvThird &= uvMask;
+      ((u16 *)packet)[11] = tpage;
+      ((u16 *)packet)[7] = clut;
+      ((u16 *)packet)[6] = uv0;
+      cellShift = *(int *)(SCRATCHPAD + SPAD_CELL_SHIFT);
+      flagsThenIndex = (int)((flags << 19) & 0xC0000000) >> 30;
+      ((u16 *)packet)[10] = uv1;
+      ((u16 *)packet)[14] = uvThird;
+      ((u16 *)packet)[18] = uvFourth;
+      flagsThenIndex =
+          ((flagsThenIndex + 2) << cellShift) + codes[0] * 4 + mipLevel;
+      ADD_PRIM(ot + flagsThenIndex, packet);
     }
-    p += 10;
+    packet += sizeof(PacketFT4) / sizeof(*packet);
   }
-  gPacketNext = (u8 *)p;
+  gPacketNext = (u8 *)packet;
 }
 
 /* A model's flat textured triangles (POLY_FT3) seen from the camera's cell,
@@ -2046,195 +2063,198 @@ again:
  * original's lui), the face pointer's copy declared at the top (so it, not
  * the face pointer, is CSE's name for the face and the loop makes no
  * pointers from it), and the first face's indices read twice. */
-void Model::DrawFT3Cell(FaceTri *f0, SVector *v, int n, s8 *c) {
-  s8 *vis = (s8 *)0x1F800008;
-  int *spad = (int *)0x1F800000;
-  int mask = 0x7FC7E000;
-  FaceTri *f = f0;
-  u32 *p = (u32 *)gPacketNext;
+void Model::DrawFT3Cell(FaceTri *faces, SVector *points, int count, s8 *codes) {
+  s8 *visible = (s8 *)(SCRATCHPAD + SPAD_CELL_VISIBLE);
+  int *scratch = (int *)SCRATCHPAD;
+  int errorMask = GTE_FLAG_ERRORS;
+  FaceTri *next = faces;
+  u32 *packet = (u32 *)gPacketNext;
   u32 *ot;
-  SVector *a, *b, *cc;
-  u32 i;
-  u32 j;
-  FaceTri *g = f;
+  SVector *point0, *point1, *point2;
+  u32 nextP01;
+  u32 nextP23;
+  FaceTri *face = next;
 
-  c -= 2;
-  ot = (u32 *)spad[1];
+  codes -= 2;
+  ot = (u32 *)scratch[1];
 again:
-  while (!vis[c[3]]) {
-    f++;
-    c += 2;
-    if (--n == 0) {
+  while (!visible[codes[3]]) {
+    next++;
+    codes += 2;
+    if (--count == 0) {
       break;
     }
   }
-  a = v + (f->m_p01 & 0xFFFF);
-  b = v + (f->m_p01 >> 16);
-  cc = v + f->m_p2;
-  for (; n != 0; n--) {
-    int fl, m, lvl;
-    u32 k;
-    u32 col;
-    u32 *q;
+  point0 = points + (next->m_p01 & 0xFFFF);
+  point1 = points + (next->m_p01 >> 16);
+  point2 = points + next->m_p2;
+  for (; count != 0; count--) {
+    int gteFlags, flagsThenIndex, mipLevel;
+    u32 flags;
+    u32 colour;
+    u32 *prim;
 
-    if (!vis[c[3]]) {
+    if (!visible[codes[3]]) {
       goto again;
     }
-    GTE_LDV3(a, b, cc);
-    g = f;
-    f = g + 1;
-    c += 2;
+    GTE_LDV3(point0, point1, point2);
+    face = next;
+    next = face + 1;
+    codes += 2;
     GTE_RTPT_B();
-    i = f->m_p01;
-    j = f->m_p2;
-    k = g->m_flags;
-    p[0] = 0x7000000;
-    a = v + (i & 0xFFFF);
-    b = v + (i >> 16);
-    cc = v + j;
-    q = p;
-    GTE_CFC2(fl, 31);
-    if (fl & mask) {
+    nextP01 = next->m_p01;
+    nextP23 = next->m_p2;
+    flags = face->m_flags;
+    packet[0] = 7 << GPU_TAG_LEN_SHIFT;
+    point0 = points + (nextP01 & 0xFFFF);
+    point1 = points + (nextP01 >> 16);
+    point2 = points + nextP23;
+    prim = packet;
+    GTE_CFC2(gteFlags, 31);
+    if (gteFlags & errorMask) {
       continue;
     }
     {
-      int uv0 = g->m_uv0;
-      int uv1 = g->m_uv1;
-      int uv2 = *(int *)&g->m_uv2;
-      int clut, tp, msk, sh;
+      int uv0 = face->m_uv0;
+      int uv1 = face->m_uv1;
+      int uv2 = *(int *)&face->m_uv2;
+      int clut, tpage, uvMask, cellShift;
 
-      GTE_STSXY3(q, 8, 16, 24);
+      GTE_STSXY3(prim, 8, 16, 24);
       GTE_AVSZ3();
-      lvl = 0;
-      col = g->m_colour;
-      p[1] = col;
-      if (k & 0x200) {
-        GTE_MFC2(lvl, 7);
+      mipLevel = 0;
+      colour = face->m_colour;
+      packet[1] = colour;
+      if (flags & FaceTri::FLAG_MIPMAP) {
+        GTE_MFC2(mipLevel, 7);
       }
-      lvl >>= 9;
-      if (lvl >= 4) {
-        lvl = 3;
+      mipLevel >>= 9;
+      if (mipLevel >= FaceTri::MIPMAP_LEVELS) {
+        mipLevel = FaceTri::MIPMAP_LEVELS - 1;
       }
       clut = uv0 >> 16;
-      uv0 >>= lvl;
-      tp = uv1 >> 16;
-      uv1 >>= lvl;
-      uv2 >>= lvl;
-      msk = (0xF0F0 >> lvl) | 0xF0F;
-      uv0 &= msk;
-      uv1 &= msk;
-      uv2 &= msk;
-      ((u16 *)p)[11] = tp;
-      ((u16 *)p)[7] = clut;
-      ((u16 *)p)[6] = uv0;
-      sh = spad[0];
-      m = (int)((k << 19) & 0xC0000000) >> 30;
-      ((u16 *)p)[10] = uv1;
-      ((u16 *)p)[14] = uv2;
-      m = ((m + 2) << sh) + c[0] * 4 + lvl;
-      ADD_PRIM(ot + m, p);
+      uv0 >>= mipLevel;
+      tpage = uv1 >> 16;
+      uv1 >>= mipLevel;
+      uv2 >>= mipLevel;
+      uvMask = (0xF0F0 >> mipLevel) | 0xF0F;
+      uv0 &= uvMask;
+      uv1 &= uvMask;
+      uv2 &= uvMask;
+      ((u16 *)packet)[11] = tpage;
+      ((u16 *)packet)[7] = clut;
+      ((u16 *)packet)[6] = uv0;
+      cellShift = scratch[0];
+      flagsThenIndex = (int)((flags << 19) & 0xC0000000) >> 30;
+      ((u16 *)packet)[10] = uv1;
+      ((u16 *)packet)[14] = uv2;
+      flagsThenIndex =
+          ((flagsThenIndex + 2) << cellShift) + codes[0] * 4 + mipLevel;
+      ADD_PRIM(ot + flagsThenIndex, packet);
     }
-    p += 8;
+    packet += sizeof(PacketFT3) / sizeof(*packet);
   }
-  gPacketNext = (u8 *)p;
+  gPacketNext = (u8 *)packet;
 }
 
 /* A model's shaded textured triangles (POLY_GT3) seen from the camera's cell,
  * Model::DrawFT3Cell's loop with three colours and the mipmap always taken; the
  * packet's copy for the swc2s made after the flags' test (made before it, it
  * overlaps the flags and takes another register). */
-void Model::DrawGT3Cell(FaceTriG *f0, SVector *v, int n, s8 *c) {
-  s8 *vis = (s8 *)0x1F800008;
-  int *spad = (int *)0x1F800000;
-  int mask = 0x7FC7E000;
-  FaceTriG *f = f0;
-  u32 *p = (u32 *)gPacketNext;
+void Model::DrawGT3Cell(FaceTriG *faces, SVector *points, int count,
+                        s8 *codes) {
+  s8 *visible = (s8 *)(SCRATCHPAD + SPAD_CELL_VISIBLE);
+  int *scratch = (int *)SCRATCHPAD;
+  int errorMask = GTE_FLAG_ERRORS;
+  FaceTriG *next = faces;
+  u32 *packet = (u32 *)gPacketNext;
   u32 *ot;
-  SVector *a, *b, *cc;
-  u32 i;
-  FaceTriG *g = f;
+  SVector *point0, *point1, *point2;
+  u32 nextP01;
+  FaceTriG *face = next;
 
-  c -= 2;
-  ot = (u32 *)spad[1];
+  codes -= 2;
+  ot = (u32 *)scratch[1];
 again:
-  while (!vis[c[3]]) {
-    f++;
-    c += 2;
-    if (--n == 0) {
+  while (!visible[codes[3]]) {
+    next++;
+    codes += 2;
+    if (--count == 0) {
       break;
     }
   }
-  a = v + (f->m_p01 & 0xFFFF);
-  b = v + (f->m_p01 >> 16);
-  cc = v + f->m_p2;
-  for (; n != 0; n--) {
-    int fl, m, lvl;
-    u32 k;
-    u32 *q;
-    u32 *col;
-    u32 c0, c1, c2;
+  point0 = points + (next->m_p01 & 0xFFFF);
+  point1 = points + (next->m_p01 >> 16);
+  point2 = points + next->m_p2;
+  for (; count != 0; count--) {
+    int gteFlags, flagsThenIndex, mipLevel;
+    u32 flags;
+    u32 *prim;
+    u32 *colours;
+    u32 colour0, colour1, colour2;
 
-    if (!vis[c[3]]) {
+    if (!visible[codes[3]]) {
       goto again;
     }
-    GTE_LDV3(a, b, cc);
-    g = f;
-    f = g + 1;
-    c += 2;
+    GTE_LDV3(point0, point1, point2);
+    face = next;
+    next = face + 1;
+    codes += 2;
     GTE_RTPT_B();
-    i = f->m_p01;
-    k = g->m_flags;
-    a = v + (i & 0xFFFF);
-    b = v + (i >> 16);
-    cc = v + f->m_p2;
-    col = g->m_colours;
-    c0 = col[0];
-    c1 = col[1];
-    c2 = col[2];
-    GTE_CFC2(fl, 31);
-    if (fl & mask) {
+    nextP01 = next->m_p01;
+    flags = face->m_flags;
+    point0 = points + (nextP01 & 0xFFFF);
+    point1 = points + (nextP01 >> 16);
+    point2 = points + next->m_p2;
+    colours = face->m_colours;
+    colour0 = colours[0];
+    colour1 = colours[1];
+    colour2 = colours[2];
+    GTE_CFC2(gteFlags, 31);
+    if (gteFlags & errorMask) {
       continue;
     }
-    q = p;
+    prim = packet;
     {
-      int uv0 = g->m_uv0;
-      int uv1 = g->m_uv1;
-      int uv2 = *(int *)&g->m_uv2;
-      int clut, tp, msk, sh;
+      int uv0 = face->m_uv0;
+      int uv1 = face->m_uv1;
+      int uv2 = *(int *)&face->m_uv2;
+      int clut, tpage, uvMask, cellShift;
 
-      p[0] = 0x9000000;
-      p[1] = c0;
-      p[4] = c1;
-      p[7] = c2;
-      GTE_STSXY3(q, 8, 20, 32);
+      packet[0] = 9 << GPU_TAG_LEN_SHIFT;
+      packet[1] = colour0;
+      packet[4] = colour1;
+      packet[7] = colour2;
+      GTE_STSXY3(prim, 8, 20, 32);
       GTE_AVSZ3();
-      GTE_MFC2(lvl, 7);
-      lvl >>= 9;
-      if (lvl >= 4) {
-        lvl = 3;
+      GTE_MFC2(mipLevel, 7);
+      mipLevel >>= 9;
+      if (mipLevel >= FaceTri::MIPMAP_LEVELS) {
+        mipLevel = FaceTri::MIPMAP_LEVELS - 1;
       }
       clut = uv0 >> 16;
-      uv0 >>= lvl;
-      tp = uv1 >> 16;
-      uv1 >>= lvl;
-      uv2 >>= lvl;
-      msk = (0xF0F0 >> lvl) | 0xF0F;
-      uv0 &= msk;
-      uv1 &= msk;
-      uv2 &= msk;
-      ((u16 *)p)[13] = tp;
-      ((u16 *)p)[7] = clut;
-      ((u16 *)p)[6] = uv0;
-      ((u16 *)p)[12] = uv1;
-      ((u16 *)p)[18] = uv2;
-      sh = spad[0];
-      m = (int)((k << 19) & 0xC0000000) >> 30;
-      m = ((m + 2) << sh) + c[0] * 4 + lvl;
-      ADD_PRIM(ot + m, p);
+      uv0 >>= mipLevel;
+      tpage = uv1 >> 16;
+      uv1 >>= mipLevel;
+      uv2 >>= mipLevel;
+      uvMask = (0xF0F0 >> mipLevel) | 0xF0F;
+      uv0 &= uvMask;
+      uv1 &= uvMask;
+      uv2 &= uvMask;
+      ((u16 *)packet)[13] = tpage;
+      ((u16 *)packet)[7] = clut;
+      ((u16 *)packet)[6] = uv0;
+      ((u16 *)packet)[12] = uv1;
+      ((u16 *)packet)[18] = uv2;
+      cellShift = scratch[0];
+      flagsThenIndex = (int)((flags << 19) & 0xC0000000) >> 30;
+      flagsThenIndex =
+          ((flagsThenIndex + 2) << cellShift) + codes[0] * 4 + mipLevel;
+      ADD_PRIM(ot + flagsThenIndex, packet);
     }
-    p += 10;
+    packet += sizeof(PacketGT3) / sizeof(*packet);
   }
-  gPacketNext = (u8 *)p;
+  gPacketNext = (u8 *)packet;
 }
 
 /* Was chunk_54 */
@@ -2248,268 +2268,272 @@ again:
  * chunk_53's Model::DrawFT4Cell with four colours (the last two swapped, as the
  * vertices). The UVs are copied into the packet first, then read again for the
  * mipmap. */
-void Model::DrawGT4Cell(FaceQuadG *f0, SVector *v, int n, s8 *c) {
-  s8 *vis = (s8 *)0x1F800008;
-  int *spad = (int *)0x1F800000;
-  int mask = 0x7FC7E000;
-  FaceQuadG *f = f0;
-  u32 *p = (u32 *)gPacketNext;
+void Model::DrawGT4Cell(FaceQuadG *faces, SVector *points, int count,
+                        s8 *codes) {
+  s8 *visible = (s8 *)(SCRATCHPAD + SPAD_CELL_VISIBLE);
+  int *scratch = (int *)SCRATCHPAD;
+  int errorMask = GTE_FLAG_ERRORS;
+  FaceQuadG *next = faces;
+  u32 *packet = (u32 *)gPacketNext;
   u32 *ot;
-  SVector *a, *b, *d, *cc;
-  u32 i, j;
-  FaceQuadG *g = f;
+  SVector *point0, *point1, *point2, *point3;
+  u32 nextP01, nextP23;
+  FaceQuadG *face = next;
 
-  c -= 2;
-  ot = (u32 *)spad[1];
+  codes -= 2;
+  ot = (u32 *)scratch[1];
 again:
-  while (!vis[c[3]]) {
-    f++;
-    c += 2;
-    if (--n == 0) {
+  while (!visible[codes[3]]) {
+    next++;
+    codes += 2;
+    if (--count == 0) {
       break;
     }
   }
-  i = f->m_p01;
-  j = f->m_p23;
-  a = v + (i & 0xFFFF);
-  b = v + (i >> 16);
-  d = v + (j & 0xFFFF);
-  cc = v + (j >> 16);
-  for (; n != 0; n--) {
-    int fl, m, lvl;
-    u32 k;
-    u32 *q;
-    u32 *col;
-    SVector *e;
+  nextP01 = next->m_p01;
+  nextP23 = next->m_p23;
+  point0 = points + (nextP01 & 0xFFFF);
+  point1 = points + (nextP01 >> 16);
+  point2 = points + (nextP23 & 0xFFFF);
+  point3 = points + (nextP23 >> 16);
+  for (; count != 0; count--) {
+    int gteFlags, flagsThenIndex, mipLevel;
+    u32 flags;
+    u32 *prim;
+    u32 *colours;
+    SVector *thisPoint2;
 
-    if (!vis[c[3]]) {
+    if (!visible[codes[3]]) {
       goto again;
     }
-    GTE_LDV3(a, b, cc);
-    g = f;
-    f = g + 1;
-    e = d;
+    GTE_LDV3(point0, point1, point3);
+    face = next;
+    next = face + 1;
+    thisPoint2 = point2;
     GTE_RTPT_B();
-    i = f->m_p01;
-    u32 j = f->m_p23;
-    a = v + (i & 0xFFFF);
-    b = v + (i >> 16);
-    d = v + (j & 0xFFFF);
-    cc = v + (j >> 16);
-    k = g->m_flags;
-    GTE_CFC2(fl, 31);
-    c += 2;
-    if (fl & mask) {
+    nextP01 = next->m_p01;
+    u32 nextP23 = next->m_p23;
+    point0 = points + (nextP01 & 0xFFFF);
+    point1 = points + (nextP01 >> 16);
+    point2 = points + (nextP23 & 0xFFFF);
+    point3 = points + (nextP23 >> 16);
+    flags = face->m_flags;
+    GTE_CFC2(gteFlags, 31);
+    codes += 2;
+    if (gteFlags & errorMask) {
       continue;
     }
-    p[0] = 0xC000000;
+    packet[0] = 12 << GPU_TAG_LEN_SHIFT;
     {
-      int uv0 = g->m_uv0;
-      int uv1 = g->m_uv1;
-      u16 uv3 = g->m_uv3;
-      u16 uv2 = g->m_uv2;
+      int uv0 = face->m_uv0;
+      int uv1 = face->m_uv1;
+      u16 uv3 = face->m_uv3;
+      u16 uv2 = face->m_uv2;
 
-      q = p;
-      p[3] = uv0;
-      p[6] = uv1;
-      *(u16 *)&p[12] = uv3;
-      *(u16 *)&p[9] = uv2;
+      prim = packet;
+      packet[3] = uv0;
+      packet[6] = uv1;
+      *(u16 *)&packet[12] = uv3;
+      *(u16 *)&packet[9] = uv2;
     }
     GTE_AVSZ3();
-    GTE_LWC2(0, 0, e);
-    GTE_LWC2(1, 4, e);
-    lvl = 0;
-    if (k & 0x200) {
-      GTE_MFC2(lvl, 7);
+    GTE_LWC2(0, 0, thisPoint2);
+    GTE_LWC2(1, 4, thisPoint2);
+    mipLevel = 0;
+    if (flags & FaceTri::FLAG_MIPMAP) {
+      GTE_MFC2(mipLevel, 7);
     }
-    GTE_STSXY3(q, 8, 20, 32);
+    GTE_STSXY3(prim, 8, 20, 32);
     GTE_RTPS_B();
-    col = g->m_colours;
+    colours = face->m_colours;
     {
-      u32 c0 = col[0];
-      u32 c1 = col[1];
-      u32 c2 = col[2];
-      u32 c3 = col[3];
+      u32 colour0 = colours[0];
+      u32 colour1 = colours[1];
+      u32 colour2 = colours[2];
+      u32 colour3 = colours[3];
 
-      p[1] = c0;
-      p[4] = c1;
-      p[7] = c3;
-      p[10] = c2;
+      packet[1] = colour0;
+      packet[4] = colour1;
+      packet[7] = colour3;
+      packet[10] = colour2;
     }
     {
-      int uv0 = g->m_uv0;
-      int uv1 = g->m_uv1;
-      int uv2 = *(int *)&g->m_uv3;
-      int clut, tp, uv3, msk, sh;
+      int uv0 = face->m_uv0;
+      int uv1 = face->m_uv1;
+      int uvFourth = *(int *)&face->m_uv3;
+      int clut, tpage, uvThird, uvMask, cellShift;
 
-      GTE_CFC2(m, 31);
-      GTE_SWC2(14, 44, q);
-      lvl >>= 9;
-      if (m & mask) {
+      GTE_CFC2(flagsThenIndex, 31);
+      GTE_SWC2(14, 44, prim);
+      mipLevel >>= 9;
+      if (flagsThenIndex & errorMask) {
         continue;
       }
-      if (lvl >= 4) {
-        lvl = 3;
+      if (mipLevel >= FaceTri::MIPMAP_LEVELS) {
+        mipLevel = FaceTri::MIPMAP_LEVELS - 1;
       }
       clut = uv0 >> 16;
-      uv0 >>= lvl;
-      tp = uv1 >> 16;
-      uv1 >>= lvl;
-      uv2 >>= lvl;
-      uv3 = uv2 >> 16;
-      msk = (0xF0F0 >> lvl) | 0xF0F;
-      uv0 &= msk;
-      uv1 &= msk;
-      uv2 &= msk;
-      uv3 &= msk;
-      ((u16 *)p)[13] = tp;
-      ((u16 *)p)[7] = clut;
-      ((u16 *)p)[6] = uv0;
-      sh = spad[0];
-      m = (int)((k << 19) & 0xC0000000) >> 30;
-      ((u16 *)p)[12] = uv1;
-      ((u16 *)p)[18] = uv3;
-      ((u16 *)p)[24] = uv2;
-      m = ((m + 2) << sh) + c[0] * 4 + lvl;
-      ADD_PRIM(ot + m, p);
+      uv0 >>= mipLevel;
+      tpage = uv1 >> 16;
+      uv1 >>= mipLevel;
+      uvFourth >>= mipLevel;
+      uvThird = uvFourth >> 16;
+      uvMask = (0xF0F0 >> mipLevel) | 0xF0F;
+      uv0 &= uvMask;
+      uv1 &= uvMask;
+      uvFourth &= uvMask;
+      uvThird &= uvMask;
+      ((u16 *)packet)[13] = tpage;
+      ((u16 *)packet)[7] = clut;
+      ((u16 *)packet)[6] = uv0;
+      cellShift = scratch[0];
+      flagsThenIndex = (int)((flags << 19) & 0xC0000000) >> 30;
+      ((u16 *)packet)[12] = uv1;
+      ((u16 *)packet)[18] = uvThird;
+      ((u16 *)packet)[24] = uvFourth;
+      flagsThenIndex =
+          ((flagsThenIndex + 2) << cellShift) + codes[0] * 4 + mipLevel;
+      ADD_PRIM(ot + flagsThenIndex, packet);
     }
-    p += 13;
+    packet += sizeof(PacketGT4) / sizeof(*packet);
   }
-  gPacketNext = (u8 *)p;
+  gPacketNext = (u8 *)packet;
 }
 
 /* A model's flat quads (POLY_F4) seen from the camera's cell, as chunk_53's
  * Model::DrawFT4Cell without the texture: the depth's bias only, no code. */
-void Model::DrawF4Cell(FaceQuad *f0, SVector *v, int n, s8 *c) {
-  s8 *vis = (s8 *)0x1F800008;
-  int *spad = (int *)0x1F800000;
-  int mask = 0x7FC7E000;
-  FaceQuad *f = f0;
-  u32 *p = (u32 *)gPacketNext;
+void Model::DrawF4Cell(FaceQuad *faces, SVector *points, int count, s8 *codes) {
+  s8 *visible = (s8 *)(SCRATCHPAD + SPAD_CELL_VISIBLE);
+  int *scratch = (int *)SCRATCHPAD;
+  int errorMask = GTE_FLAG_ERRORS;
+  FaceQuad *next = faces;
+  u32 *packet = (u32 *)gPacketNext;
   u32 *ot;
-  SVector *a, *b, *d, *cc;
-  u32 i, j;
-  FaceQuad *g = f;
+  SVector *point0, *point1, *point2, *point3;
+  u32 nextP01, nextP23;
+  FaceQuad *face = next;
 
-  c -= 2;
-  ot = (u32 *)spad[1];
+  codes -= 2;
+  ot = (u32 *)scratch[1];
 again:
-  while (!vis[c[3]]) {
-    f++;
-    c += 2;
-    if (--n == 0) {
+  while (!visible[codes[3]]) {
+    next++;
+    codes += 2;
+    if (--count == 0) {
       break;
     }
   }
-  i = f->m_p01;
-  j = f->m_p23;
-  a = v + (i & 0xFFFF);
-  b = v + (i >> 16);
-  d = v + (j & 0xFFFF);
-  cc = v + (j >> 16);
-  for (; n != 0; n--) {
-    int fl, m, s;
-    u32 k;
-    u32 *q;
-    SVector *e;
+  nextP01 = next->m_p01;
+  nextP23 = next->m_p23;
+  point0 = points + (nextP01 & 0xFFFF);
+  point1 = points + (nextP01 >> 16);
+  point2 = points + (nextP23 & 0xFFFF);
+  point3 = points + (nextP23 >> 16);
+  for (; count != 0; count--) {
+    int gteFlags, flagsThenIndex, area;
+    u32 flags;
+    u32 *prim;
+    SVector *thisPoint2;
 
-    if (!vis[c[3]]) {
+    if (!visible[codes[3]]) {
       goto again;
     }
-    GTE_LDV3(a, b, cc);
-    g = f;
-    f = g + 1;
-    e = d;
+    GTE_LDV3(point0, point1, point3);
+    face = next;
+    next = face + 1;
+    thisPoint2 = point2;
     GTE_RTPT_B();
-    i = f->m_p01;
-    u32 j = f->m_p23;
-    k = g->m_flags;
-    a = v + (i & 0xFFFF);
-    b = v + (i >> 16);
-    d = v + (j & 0xFFFF);
-    cc = v + (j >> 16);
-    GTE_CFC2(fl, 31);
-    if (fl & mask) {
+    nextP01 = next->m_p01;
+    u32 nextP23 = next->m_p23;
+    flags = face->m_flags;
+    point0 = points + (nextP01 & 0xFFFF);
+    point1 = points + (nextP01 >> 16);
+    point2 = points + (nextP23 & 0xFFFF);
+    point3 = points + (nextP23 >> 16);
+    GTE_CFC2(gteFlags, 31);
+    if (gteFlags & errorMask) {
       continue;
     }
-    q = p;
-    p[0] = 0x5000000;
-    p[1] = g->m_colour;
-    GTE_MFC2(s, 24);
-    GTE_STSXY3(q, 8, 12, 16);
-    GTE_LWC2(0, 0, e);
-    GTE_LWC2(1, 4, e);
-    c += 2;
+    prim = packet;
+    packet[0] = 5 << GPU_TAG_LEN_SHIFT;
+    packet[1] = face->m_colour;
+    GTE_MFC2(area, 24);
+    GTE_STSXY3(prim, 8, 12, 16);
+    GTE_LWC2(0, 0, thisPoint2);
+    GTE_LWC2(1, 4, thisPoint2);
+    codes += 2;
     GTE_RTPS_1();
-    GTE_CFC2(m, 31);
-    if (m & mask) {
+    GTE_CFC2(flagsThenIndex, 31);
+    if (flagsThenIndex & errorMask) {
       continue;
     }
-    GTE_SWC2(14, 20, q);
+    GTE_SWC2(14, 20, prim);
     {
-      int sh = spad[0];
+      int cellShift = scratch[0];
 
-      m = (int)((k << 19) & 0xC0000000) >> 30;
-      m = (m + 2) << sh;
-      ADD_PRIM(ot + m, p);
+      flagsThenIndex = (int)((flags << 19) & 0xC0000000) >> 30;
+      flagsThenIndex = (flagsThenIndex + 2) << cellShift;
+      ADD_PRIM(ot + flagsThenIndex, packet);
     }
-    p += 6;
+    packet += sizeof(PacketF4) / sizeof(*packet);
   }
-  gPacketNext = (u8 *)p;
+  gPacketNext = (u8 *)packet;
 }
 
 /* The drawing functions by face kind and the UVs' and colour's words, this
  * file's .data (0x800C88FC) */
 int gModelPalette = 0;
-int gModelColour = 0x808080;
+int gModelColour = Model::COLOUR_NEUTRAL;
 Model *gModelInScratch = 0;
-FaceDrawFn gModelDrawByKind[25] = {0,
-                                   0,
-                                   0,
-                                   0,
-                                   0,
-                                   (FaceDrawFn)Model::DrawF3,
-                                   (FaceDrawFn)Model::DrawF3Semi,
-                                   (FaceDrawFn)Model::DrawG3,
-                                   (FaceDrawFn)Model::DrawG3Semi,
-                                   (FaceDrawFn)Model::DrawF4,
-                                   (FaceDrawFn)Model::DrawF4Semi,
-                                   (FaceDrawFn)Model::DrawG4,
-                                   (FaceDrawFn)Model::DrawG4Semi,
-                                   (FaceDrawFn)Model::DrawFT3,
-                                   (FaceDrawFn)Model::DrawGT3,
-                                   (FaceDrawFn)Model::DrawFT4,
-                                   (FaceDrawFn)Model::DrawGT4,
-                                   (FaceDrawFn)Model::DrawF3Env,
-                                   (FaceDrawFn)Model::DrawG3Env,
-                                   (FaceDrawFn)Model::DrawF4Env,
-                                   (FaceDrawFn)Model::DrawG4Env,
-                                   (FaceDrawFn)Model::DrawFT3Env,
-                                   (FaceDrawFn)Model::DrawGT3Env,
-                                   (FaceDrawFn)Model::DrawFT4Env,
-                                   (FaceDrawFn)Model::DrawGT4Env};
-CellDrawFn gModelDrawByKindCell[25] = {0,
-                                       0,
-                                       0,
-                                       0,
-                                       0,
-                                       0,
-                                       0,
-                                       0,
-                                       0,
-                                       (CellDrawFn)Model::DrawF4Cell,
-                                       0,
-                                       0,
-                                       0,
-                                       (CellDrawFn)Model::DrawFT3Cell,
-                                       (CellDrawFn)Model::DrawGT3Cell,
-                                       (CellDrawFn)Model::DrawFT4Cell,
-                                       (CellDrawFn)Model::DrawGT4Cell,
-                                       0,
-                                       0,
-                                       0,
-                                       0,
-                                       0,
-                                       0,
-                                       0,
-                                       0};
+FaceDrawFn gModelDrawByKind[Model::KIND_COUNT] = {
+    0,
+    0,
+    0,
+    0,
+    0,
+    (FaceDrawFn)Model::DrawF3,
+    (FaceDrawFn)Model::DrawF3Semi,
+    (FaceDrawFn)Model::DrawG3,
+    (FaceDrawFn)Model::DrawG3Semi,
+    (FaceDrawFn)Model::DrawF4,
+    (FaceDrawFn)Model::DrawF4Semi,
+    (FaceDrawFn)Model::DrawG4,
+    (FaceDrawFn)Model::DrawG4Semi,
+    (FaceDrawFn)Model::DrawFT3,
+    (FaceDrawFn)Model::DrawGT3,
+    (FaceDrawFn)Model::DrawFT4,
+    (FaceDrawFn)Model::DrawGT4,
+    (FaceDrawFn)Model::DrawF3Env,
+    (FaceDrawFn)Model::DrawG3Env,
+    (FaceDrawFn)Model::DrawF4Env,
+    (FaceDrawFn)Model::DrawG4Env,
+    (FaceDrawFn)Model::DrawFT3Env,
+    (FaceDrawFn)Model::DrawGT3Env,
+    (FaceDrawFn)Model::DrawFT4Env,
+    (FaceDrawFn)Model::DrawGT4Env};
+CellDrawFn gModelDrawByKindCell[Model::KIND_COUNT] = {
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    (CellDrawFn)Model::DrawF4Cell,
+    0,
+    0,
+    0,
+    (CellDrawFn)Model::DrawFT3Cell,
+    (CellDrawFn)Model::DrawGT3Cell,
+    (CellDrawFn)Model::DrawFT4Cell,
+    (CellDrawFn)Model::DrawGT4Cell,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0};

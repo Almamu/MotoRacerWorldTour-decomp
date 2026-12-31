@@ -11,6 +11,17 @@
 
 struct Sphere; // frustum.h
 
+// The GTE's FLAG register (control 31) as the drawers test it after a
+// projection: the bits that drop a face
+enum {
+  // the screen's X and Y saturated (SX2, SY2) and MAC0's negative overflow
+  GTE_FLAG_SCREEN = 0xE000,
+  // the overflows and saturations of MAC1-3, IR1-3, MAC0, the divide and
+  // the depth
+  GTE_FLAG_ERRORS_BUT_SCREEN = 0x7FC70000,
+  GTE_FLAG_ERRORS = GTE_FLAG_ERRORS_BUT_SCREEN | GTE_FLAG_SCREEN // all of them
+};
+
 // The faces of a mesh as chunk_52's and chunk_52b's drawers take them: the
 // points' indices (16 bits each) into the mesh's SVECTORs, the colours or UVs,
 // and the flags (bit 30: drawn from behind, bit 7: darker from behind, bits
@@ -80,6 +91,8 @@ struct FaceTri {
   // (signed), bit TWO_SIDED_BIT drawn from behind, FLAG_DARK_BEHIND
   enum {
     FLAG_DARK_BEHIND = 0x80, // darker from behind
+    FLAG_MIPMAP = 0x200,     // its UVs halved by its depth (the cells' drawers)
+    MIPMAP_LEVELS = 4,       // the halvings' count, the full size included
     TWO_SIDED_BIT = 30
   };
   u32 m_flags;
@@ -244,6 +257,51 @@ struct ModelMesh {
 
 // A model (gModels' items)
 struct Model {
+  enum {
+    COLOUR_NEUTRAL = 0x808080 // a colour word's grey: textures left as they are
+  };
+  // m_codes' words: the kind (gModelDrawByKind's index) and the faces' count
+  enum {
+    CODE_KIND_MASK = 0x3F,
+    CODE_COUNT_SHIFT = 6,
+    MAX_RUNS = 25 // the codes drawn at most (Model::DrawFaces, DrawCells)
+  };
+  // The face kinds, the drawers' tables' indices (0-4 have no drawer)
+  enum {
+    KIND_F3 = 5,
+    KIND_F3_SEMI,
+    KIND_G3,
+    KIND_G3_SEMI,
+    KIND_F4,
+    KIND_F4_SEMI,
+    KIND_G4,
+    KIND_G4_SEMI,
+    KIND_FT3,
+    KIND_GT3,
+    KIND_FT4,
+    KIND_GT4,
+    KIND_F3_ENV,
+    KIND_G3_ENV,
+    KIND_F4_ENV,
+    KIND_G4_ENV,
+    KIND_FT3_ENV,
+    KIND_GT3_ENV,
+    KIND_FT4_ENV,
+    KIND_GT4_ENV,
+    KIND_COUNT
+  };
+  // The scratchpad (SCRATCHPAD) as the drawers use it: Model::DrawFaces's
+  // copy of the points and faces from its start, Model::DrawCells's table
+  // (its shift, its ordering table and the cells' visible flags), the matrix
+  // Model::SetMatrix builds and the stack Model::Draw moves there
+  enum {
+    SPAD_CELL_SHIFT = 0x0,
+    SPAD_CELL_OT = 0x4,
+    SPAD_CELL_VISIBLE = 0x8,
+    SPAD_COPY_SIZE = 0x378, // the copy's room, before the matrix
+    SPAD_MATRIX = 0x3E0,
+    SPAD_STACK = 0x3F0
+  };
   short m_unused00;  // never read or written
   ModelMesh *m_mesh; // 0x04
   int m_scale; // Model::SetMatrix's scale (ModelTable::SetZScales: m_zsf3/4 by
@@ -266,39 +324,46 @@ struct Model {
   // The GTE's matrices for drawing by matrix e: the camera's view times e, the
   // translation scaled (draw.cpp)
   static void SetMatrix(Matrix *e, int scale);
-  // The drawers by face kind, gModelDrawByKind's entries: n faces from f, by
-  // the points v (draw.cpp; the Env set draw_env.cpp)
-  static void DrawF3(MeshTri *t, SVector *v, int n);
-  static void DrawF3Semi(MeshTri *t, SVector *v, int n);
-  static void DrawG3(MeshTriG *t, SVector *v, int n);
-  static void DrawG3Semi(MeshTriG *t, SVector *v, int n);
-  static void DrawF4(MeshQuad *t, SVector *v, int n);
-  static void DrawF4Semi(FaceQuad *f, SVector *v, int n);
-  static void DrawG4(MeshQuadG *t, SVector *v, int n);
-  static void DrawG4Semi(FaceQuadG *f, SVector *v, int n);
-  static void DrawFT3(FaceTri *f, SVector *v, int n);
-  static void DrawGT3(FaceTriG *f, SVector *v, int n);
-  static void DrawFT4(FaceQuad *f, SVector *v, int n);
-  static void DrawGT4(FaceQuadG *f, SVector *v, int n);
-  static void DrawF3Env(FaceTri *f, SVector *v, int n);
-  static void DrawG3Env(FaceTriG *f, SVector *v, int n);
-  static void DrawF4Env(FaceQuad *f, SVector *v, int n);
-  static void DrawG4Env(FaceQuadG *f, SVector *v, int n);
-  static void DrawFT3Env(FaceTri *f, SVector *v, int n);
-  static void DrawGT3Env(FaceTriG *f, SVector *v, int n);
-  static void DrawFT4Env(FaceQuad *f, SVector *v, int n);
-  static void DrawGT4Env(FaceQuadG *f, SVector *v, int n);
-  // gModelDrawByKindCell's: as above, a face drawn when its code's cell (c,
+  // The drawers by face kind, gModelDrawByKind's entries: count faces from
+  // faces, by the points (draw.cpp; the Env set draw_env.cpp)
+  static void DrawF3(MeshTri *faces, SVector *points, int count);
+  static void DrawF3Semi(MeshTri *faces, SVector *points, int count);
+  static void DrawG3(MeshTriG *faces, SVector *points, int count);
+  static void DrawG3Semi(MeshTriG *faces, SVector *points, int count);
+  static void DrawF4(MeshQuad *faces, SVector *points, int count);
+  static void DrawF4Semi(FaceQuad *faces, SVector *points, int count);
+  static void DrawG4(MeshQuadG *faces, SVector *points, int count);
+  static void DrawG4Semi(FaceQuadG *faces, SVector *points, int count);
+  static void DrawFT3(FaceTri *faces, SVector *points, int count);
+  static void DrawGT3(FaceTriG *faces, SVector *points, int count);
+  static void DrawFT4(FaceQuad *faces, SVector *points, int count);
+  static void DrawGT4(FaceQuadG *faces, SVector *points, int count);
+  static void DrawF3Env(FaceTri *faces, SVector *points, int count);
+  static void DrawG3Env(FaceTriG *faces, SVector *points, int count);
+  static void DrawF4Env(FaceQuad *faces, SVector *points, int count);
+  static void DrawG4Env(FaceQuadG *faces, SVector *points, int count);
+  static void DrawFT3Env(FaceTri *faces, SVector *points, int count);
+  static void DrawGT3Env(FaceTriG *faces, SVector *points, int count);
+  static void DrawFT4Env(FaceQuad *faces, SVector *points, int count);
+  static void DrawGT4Env(FaceQuadG *faces, SVector *points, int count);
+  // gModelDrawByKindCell's: as above, a face drawn when its code's cell (codes,
   // two bytes a face) is visible
-  static void DrawF4Cell(FaceQuad *f, SVector *v, int n, s8 *c);
-  static void DrawFT3Cell(FaceTri *f, SVector *v, int n, s8 *c);
-  static void DrawGT3Cell(FaceTriG *f, SVector *v, int n, s8 *c);
-  static void DrawFT4Cell(FaceQuad *f, SVector *v, int n, s8 *c);
-  static void DrawGT4Cell(FaceQuadG *f, SVector *v, int n, s8 *c);
-  // chunk_54c's: an environment-mapped mesh's UVs (n points a, into b) from
-  // matrix e and the eye v, and the model's colour applied to a packet
-  static void EnvMapUVs(Matrix *e, Vector3 *v, SVector *a, u32 *b, int n);
-  static void ApplyColour(u8 *p, u32 c);
+  static void DrawF4Cell(FaceQuad *faces, SVector *points, int count,
+                         s8 *codes);
+  static void DrawFT3Cell(FaceTri *faces, SVector *points, int count,
+                          s8 *codes);
+  static void DrawGT3Cell(FaceTriG *faces, SVector *points, int count,
+                          s8 *codes);
+  static void DrawFT4Cell(FaceQuad *faces, SVector *points, int count,
+                          s8 *codes);
+  static void DrawGT4Cell(FaceQuadG *faces, SVector *points, int count,
+                          s8 *codes);
+  // chunk_54c's: an environment-mapped mesh's UVs (into count points' pads,
+  // from their packed normals) from the model's matrix and the eye, and the
+  // model's colour applied to the packets from prim on
+  static void EnvMapUVs(Matrix *model, Vector3 *eye, SVector *points,
+                        u32 *normals, int count);
+  static void ApplyColour(u8 *prim, u32 colour);
 };
 
 // The model drawers' state (chunk_52a's .data), which the callers set before
