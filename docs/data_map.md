@@ -405,7 +405,7 @@ chunk_44c and chunk_45 up to its static initializer and finalizer, GCC's:
 0x800CB478-0x800CB5D0, `gHudVisibleList`, `gHudTextObjects` on 8, the sprites' sentry
 `__sngHudSprites`, `gHudSprites` on 8, the texts' sentry `__sngHudTextObjects`),
 chunk_48 (0x800CB850-0x800CB870: two 16-byte normals only it reads), chunk_51
-(the display table's file, which GCC's `_GLOBAL_.I.Draw__10VrmTextureiii` ends:
+(the display table's file, which GCC's `_GLOBAL_.I.__13DisplayHolderiiiii` ends:
 `__sngDisplayTable` (its sentry), `gDisplayTable`, 0x800CBC90-0x800CBC98), chunk_54c (the
 drawing code's file, which GCC's `_GLOBAL_.I.ModelApplyColour__FPUcUi` ends (draw_colour.cpp): `__sngEnvMap`, the sentry of `gEnvMap`,
 0x800CBC98-0x800CBC9C), chunk_61b

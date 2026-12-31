@@ -25,7 +25,7 @@ dlabel __CTOR_LIST__
     .word _GLOBAL_.I.ResetBike__10CModuleMr3i
     .word _GLOBAL_.I.__7HudItem
     .word _GLOBAL_.I.__9BikeSound
-    .word _GLOBAL_.I.Draw__10VrmTextureiii
+    .word _GLOBAL_.I.__13DisplayHolderiiiii
     .word _GLOBAL_.I.ApplyColour__5ModelPUcUi
     .word DashboardStaticInit
     .word _GLOBAL_.I.AtPoint__11TrackCamSetP10CModuleMr3iP9RaceEntryP13TrackSections
@@ -42,6 +42,6 @@ dlabel __DTOR_LIST__
     .word _GLOBAL_.D.LoadSounds__4Race
     .word _GLOBAL_.D.__7HudItem
     .word _GLOBAL_.D.__9BikeSound
-    .word _GLOBAL_.D.Draw__10VrmTextureiii
+    .word _GLOBAL_.D.__13DisplayHolderiiiii
     .word _GLOBAL_.D.__5Timer
 enddlabel __DTOR_LIST__

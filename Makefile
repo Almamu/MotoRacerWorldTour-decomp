@@ -404,7 +404,12 @@ langimg.crashbody_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.motobase_CFLAGS := $(langimg_CFLAGS) -G1024
 # - the display table's file (displaytable) with -fconserve-space too:
 #   gDisplayTable a common built under its sentry (__sngDisplayTable) by GCC's
-#   _GLOBAL_.I.Draw__10VrmTextureiii (the name from the file's first function);
+#   _GLOBAL_.I.__13DisplayHolderiiiii (the name from the file's first
+#   function); sprite, camera and displaybase, its original object's head, with
+#   the same flags;
+langimg.sprite_CFLAGS := $(langimg_CFLAGS) -fconserve-space
+langimg.camera_CFLAGS := $(langimg_CFLAGS) -fconserve-space
+langimg.displaybase_CFLAGS := $(langimg_CFLAGS) -fconserve-space
 langimg.displaytable_CFLAGS := $(langimg_CFLAGS) -fconserve-space
 # - the views' TrackCamUpdate (worldview_cam, in worldview's file) without
 #   -fexpensive-optimizations, at -G1024: the camera's vectors (12 bytes,
@@ -504,6 +509,9 @@ langimg.bikesound_SMALL := gSfxMotoSounds,_11SceneSounds.s_sounds,_11SceneSounds
 langimg.replaypath_SMALL := _11SceneSounds.s_sounds,_11SceneSounds.s_player,_3Sfx.s_kind,_3Sfx.s_raceBike,_3Sfx.s_horn,_3Sfx.s_twoPlayers,_3Sfx.s_flagEmitters,_3Sfx.s_bikesMuted,__sngSndWorld,__sngSfxMotoSounds
 langimg.traffic_SMALL := gTrackAroundGuard1,gTrackAroundGuard2,_9CanimBase.s_clockSteps,_9CanimBase.s_clockTimes
 langimg.tracksections_SMALL := gTrackAroundGuard1,gTrackAroundGuard2,_9CanimBase.s_clockSteps,_9CanimBase.s_clockTimes
+langimg.sprite_SMALL := gSpriteMode,gSpriteLevel,gSpriteColour,gViewMatrix,gUnreadDisplayWord,__sngDisplayTable,gDisplayTable
+langimg.camera_SMALL := gSpriteMode,gSpriteLevel,gSpriteColour,gViewMatrix,gUnreadDisplayWord,__sngDisplayTable,gDisplayTable
+langimg.displaybase_SMALL := gSpriteMode,gSpriteLevel,gSpriteColour,gViewMatrix,gUnreadDisplayWord,__sngDisplayTable,gDisplayTable
 langimg.displaytable_SMALL := gSpriteMode,gSpriteLevel,gSpriteColour,gViewMatrix,gUnreadDisplayWord,__sngDisplayTable,gDisplayTable
 langimg.draw_SMALL := gModelPalette,gModelColour,gModelInScratch
 langimg.draw_env_SMALL := gModelPalette,gEnvMap
@@ -949,6 +957,9 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/canimmove.o \
 	$(BUILD)/langimg/src/langimg/canimside.o \
 	$(BUILD)/langimg/src/langimg/canimvertex.o \
+	$(BUILD)/langimg/src/langimg/sprite.o \
+	$(BUILD)/langimg/src/langimg/camera.o \
+	$(BUILD)/langimg/src/langimg/displaybase.o \
 	$(BUILD)/langimg/src/langimg/displaytable.o \
 	$(BUILD)/langimg/src/langimg/display.o \
 	$(BUILD)/langimg/src/langimg/draw.o \
