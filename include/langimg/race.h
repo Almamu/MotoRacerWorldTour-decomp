@@ -628,6 +628,7 @@ struct Race {
   // The "UpdateTop5" variable's value: 0 without a record table (a demo, or
   // none for the race), 2 with one (CModuleMr3::RaceSetup), 1 once an entry's
   // time went into it (CModuleMr3::RaceOver)
+  enum { TOP5_NONE, TOP5_UPDATED, TOP5_TABLE };
   s8 m_updateTop5;
   short m_hudRedraw; // set as the race starts: the HUD drawn anew (the module's
                      // m_hudRedraw)
