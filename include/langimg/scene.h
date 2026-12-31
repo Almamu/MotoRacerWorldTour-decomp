@@ -10,15 +10,15 @@ struct CModule; // module.h
 struct Ev;      // the pad layer's event (input.h)
 
 // The scene a module shows (CModuleGameMenu's and CModuleMenu's
-// m_scene, CModuleMr3's m_A4: module.h): the menus' "UI manager"
-// (docs/formats/sdf.md, "Menu pages and scripts"), root 0 of a menu scene and
-// root 41 of a level (its in-game menu). It holds pages, one shown at a time,
-// each with its rules, events, named lists and widget groups (menu.h); the
-// script's variables and functions; and the code bound to it by name (its
-// bindings). Chunks 20-22 run it, chunk_23 binds the script's functions, the
-// modules (chunks 23-27) make and draw it. Scene is a placeholder name; its
-// functions are its methods, but for the callbacks the script and the keys take
-// by address (plain).
+// m_scene: module.h): the menus'
+// "UI manager" (docs/formats/sdf.md, "Menu pages and scripts"), root 0 of a
+// menu scene and root 41 of a level (its in-game menu). It holds pages, one
+// shown at a time, each with its rules, events, named lists and widget groups
+// (menu.h); the script's variables and functions; and the code bound to it by
+// name (its bindings). Chunks 20-22 run it, chunk_23 binds the script's
+// functions, the modules (chunks 23-27) make and draw it. Scene is a
+// placeholder name; its functions are its methods, but for the callbacks the
+// script and the keys take by address (plain).
 
 struct Frustum; // frustum.h: what the scene culls its objects with (m_frustum)
 struct Widget;

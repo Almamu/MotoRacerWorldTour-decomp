@@ -2,8 +2,8 @@
 #define LANGIMG_TRAFFIC_H
 
 // The Traffic mode's cars (chunk_48): a pool of cars (the scene's data, the
-// race module's m_3F4) that run along the track's lanes ahead of and behind the
-// racers. Each car follows a script, a chain of steps by distance (cruise,
+// race module's m_traffic) that run along the track's lanes ahead of and behind
+// the racers. Each car follows a script, a chain of steps by distance (cruise,
 // change lanes, brake: the tables below), and spawns in patterns of one or two
 // cars near a racer when the stretch is clear. A car has a body and three
 // lights (two indicators that blink, a brake light), its colour picked at

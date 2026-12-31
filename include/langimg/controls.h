@@ -1,10 +1,10 @@
 #ifndef LANGIMG_CONTROLS_H
 #define LANGIMG_CONTROLS_H
 
-// A player's controls (chunk_38, 0x330 bytes; the race module's m_2F0 holds one
-// a player, each entry's m_28 points to its own): the buttons held and the
-// axes, as the pad's handlers set them, and a ring of the keys pressed, which
-// the button sequences (the tricks' combinations, gBikeCombos) follow.
+// A player's controls (chunk_38, 0x330 bytes; the race module's m_controls
+// holds one a player, each entry's m_28 points to its own): the buttons held
+// and the axes, as the pad's handlers set them, and a ring of the keys pressed,
+// which the button sequences (the tricks' combinations, gBikeCombos) follow.
 // CModuleMr3::RaceEntryControls hands them to the bike each frame; the replay
 // records them (replay.h's ReplayInput). The handlers (pad2.h's H tables: the
 // chunk's gPadConfig0 to gPadConfig7, the players' at gMr3PadHandlers) get the

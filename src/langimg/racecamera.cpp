@@ -677,15 +677,16 @@ extern int gCamCollider;
 // at each call; the stack slots from 0x90 up the original's (ForwardPoint's
 // inline frame, the kind arms' b first, an unused SVECTOR after rm); pointer
 // locals for the addresses the original keeps in saved registers, set in its
-// order; the m_3F4 block's do around VecMulToK dropped, so the copy before it
-// is scheduled into its arguments. Group D80 (81 -> 76 aligned): the two
+// order; the m_placed block's do around VecMulToK dropped, so the copy before
+// it is scheduled into its arguments. Group D80 (81 -> 76 aligned): the two
 // clamps' tails kept apart (KEEP_LIVE), as the original's. Group D71c (85 -> 81
 // aligned): the chain's non-kind-0 arms share one load of c->m_158 (a goto past
-// it from the kind 0 arms), and f's 0 set ahead of the m_3F4 block. Group D71
-// (238 -> 163 aligned): every saved register now the original's (c $s5, m $s2,
-// p128 $s3, slope $s4, i/d/pF8 $s6, p110 $s7, bk $fp, p104 spilled): the camera
-// pointers one pseudo each over both blocks, and block-local pointers where the
-// original's addresses sit in saved registers ahead of a call. Group D71b (163
+// it from the kind 0 arms), and f's 0 set ahead of the m_placed block. Group
+// D71 (238 -> 163 aligned): every saved register now the original's (c $s5, m
+// $s2, p128 $s3, slope $s4, i/d/pF8 $s6, p110 $s7, bk $fp, p104 spilled): the
+// camera pointers one pseudo each over both blocks, and block-local pointers
+// where the original's addresses sit in saved registers ahead of a call. Group
+// D71b (163
 // -> 93): the frame's last spill (f) and the constant 3's $s3. Group D71b,
 // second pass (93 -> 85): f's store in the original's place. Group D41 (257 ->
 // 238 aligned): the matrix's translation read into three locals at its offsets
@@ -729,8 +730,8 @@ void CModuleMr3::CameraFollow(int i) {
       int f;
       int k;
       int d;
-      // The camera's pointers, each set in the m_3F4 block and again later: as
-      // one pseudo each they are global, not that block's locals (which took
+      // The camera's pointers, each set in the m_placed block and again later:
+      // as one pseudo each they are global, not that block's locals (which took
       // $s1-$s4 and kept m off them), and their spill and registers are the
       // original's (group D71)
       Vector3 *p110;
@@ -862,9 +863,9 @@ void CModuleMr3::CameraFollow(int i) {
       } else {
         bk->m_crashPosKept = 0;
       }
-      // f's 0 ahead of the m_3F4 block (the original stores it after): with the
-      // chain's shared load below, f's life is shorter, and set here it still
-      // ranks under d and spills (0x13C), d taking $s6 (group D71c)
+      // f's 0 ahead of the m_placed block (the original stores it after): with
+      // the chain's shared load below, f's life is shorter, and set here it
+      // still ranks under d and spills (0x13C), d taking $s6 (group D71c)
       if (m->m_placed) {
         Vector3 r, b, a, h;
         Vector3 *pr = &r;
@@ -911,7 +912,7 @@ void CModuleMr3::CameraFollow(int i) {
         Vector3 at;
         Vector3 *pF8;
 
-        // Set again (the m_3F4 block sets them first): one pseudo each over
+        // Set again (the m_placed block sets them first): one pseudo each over
         // both blocks, as the original's (p110 in $s7 in both, p104 spilled to
         // one slot) c->m_158 for the step: read by the kind 0 arms, or once in
         // the block the other arms share (group D71c)

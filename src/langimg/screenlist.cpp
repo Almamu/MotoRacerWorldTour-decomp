@@ -255,12 +255,12 @@ int WorkBuf::DecodePicture(BsPicture *h, int mode, int x, int y,
 }
 
 Mr3Static::Mr3Static() {
-  m_flags.m_a = 1;
+  m_flags.m_unused0 = 1;
   m_buffer = 0;
   m_mesh = 0;
   m_unused08 = 0;
-  m_flags.m_b = 0;
-  m_flags.m_c = 0;
+  m_flags.m_unused12 = 0;
+  m_flags.m_unused14 = 0;
 }
 
 Mr3Static::~Mr3Static() {

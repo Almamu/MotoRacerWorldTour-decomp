@@ -154,11 +154,14 @@ struct TrackBumps {
 // __sngMr3Static); nothing else reads it, so what it is isn't known (#162).
 // Outside extern "C": inside it GCC drops the finalizer's destructor call.
 struct Mr3Static {
+  // Its flags: the constructor sets the first 12 bits to 1 and clears the
+  // next two pairs (named by their bit, as m_unused08 by its offset); nothing
+  // reads them, and nothing writes the top 16 bits
   struct {
-    unsigned m_a : 12;
-    unsigned m_b : 2;
-    unsigned m_c : 2;
-    unsigned m_d : 16;
+    unsigned m_unused0 : 12;
+    unsigned m_unused12 : 2;
+    unsigned m_unused14 : 2;
+    unsigned : 16;
   } m_flags;
   ModelMesh *m_mesh; // deleted with it
   int m_unused08;    // only written, never read
@@ -587,7 +590,7 @@ struct CModuleMr3 : CModuleKeep {
   // A message on player i's feed for ms, with the image of its kind (0-4,
   // s_messageLines): the feed's line, or -1
   int Message(const char *s, int ms, u32 i, int kind, int colour, int d);
-  // The race's states (the race's m_1E08, chunks 33-36c): 1 the intro's
+  // The race's states (the race's m_kind, chunks 33-36c): 1 the intro's
   // sequences (CModuleMr3::IntroUpdate, CModuleMr3::NextIntroSeq), 2 the
   // countdown (CModuleMr3::StartCountdown), 3 racing (4 in a replay:
   // CModuleMr3::StartRacing, CModuleMr3::RaceStart), 5-8 the race's end by its

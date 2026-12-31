@@ -9,8 +9,8 @@
 /* The view frustum (chunks 05-06): three planes from the far distance and
  * the field of view, set on a camera's lens, which culls spheres and points
  * and lists the ground cells its outline covers. Each player's view has one
- * (mr3.h's m_49C, m_7A4) and gFrustum is the world's, built by frustum.cpp's
- * static initializer. Frustum is a placeholder name. */
+ * (mr3.h's m_frustums, m_hudFrustums) and gFrustum is the world's, built by
+ * frustum.cpp's static initializer. Frustum is a placeholder name. */
 
 struct Sphere;
 struct WorldCell; // world.h
