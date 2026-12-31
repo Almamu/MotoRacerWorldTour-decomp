@@ -378,17 +378,17 @@ void BikeSoundA::Stop() {
 // gBikeSoundSets, read only here)
 struct SampleList {
   int *m_samples;
-  int m_04; // how many
+  int m_count; // how many
 };
 // The first kind's samples by mode and bike: idle, low, shift, high, air, then
 // two more
 struct BikeSoundSet {
-  SampleList m_00; // below 0x4CC
-  SampleList m_08; // above
-  SampleList m_10; // on a shift
-  SampleList m_18; // landing
-  SampleList m_20; // the idle sound's
-  SampleList m_28; // the skid's
+  SampleList m_low;     // below 0x4CC
+  SampleList m_high;    // above
+  SampleList m_shift;   // on a shift
+  SampleList m_landing; // landing
+  SampleList m_idle;    // the idle sound's
+  SampleList m_skid;    // the skid's
 };
 // The sets by mode and bike
 extern BikeSoundSet gBikeSoundSets[4][2];
@@ -397,12 +397,12 @@ extern BikeSoundSet gBikeSoundSets[4][2];
 static inline int NextSample(SampleList *l, s8 *ix) {
   int r = -1;
 
-  if (l->m_04) {
+  if (l->m_count) {
     int i = *ix;
 
     r = l->m_samples[i];
     i++;
-    if (l->m_04 == i) {
+    if (l->m_count == i) {
       i = 0;
     }
     *ix = i;
@@ -508,24 +508,24 @@ void BikeSoundA::Update(RaceEntry *b) {
         smp = -1;
       } while (0);
       if (!m_wasInAir) {
-        l = &set->m_18;
+        l = &set->m_landing;
         ix = &m_sampleNext[3];
       } else if (shift) {
-        l = &set->m_10;
+        l = &set->m_shift;
         ix = &m_sampleNext[1];
       } else if (rpm < 0x4CC) {
-        l = &set->m_00;
+        l = &set->m_low;
         ix = &m_sampleNext[0];
       } else {
-        l = &set->m_08;
+        l = &set->m_high;
         ix = &m_sampleNext[2];
       }
-      if (l->m_04) {
+      if (l->m_count) {
         int i = *ix;
 
         smp = l->m_samples[i];
         i++;
-        if (i == l->m_04) {
+        if (i == l->m_count) {
           i = 0;
         }
         *ix = i;
@@ -558,7 +558,7 @@ void BikeSoundA::Update(RaceEntry *b) {
   if (!skid) {
     SndWorldStopVoice(&m_voices[VOICE_SKID]);
   } else if (m_voices[VOICE_SKID] == -1) {
-    int smp = NextSample(&set->m_28, &m_sampleNext[5]);
+    int smp = NextSample(&set->m_skid, &m_sampleNext[5]);
     int h = gSndWorld.Play(0x53, 0);
 
     m_voices[VOICE_SKID] = h;
@@ -571,7 +571,7 @@ void BikeSoundA::Update(RaceEntry *b) {
     SndWorldStopVoice(&m_voices[VOICE_RUN]);
   } else {
     if (m_voices[VOICE_RUN] == -1) {
-      int smp = NextSample(&set->m_20, &m_sampleNext[4]);
+      int smp = NextSample(&set->m_idle, &m_sampleNext[4]);
       int h;
 
       m_idleLength = gSndWorld.NoteLength(0x4E) - 1000;

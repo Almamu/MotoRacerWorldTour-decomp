@@ -425,15 +425,4 @@ public:
   virtual ~CobjetMotoHumain();
 };
 
-// The bike file's vector helpers (chunk_09's head): a perpendicular in the
-// ground's plane (Vector3::PerpY), turns to the side, a vector's length set,
-// a plane's y
-void VecTurnSide(Vector3 *v, int shift, int a, int b);
-void VecTurnLimited(Vector3 *v, int shift, int a, int as, int b, int bs, int c,
-                    int cs);
-int VecCrossYShift(Vector3 *a, Vector3 *b, int s);
-void PlaneY(Vector3 *v, Vector3 n);
-void PlaneY26(Vector3 *v, Vector3 n);
-void VecScaleToLength(Vector3 *v, int len, int shift);
-
 #endif

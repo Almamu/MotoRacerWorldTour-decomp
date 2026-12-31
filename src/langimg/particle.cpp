@@ -595,7 +595,7 @@ void Particles::Step() {
 
 /* The old chunk_07 */
 
-void func_800200E4(void);
+void OnTexturesLoaded(void);
 
 /* Matched in group D103 after many rounds of register work (groups 1p-1am,
  * D19-D98 in docs/matching/issue-8-langimg-chunk07.md): the pins, do-whiles and
@@ -1089,8 +1089,8 @@ void Particles::DrawLines() {
 /* Empty in the shipped game: the level loader (chunk_29) calls it once, after
  * the textures and before the sounds. Between the particles' and the skid
  * marks' functions, it may be either's: what it was for isn't known, so it
- * keeps its placeholder. */
-void func_800200E4(void) {}
+ * is named by when it's called. */
+void OnTexturesLoaded(void) {}
 
 void SkidNode::Init() {
   m_next = SKID_NONE;

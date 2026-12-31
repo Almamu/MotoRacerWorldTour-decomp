@@ -9030,7 +9030,7 @@ two (or two merged into one).
   `la` and an `addiu` of 0xE0 in the call's delay slot: `q = (u8
   *)&gGameSettingsSmall;` at the end of each branch, then `SoundSettingsApply(q +
   0xE0)`, matched; GCC folded the offset into the `la` every other way.
-  chunk_65's `VecShiftTo22Bits` shifts a vector's components in both branches
+  chunk_65's `Vector3::ShiftTo22Bits` shifts a vector's components in both branches
   and stores them once: written `v->x <<= n; ...` in one branch and `v->x >>=
   n; ...` in the other, the stores are cross-jumped into one tail with the
   original's registers (12 off before, with locals stored after the `if`).

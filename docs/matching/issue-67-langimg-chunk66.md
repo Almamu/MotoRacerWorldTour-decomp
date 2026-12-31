@@ -113,7 +113,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 Both GTE functions are C around single GTE instructions.
 
 - `RndFaceIsFront` (whether a face turns away from the light: two edges
-  normalised by chunk_65's `VecShiftTo22Bits`, their outer product with `op`,
+  normalised by chunk_65's `Vector3::ShiftTo22Bits`, their outer product with `op`,
   normalised, rotated, against the first vertex's position scaled by the
   renderer state's 0x24, through the light matrix) matches. The moves
   between the GTE and the stack all go through `$t3`: one local `t`

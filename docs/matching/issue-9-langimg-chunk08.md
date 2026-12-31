@@ -34,9 +34,9 @@ It's the game's own `asm` macro, `MULSHIFT(a, b, s)` in
 `include/mulshift.h`: an `asm` with the result and the temporary as
 early-clobber outputs and the three operands as plain `"r"` inputs. The
 `nop` before each `mult` (a load's delay) comes from the assembler.
-`VecCrossYShift` matched with it as first written; copying the operands
+`Vector3::CrossYShift` matched with it as first written; copying the operands
 into locals inside the macro made others worse. The macro is `volatile`
-(found in chunk_09), and with that `PlaneY26` matches too.
+(found in chunk_09), and with that `Vector3::PlaneY26` matches too.
 
 ## The functions
 
@@ -47,16 +47,16 @@ into locals inside the macro made others worse. The macro is `volatile`
 | `RiderState::AnimHold` | matches | the pose held or blended (wave 4) |
 | `RiderState::Reset` | matches | the pose's reset |
 | `RiderState::SetNeighbourTurn`, `MatRotationSV_08`, `PosFromVec_08` | match | empty; an `SVECTOR`'s values passed to a matrix function; a vector to an `SVECTOR` |
-| `VecPerpY`, `VecTurnSide`, `VecTurnLimited` | match | a vector turned a quarter about y; turns about y and about the side |
-| `VecCrossYShift` | matches | the cross product's y |
-| `PlaneY` | matches | a point's y on a plane through 0 (the normal passed by value) |
-| `PlaneY26` | matches | as `PlaneY` with 26 bits (once `MULSHIFT` was volatile) |
-| `VecScaleToLength` | matches | a vector scaled to a length |
+| `VecPerpY`, `Vector3::TurnSide`, `Vector3::TurnLimited` | match | a vector turned a quarter about y; turns about y and about the side |
+| `Vector3::CrossYShift` | matches | the cross product's y |
+| `Vector3::PlaneY` | matches | a point's y on a plane through 0 (the normal passed by value) |
+| `Vector3::PlaneY26` | matches | as `Vector3::PlaneY` with 26 bits (once `MULSHIFT` was volatile) |
+| `Vector3::ScaleToLength` | matches | a vector scaled to a length |
 | `Motor::Init` | matches | the motor's derived constants (group 1) |
 | `Motor::WheelForce` | matches | a motor's curve: nested `MULSHIFT`s, and two `nop`s after the division (chunk_09) |
 | `Motor::Torque` | matches (group D29) | a motor's curve: four `MULSHIFT`s, four register pins |
 
-- **A sum into one variable.** `PlaneY` matched only with the sum
+- **A sum into one variable.** `Vector3::PlaneY` matched only with the sum
   built in the result: `y = a + MULSHIFT(...); y = -((y << 12) / n.vy);`.
   Two products in two locals, or one expression, put the results in
   other registers.
@@ -66,7 +66,7 @@ into locals inside the macro made others worse. The macro is `volatile`
   vector) came from `VecZero` and `VecCopy` inlines that assign field by
   field. A chained `vx = vy = vz = 0` stores the last field first, and a
   struct copy loads all three fields.
-- **A parameter kept as a copy.** `VecTurnLimited` clamps its 5th argument
+- **A parameter kept as a copy.** `Vector3::TurnLimited` clamps its 5th argument
   into a local and then tests a copy of it in the argument's own register
   (`addu $t1, $s1` in a delay slot): `b = cb; if (b)`, with `cb` used in
   the shift.
