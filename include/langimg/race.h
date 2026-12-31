@@ -432,7 +432,8 @@ struct TrackPathPoint {
   int Ahead(Vector3 *pos);
   // Point p's direction: (sin, 0, cos) of its angle (4.12)
   void Dir(Vector3 *out);
-  // Whether pos lies between points a and b (traffic.cpp; pos by value first)
+  // Whether pos lies between points a and b (tracksections.cpp; pos by value
+  // first)
   static int Between(Vector3 pos, TrackPathPoint *a, TrackPathPoint *b);
 };
 // TrackSection::Walk's no point (found, or to stop at)
@@ -520,7 +521,7 @@ struct TrackSections {
                  int x);
   // The last point of *pe at or behind x, from *pi on (deep: into the next or
   // previous section); *pr how far x is ahead of it, *pflag set past the end
-  // (traffic.cpp; this only passed on)
+  // (tracksections.cpp; this only passed on)
   int FindPointBehind(int deep, TrackSection **pe, int *pi, Vector3 *x, int *pr,
                       int *pflag);
 };
