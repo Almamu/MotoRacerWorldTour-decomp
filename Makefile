@@ -340,6 +340,7 @@ langimg.scene_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.scene_module_CFLAGS := $(langimg_CFLAGS) -G1024
 # - the animations (anim) at -G1024: the lit drawing reads gEnvMap's fields
 #   (56 bytes), each one unsplit access (its own lui) as the original's;
+langimg.animchannel_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.anim_CFLAGS := $(langimg_CFLAGS) -G1024
 # - the scene's sounds (scenesound) at -G1024: its tables (the banks, the
 #   sounds' names, the reverbs, the volumes) small data, each address one la;
@@ -550,6 +551,7 @@ langimg.worldview_end_SMALL := _8TrackCam.s_prevLens,_8TrackCam.s_lensAngle,_8Tr
 langimg.scenelayer_SMALL := _8TrackCam.s_prevLens,_8TrackCam.s_lensAngle,D_800CBDCC,_8TrackCam.s_sinceChange,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ
 langimg.meshface_SMALL := _8TrackCam.s_prevLens,_8TrackCam.s_lensAngle,D_800CBDCC,_8TrackCam.s_sinceChange,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ
 langimg.pose_SMALL := _8TrackCam.s_prevLens,_8TrackCam.s_lensAngle,D_800CBDCC,_8TrackCam.s_sinceChange,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ
+langimg.animchannel_SMALL := _4Pose.s_defaultPositionRefs,_4Pose.s_defaultAnglesRefs,_4Pose.s_defaultAngles
 langimg.anim_SMALL := _4Pose.s_defaultPositionRefs,_4Pose.s_defaultAnglesRefs,_4Pose.s_defaultAngles
 # RenderVertex::ProjectVertex, a file of its own without delayed branches: the
 # original leaves its return's slot empty after a plain store, which GCC fills
@@ -994,6 +996,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/scenelayer.o \
 	$(BUILD)/langimg/src/langimg/meshface.o \
 	$(BUILD)/langimg/src/langimg/pose.o \
+	$(BUILD)/langimg/src/langimg/animchannel.o \
 	$(BUILD)/langimg/src/langimg/anim.o \
 	$(BUILD)/langimg/src/langimg/render.o \
 	$(BUILD)/langimg/src/langimg/render_vertex.o \
