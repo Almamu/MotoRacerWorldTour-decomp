@@ -31,9 +31,21 @@ public:
     OFF_ROAD_LOW_GRIP = 0x1, // the grip cut to 0x4CC (surface 1)
     OFF_ROAD_LOOSE = 0x2     // loose ground: the grip cut to 0x333
   };
+  // m_motorKind (its motor's Motor::m_kind; MotoAi::Reset's from the race's
+  // RaceInfo::m_category). 3 is a motor with no gears to change
+  // (CobjetMotoHumain: its gear's top speed is the bike's), 2 unknown
+  enum {
+    MOTOR_ROAD, // the road bikes' (categories 5 and 6)
+    MOTOR_DIRT  // the dirt bikes' (categories 1 to 4)
+  };
+  // How far ahead and behind PlaceColl places m_aheadColl and m_behindColl
+  // (and the wheels' positions)
+  enum { COLL_REACH = 0x147A };
+  // m_groundHistory's entries (two bits each: its 32 bits)
+  enum { GROUND_HISTORY_MAX = 16 };
 
   RaceEntry *m_entry; // its race entry
-  s8 m_motorKind;     // the motor's kind
+  s8 m_motorKind;     // the motor's kind (MOTOR_*)
   s8 m_human; // the human player's bike, CobjetMotoHumain (its constructor sets
               // it), not the AI's
   u8 m_unused5A;       // set by MotoBase::MotoBase, cleared by both classes'
@@ -160,18 +172,18 @@ public:
   void RevsFromSpeed();
   void UpdateVelocity();
   int GetSteerAngle();
-  void SetSteerAngle(int v);
+  void SetSteerAngle(int angle);
   int GetBarAngle();
-  void SetBarAngle(int v);
+  void SetBarAngle(int angle);
   int BarTurn(); // m_barAngle in 4096ths of a turn (the cockpit's handlebar)
   // Vtable entry 2, empty here: the AI's turns its velocity off a wall's
   // normal (the AI's call passes k, 0x666, which neither reads)
-  virtual void Bounce(Vector3 n, int k);
+  virtual void Bounce(Vector3 normal, int k);
   void GetPlace(int *sec, int *pt); // its place's section and point
-  // The faces under it and 0x147A ahead and behind, into its five collision
-  // positions
-  void PlaceColl(CollSurface *s);
-  void CopyColl(MotoBase *s);
+  // The faces under it and COLL_REACH ahead and behind, into its five
+  // collision positions
+  void PlaceColl(CollSurface *surface);
+  void CopyColl(MotoBase *source);
   int FrontSurface(); // the surface under the front wheel
   int RearSurface();  // and the back
   int Speed();        // m_hudSpeed, the speed the HUD shows
@@ -180,8 +192,11 @@ public:
   int IsFar();
   // Each AI bike from this one in turn: the bikes close ahead and behind
   // avoided (Avoid: its push away from one and its speed behind it)
-  static void AvoidBikes(MotoBase *o, CModuleMr3 *g);
-  void Avoid(Vector3 *pos, Vector3 *dir, int a, int k, MotoBase *other, int d);
+  static void AvoidBikes(MotoBase *bike, CModuleMr3 *module);
+  // The other's position, velocity and speed, the push's limit, the other
+  // bike (0 a traffic car) and how far ahead along the track it is
+  void Avoid(Vector3 *pos, Vector3 *vel, int otherSpeed, int pushMax,
+             MotoBase *other, int gap);
   void KeepGround(); // m_onGround shifted into m_groundHistory (m_groundCount
                      // counts)
 };
