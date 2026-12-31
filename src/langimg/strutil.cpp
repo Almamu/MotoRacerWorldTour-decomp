@@ -383,19 +383,19 @@ u32 Crc32(const void *src, int size, u32 crc) {
 }
 
 /* Relocates code: each entry an offset and its kind (DXR_RELOC_*), up to
- * Dxr::RELOC_END. */
+ * DXR_RELOC_END. */
 void Dxr::Relocate(u8 *base, u32 *relocs) {
   u32 entry = *relocs;
   u32 next;
 
-  if (entry == (u32)RELOC_END) {
+  if (entry == (u32)DXR_RELOC_END) {
     return;
   }
   do {
-    u8 *target = base + (entry & ~RELOC_KINDS);
+    u8 *target = base + (entry & ~DXR_RELOC_KIND_MASK);
 
     relocs++;
-    switch (entry & RELOC_KINDS) {
+    switch (entry & DXR_RELOC_KIND_MASK) {
     case RELOC_WORD:
       *(u32 *)target += (u32)base;
       break;
@@ -412,7 +412,7 @@ void Dxr::Relocate(u8 *base, u32 *relocs) {
     }
     next = *relocs;
     entry = next;
-  } while (next != (u32)RELOC_END);
+  } while (next != (u32)DXR_RELOC_END);
 }
 
 /* Loads an overlay, relocates it and runs it, then resets the system. */

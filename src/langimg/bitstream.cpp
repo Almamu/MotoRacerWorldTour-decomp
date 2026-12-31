@@ -204,7 +204,7 @@ void BitStream::WriteVar(int v, ...) {
   int w;
 
   va_start(ap, v);
-  while ((w = va_arg(ap, int)) != WIDTHS_END) {
+  while ((w = va_arg(ap, int)) != BIT_STREAM_WIDTHS_END) {
     int lim = 1 << (w - 1);
     int lo = -lim;
     int hi = lim - 1;
@@ -218,15 +218,15 @@ void BitStream::WriteVar(int v, ...) {
   }
 }
 
-/* For each width of the list (to WIDTHS_END), a bit: when it's set, a value of
- * that width read. */
+/* For each width of the list (to BIT_STREAM_WIDTHS_END), a bit: when it's set,
+ * a value of that width read. */
 int BitStream::ReadVar(int n, ...) {
   int r = 0;
   int w = n;
   va_list ap;
 
   va_start(ap, n);
-  while (w != WIDTHS_END) {
+  while (w != BIT_STREAM_WIDTHS_END) {
     if (Read(1)) {
       r = Read(w);
       break;

@@ -9,12 +9,12 @@
  * cd/MOVIE sample adapted: the functions keep the sample's names, and its
  * decoding environment has one image buffer instead of two. */
 
+#define ST_HEADER_TYPE_MDEC 0x8001 /* StHEADER::type: a frame's MDEC data */
+
 /* Sector header of a movie frame (Sony's StHEADER) */
 typedef struct {
-  enum { TYPE_MDEC = 0x8001 }; /* type: a frame's MDEC data */
-
   u_short id;
-  u_short type; /* TYPE_MDEC */
+  u_short type; /* ST_HEADER_TYPE_MDEC */
   u_short secCount;
   u_short nSectors;
   u_long frameCount;
@@ -26,19 +26,17 @@ typedef struct {
   u_long dummy;
 } StHEADER;
 
+#define DPS_HEADER_ID 0x5044 /* DPSHEADER::id: "DP" */
+#define DPS_HEADER_TYPE 0x53 /* DPSHEADER::type: "S" */
+/* the movie's last sector (its audio's end) reads "END" where the first has
+ * width and height */
+#define DPS_HEADER_END_WIDTH 0x4E45 /* "EN" */
+#define DPS_HEADER_END_HEIGHT 0x44  /* "D" */
+
 /* A .DPS file's first sector (docs/formats/dps.md) */
 typedef struct {
-  enum {
-    ID_DPS = 0x5044, /* id: "DP" */
-    TYPE_DPS = 0x53, /* type: "S" */
-    /* the movie's last sector (its audio's end) reads "END" where the first
-     * has width and height */
-    END_WIDTH = 0x4E45, /* "EN" */
-    END_HEIGHT = 0x44   /* "D" */
-  };
-
-  u_short id;   /* ID_DPS */
-  u_short type; /* TYPE_DPS */
+  u_short id;   /* DPS_HEADER_ID */
+  u_short type; /* DPS_HEADER_TYPE */
   u_char unk4[0xC];
   u_short width;
   u_short height;
@@ -73,6 +71,7 @@ extern MovieEntry gMovies[]; /* the movies, the intro first */
  * sample's functions (str*) work on too */
 #define MOVIE_RING_SECTORS 32      /* the streaming ring buffer's */
 #define MOVIE_SKIP_AFTER_FRAMES 60 /* MovieEntry::unk14's frames */
+#define MOVIE_COUNT 5              /* gMovies' entries (Movie::MOVIE_*) */
 
 class Movie {
 public:
@@ -82,8 +81,7 @@ public:
     MOVIE_PODIUM,
     MOVIE_FINAL,
     MOVIE_LOGO_DSI,
-    MOVIE_LOGO_EA,
-    MOVIE_COUNT
+    MOVIE_LOGO_EA
   };
 
   static u_long *s_vlcBuf0; /* VLC buffer 0 */

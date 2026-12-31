@@ -21,6 +21,8 @@
     // error callback is told
 #define CDAUDIO_STAT_SHELL_OPEN 0x10 // the drive's status bit: its shell open
 
+#define CD_AUDIO_PLAY_LOOP_MASK 0xFF // Play's mode: the loop flag's byte
+
 class CdAudio {
 public:
   // The player's state (s_state)
@@ -38,7 +40,6 @@ public:
   // Play's mode: the low byte the loop flag, then the fade bit
   enum {
     PLAY_LOOP = 0x01,
-    PLAY_LOOP_MASK = 0xFF,
     PLAY_FADE = 0x100 // the playing track faded out first
   };
 

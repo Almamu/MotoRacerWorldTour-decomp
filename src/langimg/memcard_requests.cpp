@@ -28,7 +28,7 @@ int Card::FileSave(int slot, char *name, char *title, u8 *hdr, int size,
   char text[0x40];
 
   sprintf(path, gCardSlotFileFormat, s_ports[slot], s_prefix[0], name);
-  if (!(flags & FILE_STEP_MASK)) {
+  if (!(flags & CARD_FILE_STEP_MASK)) {
     s8 *textChar;
     u8 *titleChar;
     CardIcon *icon;
@@ -93,7 +93,7 @@ int Card::FileReadAll(char *name, int *buf, int size, int flags) {
   int result = CardSlot::RESULT_BUSY;
   int *file;
 
-  switch (flags & FILE_STEP_MASK) {
+  switch (flags & CARD_FILE_STEP_MASK) {
   case FILE_START:
     file = s_allFd;
     if ((*file = open(name, O_RDONLY | O_NOBUF | O_NOWAIT)) >= 0) {
@@ -757,7 +757,7 @@ int Card::s_gameOnly[1] = {0}; /* list only the game's files */
 int Card::s_ports[8] = {0x00, 0x01, 0x02, 0x03, 0x10, 0x11, 0x12, 0x13};
 /* The ranges of characters with Shift-JIS glyphs: their first glyph, their
  * first character */
-SjisRange Card::s_sjisRanges[SJIS_RANGES] = {
+SjisRange Card::s_sjisRanges[CARD_SJIS_RANGES] = {
     {0x824F, 0x0030},
     {0x8260, 0x0041},
     {0x8281, 0x0061},

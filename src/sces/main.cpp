@@ -113,9 +113,9 @@ int main(void) {
   Graphics::End();
   Movie::s_vlcBuf0 = (u_long *)gWorkBuf0;
   Movie::s_vlcBuf1 = (u_long *)gWorkBuf1;
-  if (Movie::Play(Movie::MOVIE_LOGO_DSI, gMovies, Movie::MOVIE_COUNT, 0) == 0) {
+  if (Movie::Play(Movie::MOVIE_LOGO_DSI, gMovies, MOVIE_COUNT, 0) == 0) {
     VSync(3);
-    Movie::Play(Movie::MOVIE_INTRO, gMovies, Movie::MOVIE_COUNT, 0);
+    Movie::Play(Movie::MOVIE_INTRO, gMovies, MOVIE_COUNT, 0);
     VSync(3);
   }
   Graphics::Init(0, 14, 640, 256, Graphics::VIDEO_PAL, 0x2800, 1, 1);

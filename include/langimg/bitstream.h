@@ -17,11 +17,13 @@ struct BitStreamBlock {
   u16 m_hi; // 0x0E, its high half
 };
 
+// WriteVar's and ReadVar's lists' end
+#define BIT_STREAM_WIDTHS_END (-1)
+
 // A bit stream (0x28 bytes)
 struct BitStream {
   // How it's open (m_mode)
   enum { MODE_CLOSED, MODE_READ, MODE_WRITE };
-  enum { WIDTHS_END = -1 }; // WriteVar's and ReadVar's lists' end
 
   u32 *m_words;           // 0x00, its words
   BitStreamBlock *m_blks; // its blocks
@@ -56,10 +58,11 @@ struct BitStream {
   void Write(int n, u32 v); // n bits of v written
   int Read(int n);          // n bits read, sign-extended
   void Copy(BitStream *s);  // s's words copied into d
-  // v written with the first width of the list (to WIDTHS_END) it fits in, each
-  // width it doesn't fit in a 0 bit, the one it does a 1 bit
+  // v written with the first width of the list (to BIT_STREAM_WIDTHS_END) it
+  // fits in, each width it doesn't fit in a 0 bit, the one it does a 1 bit
   void WriteVar(int v, ...);
-  // The value written so, read: the widths' list (to WIDTHS_END) starts at w
+  // The value written so, read: the widths' list (to BIT_STREAM_WIDTHS_END)
+  // starts at w
   int ReadVar(int w, ...);
 };
 

@@ -144,7 +144,7 @@ start:
   while (CdReadSync(1, 0) > 0) {
   }
   header = (DPSHEADER *)sector;
-  if (header->id != DPSHEADER::ID_DPS && header->type != DPSHEADER::TYPE_DPS) {
+  if (header->id != DPS_HEADER_ID && header->type != DPS_HEADER_TYPE) {
     printf("%s is not Dps File\n", path);
     printf("ID %04x Type %04x\n", header->id, header->type);
     free(s_ring);
@@ -242,8 +242,8 @@ start:
             CdReady(0, 0);
             CdGetSector(s_ring, CD_SECTOR_SIZE / 4);
             header = (DPSHEADER *)s_ring;
-          } while (header->width != DPSHEADER::END_WIDTH ||
-                   header->height != DPSHEADER::END_HEIGHT);
+          } while (header->width != DPS_HEADER_END_WIDTH ||
+                   header->height != DPS_HEADER_END_HEIGHT);
         }
         printf("Out cine sound\n");
         SsSetMVol(0, 0);
@@ -369,7 +369,7 @@ u_long *strNext(DECENV *dec) {
                      (Movie::s_volume * 2) >> 16);
     }
   }
-  if (sector->type != StHEADER::TYPE_MDEC) {
+  if (sector->type != ST_HEADER_TYPE_MDEC) {
     printf("Not Str Header %04x %04x\n", sector->id, sector->type);
     StFreeRing(addr);
     return 0;
