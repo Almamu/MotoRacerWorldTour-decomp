@@ -40,7 +40,7 @@ globals `Pose::s_defaultPositionRefs`, `Pose::s_defaultAnglesRefs` and `Pose::s_
   a vector's words, loading all three before storing:
   `short x = s->m_00; ...` and then the stores.
 - **Inline functions with pointer parameters.** `AnimList::Update` copies a
-  position through pointers held in registers, and `PoseInitDefaults` zeroes
+  position through pointers held in registers, and `PoseStaticInit` zeroes
   two stack vectors through a pointer and packs one into a word. Each
   matched written as small inline functions taking pointers
   (`func_800925A8_cpy(&o->m_10, &o->m_98)`), the copy loading into locals
@@ -68,7 +68,7 @@ globals `Pose::s_defaultPositionRefs`, `Pose::s_defaultAnglesRefs` and `Pose::s_
 | `AnimTrackPlayer::Play` | matches | a track played to a time |
 | `AnimList::Update` | matches | a list of objects updated |
 | `AnimList::Draw` | matches | each object's matrix from the eye's, then its call |
-| `PoseInitDefaults` | matches | the defaults set up |
+| `PoseStaticInit` | matches | the defaults set up |
 | `MatRotationSV_64` | matches | a vector's shorts passed on |
 | `Vector3::ToSVector` | matches | a vector's words to shorts |
 | `Backdrop::Matrix` | matches | the backdrop's matrix from the camera (Group 4 pass) |

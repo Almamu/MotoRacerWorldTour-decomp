@@ -1351,7 +1351,7 @@ the top block took the original's place.
   computes both structs' addresses into registers and copies through them
   (`addiu $v1, $s0, 0x98; lw $a0, 0x98($s0); lw $a1, 4($v1)`), the copy
   was an inline function taking pointers; chunk_64's `AnimList::Update` and
-  `PoseInitDefaults` matched so, the copy loading into locals before
+  `PoseStaticInit` matched so, the copy loading into locals before
   storing.
 - **Two loads, then two stores.** chunk_21's `Scene::SetLayer` copies
   pairs of words loading both before storing either; field by field, GCC

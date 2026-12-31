@@ -108,14 +108,6 @@ public:
 extern WorkBuf gPictureBuf;
 extern u8 gWorkBuf0[];
 extern u8 gWorkBuf1[];
-#ifdef __cplusplus
-extern "C" {
-#endif
-void PictureBufStaticInit(void); /* gPictureBuf's construction (_GLOBAL_.I) */
-void PictureBufStaticFini(void); /* and destruction (_GLOBAL_.D) */
-#ifdef __cplusplus
-}
-#endif
 /* The game's entry point: LANGIMG.DAT's first word. The game loads at a
  * fixed address and main reads it through this constant pointer (an extern
  * symbol puts the address in another register). */

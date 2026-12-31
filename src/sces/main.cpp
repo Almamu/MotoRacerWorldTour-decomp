@@ -140,7 +140,9 @@ int main(void) {
 }
 
 /* Construction and destruction of the global WorkBuf: GCC's _GLOBAL_.I and
- * _GLOBAL_.D, the end of the file, spelled out (the order, above). */
+ * _GLOBAL_.D, the end of the file, spelled out (the order, above). Named
+ * <Name>StaticInit and <Name>StaticFini, they go in the constructor and
+ * destructor lists in this object's place (tools/ctors.py). */
 void PictureBufStaticInit(void) { new (&gPictureBuf) WorkBuf; }
 
 void PictureBufStaticFini(void) { gPictureBuf.~WorkBuf(); }

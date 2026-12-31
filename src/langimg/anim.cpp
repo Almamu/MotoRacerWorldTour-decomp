@@ -2155,7 +2155,7 @@ void Anim::LinkParents() {
  * AnimTrackPlayer) and the list of animations (AnimList): classes of their
  * own, kept in this file. GCC writes the copies of the header inlines
  * Matrix::Rotation and SVector::FromVector at the file's end, and Anim's code
- * (Anim::PoseMatrices) and PoseInitDefaults, the last function, both call
+ * (Anim::PoseMatrices) and PoseStaticInit, the last function, both call
  * them: cut after Anim, each part would get a copy of its own. */
 
 /* An 8-byte entry by id, or the default. */
@@ -2782,8 +2782,13 @@ PosePosition Pose::s_defaultPosition;
 int Pose::s_defaultAnglesRefs;
 int Pose::s_defaultPositionRefs;
 
-/* The two defaults set up, the first time. */
-void PoseInitDefaults(void) {
+/* The file's static initializer: the two defaults set up, the first time,
+ * each under its count (a -fconserve-space sentry's code). Spelled out: built
+ * as objects with inline constructors, GCC stores the zero vector through $sp
+ * and folds the angles' zero x the original reads back (docs/decomp.md, "C++
+ * names"). Named <Name>StaticInit, it goes in the constructor list in this
+ * object's place (tools/ctors.py). */
+void PoseStaticInit(void) {
   if (++Pose::s_defaultPositionRefs == 1) {
     Vector3 v;
 
