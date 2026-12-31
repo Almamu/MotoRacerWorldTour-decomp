@@ -192,10 +192,10 @@ void BackdropFace::SetTexturePage() {
   u16 slot = m_tpage;
   int flags = m_flags;
 
-  if (slot == TPAGE_NONE) {
+  if (slot == BACKDROP_FACE_TPAGE_NONE) {
     return;
   }
-  if (slot == TPAGE_OTHER_FRAME) {
+  if (slot == BACKDROP_FACE_TPAGE_OTHER_FRAME) {
     int frameX = (s8)(gDrawBuffer ^ 1) << 8; // that frame's x in VRAM
 
     // getTPage(2, 0, frameX, 0): 16-bit colour, its page's x from frameX

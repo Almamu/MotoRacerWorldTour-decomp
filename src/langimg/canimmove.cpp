@@ -143,8 +143,8 @@ int CanimMove::Update() {
         m_ang = a1;
         moved = 1;
       } else {
-        if ((u32)m_progress > PROGRESS_END) {
-          m_progress = PROGRESS_END;
+        if ((u32)m_progress > CANIM_BASE_PROGRESS_END) {
+          m_progress = CANIM_BASE_PROGRESS_END;
         }
         was.Set(m_pos);
         moved = 1;
@@ -222,8 +222,8 @@ void CanimMove::FacePath(Matrix *out, Vector3 *from, Vector3 *to) {
 
     look.LookAt(zeroRef, dirRef);
     *out = look;
-    m_path.m_flags = (m_path.m_flags & ~CanimMovePath::MAT_SET_MASK) |
-                     CanimMovePath::MAT_SET;
+    m_path.m_flags = (m_path.m_flags & ~CANIM_MOVE_PATH_MAT_SET_MASK) |
+                     CANIM_MOVE_PATH_MAT_SET;
   }
   m_dir.Set(dir);
 }
@@ -240,15 +240,15 @@ void CanimMove::Line(Vector3 *to, SVector *toAng) {
     {
       int progress = m_progress;
 
-      step.vx = MULSHIFT(progress, to->vx, PROGRESS_SHIFT);
-      step.vy = MULSHIFT(progress, to->vy, PROGRESS_SHIFT);
-      step.vz = MULSHIFT(progress, to->vz, PROGRESS_SHIFT);
+      step.vx = MULSHIFT(progress, to->vx, CANIM_BASE_PROGRESS_SHIFT);
+      step.vy = MULSHIFT(progress, to->vy, CANIM_BASE_PROGRESS_SHIFT);
+      step.vz = MULSHIFT(progress, to->vz, CANIM_BASE_PROGRESS_SHIFT);
     }
     Vector3 sum = m_lastPos + step;
     m_pos.Set(sum);
     *to += last;
     m_path.m_flags =
-        (m_path.m_flags & ~CanimMovePath::MOVED_MASK) | CanimMovePath::MOVED;
+        (m_path.m_flags & ~CANIM_MOVE_PATH_MOVED_MASK) | CANIM_MOVE_PATH_MOVED;
   }
   if (!m_path.m_facePath) {
     if (*toAng != m_lastAng) {
@@ -262,17 +262,17 @@ void CanimMove::Line(Vector3 *to, SVector *toAng) {
         int progress = m_progress;
         short x, y, z;
 
-        x = MULSHIFT(progress, (int)toAng->vx, PROGRESS_SHIFT);
+        x = MULSHIFT(progress, (int)toAng->vx, CANIM_BASE_PROGRESS_SHIFT);
         stepAng.vx = x;
-        y = MULSHIFT(progress, (int)toAng->vy, PROGRESS_SHIFT);
+        y = MULSHIFT(progress, (int)toAng->vy, CANIM_BASE_PROGRESS_SHIFT);
         stepAng.vy = y;
-        z = MULSHIFT(progress, (int)toAng->vz, PROGRESS_SHIFT);
+        z = MULSHIFT(progress, (int)toAng->vz, CANIM_BASE_PROGRESS_SHIFT);
         stepAng.vz = z;
       }
       sum.SetSum(m_lastAng, stepAng);
       m_ang = sum;
       toAng->Add(lastAng);
-      m_turnFlags = (m_turnFlags & ~TURNED_MASK) | 1;
+      m_turnFlags = (m_turnFlags & ~CANIM_MOVE_TURNED_MASK) | 1;
     }
   }
 }
@@ -409,7 +409,7 @@ void CanimMove::Curve(Vector3 *p0, Vector3 *p1, SVector *a0, SVector *a1,
     m_pos.Set(sum3);
   }
   m_path.m_flags =
-      (m_path.m_flags & ~CanimMovePath::MOVED_MASK) | CanimMovePath::MOVED;
+      (m_path.m_flags & ~CANIM_MOVE_PATH_MOVED_MASK) | CANIM_MOVE_PATH_MOVED;
   if (!m_path.m_facePath) {
     SVector result;
     SVector fromTerm, toTerm, tan0Term, tan1Term;
@@ -432,7 +432,7 @@ void CanimMove::Curve(Vector3 *p0, Vector3 *p1, SVector *a0, SVector *a1,
     sum3.SetSum(sum2, tan1Term);
     result = sum3;
     m_ang = result;
-    m_turnFlags = (m_turnFlags & ~TURNED_MASK) | 1;
+    m_turnFlags = (m_turnFlags & ~CANIM_MOVE_TURNED_MASK) | 1;
   }
 }
 

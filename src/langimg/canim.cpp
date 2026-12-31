@@ -19,8 +19,8 @@
 
 // The clocks (canim.h; uninitialized: this file's .sbss, docs/data_map.md
 // ".bss")
-int CanimBase::s_clockSteps[CLOCK_COUNT];
-int CanimBase::s_clockTimes[CLOCK_COUNT];
+int CanimBase::s_clockSteps[CANIM_BASE_CLOCK_COUNT];
+int CanimBase::s_clockTimes[CANIM_BASE_CLOCK_COUNT];
 
 CanimKey::CanimKey() {
   m_next = 0;
@@ -102,7 +102,7 @@ void CanimBase::Start(int duration, int dir, int snap, int late) {
   m_nextKey = next;
   keyTime = -1;
   if (next) {
-    keyTime = next->m_time[((u32)m_flags >> DIR_SIGN_SHIFT) & 1];
+    keyTime = next->m_time[((u32)m_flags >> CANIM_BASE_DIR_SIGN_SHIFT) & 1];
   }
   if (keyTime >= 0) {
     m_duration = keyTime;
@@ -167,7 +167,7 @@ void CanimBase::Seek(int dir, int *time, int count) {
         break;
       }
       next = NextKey();
-      keyTime = next->m_time[((u32)m_flags >> DIR_SIGN_SHIFT) & 1];
+      keyTime = next->m_time[((u32)m_flags >> CANIM_BASE_DIR_SIGN_SHIFT) & 1];
       if (keyTime >= 0 && keyTime < *time) {
         *time -= keyTime;
         m_key = next;
@@ -196,12 +196,14 @@ CanimKey *CanimBase::NextKey() {
         (current->m_prev->m_last && m_bits.m_dir < 0)) {
       // the direction flipped in the word read first: as a bit-field store, GCC
       // copies the word into another register in both branches to it
-      m_flags = (flags & ~DIR_MASK) | (-m_bits.m_dir & DIR_MASK);
+      m_flags = (flags & ~CANIM_BASE_DIR_MASK) |
+                (-m_bits.m_dir & CANIM_BASE_DIR_MASK);
     }
     break;
   }
   case ORDER_RANDOM:
-    steps = Random::Next(5) & DIR_MASK; // generator 5: the animations'
+    steps =
+        Random::Next(5) & CANIM_BASE_DIR_MASK; // generator 5: the animations'
     m_bits.m_dir = (Random::Next(5) & 2) - 1;
     break;
   }
@@ -287,16 +289,17 @@ int CanimBase::Update() {
           goto done;
         }
       }
-      m_progress = ((now - m_startTime) << PROGRESS_SHIFT) / duration;
+      m_progress =
+          ((now - m_startTime) << CANIM_BASE_PROGRESS_SHIFT) / duration;
     done:
       m_lastTime = now;
       running = m_nextKey || m_endKey;
-      if (m_progress > PROGRESS_END) {
+      if (m_progress > CANIM_BASE_PROGRESS_END) {
         if (m_nextKey) {
           again = 1;
         } else if (m_endKey) {
           again = 0;
-          m_progress = PROGRESS_END;
+          m_progress = CANIM_BASE_PROGRESS_END;
         }
       }
     }

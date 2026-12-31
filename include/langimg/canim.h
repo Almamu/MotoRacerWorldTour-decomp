@@ -53,17 +53,17 @@ struct CanimMoveKey : CanimKey {
   CanimMoveKey(); // it moves and turns
 };
 
+#define CANIM_POLY_TPAGE_SET 0x40 // m_tpage: its texture page set again
+
 // A polygon of CanimSide (0x24 bytes): what it sets in its model's primitive
 struct CanimPoly {
-  enum { TPAGE_SET = 0x40 }; // m_tpage: its texture page set again
-
   u8 m_u[4]; // 0x00: its corners' texture coordinates
   u8 m_v[4]; // 0x04
   union {    // 0x08: its corners' colours (the low 24 bits)
     u32 m_rgb[4];
     u8 m_rgbc[4][4];
   };
-  s8 m_tpage;        // 0x18: the primitive's 0x12 (or TPAGE_SET)
+  s8 m_tpage;        // 0x18: the primitive's 0x12 (or CANIM_POLY_TPAGE_SET)
   short m_clut;      // 0x1A: the primitive's 0x0E
   u32 m_unused1C[2]; // no use as a field (only its place in the struct)
 };
@@ -93,6 +93,18 @@ struct CanimBits {
   unsigned m_unused16 : 16; // cleared by the constructor, never read
 };
 
+#define CANIM_BASE_CLOCK_COUNT 3 // the clocks (CanimBase::CLOCK_*)
+// m_flags' view of m_bits.m_dir: its bits, and its sign's (the key's
+// m_time going backwards)
+#define CANIM_BASE_DIR_MASK 0xF
+#define CANIM_BASE_DIR_SIGN_SHIFT 3
+// m_flags' views of m_bits.m_hold and m_snap
+#define CANIM_BASE_HOLD_MASK 0xF00
+#define CANIM_BASE_SNAP_MASK 0xF000
+// m_progress through the step, 16.16: 1.0 at its end
+#define CANIM_BASE_PROGRESS_SHIFT 16
+#define CANIM_BASE_PROGRESS_END (1 << CANIM_BASE_PROGRESS_SHIFT)
+
 class CanimBase {
 public:
   // m_id: its kind (KIND_MOVE to KIND_MOVE_UNUSED all CanimMove's,
@@ -119,26 +131,18 @@ public:
   };
   // m_bits.m_clock: the clock it runs on
   enum {
-    CLOCK_NOW,  // the real time (gTimer.m_now)
-    CLOCK_RUN,  // the module's run time
-    CLOCK_GAME, // the game's (the race's)
-    CLOCK_COUNT
+    CLOCK_NOW, // the real time (gTimer.m_now)
+    CLOCK_RUN, // the module's run time
+    CLOCK_GAME // the game's (the race's)
   };
-  // m_flags' view of m_bits.m_dir: its bits, and its sign's (the key's
-  // m_time going backwards)
-  enum { DIR_MASK = 0xF, DIR_SIGN_SHIFT = 3 };
-  // m_flags' views of m_bits.m_hold and m_snap
-  enum { HOLD_MASK = 0xF00, SNAP_MASK = 0xF000 };
-  // m_progress through the step, 16.16: 1.0 at its end
-  enum { PROGRESS_SHIFT = 16, PROGRESS_END = 1 << PROGRESS_SHIFT };
 
   // The clocks, set each frame (CanimBase::UpdateClocks,
   // CanimBase::UpdateGameClock), and their steps, by CLOCK_*: canim.cpp's
   // .sbss, the steps then the clocks (each array of 12 bytes on 8: the word
   // after the steps is the alignment's). GCC writes a class's static members in
   // the reverse of the order the class declares them.
-  static int s_clockTimes[CLOCK_COUNT];
-  static int s_clockSteps[CLOCK_COUNT];
+  static int s_clockTimes[CANIM_BASE_CLOCK_COUNT];
+  static int s_clockSteps[CANIM_BASE_CLOCK_COUNT];
 
   int m_id;    // 0x00: its kind (KIND_*)
   int m_play;  // 0x04: PLAY_*
@@ -197,18 +201,16 @@ struct CanimTurnBits {
   unsigned m_unused24 : 8;
 };
 
+// m_flags' views of m_bits.m_matSet and m_moved: their bits, and 1 in them
+#define CANIM_MOVE_PATH_MAT_SET_MASK 0xF00
+#define CANIM_MOVE_PATH_MAT_SET 0x100
+#define CANIM_MOVE_PATH_MOVED_MASK 0xF000
+#define CANIM_MOVE_PATH_MOVED 0x1000
+
 // How a move goes along its path (CanimMove::m_path), cleared when made: the
 // one field of CanimMove built by a constructor (CanimMove has GCC's own,
 // inlined where one is made, and no copy of it written out)
 struct CanimMovePath {
-  // m_flags' views of m_bits.m_matSet and m_moved: their bits, and 1 in them
-  enum {
-    MAT_SET_MASK = 0xF00,
-    MAT_SET = 0x100,
-    MOVED_MASK = 0xF000,
-    MOVED = 0x1000
-  };
-
   union {
     s8 m_facePath;
     int m_flags;
@@ -218,12 +220,13 @@ struct CanimMovePath {
   CanimMovePath() { m_facePath = 0; }
 };
 
+// m_turnFlags' view of m_turnBits.m_turned
+#define CANIM_MOVE_TURNED_MASK 0xFFFFFF
+
 // An object's position and angles moved along keys (0x9C bytes): what it drives
 // is gCobjetAnimated
 class CanimMove : public CanimBase {
 public:
-  enum { TURNED_MASK = 0xFFFFFF }; // m_turnFlags' view of m_turnBits.m_turned
-
   Vector3 m_dir;        // 0x38: the way it last moved (m_facePath)
   Vector3 m_pos;        // 0x44: its position
   Vector3 m_lastPos;    // 0x50: at the step's start

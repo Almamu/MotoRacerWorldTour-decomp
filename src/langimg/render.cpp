@@ -95,7 +95,7 @@ void Backdrop::DrawFace(BackdropFace *f) {
   int e;
 
   fl = f->m_flags;
-  n = ((fl >> BackdropFace::POINTS_SHIFT) & 3) + 1;
+  n = ((fl >> BACKDROP_FACE_POINTS_SHIFT) & 3) + 1;
   k = n;
   v = a;
   GTE_LWC2(0, 0, *pts);

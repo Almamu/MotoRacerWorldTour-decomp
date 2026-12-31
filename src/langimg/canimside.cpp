@@ -272,13 +272,13 @@ int CanimSide::SetPrims(CanimSideKey *key, Model *model) {
 
 /* The model's primitives given the colours between the key's polygons and its
  * own, by its progress. */
-// Each colour is from + (to - from) * m_progress / PROGRESS_END written out,
-// from's read first: an inline taking to and from evaluates to's address first,
-// and the loop's pointers into from then come after to's. The corners' colours
-// go through their words' addresses (((u8 *)&to->m_rgb[k])[j]), which keeps
-// to + k * 4 + 8 for the first byte and to + k * 4 for the others, as the
-// original. from is declared and stepped before to, which gives its pointers
-// the original's registers.
+// Each colour is from + (to - from) * m_progress / CANIM_BASE_PROGRESS_END
+// written out, from's read first: an inline taking to and from evaluates to's
+// address first, and the loop's pointers into from then come after to's. The
+// corners' colours go through their words' addresses (((u8
+// *)&to->m_rgb[k])[j]), which keeps to + k * 4 + 8 for the first byte and to +
+// k * 4 for the others, as the original. from is declared and stepped before
+// to, which gives its pointers the original's registers.
 int CanimSide::BlendPrims(CanimSideKey *key, Model *model) {
   int i = m_count - 1;
   CanimPoly *from = &m_polys[i];
@@ -293,7 +293,7 @@ int CanimSide::BlendPrims(CanimSideKey *key, Model *model) {
     int tpage =
         to->m_tpage; // stored as read (the original's sh of the loaded byte)
 
-    if (tpage == CanimPoly::TPAGE_SET) {
+    if (tpage == CANIM_POLY_TPAGE_SET) {
       face->m_tex.m_tpage = tpage;
       ((BackdropFace *)face)->SetTexturePage();
     }
@@ -301,14 +301,14 @@ int CanimSide::BlendPrims(CanimSideKey *key, Model *model) {
     if ((flags & (MeshFace::FLAG_COLOURED | MeshFace::FLAG_SHADED)) ==
         MeshFace::FLAG_COLOURED) {
       face->m_rgb[0] =
-          from->m_rgbc[0][0] +
-          (to->m_rgbc[0][0] - from->m_rgbc[0][0]) * m_progress / PROGRESS_END;
+          from->m_rgbc[0][0] + (to->m_rgbc[0][0] - from->m_rgbc[0][0]) *
+                                   m_progress / CANIM_BASE_PROGRESS_END;
       face->m_rgb[1] =
-          from->m_rgbc[0][1] +
-          (to->m_rgbc[0][1] - from->m_rgbc[0][1]) * m_progress / PROGRESS_END;
+          from->m_rgbc[0][1] + (to->m_rgbc[0][1] - from->m_rgbc[0][1]) *
+                                   m_progress / CANIM_BASE_PROGRESS_END;
       face->m_rgb[2] =
-          from->m_rgbc[0][2] +
-          (to->m_rgbc[0][2] - from->m_rgbc[0][2]) * m_progress / PROGRESS_END;
+          from->m_rgbc[0][2] + (to->m_rgbc[0][2] - from->m_rgbc[0][2]) *
+                                   m_progress / CANIM_BASE_PROGRESS_END;
     }
     k = (flags & MeshFace::LAST_POINT_MASK) >> MeshFace::LAST_POINT_SHIFT;
     do {
@@ -319,20 +319,20 @@ int CanimSide::BlendPrims(CanimSideKey *key, Model *model) {
         ((u8 *)&face->m_colours[k])[0] =
             ((u8 *)&from->m_rgb[k])[0] +
             (((u8 *)&to->m_rgb[k])[0] - ((u8 *)&from->m_rgb[k])[0]) *
-                m_progress / PROGRESS_END;
+                m_progress / CANIM_BASE_PROGRESS_END;
         ((u8 *)&face->m_colours[k])[1] =
             ((u8 *)&from->m_rgb[k])[1] +
             (((u8 *)&to->m_rgb[k])[1] - ((u8 *)&from->m_rgb[k])[1]) *
-                m_progress / PROGRESS_END;
+                m_progress / CANIM_BASE_PROGRESS_END;
         ((u8 *)&face->m_colours[k])[2] =
             ((u8 *)&from->m_rgb[k])[2] +
             (((u8 *)&to->m_rgb[k])[2] - ((u8 *)&from->m_rgb[k])[2]) *
-                m_progress / PROGRESS_END;
+                m_progress / CANIM_BASE_PROGRESS_END;
       }
       u = from->m_u[k] +
-          (to->m_u[k] - from->m_u[k]) * m_progress / PROGRESS_END;
+          (to->m_u[k] - from->m_u[k]) * m_progress / CANIM_BASE_PROGRESS_END;
       v = from->m_v[k] +
-          (to->m_v[k] - from->m_v[k]) * m_progress / PROGRESS_END;
+          (to->m_v[k] - from->m_v[k]) * m_progress / CANIM_BASE_PROGRESS_END;
       switch (k) {
       case 0:
         face->m_tex.m_u0 = u;

@@ -213,7 +213,7 @@ int CanimVertex::Update() {
             step.vy = y;
             step.vz = z;
           }
-          *stepRef >>= PROGRESS_SHIFT;
+          *stepRef >>= CANIM_BASE_PROGRESS_SHIFT;
           dest = &modelPoints[index];
           new (movedRef) SVector(m_offset[index] + *start);
           start--;

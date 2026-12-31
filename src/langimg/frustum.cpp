@@ -201,7 +201,7 @@ void CobjetText::DrawLetters(int page, int x, int y) {
       c[1] >>= 1;
       c[2] >>= 1;
       c[3] >>= 1;
-      if ((m_flags & CobjetText::SCREEN_ANY) != CobjetText::SCREEN_ANY) {
+      if ((m_flags & COBJET_TEXT_SCREEN_ANY) != COBJET_TEXT_SCREEN_ANY) {
         gDisplay->SelectScreen((m_flags << 24) >> 27);
       }
       if (x >= gScreen->x && y >= gScreen->y && x < gScreen->w &&
@@ -232,7 +232,7 @@ void CobjetText::DrawLetters(int page, int x, int y) {
               Font::s_colour = col;
               Font::SetColour();
             }
-            switch (((u32)m_flags >> CobjetText::STYLE_SHIFT) & 0xF) {
+            switch (((u32)m_flags >> COBJET_TEXT_STYLE_SHIFT) & 0xF) {
             case CobjetText::STYLE_PLAIN:
             case CobjetText::STYLE_PLAIN_2:
               font->DrawText(text, x, y);
@@ -358,11 +358,11 @@ void CobjetText::DrawItem(int page, int x, int y) {
   u8 *c;
 
   saved = gDisplay->m_screens.m_cur;
-  if ((m_flags & CobjetText::SCREEN_ANY) != CobjetText::SCREEN_ANY) {
+  if ((m_flags & COBJET_TEXT_SCREEN_ANY) != COBJET_TEXT_SCREEN_ANY) {
     gDisplay->SelectScreen((m_flags << 24) >> 27);
   }
   if (x >= gScreen->x && y >= gScreen->y && x < gScreen->w && y < gScreen->h) {
-    if (!(m_flags & CobjetText::SEMI_TRANS_MASK)) {
+    if (!(m_flags & COBJET_TEXT_SEMI_TRANS_MASK)) {
       gSpriteMode = 8;
       gSpriteLevel = 0x80;
     } else {
@@ -376,13 +376,13 @@ void CobjetText::DrawItem(int page, int x, int y) {
     c[3] >>= 1;
     gSpriteColour.m_word = page;
     align = Align();
-    if ((m_flags & CobjetText::KIND_MASK) == CobjetText::KIND_SPRITE) {
+    if ((m_flags & COBJET_TEXT_KIND_MASK) == CobjetText::KIND_SPRITE) {
       VrmTexture *t = m_texture;
 
       if (t) {
         t->Draw(align, x, y);
-        if ((m_flags & CobjetText::STYLE_MASK) ==
-            CobjetText::STYLE_BOXED << CobjetText::STYLE_SHIFT) {
+        if ((m_flags & COBJET_TEXT_STYLE_MASK) ==
+            CobjetText::STYLE_BOXED << COBJET_TEXT_STYLE_SHIFT) {
           int x0 = x;
           int y0 = y;
           int w = t->m_u1 - t->m_u0 + 1;
@@ -472,7 +472,7 @@ void Cobjet2dVFonts::Draw() {
     if (m_colour) {
       page = m_colour ? m_colour : prim->m_colour;
     }
-    if ((m_text->m_flags & CobjetText::KIND_MASK) == CobjetText::KIND_LETTERS) {
+    if ((m_text->m_flags & COBJET_TEXT_KIND_MASK) == CobjetText::KIND_LETTERS) {
       m_text->DrawLetters(page, (f >> 11) & 0x7FF, f >> 22);
     } else {
       m_text->DrawItem(page, (f >> 11) & 0x7FF, f >> 22);

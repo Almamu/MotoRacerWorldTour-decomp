@@ -244,14 +244,14 @@ struct IdTable {
   void Release(int block);
 };
 
+#define WORLD_PIECE_FLAG_TWO_SIDED 0x10 // m_flags: drawn from behind too
+
 // A face's node of a PiecePool (chunk_60b's WorldView::MakePackets makes them,
 // chained by m_next; PiecePool::NodeListAddChain gives a chain back): its
 // texture, flags and depth, and its packet
 struct WorldPiece {
   struct WorldFaceTex *m_tex;
   WorldPiece *m_next;
-  // m_flags
-  enum { FLAG_TWO_SIDED = 0x10 };
   // its kind (WorldView::MakePackets): flat or shaded, three or four points
   enum {
     KIND_QUAD = 1,
@@ -262,7 +262,8 @@ struct WorldPiece {
     KIND_GT4 = KIND_SHADED | KIND_QUAD
   };
 
-  int m_flags;      // 0x08: FLAG_TWO_SIDED and 0x20 from the face's flags
+  int m_flags;      // 0x08: WORLD_PIECE_FLAG_TWO_SIDED and 0x20 from the face's
+                    // flags
   u32 m_depth;      // 0x0C
   u32 m_packet[13]; // 0x10
 };
