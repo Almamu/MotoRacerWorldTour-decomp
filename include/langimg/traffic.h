@@ -119,13 +119,13 @@ struct Traffic {
   int m_unused08;   // only written, never read
   int m_racerCount; // 0x0C
   int m_pattern;    // 0x10: the pattern to spawn next (or PATTERN_NONE)
-  RaceEntry *m_racers[Race::MAX_ENTRIES]; // 0x14
-  int m_wave;                             // 0x28: counts the spawns
-  int m_enabled;                          // 0x2C
-  int m_carCount;                         // 0x30
-  TrafficCar *m_cars;                     // 0x34
-  int m_laneCount;                        // 0x38: the lanes cars run in
-  int m_firstLane;                        // 0x3C
+  RaceEntry *m_racers[RACE_MAX_ENTRIES]; // 0x14
+  int m_wave;                            // 0x28: counts the spawns
+  int m_enabled;                         // 0x2C
+  int m_carCount;                        // 0x30
+  TrafficCar *m_cars;                    // 0x34
+  int m_laneCount;                       // 0x38: the lanes cars run in
+  int m_firstLane;                       // 0x3C
   int m_gap;         // 0x40: the room a spawn needs around it
   int m_reachAhead;  // 0x44: a car this far from a racer is kept
   int m_reachBehind; // 0x48

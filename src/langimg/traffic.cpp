@@ -819,7 +819,7 @@ void Traffic::Reset(Race *race) {
     m_unused08 = 1;
     firstEntry = race->m_entries;
     m_pattern = PATTERN_NONE;
-    entry = &race->m_entries[Race::MAX_ENTRIES - 1];
+    entry = &race->m_entries[RACE_MAX_ENTRIES - 1];
     do {
       // The flags' bit 6 read unsigned (srl): this chunk's original has them as
       // a u32
