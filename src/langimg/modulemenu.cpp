@@ -371,7 +371,7 @@ int CModuleMenu::Start(int *a) {
       gWorldPage->m_y2 = ((t->m_tpage << 4) & 0x100) + t->m_v0;
       gWorldPage->m_work.Alloc(0x2400);
     }
-    MenuConfigurationSetImages(gConfigPage->m_images);
+    gConfigPage->SetImages();
     gMenuData[0].m_value = gMotosPage;
     gMenuData[1].m_value = gMotos2Page;
     gMenuData[2].m_value = gWorldPage;
@@ -388,7 +388,7 @@ int CModuleMenu::Start(int *a) {
     gMenuData[13].m_value = gWorldPage;
     gMenuData[14].m_value = gWorldPage;
   }
-  MenuBindingsInit();
+  BindingsInit();
   m_scene->Init((SceneKeys *)m_padHandlers, gMenuBindings,
                 &gGameState.m_settings.m_language, 0x154, 1);
   MenuVars *q = &((MenuVarBuf *)m_scene->m_varBuf)->m_menu;
@@ -570,7 +570,7 @@ void CModuleMenu::Destroy() {
   if (!m_endCine) {
     Track::DrawRecords(m_fresh == 0);
   }
-  MenuBindingsFree();
+  BindingsFree();
   gDisplay->FreePackets();
   VrmFree();
   gCobjetAnims = m_anims;

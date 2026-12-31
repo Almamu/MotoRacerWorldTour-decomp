@@ -29,7 +29,7 @@
  * (docs/matching/issue-71-langimg-chunk70.md), then the old chunk_71's head, to
  * RecordTable::ClearRacers. One file with chunk_71 (docs/source_files.md): each
  * card page's step is followed by its handlers, and the save page's run across
- * the old 8 KB cut (CardTask::SaveUpdate, then MenuSaveOpen). The old
+ * the old 8 KB cut (CardTask::SaveUpdate, then CardTask::SaveOpen). The old
  * chunk_71's functions are the file's end, to DbLoad: one object, built with
  * the game's flags. */
 
@@ -40,7 +40,6 @@ extern char gMceSaveErrorMessage[], gMceFormatErrMessage[], gMceOpenMessage[],
     gMceCreateMessage[], gMceCloseMessage[], gMceFailureMessage[];
 extern char gCardWFormatFFormat[], gCardSaveMessage[], gMceNotFormatedMessage[],
     gMceNoCardFormat[], gCardWFormatFormat[], gMceCardWsFormat[];
-int MotosUpdate(Scene *m, ScenePage *h);
 
 void CardTask::StartupText(int i) {
   m_startupMessage->m_model = m_texts[i].m_text;
@@ -230,7 +229,7 @@ void CardTask::LoadUpdate() {
   }
 }
 
-void MenuLoadOpen(Scene *m, int) {
+void CardTask::LoadOpen(Scene *m, int) {
   CardTask *o = (CardTask *)m->m_page->m_data;
 
   Card::Init();
@@ -239,7 +238,7 @@ void MenuLoadOpen(Scene *m, int) {
   o->Reset();
 }
 
-void MenuLoadClose(Scene *m, int) {
+void CardTask::LoadClose(Scene *m, int) {
   ScenePage *h;
   CardTask *o;
   GameSettings *d;
@@ -268,19 +267,19 @@ void MenuLoadClose(Scene *m, int) {
   Card::Quit();
 }
 
-void MenuLoadHandle(Scene *m) {
+void CardTask::LoadHandle(Scene *m) {
   if (m->m_page->m_data) {
     ((CardTask *)m->m_page->m_data)->LoadUpdate();
   }
 }
 
-void MenuLoadDraw(Scene *m) {
+void CardTask::LoadDraw(Scene *m) {
   if (m->m_page->m_data) {
     ((CardTask *)m->m_page->m_data)->DrawGauge();
   }
 }
 
-void MenuLectureHandle(Scene *m) {
+void CardTask::LectureHandle(Scene *m) {
   CardTask *o = (CardTask *)m->m_page->m_data;
 
   if (o && m->m_page != o->m_after) {
@@ -365,11 +364,12 @@ void CardTask::DrawGauge() { DrawGaugeAt(0x29, 0xBE, m_progress * 430 / 1000); }
 // Each draw mode is set just past its primitive through d, a copy of the
 // reloaded packet pointer stepped in place, and the next packet's pointer is
 // stepped from a copy r of d (addu $a1, $v1, $zero; addiu $v1, $a1, 8):
-// MenuCurveDraw's pattern, d pinned to $v1, r a plain local behind OPAQUE (so
-// it isn't folded into d), the step behind OPAQUE (see "A copy and a step from
-// it" in the techniques); the second step goes into q ($a0), the bar's pointer,
-// and each arm's draw mode is copied into j ($v0) for the step at the join (as
-// chunk_57's MapMarker::Draw). The next tag is stored through a plain pointer
+// StandPage::CurveDraw's pattern, d pinned to $v1, r a plain local behind
+// OPAQUE (so it isn't folded into d), the step behind OPAQUE (see "A copy and a
+// step from it" in the techniques); the second step goes into q ($a0), the
+// bar's pointer, and each arm's draw mode is copied into j ($v0) for the step
+// at the join (as chunk_57's MapMarker::Draw). The next tag is stored through a
+// plain pointer
 // (*t) so the line's link reads gPacketNext again; the last draw mode reads it
 // through a volatile lvalue (the original loads it again right after the
 // store), and the DELAY_SLOT_BARRIER keeps its constant after that store; its
@@ -545,10 +545,10 @@ void CardTask::DrawGaugeAt(int x, int y, int w) {
   gPacketNext += 8;
 }
 
-void MenuMotosDraw(Scene *) {}
+void MotosPage::Draw(Scene *) {}
 
 /* The selected entry's four digits shown; returns its index. */
-int MotosUpdate(Scene *m, ScenePage *h) {
+int MotosPage::Update(Scene *m, ScenePage *h) {
   GameSettings *d;
   MenuVars *q;
   MotosPage *p;
@@ -581,7 +581,7 @@ int MotosUpdate(Scene *m, ScenePage *h) {
   return j + d->m_category[d->m_twoPlayers][j] * 2;
 }
 
-void MenuMotosHandle(Scene *m) { MotosUpdate(m, m->m_page); }
+void MotosPage::Handle(Scene *m) { Update(m, m->m_page); }
 
 // A workaround (docs/decomp.md, "Loop-note workarounds"): the two do { } while
 // (0) weigh their values as in a loop (GCC 2's reference counts; tools/sweep.py
@@ -590,7 +590,7 @@ void MenuMotosHandle(Scene *m) { MotosUpdate(m, m->m_page); }
 // any order, 2 off or more). In the loop, one cell pointer for both rows (a,
 // set again for the second) gives the original's $v1 for both and the index
 // $a0; through p->m_34[i]->m_38 directly they took $a2/$a1/$a0.
-void MenuMotosOpen(Scene *m, int) {
+void MotosPage::Open(Scene *m, int) {
   GameSettings *d = (GameSettings *)m->m_shared;
   MenuVars *q = (MenuVars *)(m->m_varBuf + 8);
   ScenePage *h = m->m_page;
@@ -621,7 +621,7 @@ void MenuMotosOpen(Scene *m, int) {
     v = p->m_titleModels[2];
   }
   l->m_model = v;
-  r = MotosUpdate(m, h);
+  r = Update(m, h);
   if (r < 0) {
     return;
   }
@@ -646,7 +646,7 @@ void MenuMotosOpen(Scene *m, int) {
   }
 }
 
-void MenuMotosClose(Scene *m, int a) {
+void MotosPage::Close(Scene *m, int a) {
   MenuVars *p = (MenuVars *)(m->m_varSaved + 8);
 
   if (!a) {
@@ -891,7 +891,7 @@ char gMceNoCardFormat[] = "MCE_NOCARD(%d)\n";
 char gCardWFormatFormat[] = "CARDWFORMAT (%d)\n";
 char gMceCardWsFormat[] = "MCE_CARDWS(%d)\n";
 
-/* The old chunk_71's head, from MenuSaveOpen (the save page, whose step
+/* The old chunk_71's head, from CardTask::SaveOpen (the save page, whose step
  * CardTask::SaveUpdate is above) to RecordTable::ClearRacers: the screen
  * position, the sound options and preview, the world pages and the records; the
  * file goes on in chunk_71 (docs/matching/issue-72-langimg-chunk71.md). */
@@ -902,13 +902,8 @@ extern s8 gSndPreviewMaster;
 extern short gSndPreviewVolume;
 extern int
     gUnreadCardPagesWord; // after it in this file's .sbss; nothing reads it
-void SndPreviewStop(void);
 char *RecordNameInit(char *p);
 extern char gCardSaveFileName[];
-void ScreenPosKeyLeft(Ev *ev, CModule *module, ScenePlayer *p);
-void ScreenPosKeyRight(Ev *ev, CModule *module, ScenePlayer *p);
-void ScreenPosKeyUp(Ev *ev, CModule *module, ScenePlayer *p);
-void ScreenPosKeyDown(Ev *ev, CModule *module, ScenePlayer *p);
 
 extern char *gDbFileName;
 extern char gDbFileNameFormat[];
@@ -924,7 +919,7 @@ extern char gWorldSelWorldName[], gWorldSelWorld2Name[];
 extern char gWorldPagePrefix[], gWorldBlk2Item[], gWorldT0Item[],
     gWorldTabInt03Name[], gWorldMotoItem[];
 
-void MenuSaveOpen(Scene *m, int) {
+void CardTask::SaveOpen(Scene *m, int) {
   CardTask *s = (CardTask *)m->m_page->m_data;
 
   Card::Init();
@@ -936,7 +931,7 @@ void MenuSaveOpen(Scene *m, int) {
 
 /* A menu's sound stopped. The sprite is read before the flag's store (the
  * original keeps the menu in $a1, the sound in $a0 for the call). */
-void MenuSaveClose(Scene *m, int) {
+void CardTask::SaveClose(Scene *m, int) {
   ScenePage *s;
 
   if (m->m_state == 1 || m->m_state == 4) {
@@ -953,19 +948,19 @@ void MenuSaveClose(Scene *m, int) {
   Card::Quit();
 }
 
-void MenuSaveHandle(Scene *m) {
+void CardTask::SaveHandle(Scene *m) {
   if (m->m_page->m_data) {
     ((CardTask *)m->m_page->m_data)->SaveUpdate();
   }
 }
 
-void MenuSaveDraw(Scene *m) {
+void CardTask::SaveDraw(Scene *m) {
   if (m->m_page->m_data) {
     ((CardTask *)m->m_page->m_data)->DrawGauge();
   }
 }
 
-void ScreenPosKeyLeft(Ev *ev, CModule *module, ScenePlayer *c) {
+void ScreenPosPage::KeyLeft(Ev *ev, CModule *module, ScenePlayer *c) {
   Scene *m = c->m_scene;
   int code = ev->val;
   Display *g = gDisplay;
@@ -980,7 +975,7 @@ void ScreenPosKeyLeft(Ev *ev, CModule *module, ScenePlayer *c) {
   }
 }
 
-void ScreenPosKeyRight(Ev *ev, CModule *module, ScenePlayer *c) {
+void ScreenPosPage::KeyRight(Ev *ev, CModule *module, ScenePlayer *c) {
   Scene *m = c->m_scene;
   int code = ev->val;
   Display *g = gDisplay;
@@ -995,7 +990,7 @@ void ScreenPosKeyRight(Ev *ev, CModule *module, ScenePlayer *c) {
   }
 }
 
-void ScreenPosKeyUp(Ev *ev, CModule *module, ScenePlayer *c) {
+void ScreenPosPage::KeyUp(Ev *ev, CModule *module, ScenePlayer *c) {
   Scene *m = c->m_scene;
   int code = ev->val;
   Display *g = gDisplay;
@@ -1010,7 +1005,7 @@ void ScreenPosKeyUp(Ev *ev, CModule *module, ScenePlayer *c) {
   }
 }
 
-void ScreenPosKeyDown(Ev *ev, CModule *module, ScenePlayer *c) {
+void ScreenPosPage::KeyDown(Ev *ev, CModule *module, ScenePlayer *c) {
   Scene *m = c->m_scene;
   int code = ev->val;
   Display *g = gDisplay;
@@ -1026,17 +1021,17 @@ void ScreenPosKeyDown(Ev *ev, CModule *module, ScenePlayer *c) {
 }
 
 /* The sound options' keys. */
-void MenuScreenPosStart(Scene *m, int) {
-  m->SetKey(1, 0, ScreenPosKeyUp);
-  m->SetKey(2, 0, ScreenPosKeyDown);
-  m->SetKey(4, 0, ScreenPosKeyLeft);
-  m->SetKey(3, 0, ScreenPosKeyRight);
+void ScreenPosPage::Start(Scene *m, int) {
+  m->SetKey(1, 0, KeyUp);
+  m->SetKey(2, 0, KeyDown);
+  m->SetKey(4, 0, KeyLeft);
+  m->SetKey(3, 0, KeyRight);
   m->m_image = 1;
   InputSetPortCount(1);
   m->m_light = 0x85;
 }
 
-void MenuScreenPosClose(Scene *m, int b) {
+void ScreenPosPage::Close(Scene *m, int b) {
   Display *g;
   GameSettings *o;
 
@@ -1053,12 +1048,12 @@ void MenuScreenPosClose(Scene *m, int b) {
   InputSetPortCount(2);
 }
 
-void MenuActionSndMasterCb(Scene *s, int why, Widget *w) {
+void SoundPage::ActionMasterVolume(Scene *s, int why, Widget *w) {
   gSndPreviewMaster = 1;
-  MenuActionSndCb(s, why, w);
+  ActionVolume(s, why, w);
 }
 
-void MenuActionSndCb(Scene *s, int why, Widget *w) {
+void SoundPage::ActionVolume(Scene *s, int why, Widget *w) {
   gSndPreviewVolume = *(u16 *)((WidgetStepper *)w)->m_var;
   if (why == 3) {
     gSndPreviewOn = 1;
@@ -1066,7 +1061,7 @@ void MenuActionSndCb(Scene *s, int why, Widget *w) {
 }
 
 /* The menu's music: started, at the options' volume, or stopped. */
-void SndPreviewUpdate(void) {
+void SndPreview::Update(void) {
   int t = gTimer.m_now.m_t;
 
   if (gSndPreviewOn) {
@@ -1093,19 +1088,19 @@ void SndPreviewUpdate(void) {
   gSndPreviewMaster = 0;
 }
 
-void SndPreviewStop(void) {
+void SndPreview::Stop(void) {
   gSndPreviewMaster = 0;
   gSndPreviewOn = 0;
   SfxStop(gSndPreview);
   gSndPreview = -1;
 }
 
-void MenuSoundHandle(Scene *m) {
+void SoundPage::Handle(Scene *m) {
   SoundSettingsApply(&((GameSettings *)m->m_shared)->m_sound);
-  SndPreviewUpdate();
+  SndPreview::Update();
 }
 
-void MenuSoundClose(Scene *m, int b) {
+void SoundPage::Close(Scene *m, int b) {
   GameSettings *p;
 
   if (!b) {
@@ -1114,12 +1109,12 @@ void MenuSoundClose(Scene *m, int b) {
     p = (GameSettings *)m->m_shared;
   }
   SoundSettingsApply(&p->m_sound);
-  SndPreviewStop();
+  SndPreview::Stop();
 }
 
-void MenuOptionHandle(Scene *m) {
+void OptionPage::Handle(Scene *m) {
   SoundSettingsApply((SoundSettings *)(m->m_varBuf + 0x40));
-  SndPreviewUpdate();
+  SndPreview::Update();
 }
 
 // The address passed is set in both branches: the two sets are merged into
@@ -1128,7 +1123,7 @@ void MenuOptionHandle(Scene *m) {
 // after the if, GCC folds the offset into the la. The copies' address is one
 // la in each branch (gGameState is small data to this file).
 /* Seven words saved, or restored. */
-void MenuOptionClose(Scene *m, int b) {
+void OptionPage::Close(Scene *m, int b) {
   u8 *p = m->m_varBuf;
   u8 *q;
 
@@ -1140,14 +1135,14 @@ void MenuOptionClose(Scene *m, int b) {
     q = (u8 *)&gGameState.m_settings;
   }
   SoundSettingsApply((SoundSettings *)(q + 0xE0));
-  SndPreviewStop();
+  SndPreview::Stop();
 }
 
 /* The pointer on the card screen: the line from the selected slot's object
  * to the cursor's, and the cursor's colour by whether the slot is used. */
 // The link not in a do { } while (0): in one, the link word and
 // the shifted pointer took $a0 and $v1 where the original has $a1 and $a0.
-void MenuWorldEndDraw(Scene *m) {
+void WorldPage::EndDraw(Scene *m) {
   ScenePage *n;
 
   if (m->m_state == 1 || m->m_state == 4) {
@@ -1199,7 +1194,7 @@ void MenuWorldEndDraw(Scene *m) {
 }
 
 /* The sprite's frame drawn, if it changed. */
-void MenuWorldDisp(Scene *m) {
+void WorldPage::Disp(Scene *m) {
   ScenePage *n;
   WorldPage *s;
 
@@ -1220,7 +1215,7 @@ void MenuWorldDisp(Scene *m) {
 }
 
 /* The sprite's frame drawn from its second half, if it changed. */
-void MenuSrDisp(Scene *m) {
+void WorldPage::SrDisp(Scene *m) {
   ScenePage *n;
   WorldPage *s;
 
@@ -1240,7 +1235,7 @@ void MenuSrDisp(Scene *m) {
   }
 }
 
-void MenuWorldOpen(Scene *m, int) {
+void WorldPage::Open(Scene *m, int) {
   ScenePage *n = m->m_page;
   GameSettings *o = (GameSettings *)m->m_shared;
   WorldPage *s = (WorldPage *)n->m_data;
@@ -1266,7 +1261,7 @@ void MenuWorldOpen(Scene *m, int) {
   }
 }
 
-void MenuDragsterOpen(Scene *m, int) {
+void WorldPage::DragsterOpen(Scene *m, int) {
   WorldPage *s = (WorldPage *)m->m_page->m_data;
 
   DrawSync(0);
@@ -1274,7 +1269,7 @@ void MenuDragsterOpen(Scene *m, int) {
   s->m_work.DecodePicture(s->m_pics2[16], 1, s->m_x2, s->m_y2, s->m_masks2[16]);
 }
 
-void MenuTrialOpen(Scene *m, int) {
+void WorldPage::TrialOpen(Scene *m, int) {
   WorldPage *s = (WorldPage *)m->m_page->m_data;
 
   DrawSync(0);
@@ -1282,7 +1277,7 @@ void MenuTrialOpen(Scene *m, int) {
   s->m_work.DecodePicture(s->m_pics2[11], 1, s->m_x2, s->m_y2, s->m_masks2[11]);
 }
 
-void MenuTrafficOpen(Scene *m, int) {
+void WorldPage::TrafficOpen(Scene *m, int) {
   WorldPage *s = (WorldPage *)m->m_page->m_data;
 
   DrawSync(0);

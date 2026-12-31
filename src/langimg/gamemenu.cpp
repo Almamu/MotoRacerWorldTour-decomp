@@ -23,11 +23,12 @@
 
 /* The game menu's module: CModuleGameMenu, its entries' texts and the results
  * pages. One file of the original (docs/data_map.md): its strings in one run,
- * then its vtable. These were chunk_23's tail (from GameMenuOptionKey),
- * chunk_24 and chunk_25 (docs/matching/issue-24-langimg-chunk23.md,
- * issue-25-langimg-chunk24.md, issue-26-langimg-chunk25.md); the three
- * declared the entry functions with their own structs, one struct now.
- * CModuleKeep's methods are the next file's (modulekeep.cpp). */
+ * then its vtable. These were chunk_23's tail (from
+ * CModuleGameMenu::OptionKey), chunk_24 and chunk_25
+ * (docs/matching/issue-24-langimg-chunk23.md, issue-25-langimg-chunk24.md,
+ * issue-26-langimg-chunk25.md); the three declared the entry functions with
+ * their own structs, one struct now. CModuleKeep's methods are the next file's
+ * (modulekeep.cpp). */
 
 /* The .sbss of the game menu's file (0x800CAB68-0x800CABC0; docs/data_map.md,
  * ".bss"), in this order: gTrackVis (which the race's files read), two words
@@ -44,7 +45,7 @@ int gGestionMoto; // the GestionMoto option (GameMenuVars): nothing reads it
 extern int gGameMenuPadHandlers[]; // unsized, so its address is split as the
                                    // original (modulekeep.cpp)
 
-void GameMenuOptionKey(Ev *ev, CModule *module, ScenePlayer *p) {
+void CModuleGameMenu::OptionKey(Ev *ev, CModule *module, ScenePlayer *p) {
   Scene *s = p->m_scene;
   int i;
 
@@ -280,7 +281,7 @@ int CModuleGameMenu::Start(int *args) {
 int CModuleGameMenu::InitScene(int *args) {
   gDisplayTable.GetDisplay(*args);
   m_scene->m_screen = 9;
-  OptionBindingsInit();
+  BindingsInit();
   m_settings = gGameState.m_settings.m_language;
   m_scene->Init((SceneKeys *)m_padHandlers, gOptionBindings, &m_settings, 4, 1);
   m_scene->Begin(&m_settings, 4, 1);
@@ -353,7 +354,7 @@ void CModuleGameMenu::Destroy() {
 
 void CModuleGameMenu::Stop() {
   InputReleaseAll(m_padHandlers, this);
-  OptionBindingsFree();
+  BindingsFree();
   FreeScene();
   if (gFontTable) {
     delete gFontTable;
@@ -488,7 +489,7 @@ int CModuleGameMenu::Frame() {
       int i;
 
       for (i = 0; i < m_keysSet; i++) {
-        m_scene->SetKey(12, i, GameMenuOptionKey);
+        m_scene->SetKey(12, i, OptionKey);
       }
       m_keysSet = 0;
       m_keysDelay = -1;
@@ -1212,7 +1213,7 @@ void CModuleGameMenu::ShowCaption(const char *name, int x, int y, int e,
 
 // qsort's comparison of two riders' words, (total time << 8) | index
 // (CModuleGameMenu::FillResultPages)
-int GameMenuCompareTotals(const void *a, const void *b) {
+int CModuleGameMenu::CompareTotals(const void *a, const void *b) {
   return (*(int *)a & ~7) - (*(int *)b & ~7);
 }
 
@@ -1388,7 +1389,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
       }
     }
     if (n >= 2) {
-      qsort(list, n, 4, GameMenuCompareTotals);
+      qsort(list, n, 4, CompareTotals);
     }
     if (n > 0) {
       for (i = 0; i < n; i++) {

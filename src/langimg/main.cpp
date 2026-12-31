@@ -34,8 +34,6 @@ struct PadLayout {
                      // images); [20] is -1 in each and nothing reads it
 };
 
-void MenuConfigurationShow(ConfigPage *s, Scene *m);
-
 /* After chunk_67's data (0x800C8DBC; its file's or this one's), five words of
  * the game's: a seed chunk_36c sets (chunk_38 reads it), a word GameSetup
  * clears (nothing reads it), the heap's sizes LIBSN's startup reads (_ramsize,
@@ -92,8 +90,6 @@ PadLayout *gPadLayouts[8] = {&gPadLayout0, &gPadLayout1, &gPadLayout2,
                              &gPadLayout3, &gPadLayout4, &gPadLayout5,
                              &gPadLayout6, &gPadLayout7};
 void GameSetup(void);
-int MenuCurveEase(int a, int b, int c, int d, int e);
-void MenuConfigurationPadType(Ev *ev, CModule *module, ScenePlayer *k);
 
 /* The game's start: the libraries, the cards, then the main loop. GCC calls
  * __main (the constructor list) first by itself, as the boot executable's main.
@@ -115,41 +111,41 @@ int main(void) {
 }
 
 /* The configuration page's data (gConfigPage, chunk_27 sets it up): the pad
- * buttons' 24 images, from gVrmTable (MenuConfigurationShow puts them in the
+ * buttons' 24 images, from gVrmTable (ConfigPage::Show puts them in the
  * layout's slots). */
-void MenuConfigurationSetImages(int *d) {
-  d[2] = (int)gVrmTable[59];
-  d[3] = (int)gVrmTable[59];
-  d[0] = (int)gVrmTable[60];
-  d[1] = (int)gVrmTable[60];
-  d[4] = (int)gVrmTable[66];
-  d[5] = (int)gVrmTable[65];
-  d[6] = (int)gVrmTable[67];
-  d[7] = (int)gVrmTable[68];
-  d[10] = (int)gVrmTable[71];
-  d[11] = (int)gVrmTable[72];
-  d[8] = (int)gVrmTable[73];
-  d[9] = (int)gVrmTable[74];
-  d[12] = (int)gVrmTable[70];
-  d[13] = (int)gVrmTable[69];
-  d[14] = (int)gVrmTable[85];
-  d[15] = (int)gVrmTable[86];
-  d[16] = (int)gVrmTable[87];
-  d[17] = (int)gVrmTable[88];
-  d[18] = (int)gVrmTable[89];
-  d[19] = (int)gVrmTable[90];
-  d[20] = (int)gVrmTable[91];
-  d[21] = (int)gVrmTable[92];
-  d[22] = (int)gVrmTable[93];
-  d[23] = (int)gVrmTable[94];
+void ConfigPage::SetImages() {
+  m_images[2] = (int)gVrmTable[59];
+  m_images[3] = (int)gVrmTable[59];
+  m_images[0] = (int)gVrmTable[60];
+  m_images[1] = (int)gVrmTable[60];
+  m_images[4] = (int)gVrmTable[66];
+  m_images[5] = (int)gVrmTable[65];
+  m_images[6] = (int)gVrmTable[67];
+  m_images[7] = (int)gVrmTable[68];
+  m_images[10] = (int)gVrmTable[71];
+  m_images[11] = (int)gVrmTable[72];
+  m_images[8] = (int)gVrmTable[73];
+  m_images[9] = (int)gVrmTable[74];
+  m_images[12] = (int)gVrmTable[70];
+  m_images[13] = (int)gVrmTable[69];
+  m_images[14] = (int)gVrmTable[85];
+  m_images[15] = (int)gVrmTable[86];
+  m_images[16] = (int)gVrmTable[87];
+  m_images[17] = (int)gVrmTable[88];
+  m_images[18] = (int)gVrmTable[89];
+  m_images[19] = (int)gVrmTable[90];
+  m_images[20] = (int)gVrmTable[91];
+  m_images[21] = (int)gVrmTable[92];
+  m_images[22] = (int)gVrmTable[93];
+  m_images[23] = (int)gVrmTable[94];
 }
 
 /* The configuration page shown, each frame (CONFIGURATIONHANDLE's): each
- * player's pad number, its vibration run while asked for (MenuActionVib), and
- * its buttons' labels in the chosen layout (gPadLayouts's; type 4 a digital
- * pad, 7 an analog one, otherwise none), the vibration's widgets shown when the
- * pad can vibrate. */
-void MenuConfigurationShow(ConfigPage *s, Scene *m) {
+ * player's pad number, its vibration run while asked for
+ * (ConfigPage::ActionVib), and its buttons' labels in the chosen layout
+ * (gPadLayouts's; type 4 a digital pad, 7 an analog one, otherwise none), the
+ * vibration's widgets shown when the pad can vibrate. */
+void ConfigPage::Show(Scene *m) {
   ScenePage *h = m->m_page;
   int *col;
   int *sel;
@@ -170,9 +166,9 @@ void MenuConfigurationShow(ConfigPage *s, Scene *m) {
   // A workaround, with `dead` (below): through c0, GCSE doesn't fold that
   // address into the m_buttonsShown store's, and both givs add the same
   // register
-  c0 = s->m_buttonsShown;
+  c0 = m_buttonsShown;
   for (i = 0; i < 2; i++) {
-    sprintf(s->m_padNumber[i]->m_letters, "%d", *s->m_layout[i]->m_var + 1);
+    sprintf(m_padNumber[i]->m_letters, "%d", *m_layout[i]->m_var + 1);
     if (t->m_vibrationTime[i] > 0) {
       // A workaround (docs/decomp.md, "Loop-note workarounds"): the call in a
       // do-while (0), its loop notes and weight for the original's registers (9
@@ -184,9 +180,9 @@ void MenuConfigurationShow(ConfigPage *s, Scene *m) {
     } else {
       InputRumble(i, 0);
     }
-    s->m_buttonsShown[i]->m_flags |= Cobjet::FLAG_SHOWN;
-    if (s->m_padTypes[i] == ConfigPage::PAD_DIGITAL) {
-      s->m_padType[i]->m_model = s->m_padImages[0];
+    m_buttonsShown[i]->m_flags |= Cobjet::FLAG_SHOWN;
+    if (m_padTypes[i] == ConfigPage::PAD_DIGITAL) {
+      m_padType[i]->m_model = m_padImages[0];
       // A workaround: a dead copy of the m_C0 address (flow deletes it, after
       // loop). It is now the m_C0 giv latest in the body (the third arm's
       // reuses the first's register), loop.c combines the others into it and
@@ -195,53 +191,53 @@ void MenuConfigurationShow(ConfigPage *s, Scene *m) {
       dead = (int)&c0[i];
       PadLayout *l = gPadLayouts[sel[i]];
       for (j = 0; j < 10; j++) {
-        s->m_buttons[i * 10 + j]->m_sprite = 0;
+        m_buttons[i * 10 + j]->m_sprite = 0;
         for (k = 0; k < 14; k++) {
           if (l->m_digital[k] == j) {
-            s->m_buttons[i * 10 + j]->m_sprite = s->m_images[k];
+            m_buttons[i * 10 + j]->m_sprite = m_images[k];
             break;
           }
         }
       }
-    } else if (s->m_padTypes[i] == ConfigPage::PAD_ANALOG) {
-      s->m_padType[i]->m_model = s->m_padImages[1];
+    } else if (m_padTypes[i] == ConfigPage::PAD_ANALOG) {
+      m_padType[i]->m_model = m_padImages[1];
       PadLayout *l = gPadLayouts[sel[i]];
       for (j = 0; j < 10; j++) {
-        s->m_buttons[i * 10 + j]->m_sprite = 0;
+        m_buttons[i * 10 + j]->m_sprite = 0;
         found = 0;
         if (j == 3) {
           if (l->m_analog[17] == 2) {
-            s->m_buttons[i * 10 + 2]->m_sprite = s->m_images[20];
-            s->m_buttons[i * 10 + 3]->m_sprite = s->m_images[21];
+            m_buttons[i * 10 + 2]->m_sprite = m_images[20];
+            m_buttons[i * 10 + 3]->m_sprite = m_images[21];
             found = 1;
           } else if (l->m_analog[19] == 2) {
-            s->m_buttons[i * 10 + 2]->m_sprite = s->m_images[22];
-            s->m_buttons[i * 10 + 3]->m_sprite = s->m_images[23];
+            m_buttons[i * 10 + 2]->m_sprite = m_images[22];
+            m_buttons[i * 10 + 3]->m_sprite = m_images[23];
             found = 1;
           }
         }
         if (!found) {
           for (k = 0; k < 20; k++) {
             if (l->m_analog[k] == j) {
-              s->m_buttons[i * 10 + j]->m_sprite = s->m_images[k];
+              m_buttons[i * 10 + j]->m_sprite = m_images[k];
               break;
             }
           }
         }
       }
     } else {
-      s->m_padType[i]->m_model = s->m_padImages[2];
-      s->m_buttonsShown[i]->m_flags &= ~Cobjet::FLAG_SHOWN;
+      m_padType[i]->m_model = m_padImages[2];
+      m_buttonsShown[i]->m_flags &= ~Cobjet::FLAG_SHOWN;
       for (j = 0; j < 10; j++) {
-        s->m_buttons[j + i * 10]->m_sprite = 0;
+        m_buttons[j + i * 10]->m_sprite = 0;
       }
     }
     if (InputCanRumble(i)) {
-      s->m_vibration[i][0]->m_flags |= Cobjet::FLAG_SHOWN;
-      s->m_vibration[i][1]->m_flags |= Cobjet::FLAG_SHOWN;
+      m_vibration[i][0]->m_flags |= Cobjet::FLAG_SHOWN;
+      m_vibration[i][1]->m_flags |= Cobjet::FLAG_SHOWN;
     } else {
-      s->m_vibration[i][0]->m_flags &= ~Cobjet::FLAG_SHOWN;
-      s->m_vibration[i][1]->m_flags &= ~Cobjet::FLAG_SHOWN;
+      m_vibration[i][0]->m_flags &= ~Cobjet::FLAG_SHOWN;
+      m_vibration[i][1]->m_flags &= ~Cobjet::FLAG_SHOWN;
     }
   }
   found += dead; // keeps `dead` through CSE (the counter is used)
@@ -263,7 +259,7 @@ void MenuConfigurationShow(ConfigPage *s, Scene *m) {
 
 /* A player's pad type changed (the scene's pad-type key): the layout being
  * chosen kept for the old type, and the new type's put in its place. */
-void MenuConfigurationPadType(Ev *ev, CModule *module, ScenePlayer *k) {
+void ConfigPage::PadTypeKey(Ev *ev, CModule *module, ScenePlayer *k) {
   Scene *m = k->m_scene;
   ScenePage *h;
   MenuVarBuf *src;
@@ -302,7 +298,7 @@ void MenuConfigurationPadType(Ev *ev, CModule *module, ScenePlayer *k) {
 
 /* CONFIGURATIONSTART: each player's layout being chosen from the settings, by
  * its pad's type; the pad-type keys set. */
-void MenuConfigurationStart(Scene *m, int) {
+void ConfigPage::Start(Scene *m, int) {
   GameSettings *d = (GameSettings *)m->m_shared;
   MenuVarBuf *src = (MenuVarBuf *)m->m_varBuf;
   ConfigPage *s = (ConfigPage *)m->m_page->m_data;
@@ -325,20 +321,20 @@ void MenuConfigurationStart(Scene *m, int) {
       src->m_menu.m_padLayouts[i] = d->m_padLayouts[2 + i];
     }
   }
-  m->SetPadTypeKey(0, MenuConfigurationPadType);
-  m->SetPadTypeKey(1, MenuConfigurationPadType);
+  m->SetPadTypeKey(0, PadTypeKey);
+  m->SetPadTypeKey(1, PadTypeKey);
 }
 
 /* VIB: the pad vibrates for 5 frames (the widget's name's first character the
  * player, '1' on). */
-void MenuActionVib(Scene *m, int a, Widget *k) {
+void ConfigPage::ActionVib(Scene *m, int a, Widget *k) {
   ((ConfigPage *)m->m_page->m_data)->m_vibrationTime[(s8)k->m_name[0] - '1'] =
       5;
 }
 
 /* CONFIGURATIONCLOSE: the pad-type keys cleared; going on (b), the layouts
  * chosen saved. */
-void MenuConfigurationClose(Scene *m, int b) {
+void ConfigPage::Close(Scene *m, int b) {
   ScenePage *h;
   int i;
 
@@ -365,15 +361,15 @@ void MenuConfigurationClose(Scene *m, int b) {
 }
 
 /* CONFIGURATIONHANDLE */
-void MenuConfigurationHandle(Scene *m) {
+void ConfigPage::Handle(Scene *m) {
   if (m->m_page->m_data) {
-    MenuConfigurationShow((ConfigPage *)m->m_page->m_data, m);
+    ((ConfigPage *)m->m_page->m_data)->Show(m);
   }
 }
 
 /* CURVEOPEN: the lap counter's range and value (p's m_18F, the lap kept), the
  * graph's bounds. */
-void MenuCurveOpen(Scene *m, int) {
+void StandPage::CurveOpen(Scene *m, int) {
   StandPage *s = (StandPage *)m->m_page->m_data;
   Motor *p = s->m_motor;
   int i;
@@ -396,7 +392,7 @@ void MenuCurveOpen(Scene *m, int) {
 }
 
 /* CURVECLOSE: going on (b), the lap chosen kept. */
-void MenuCurveClose(Scene *m, int b) {
+void StandPage::CurveClose(Scene *m, int b) {
   ScenePage *h;
   StandPage *s;
   Motor *p;
@@ -414,7 +410,7 @@ void MenuCurveClose(Scene *m, int b) {
 }
 
 /* A cubic ease: from d at a = b to e at a = c. */
-int MenuCurveEase(int a, int b, int c, int d, int e) {
+int StandPage::CurveEase(int a, int b, int c, int d, int e) {
   int t = ((a - b) << 12) / (c - b);
   int k = e - d;
   int v;
@@ -444,7 +440,7 @@ extern char gMenuIntFormat[];
 // where the original reads the global again.
 /* CURVEDRAW: a graph of the three points of the lap: the curve through them,
  * eased, in a frame with ticks. */
-void MenuCurveDraw(Scene *m) {
+void StandPage::CurveDraw(Scene *m) {
   StandPage *s = (StandPage *)m->m_page->m_data;
   short c[4];
   int buf[256];
@@ -488,11 +484,11 @@ void MenuCurveDraw(Scene *m) {
     if (i != 0) {
       if (i == 1) {
         for (j = lx; j <= x; j++) {
-          buf[j - lx] = MenuCurveEase(j, lx, x, ly, y);
+          buf[j - lx] = CurveEase(j, lx, x, ly, y);
         }
       } else {
         for (j = lx; j <= x; j++) {
-          buf[j - lx] = MenuCurveEase(j, x, lx, y, ly);
+          buf[j - lx] = CurveEase(j, x, lx, y, ly);
         }
       }
       for (j = lx; j < x; j++) {

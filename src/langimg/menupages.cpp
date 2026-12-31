@@ -36,14 +36,11 @@ extern char gMenuRaceCountFormat[], gMenuBdVitesseName[],
     gMenuSpeedRangeFormat[];
 extern char gCardTaskName[5];
 
-void StandShowPits(ScenePage *v, int a);
-void StandShowStats(Scene *o);
-void MenuStartCheatKey(Ev *it, CModule *module, ScenePlayer *c);
-
 // Matches with k++ at the body's end rather than in the for, and with k
 // stepped after the last section too: that dead set is still there when GCSE
 // runs, and without it 11 instructions' registers change.
-// The page's name, read twice (here and in MenuBdVitesseDraw), stored once
+// The page's name, read twice (here and in StandPage::BdVitesseDraw), stored
+// once
 char gMenuBdVitesseName[] = "BdVitesse";
 
 void StandPage::UpdateGearing(Scene *o) {
@@ -118,7 +115,7 @@ void StandPage::UpdateGearing(Scene *o) {
   }
 }
 
-void MenuBdVitesseOpen(Scene *o, int) {
+void StandPage::BdVitesseOpen(Scene *o, int) {
   StandPage *s = (StandPage *)o->m_page->m_data;
   Motor *d = s->m_motor;
   int k = 0;
@@ -137,22 +134,22 @@ void MenuBdVitesseOpen(Scene *o, int) {
   for (i = 0; i < 6; i++) {
     s->m_steppers[k]->m_max = d->m_config.m_parts->m_choices[i] - 1;
     *s->m_steppers[k]->m_var = (u8)d->m_config.m_setups[1].m_gearbox[i];
-    MenuActionPignon(o, SceneAction::WHY_STEPPED, s->m_steppers[k]);
+    ActionPignon(o, SceneAction::WHY_STEPPED, s->m_steppers[k]);
     k++;
   }
   s->m_steppers[k]->m_max = d->m_config.m_parts->m_choices[6] - 1;
   *s->m_steppers[k]->m_var = (u8)d->m_config.m_setups[1].m_finalDrive;
-  MenuActionPignon(o, SceneAction::WHY_STEPPED, s->m_steppers[k]);
+  ActionPignon(o, SceneAction::WHY_STEPPED, s->m_steppers[k]);
   k++;
   s->m_steppers[k]->m_max = d->m_config.m_parts->m_choices[7] - 1;
   *s->m_steppers[k]->m_var = (u8)d->m_config.m_setups[1].m_wheel;
-  MenuActionPignon(o, SceneAction::WHY_STEPPED, s->m_steppers[k]);
+  ActionPignon(o, SceneAction::WHY_STEPPED, s->m_steppers[k]);
   s->m_setup = d->m_config.m_setups[1];
   s->m_recompute = 1;
 }
 
 /* The name copied to the screen's drawing, unless f. */
-void MenuBdVitesseClose(Scene *o, int f) {
+void StandPage::BdVitesseClose(Scene *o, int f) {
   ScenePage *v;
   StandPage *sc;
   Motor *d;
@@ -165,13 +162,13 @@ void MenuBdVitesseClose(Scene *o, int f) {
   }
 }
 
-void MenuBdVitesseHandle(Scene *o) {
+void StandPage::BdVitesseHandle(Scene *o) {
   if (o->m_page->m_data) {
     ((StandPage *)o->m_page->m_data)->UpdateGearing(o);
   }
 }
 
-void MenuActionPignon(Scene *o, int a, Widget *w) {
+void StandPage::ActionPignon(Scene *o, int a, Widget *w) {
   WidgetStepper *r = (WidgetStepper *)w;
   int f = (*r->m_var << 12) / (r->m_max - r->m_min);
   Cobjet *t = r->m_object;
@@ -190,7 +187,7 @@ void MenuActionPignon(Scene *o, int a, Widget *w) {
 // modes in the original's order. Every packet is a block-local of its own (the
 // frame's, the ticks', the curve's line and draw mode, group D73) and the
 // switch's 1 a variable set among the frame's stores (group D66).
-void MenuBdVitesseDraw(Scene *o) {
+void StandPage::BdVitesseDraw(Scene *o) {
   ScenePage *v = o->m_page;
   StandPage *g = (StandPage *)v->m_data;
   short c[4]; // the two corners' screen positions
@@ -305,7 +302,7 @@ void MenuBdVitesseDraw(Scene *o) {
   }
 }
 
-// A speed's line in StandShowStats, written twice and stored once
+// A speed's line in StandPage::ShowStats, written twice and stored once
 char gMenuSpeedRangeFormat[] = "0 - %d %s";
 
 // A time in hundredths as seconds and hundredths, or none (its two formats
@@ -319,7 +316,7 @@ inline void StandPage::ShowTime(int k, int v) {
 }
 
 /* The run's measures, sampled from its speeds, in tenths, then shown. */
-void StandShowStats(Scene *o) {
+void StandPage::ShowStats(Scene *o) {
   StandPage *s = (StandPage *)o->m_page->m_data;
   Motor *d = s->m_motor;
   MotorStats *r;
@@ -375,7 +372,7 @@ void StandShowStats(Scene *o) {
 
 /* The view's four items shown (flag 2) or hidden, and its layout's two
  * values set to match. */
-void StandShowPits(ScenePage *v, int on) {
+void StandPage::ShowPits(ScenePage *v, int on) {
   StandPage *s = (StandPage *)v->m_data;
 
   if (on) {
@@ -396,7 +393,7 @@ void StandShowPits(ScenePage *v, int on) {
   }
 }
 
-void MenuStandHandle(Scene *o) {
+void StandPage::Handle(Scene *o) {
   ScenePage *v = o->m_page;
   StandPage *sc = (StandPage *)v->m_data;
 
@@ -411,16 +408,16 @@ void MenuStandHandle(Scene *o) {
       s2->m_motor->m_config.m_setups[1] = s2->m_motor->m_config.m_setups[0];
       q->m_tiresType = (u8)s2->m_motor->m_config.m_setups[1].m_tyres;
       q->m_suspensionType = (u8)s2->m_motor->m_config.m_setups[1].m_suspension;
-      StandShowStats(o);
-      StandShowPits(v, 0);
+      ShowStats(o);
+      ShowPits(v, 0);
       s2->m_pitsShown = 0;
     } else if (sc->m_pitsNo) {
-      StandShowPits(v, 0);
+      ShowPits(v, 0);
       sc->m_pitsShown = 0;
     }
     o->SetButtonImage();
   } else if (sc->m_clearAsked) {
-    StandShowPits(v, 1);
+    ShowPits(v, 1);
     sc->m_pitsShown = 1;
     o->SetButtonImage();
   }
@@ -431,7 +428,7 @@ void MenuStandHandle(Scene *o) {
 
 /* The view's record picked by the mode, the track's laps and the
  * player, its name the saved one; then the view's items hidden. */
-void MenuStandOpen(Scene *o, int) {
+void StandPage::Open(Scene *o, int) {
   ScenePage *v = o->m_page;
   MenuVars *q = &((MenuVarBuf *)o->m_varBuf)->m_menu;
   StandPage *s = (StandPage *)v->m_data;
@@ -455,11 +452,11 @@ void MenuStandOpen(Scene *o, int) {
   s->m_pitsYes = 0;
   s->m_pitsNo = 0;
   s->m_pitsShown = 0;
-  StandShowPits(v, 0);
-  StandShowStats(o);
+  ShowPits(v, 0);
+  ShowStats(o);
 }
 
-void MenuStandClose(Scene *o, int f) {
+void StandPage::Close(Scene *o, int f) {
   ScenePage *v;
   StandPage *sc;
   MenuVars *q;
@@ -467,7 +464,7 @@ void MenuStandClose(Scene *o, int f) {
   v = o->View();
   q = &((MenuVarBuf *)o->m_varBuf)->m_menu;
   sc = (StandPage *)v->m_data;
-  StandShowPits(v, 0);
+  ShowPits(v, 0);
   if (!f) {
     MotorSetup *d;
 
@@ -480,7 +477,7 @@ void MenuStandClose(Scene *o, int f) {
   }
 }
 
-void MenuActionPitsYes(Scene *o, int s, Widget *) {
+void StandPage::ActionPitsYes(Scene *o, int s, Widget *) {
   StandPage *sc = (StandPage *)o->m_page->m_data;
 
   if (s == SceneAction::WHY_PRESSED) {
@@ -488,7 +485,7 @@ void MenuActionPitsYes(Scene *o, int s, Widget *) {
   }
 }
 
-void MenuActionPitsNo(Scene *o, int s, Widget *) {
+void StandPage::ActionPitsNo(Scene *o, int s, Widget *) {
   StandPage *sc = (StandPage *)o->m_page->m_data;
 
   if (s == SceneAction::WHY_PRESSED) {
@@ -496,7 +493,7 @@ void MenuActionPitsNo(Scene *o, int s, Widget *) {
   }
 }
 
-void MenuActionClear(Scene *o, int s, Widget *) {
+void StandPage::ActionClear(Scene *o, int s, Widget *) {
   StandPage *sc = (StandPage *)o->m_page->m_data;
 
   if (s == SceneAction::WHY_PRESSED) {
@@ -511,7 +508,7 @@ void MenuActionClear(Scene *o, int s, Widget *) {
 // is cleared after the first call (a dead store, deleted later), so CSE
 // forgets that q is h + 8. Otherwise it rewrites q->m_00's address as
 // h->m_08, and h is kept in a saved register of its own.
-void MenuSrChampPreOpen(Scene *o, int) {
+void WorldPage::SrChampPreOpen(Scene *o, int) {
   u8 *h = o->m_varBuf;
   MenuVars *q = (MenuVars *)(h + 8);
   ScenePage *v = o->m_page;
@@ -544,8 +541,8 @@ void MenuSrChampPreOpen(Scene *o, int) {
 }
 
 // The record's address in one saved register through h cleared after the
-// first call, as MenuSrChampPreOpen; the pad read before the screen.
-void MenuSrSinglePreOpen(Scene *o, int) {
+// first call, as WorldPage::SrChampPreOpen; the pad read before the screen.
+void WorldPage::SrSinglePreOpen(Scene *o, int) {
   u8 *h = o->m_varBuf;
   MenuVars *q = (MenuVars *)(h + 8);
   GameSettings *p = (GameSettings *)o->m_shared;
@@ -569,13 +566,13 @@ void MenuSrSinglePreOpen(Scene *o, int) {
   }
 }
 
-void MenuFirstPageOpen(Scene *o, int) {
+void FirstPage::Open(Scene *o, int) {
   o->m_timeLimit = 20000;
   o->m_time = 0;
   o->m_flags &= ~Scene::FLAG_BUTTONS;
 }
 
-void MenuFirstPageDisp(Scene *o) {
+void FirstPage::Disp(Scene *o) {
   if (!o->m_state) {
     BsPicture *a = (BsPicture *)gVrmTable[112];
     char *p = new char[0x7000];
@@ -590,21 +587,21 @@ void MenuFirstPageDisp(Scene *o) {
   o->ClearHistory();
 }
 
-void MenuFirstPageClose(Scene *o, int) {
+void FirstPage::Close(Scene *o, int) {
   o->SaveState();
   o->m_timeLimit = -1;
   o->m_time = 0;
   Music::Stop(1);
 }
 
-void MenuLectureOpen(Scene *o, int) {
+void CardTask::LectureOpen(Scene *o, int) {
   CardTask *sc = (CardTask *)o->m_page->m_data;
 
   sc->StartupBegin();
   sc->Init(gCardTaskName, 0, gGameStatePtr, 0x15AC);
 }
 
-void MenuLectureClose(Scene *o, int) {
+void CardTask::LectureClose(Scene *o, int) {
   ScenePage *v;
   CardTask *sc;
   GameSettings *p;
@@ -632,7 +629,7 @@ void MenuLectureClose(Scene *o, int) {
   SfxPlay(12, 0x7F);
 }
 
-void MenuActionClearChamp(Scene *o, int s, Widget *) {
+void NewChampPage::ActionClear(Scene *o, int s, Widget *) {
   GameSettings *p = (GameSettings *)o->m_shared;
   u32 i;
 
@@ -650,7 +647,7 @@ void MenuActionClearChamp(Scene *o, int s, Widget *) {
 
 /* A script's cheat: its code looked up in gCheatSeqs's list, then the
  * matching effect (or a debug flag toggled), and a flash. */
-void MenuStartCheatKey(Ev *it, CModule *module, ScenePlayer *c) {
+void StartPage::CheatKey(Ev *it, CModule *module, ScenePlayer *c) {
   Scene *o = c->m_scene;
   ScenePage *v;
   GameSettings *p;
@@ -745,7 +742,7 @@ char gCardTaskName[5] = "MRWT";
 // (uninitialized: this file's .sbss, in this order, docs/data_map.md ".bss";
 // gMenuData aligned to 8)
 
-void MenuStartHandle(Scene *m) {
+void StartPage::Handle(Scene *m) {
   ScenePage *h = m->m_page;
   Widget *b;
   WidgetList *x;
@@ -773,7 +770,7 @@ void MenuStartHandle(Scene *m) {
   }
 }
 
-void MenuStartDraw(Scene *) {
+void StartPage::Draw(Scene *) {
   if (gGameState.m_cheats & (1 << GameState::CHEAT_BUILD_TEXT)) {
     char *s = "Beta V 0.50e \nAug 25 2000-17:01:47.";
     Font *h = gFontTable->Key(1);
@@ -783,9 +780,9 @@ void MenuStartDraw(Scene *) {
   }
 }
 
-void MenuStartStart(Scene *m, int) { m->SetKey(0x15, 0, MenuStartCheatKey); }
+void StartPage::Start(Scene *m, int) { m->SetKey(0x15, 0, CheatKey); }
 
-void MenuScOpen(Scene *, int) {
+void BonusPage::Open(Scene *, int) {
   int k;
 
   if (gGameState.m_raceVarBonus == 1 || gGameState.m_raceVarBonus == 4) {
@@ -796,9 +793,9 @@ void MenuScOpen(Scene *, int) {
   Music::Play(k, 0);
 }
 
-void MenuTimeAttackOpen(Scene *m, int) { m->m_light = 0x85; }
+void TimeAttackPage::Open(Scene *m, int) { m->m_light = 0x85; }
 
-void MenuTimeAttackClose(Scene *m, int) { m->m_light = 0x84; }
+void TimeAttackPage::Close(Scene *m, int) { m->m_light = 0x84; }
 
 /* The menus' bindings: each page's hooks, actions and callbacks by name
    (the handlers declared in menupages.h). */
@@ -854,50 +851,50 @@ char gMenuScDrag2OpenName[] = "SC.DRAG2OPEN";
 char gMenuScTraffic2OpenName[] = "SC.TRAFFIC2OPEN";
 char gMenuScTrial2OpenName[] = "SC.TRIAL2OPEN";
 SceneHook gMenuHooks[] = {
-    {gMenuDragsterOpenName, MenuDragsterOpen},
-    {gMenuTrialOpenName, MenuTrialOpen},
-    {gMenuTrafficOpenName, MenuTrafficOpen},
-    {gMenuSrChampPreOpenName, MenuSrChampPreOpen},
-    {gMenuSrSinglePreOpenName, MenuSrSinglePreOpen},
-    {gMenuLectureOpenName, MenuLectureOpen},
-    {gMenuLectureCloseName, MenuLectureClose},
-    {gMenuStandOpenName, MenuStandOpen},
-    {gMenuStandCloseName, MenuStandClose},
-    {gMenuStandOpenName, MenuStandOpen},
-    {gMenuStandCloseName, MenuStandClose},
-    {gMenuCurveOpenName, MenuCurveOpen},
-    {gMenuCurveCloseName, MenuCurveClose},
-    {gMenuBdVitesseOpenName, MenuBdVitesseOpen},
-    {gMenuBdVitesseCloseName, MenuBdVitesseClose},
-    {gMenuConfigurationStartName, MenuConfigurationStart},
-    {gMenuConfigurationCloseName, MenuConfigurationClose},
-    {gMenu1erPageOpenName, MenuFirstPageOpen},
-    {gMenu1erPageCloseName, MenuFirstPageClose},
-    {gMenuStartStartName, MenuStartStart},
-    {gMenuMotosOpenName, MenuMotosOpen},
-    {gMenuMotosCloseName, MenuMotosClose},
-    {gMenuMotos2OpenName, MenuMotosOpen},
-    {gMenuMotos2CloseName, MenuMotosClose},
-    {gMenuWorldOpenName, MenuWorldOpen},
-    {gMenuWorld2OpenName, MenuWorldOpen},
-    {gMenuSaveOpenName, MenuSaveOpen},
-    {gMenuSaveCloseName, MenuSaveClose},
-    {gMenuLoadOpenName, MenuLoadOpen},
-    {gMenuLoadCloseName, MenuLoadClose},
-    {gMenuScreenPosStartName, MenuScreenPosStart},
-    {gMenuScreenPosCloseName, MenuScreenPosClose},
-    {gMenuSoundCloseName, MenuSoundClose},
-    {gMenuTimeAttackOpenName, MenuTimeAttackOpen},
-    {gMenuTimeAttackCloseName, MenuTimeAttackClose},
-    {gMenuSc500OpenName, MenuScOpen},
-    {gMenuScDragOpenName, MenuScOpen},
-    {gMenuSc250OpenName, MenuScOpen},
-    {gMenuScFreestyleOpenName, MenuScOpen},
-    {gMenuScTrafficOpenName, MenuScOpen},
-    {gMenuScTrialOpenName, MenuScOpen},
-    {gMenuScDrag2OpenName, MenuScOpen},
-    {gMenuScTraffic2OpenName, MenuScOpen},
-    {gMenuScTrial2OpenName, MenuScOpen},
+    {gMenuDragsterOpenName, WorldPage::DragsterOpen},
+    {gMenuTrialOpenName, WorldPage::TrialOpen},
+    {gMenuTrafficOpenName, WorldPage::TrafficOpen},
+    {gMenuSrChampPreOpenName, WorldPage::SrChampPreOpen},
+    {gMenuSrSinglePreOpenName, WorldPage::SrSinglePreOpen},
+    {gMenuLectureOpenName, CardTask::LectureOpen},
+    {gMenuLectureCloseName, CardTask::LectureClose},
+    {gMenuStandOpenName, StandPage::Open},
+    {gMenuStandCloseName, StandPage::Close},
+    {gMenuStandOpenName, StandPage::Open},
+    {gMenuStandCloseName, StandPage::Close},
+    {gMenuCurveOpenName, StandPage::CurveOpen},
+    {gMenuCurveCloseName, StandPage::CurveClose},
+    {gMenuBdVitesseOpenName, StandPage::BdVitesseOpen},
+    {gMenuBdVitesseCloseName, StandPage::BdVitesseClose},
+    {gMenuConfigurationStartName, ConfigPage::Start},
+    {gMenuConfigurationCloseName, ConfigPage::Close},
+    {gMenu1erPageOpenName, FirstPage::Open},
+    {gMenu1erPageCloseName, FirstPage::Close},
+    {gMenuStartStartName, StartPage::Start},
+    {gMenuMotosOpenName, MotosPage::Open},
+    {gMenuMotosCloseName, MotosPage::Close},
+    {gMenuMotos2OpenName, MotosPage::Open},
+    {gMenuMotos2CloseName, MotosPage::Close},
+    {gMenuWorldOpenName, WorldPage::Open},
+    {gMenuWorld2OpenName, WorldPage::Open},
+    {gMenuSaveOpenName, CardTask::SaveOpen},
+    {gMenuSaveCloseName, CardTask::SaveClose},
+    {gMenuLoadOpenName, CardTask::LoadOpen},
+    {gMenuLoadCloseName, CardTask::LoadClose},
+    {gMenuScreenPosStartName, ScreenPosPage::Start},
+    {gMenuScreenPosCloseName, ScreenPosPage::Close},
+    {gMenuSoundCloseName, SoundPage::Close},
+    {gMenuTimeAttackOpenName, TimeAttackPage::Open},
+    {gMenuTimeAttackCloseName, TimeAttackPage::Close},
+    {gMenuSc500OpenName, BonusPage::Open},
+    {gMenuScDragOpenName, BonusPage::Open},
+    {gMenuSc250OpenName, BonusPage::Open},
+    {gMenuScFreestyleOpenName, BonusPage::Open},
+    {gMenuScTrafficOpenName, BonusPage::Open},
+    {gMenuScTrialOpenName, BonusPage::Open},
+    {gMenuScDrag2OpenName, BonusPage::Open},
+    {gMenuScTraffic2OpenName, BonusPage::Open},
+    {gMenuScTrial2OpenName, BonusPage::Open},
 };
 
 char gMenuActionPignonName[] = "PIGNON";
@@ -909,44 +906,44 @@ char gMenuActionClearChampName[] = "CLEARCHAMP";
 char gMenuActionSndCbName[] = "SNDCB";
 char gMenuActionSndMasterCbName[] = "SNDMASTERCB";
 SceneAction gMenuActions[] = {
-    {gMenuActionPignonName, MenuActionPignon},
-    {gMenuActionClearName, MenuActionClear},
-    {gMenuActionPitsYesName, MenuActionPitsYes},
-    {gMenuActionPitsNoName, MenuActionPitsNo},
-    {gMenuActionVibName, MenuActionVib},
-    {gMenuActionClearChampName, MenuActionClearChamp},
-    {gMenuActionSndCbName, MenuActionSndCb},
-    {gMenuActionSndMasterCbName, MenuActionSndMasterCb},
+    {gMenuActionPignonName, StandPage::ActionPignon},
+    {gMenuActionClearName, StandPage::ActionClear},
+    {gMenuActionPitsYesName, StandPage::ActionPitsYes},
+    {gMenuActionPitsNoName, StandPage::ActionPitsNo},
+    {gMenuActionVibName, ConfigPage::ActionVib},
+    {gMenuActionClearChampName, NewChampPage::ActionClear},
+    {gMenuActionSndCbName, SoundPage::ActionVolume},
+    {gMenuActionSndMasterCbName, SoundPage::ActionMasterVolume},
 };
 
 SceneCallback gMenuCallbacks[] = {
-    {"SRCHAMPDISP", MenuSrDisp},
-    {"SRSINGLEDISP", MenuSrDisp},
-    {"LECTUREHANDLE", MenuLectureHandle},
-    {"STANDHANDLE", MenuStandHandle},
-    {"CURVEDRAW", MenuCurveDraw},
-    {"BDVITESSEDRAW", MenuBdVitesseDraw},
-    {"BDVITESSEHANDLE", MenuBdVitesseHandle},
-    {"CONFIGURATIONHANDLE", MenuConfigurationHandle},
-    {"1ERPAGEDISP", MenuFirstPageDisp},
-    {"WORLDENDDRAW", MenuWorldEndDraw},
-    {"WORLD2ENDDRAW", MenuWorldEndDraw},
-    {"WORLDDISP", MenuWorldDisp},
-    {"MOTOSHANDLE", MenuMotosHandle},
-    {"MOTOSDRAW", MenuMotosDraw},
-    {"MOTOS2HANDLE", MenuMotosHandle},
-    {"MOTOS2DRAW", MenuMotosDraw},
-    {"SAVEDRAW", MenuSaveDraw},
-    {"SAVEHANDLE", MenuSaveHandle},
-    {"LOADDRAW", MenuLoadDraw},
-    {"LOADHANDLE", MenuLoadHandle},
-    {"SOUNDHANDLE", MenuSoundHandle},
-    {"STARTDRAW", MenuStartDraw},
-    {"STARTHANDLE", MenuStartHandle},
+    {"SRCHAMPDISP", WorldPage::SrDisp},
+    {"SRSINGLEDISP", WorldPage::SrDisp},
+    {"LECTUREHANDLE", CardTask::LectureHandle},
+    {"STANDHANDLE", StandPage::Handle},
+    {"CURVEDRAW", StandPage::CurveDraw},
+    {"BDVITESSEDRAW", StandPage::BdVitesseDraw},
+    {"BDVITESSEHANDLE", StandPage::BdVitesseHandle},
+    {"CONFIGURATIONHANDLE", ConfigPage::Handle},
+    {"1ERPAGEDISP", FirstPage::Disp},
+    {"WORLDENDDRAW", WorldPage::EndDraw},
+    {"WORLD2ENDDRAW", WorldPage::EndDraw},
+    {"WORLDDISP", WorldPage::Disp},
+    {"MOTOSHANDLE", MotosPage::Handle},
+    {"MOTOSDRAW", MotosPage::Draw},
+    {"MOTOS2HANDLE", MotosPage::Handle},
+    {"MOTOS2DRAW", MotosPage::Draw},
+    {"SAVEDRAW", CardTask::SaveDraw},
+    {"SAVEHANDLE", CardTask::SaveHandle},
+    {"LOADDRAW", CardTask::LoadDraw},
+    {"LOADHANDLE", CardTask::LoadHandle},
+    {"SOUNDHANDLE", SoundPage::Handle},
+    {"STARTDRAW", StartPage::Draw},
+    {"STARTHANDLE", StartPage::Handle},
 };
 
 // The option page's one-entry tables are 8 bytes, small data to GCC once
-// defined, which moves OptionBindingsInit's address loads: it reads them
+// defined, which moves CModuleGameMenu::BindingsInit's address loads: it reads them
 // through these unsized declarations, the tables defined after it.
 extern SceneHook gOptionHooks[];
 extern SceneCallback gOptionCallbacks[];
@@ -955,7 +952,7 @@ extern SceneAction gOptionActions[];
 
 // clang-format on
 
-void MenuBindingsInit(void) {
+void CModuleMenu::BindingsInit(void) {
   SceneBindings *t = new SceneBindings;
 
   t->m_hooks = gMenuHooks;
@@ -969,7 +966,7 @@ void MenuBindingsInit(void) {
   gMenuBindings = t;
 }
 
-void OptionBindingsInit(void) {
+void CModuleGameMenu::BindingsInit(void) {
   SceneBindings *t = new SceneBindings;
 
   t->m_hooks = gOptionHooks;
@@ -986,16 +983,16 @@ void OptionBindingsInit(void) {
 // The option page's tables, defined after their user (above)
 // clang-format off
 SceneHook gOptionHooks[] = {
-    {"OPTIONCLOSE", MenuOptionClose},
+    {"OPTIONCLOSE", OptionPage::Close},
 };
 
 SceneAction gOptionActions[] = {
-    {gMenuActionSndCbName, MenuActionSndCb},
-    {gMenuActionSndMasterCbName, MenuActionSndMasterCb},
+    {gMenuActionSndCbName, SoundPage::ActionVolume},
+    {gMenuActionSndMasterCbName, SoundPage::ActionMasterVolume},
 };
 
 SceneCallback gOptionCallbacks[] = {
-    {"OPTIONHANDLE", MenuOptionHandle},
+    {"OPTIONHANDLE", OptionPage::Handle},
 };
 
 SceneNamed gOptionData[] = {
@@ -1003,14 +1000,14 @@ SceneNamed gOptionData[] = {
 };
 // clang-format on
 
-void MenuBindingsFree(void) {
+void CModuleMenu::BindingsFree(void) {
   if (gMenuBindings) {
     delete gMenuBindings;
     gMenuBindings = 0;
   }
 }
 
-void OptionBindingsFree(void) {
+void CModuleGameMenu::BindingsFree(void) {
   if (gOptionBindings) {
     delete gOptionBindings;
     gOptionBindings = 0;

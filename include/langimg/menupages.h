@@ -53,13 +53,13 @@ struct StandPage {
   MotorSetup m_setup; // the player's setup, as the page opened
   union {
     short m_bank;
-    int m_bankWord; // the track's setup bank, read as a word by StandShowStats
-                    // and the CURVE page
+    int m_bankWord; // the track's setup bank, read as a word by
+                    // StandPage::ShowStats and the CURVE page
   };
   int m_recompute; // the speed graph to work out (set as BDVITESSE opens)
   // 0x1C: BDVITESSE's texts by stepper (UpdateGearing): the ratio's two
   // numbers (the parts' table's fraction) and, per gear, its top speed; the
-  // sixth gear's ([5]) emptied with five gears (MenuBdVitesseOpen)
+  // sixth gear's ([5]) emptied with five gears (StandPage::BdVitesseOpen)
   CobjetText *m_ratioNum[8];
   CobjetText *m_ratioDen[8];    // 0x3C
   WidgetStepper *m_steppers[8]; // 0x5C: the setup's steppers
@@ -67,7 +67,7 @@ struct StandPage {
   CobjetText *m_bestSpeed;      // the speed graph's best (UpdateGearing)
   Widget *m_gear6Stepper;       // its state 0 with five gears (WidgetWord)
   Cobjet *m_graphCorner0; // the speed graph's corners' objects (its screen
-  Cobjet *m_graphCorner1; // box, MenuBdVitesseDraw)
+  Cobjet *m_graphCorner1; // box, StandPage::BdVitesseDraw)
   Cobjet *m_gear6Object;  // shown (Cobjet::FLAG_SHOWN) with six gears
   int m_curveMaxX; // 0xA8: the CURVE graph's bounds (engine speed, power)
   int m_curveMaxY;
@@ -89,14 +89,16 @@ struct StandPage {
   int m_unitTexts[2];             // the units' names, kph and mph
   int m_topSpeedLabel; // the measures' labels' text ids: the top speed's time
   u8 m_pad21B8[4];     // nothing reads them
-  int m_dist1Label;    // and the speed at the first distance (StandShowStats)
+  int m_dist1Label;    // and the speed at the first distance
+                       // (StandPage::ShowStats)
   // The pits' question's two answers and two objects, shown (flag 2) while it
-  // is asked (StandShowPits)
+  // is asked (StandPage::ShowPits)
   Widget *m_pitsWidgets[2];
   Cobjet *m_pitsObjects[2];
   int m_listCount; // group 1's list's count, kept while the pits show
-  // The pits' questions (StandShowPits): asked (MenuActionClear), answered
-  // (MenuActionPitsYes, MenuActionPitsNo: the setup put back), and shown
+  // The pits' questions (StandPage::ShowPits): asked (StandPage::ActionClear),
+  // answered (StandPage::ActionPitsYes, StandPage::ActionPitsNo: the setup put
+  // back), and shown
   int m_clearAsked;
   int m_pitsYes;
   int m_pitsNo;
@@ -106,11 +108,35 @@ struct StandPage {
   void ShowTime(int k, int v);
   // BDVITESSE's texts and graph from the setup's gearing (each frame)
   void UpdateGearing(Scene *o);
+
+  // The measures shown (the stats), and the pits' question shown or hidden
+  static void ShowStats(Scene *o);
+  static void ShowPits(ScenePage *v, int on);
+
+  // The STAND page's hooks and actions
+  static void Open(Scene *o, int);
+  static void Close(Scene *o, int f);
+  static void Handle(Scene *o);
+  static void ActionClear(Scene *o, int s, Widget *);
+  static void ActionPitsYes(Scene *o, int s, Widget *);
+  static void ActionPitsNo(Scene *o, int s, Widget *);
+  // The BDVITESSE page's, and its PIGNON action (a sprocket's stepper)
+  static void BdVitesseOpen(Scene *o, int);
+  static void BdVitesseClose(Scene *o, int f);
+  static void BdVitesseHandle(Scene *o);
+  static void BdVitesseDraw(Scene *o);
+  static void ActionPignon(Scene *o, int a, Widget *w);
+  // The CURVE page's (main.cpp), and its graph's ease: from d at a = b to e at
+  // a = c
+  static void CurveOpen(Scene *m, int);
+  static void CurveClose(Scene *m, int b);
+  static void CurveDraw(Scene *m);
+  static int CurveEase(int a, int b, int c, int d, int e);
 };
 extern StandPage *gStandPage; // chunk_68b's, made by the SDF file's load
 
 // The CONFIGURATION page's data (its ScenePage::m_data, gConfigPage): the pad
-// buttons' images (MenuConfigurationSetImages), the objects showing each
+// buttons' images (ConfigPage::SetImages), the objects showing each
 // player's buttons, pad and vibration, and its pad's type
 struct ConfigPage {
   // The pads' types (m_padTypes: the input's, the high nibble of the pad's
@@ -128,10 +154,20 @@ struct ConfigPage {
   int m_padTypes[2];          // 0xE0: PAD_*, or another (none)
   int m_padImages[3];         // 0xE8: digital, analog, none
   int m_vibrationTime[2];     // 0xF4: frames left
+
+  // Its images from gVrmTable (CModuleMenu::Start)
+  void SetImages();
+  // Each frame: the players' pads, buttons and vibrations shown
+  void Show(Scene *m);
+
+  // The page's hooks, action (VIB) and pad-type key
+  static void Start(Scene *m, int);
+  static void Close(Scene *m, int b);
+  static void Handle(Scene *m);
+  static void ActionVib(Scene *m, int a, Widget *k);
+  static void PadTypeKey(Ev *ev, CModule *module, ScenePlayer *k);
 };
 extern ConfigPage *gConfigPage; // chunk_68b's, made by the SDF file's load
-// Its images from gVrmTable (CModuleMenu::Start)
-void MenuConfigurationSetImages(int *images);
 
 // The WORLD pages' data (and the SR pages', the DRAGSTER, TRIAL and TRAFFIC
 // pages'; gWorldPage, 0x144 bytes, made by CModuleMenu::Start): pictures drawn
@@ -147,6 +183,18 @@ struct WorldPage {
   int m_x2, m_y2;            // 0x134: and the second place (0x83)
   int m_shown;               // 0x13C: the frame drawn (-1: none)
   int m_next;                // 0x140: the frame to draw
+
+  // The WORLD pages' hooks, the SR (the race's set-up: SRCHAMP, SRSINGLE)
+  // pages' and the DRAGSTER, TRIAL and TRAFFIC pages' openings
+  static void Open(Scene *m, int);
+  static void Disp(Scene *m);
+  static void EndDraw(Scene *m);
+  static void SrDisp(Scene *m);
+  static void SrChampPreOpen(Scene *o, int);
+  static void SrSinglePreOpen(Scene *o, int);
+  static void DragsterOpen(Scene *m, int);
+  static void TrialOpen(Scene *m, int);
+  static void TrafficOpen(Scene *m, int);
 };
 // The track pages' data (chunk_70b's): made and freed by CModuleMenu::Start and
 // CModuleMenu::Destroy
@@ -160,14 +208,14 @@ struct CardText {
 };
 
 // The MOTOS pages' data (their ScenePage::m_data): the title's three texts
-// (MenuMotosOpen picks one by the players and m_goMotos2Mode), the lists by
+// (MotosPage::Open picks one by the players and m_goMotos2Mode), the lists by
 // track of the bikes' class and kind, the setups' digits by kind and class
 // (four rows of 32 bytes, a digit by bike), the bikes' list, the bike's
 // picture, its eight names and values (texts by bike), and the four digits'
 // texts
 struct MotosPicture;
 struct MotosPage {
-  // The title's text models (MenuMotosOpen): with two players, [0] when
+  // The title's text models (MotosPage::Open): with two players, [0] when
   // m_goMotos2Mode is theirs, else [1]; [2] with one
   int m_titleModels[3];
   SceneList *m_classes;        // 0x0C: words, by track
@@ -181,6 +229,14 @@ struct MotosPage {
   CobjetText *m_digitTexts[4]; // 0x78
   CardText *m_nameTexts;       // 0x88: by bike
   CardText *m_valueTexts;      // 0x8C: by bike, then row
+
+  static void Open(Scene *m, int);
+  static void Close(Scene *m, int a);
+  static void Handle(Scene *m);
+  static void Draw(Scene *);
+  // The selected bike's four digits shown; returns its index (-1: not a MOTOS
+  // page)
+  static int Update(Scene *m, ScenePage *h);
 };
 // The bike's picture's objects (their classes aren't known): the image's
 // rectangle and the picture's own
@@ -269,6 +325,20 @@ struct CardTask {
   void ShowBox();
   void Message(int i);
   void DrawGaugeAt(int x, int y, int w);
+
+  // The LOAD, SAVE and LECTURE (the start-up load) pages' hooks: the task
+  // started, stepped and drawn each frame, and its result taken
+  static void LoadOpen(Scene *m, int);
+  static void LoadClose(Scene *m, int);
+  static void LoadHandle(Scene *m);
+  static void LoadDraw(Scene *m);
+  static void SaveOpen(Scene *m, int);
+  static void SaveClose(Scene *m, int);
+  static void SaveHandle(Scene *m);
+  static void SaveDraw(Scene *m);
+  static void LectureOpen(Scene *o, int);
+  static void LectureClose(Scene *o, int);
+  static void LectureHandle(Scene *m);
 };
 
 // The pages the menus' scripts name (gMenuData), their types unknown
@@ -277,80 +347,78 @@ extern void *gMotosPage, *gMotos2Page, *gLoadPage, *gSavePage;
 // their values
 extern SceneNamed gMenuData[];
 extern SceneBindings
-    *gMenuBindings; // the main menus' (made by MenuBindingsInit)
+    *gMenuBindings; // the main menus' (made by CModuleMenu::BindingsInit)
 extern SceneBindings
-    *gOptionBindings; // the in-game options' (OptionBindingsInit)
-
-// chunk_70
-// The menu's music started at the options' volume, or stopped (each frame)
-void SndPreviewUpdate(void);
-void MenuBindingsInit(void);
-void OptionBindingsInit(void);
-void MenuBindingsFree(void);
-void OptionBindingsFree(void);
+    *gOptionBindings; // the in-game options' (CModuleGameMenu::BindingsInit)
 
 // The menus' hooks (SceneHook), actions (SceneAction) and callbacks
-// (SceneCallback), taken by address in menupages.cpp's tables: a hook's int
-// and an action's Widget unused where unnamed
-void MenuDragsterOpen(Scene *m, int);
-void MenuTrialOpen(Scene *m, int);
-void MenuTrafficOpen(Scene *m, int);
-void MenuSrChampPreOpen(Scene *o, int);
-void MenuSrSinglePreOpen(Scene *o, int);
-void MenuLectureOpen(Scene *o, int);
-void MenuLectureClose(Scene *o, int);
-void MenuStandOpen(Scene *o, int);
-void MenuStandClose(Scene *o, int f);
-void MenuCurveOpen(Scene *m, int);
-void MenuCurveClose(Scene *m, int b);
-void MenuBdVitesseOpen(Scene *o, int);
-void MenuBdVitesseClose(Scene *o, int f);
-void MenuConfigurationStart(Scene *m, int);
-void MenuConfigurationClose(Scene *m, int b);
-void MenuFirstPageOpen(Scene *o, int);
-void MenuFirstPageClose(Scene *o, int);
-void MenuStartStart(Scene *m, int);
-void MenuMotosOpen(Scene *m, int);
-void MenuMotosClose(Scene *m, int a);
-void MenuWorldOpen(Scene *m, int);
-void MenuSaveOpen(Scene *m, int);
-void MenuSaveClose(Scene *m, int);
-void MenuLoadOpen(Scene *m, int);
-void MenuLoadClose(Scene *m, int);
-void MenuScreenPosStart(Scene *m, int);
-void MenuScreenPosClose(Scene *m, int b);
-void MenuSoundClose(Scene *m, int b);
-void MenuTimeAttackOpen(Scene *m, int);
-void MenuTimeAttackClose(Scene *m, int);
-void MenuScOpen(Scene *, int);
-void MenuOptionClose(Scene *m, int b);
-void MenuActionPignon(Scene *o, int a, Widget *w);
-void MenuActionClear(Scene *o, int s, Widget *);
-void MenuActionPitsYes(Scene *o, int s, Widget *);
-void MenuActionPitsNo(Scene *o, int s, Widget *);
-void MenuActionVib(Scene *m, int a, Widget *k);
-void MenuActionClearChamp(Scene *o, int s, Widget *);
-void MenuActionSndCb(Scene *s, int why, Widget *w);
-void MenuActionSndMasterCb(Scene *s, int why, Widget *w);
-void MenuSrDisp(Scene *m);
-void MenuLectureHandle(Scene *m);
-void MenuStandHandle(Scene *o);
-void MenuCurveDraw(Scene *m);
-void MenuBdVitesseDraw(Scene *o);
-void MenuBdVitesseHandle(Scene *o);
-void MenuConfigurationHandle(Scene *m);
-void MenuFirstPageDisp(Scene *o);
-void MenuWorldEndDraw(Scene *m);
-void MenuWorldDisp(Scene *m);
-void MenuMotosHandle(Scene *m);
-void MenuMotosDraw(Scene *m);
-void MenuSaveDraw(Scene *m);
-void MenuSaveHandle(Scene *m);
-void MenuLoadDraw(Scene *m);
-void MenuLoadHandle(Scene *m);
-void MenuSoundHandle(Scene *m);
-void MenuStartDraw(Scene *m);
-void MenuStartHandle(Scene *m);
-void MenuOptionHandle(Scene *m);
+// (SceneCallback) are their pages' static methods, taken by address in
+// menupages.cpp's tables: a hook's int and an action's Widget unused where
+// unnamed. The pages below have no data of their own (their ScenePage::m_data
+// is none, or not read).
+
+// 1ERPAGE: the first page (the publisher's picture), shown 20 seconds
+struct FirstPage {
+  static void Open(Scene *o, int);
+  static void Disp(Scene *o);
+  static void Close(Scene *o, int);
+};
+
+// START: the title page (the second player's button by the pads plugged in,
+// the cheats' key and the build's text)
+struct StartPage {
+  static void Start(Scene *m, int);
+  static void Handle(Scene *m);
+  static void Draw(Scene *);
+  static void CheatKey(Ev *it, CModule *module, ScenePlayer *c);
+};
+
+// NEWCHAMP: a new championship asked for (CLEARCHAMP: the progress cleared)
+struct NewChampPage {
+  static void ActionClear(Scene *o, int s, Widget *);
+};
+
+// TIMEATTACK: the light set while it shows
+struct TimeAttackPage {
+  static void Open(Scene *m, int);
+  static void Close(Scene *m, int);
+};
+
+// The end menus' (EndM_N.Sdf) SC.* pages, a bonus won: their music
+struct BonusPage {
+  static void Open(Scene *, int);
+};
+
+// SCREENPOS: the screen's position moved with the pad's arrows
+struct ScreenPosPage {
+  static void Start(Scene *m, int);
+  static void Close(Scene *m, int b);
+  static void KeyLeft(Ev *ev, CModule *module, ScenePlayer *c);
+  static void KeyRight(Ev *ev, CModule *module, ScenePlayer *c);
+  static void KeyUp(Ev *ev, CModule *module, ScenePlayer *c);
+  static void KeyDown(Ev *ev, CModule *module, ScenePlayer *c);
+};
+
+// The menu's music played as a volume's preview (gSndPreview*): started at the
+// options' volume while a volume's stepper is pressed, or stopped
+struct SndPreview {
+  // Each frame: started, at the volume set, or stopped
+  static void Update(void);
+  static void Stop(void);
+};
+
+// SOUND: the volumes' steppers (SNDCB, SNDMASTERCB: the preview's volume)
+struct SoundPage {
+  static void Handle(Scene *m);
+  static void Close(Scene *m, int b);
+  static void ActionVolume(Scene *s, int why, Widget *w);
+  static void ActionMasterVolume(Scene *s, int why, Widget *w);
+};
+
+// OPTIONS, the in-game menu's (gOptionBindings): its sound settings
+struct OptionPage {
+  static void Handle(Scene *m);
+  static void Close(Scene *m, int b);
+};
 
 #endif

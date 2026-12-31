@@ -603,7 +603,7 @@ the game's own classes (MotoBase, MotoAi):
   the two nested do-whiles around the colour (the clut's loop weight) are
   gone with the second names. scene's
   `gPageListName` (9 bytes) is defined after its two readers, so they don't
-  see it small. menupages (`MenuStartCheatKey` reads the 352-byte
+  see it small. menupages (`StartPage::CheatKey` reads the 352-byte
   `gCheatSeqs` as one `la`) is -G5956 since #1617, its 10-byte strings and
   `gMenuData` declared `[]` ("Fields of big objects", below).
 - **Fields of big objects through second names (#1561).** Once `$gp`
@@ -1214,7 +1214,7 @@ from growing; config/asm_count.txt holds main's.
   - Each one, removed alone, changes its function by 4 to 560 lines.
   - Every helper swept all of them.
   - The permuter ran 30-45 min on the C functions with the fewest
-    differences (MenuCurveDraw, CModuleMr3::ProgressGaugeDraw, MapMarker::Sort,
+    differences (StandPage::CurveDraw, CModuleMr3::ProgressGaugeDraw, MapMarker::Sort,
     RndFaceIsFront, WorldDraw, Card::DirRead, CModuleMr3::CameraChase, the frustum's
     six, motoai's PickLane/Lean/Ground/Wheels, MathDiv64). That freed 9 sites
     (AvoidBikes, Steer, Wheels, CanimMove::Update, DrawArea, three in
@@ -1406,7 +1406,7 @@ Tried in #1617, without each construct, and none of it matched:
 
 These became plain C:
 
-- No longer needed (taken out, same bytes): FillResultPages, MenuBdVitesseDraw,
+- No longer needed (taken out, same bytes): FillResultPages, StandPage::BdVitesseDraw,
   PadStart, RacePanel::SetLapTime, CModuleMr3::RaceReset, Race::PostModules'
   first loop, and Race::SettingsFromMenu's ChampChoose call once its stores
   went through gGameState.
@@ -1438,8 +1438,8 @@ These stay (instructions off without the workaround; what was tried):
 
 | function | the workaround | tried |
 |---|---|---|
-| MenuMotosOpen | `y = d->m_bike[1]` and the image's read in do-whiles (7, 67 off; both 73) | the plain forms, the index by `m_twoPlayers`, the image read at its use or through `pic->m_image`; swap/split/ret sweeps; the permuter, 25 min; #1617 resume (rebuilt on -G5956 main: 6 / 68 / 74 off; the image read needs a nop between the picture's and the image's loads): permuter 25 min more, 720 to 530, noise (a volatile) |
-| MenuConfigurationShow | the vibration call in a do-while (9 off), with `dead` and the 8 dead `found++` (GCSE's buckets) | the permuter, 25 min; #1617: 9 off on the -G5956 main; earlier permuter 1 h, 145 to 145 |
+| MotosPage::Open | `y = d->m_bike[1]` and the image's read in do-whiles (7, 67 off; both 73) | the plain forms, the index by `m_twoPlayers`, the image read at its use or through `pic->m_image`; swap/split/ret sweeps; the permuter, 25 min; #1617 resume (rebuilt on -G5956 main: 6 / 68 / 74 off; the image read needs a nop between the picture's and the image's loads): permuter 25 min more, 720 to 530, noise (a volatile) |
+| ConfigPage::Show | the vibration call in a do-while (9 off), with `dead` and the 8 dead `found++` (GCSE's buckets) | the permuter, 25 min; #1617: 9 off on the -G5956 main; earlier permuter 1 h, 145 to 145 |
 | CModuleMenu::Frame | the demo index's shift in two nested do-whiles (14 off) | `gDemoTracks[r]`, by `gGameDemoIndex`, the other order (5-8 off); #1617: 5 off on the -G5956 main with the tables indexed plainly (`gDemoTracks[r]`, CLAMP); the `la` of gDemoTracks then schedules above the index store; per-arm stores (162-166), a clamp on the field (165), gDemoTimes for its second name (17-18); permuter 2 h + 63 min, 700 to 360 (splitting `c`'s declaration from its init, still 5 off) |
 | CModuleMr3::CameraChooseMode | the last test in a do-while (10 off) | as an `else if`, reversed, `return 0`, `rc` for `m_race`, r set late; #1617: r declared last or late (97), early returns (87), the entry inline at the call (85), the test inverted (25), `r = test; if (r)` (32), without k and rc (10); permuter 2 h, 70 to 70 |
 | CModuleMr3::InitShadows | the position copied and the shadows set up in a do-while: GCC otherwise hoists `&v` out of the loop (128 off) | v declared in the body or a block, a pointer to it, the flag first; #1617: `v.Set(...)` (97), a reference local (128), GetPosition (90); permuter 45 min, 800 to 445 (noise: Init calls moved or removed) |

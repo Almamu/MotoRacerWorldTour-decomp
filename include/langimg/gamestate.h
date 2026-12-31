@@ -197,7 +197,7 @@ struct GameState {
     MODE_CHAMPIONSHIP,
     MODE_TRAINING_SHADOW // training against a shadow
   };
-  // The START page's cheats (gCheatSeqs' values, MenuStartCheatKey): most
+  // The START page's cheats (gCheatSeqs' values, StartPage::CheatKey): most
   // toggle their bit in m_cheats (1 << CHEAT_*), the unlocks act once
   enum {
     CHEAT_SLOW_AI,     // the AI's bikes accelerate a third as fast
