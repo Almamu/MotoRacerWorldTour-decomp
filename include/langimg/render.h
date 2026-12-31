@@ -40,15 +40,19 @@ struct RenderVertex {
   int FaceOnScreen(RenderVertex *b, RenderVertex *c, RenderVertex *d);
   RenderVertex *SplitEdge(RenderVertex *b);
   void MidVertex(RenderVertex *b, RenderVertex *m);
-  void DrawQuad(RenderVertex *b, RenderVertex *c, RenderVertex *d);
-  void DrawEdge(RenderVertex *b);
-  void DrawEdges(int n);
+  void DrawQuad(RenderVertex *vertexB, RenderVertex *vertexC,
+                RenderVertex *vertexD);
+  void DrawEdge(RenderVertex *end);
+  void DrawEdges(int count);
   // v projected from its own position; p, the next point, kept as v[1]'s
   // position (render_vertex.cpp)
   void ProjectVertex(SVector *p);
 };
 
 // The renderer's state, kept in $t9 by the drawing functions
+// The deepest ordering table entry RenderVertex::DrawQuad draws to
+#define RENDER_OT_DEPTH_MAX 0x7FA
+
 struct RenderState {
   short m_x0; // the screen's bounds
   short m_x1;
@@ -71,7 +75,7 @@ struct RenderState {
 
   // Whether the face a, b, c (the vertices' positions) faces the camera, by
   // the scratchpad's state (render_world.cpp)
-  static int FaceIsFront(SVector *a, SVector *b, SVector *c);
+  static int FaceIsFront(SVector *pointA, SVector *pointB, SVector *pointC);
 };
 
 // Edges longer than this are split (RenderState::m_splitLength; the race's

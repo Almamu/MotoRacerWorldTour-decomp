@@ -27,6 +27,9 @@ struct NameItem {
   int m_unused00; // nothing reads or writes it as a field
   char m_name[1];
 };
+// The most of a name NameList::Find compares
+#define NAMELIST_NAME_LENGTH 256
+
 struct NameList {
   NameItem **m_items;
   int m_count;
