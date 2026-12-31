@@ -104,6 +104,8 @@ struct CanimBits {
 // m_progress through the step, 16.16: 1.0 at its end
 #define CANIM_BASE_PROGRESS_SHIFT 16
 #define CANIM_BASE_PROGRESS_END (1 << CANIM_BASE_PROGRESS_SHIFT)
+// CanimBase::m_bits.m_hold's place in m_flags
+#define CANIM_BASE_HOLD_SHIFT 8
 
 class CanimBase {
 public:

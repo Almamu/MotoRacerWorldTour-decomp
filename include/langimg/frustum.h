@@ -22,8 +22,34 @@ struct FrustumVector : Vector3 {
   FrustumVector() {}
 };
 
+#define FRUSTUM_PLANE_COUNT 3   // its planes (left, front, right)
+#define FRUSTUM_FRAME_NORMALS 5 // and with the top and bottom ones
+#define FRUSTUM_OUTLINE_POINTS 9
+
 // 0x184 bytes
 struct Frustum {
+  // Its planes (m_planes, m_normals; m_frameNormals has the top and bottom
+  // ones after them)
+  enum {
+    PLANE_LEFT,  // a side, at the field of view
+    PLANE_FRONT, // the eye's plane, facing back
+    PLANE_RIGHT,
+    PLANE_TOP, // m_frameNormals only
+    PLANE_BOTTOM
+  };
+  // m_outline's points, by where they are in its own frame (z ahead)
+  enum {
+    OUTLINE_MID_LEFT, // at half of m_far, m_midHalfWidth wide
+    OUTLINE_MID_RIGHT,
+    OUTLINE_FAR_LEFT, // at m_far
+    OUTLINE_FAR_RIGHT,
+    OUTLINE_BACK_LEFT, // behind the eye
+    OUTLINE_BACK_RIGHT,
+    OUTLINE_FRONT,      // just ahead of the eye (never scanned)
+    OUTLINE_CLOSE_LEFT, // at 3/4 of m_closeDist, m_closeHalfWidth wide
+    OUTLINE_CLOSE_RIGHT
+  };
+
   // Frustum::Setup's two arrays, an int per ground point (the mesh's) and per
   // cell (width * height), only for gFrustum; Frustum::ClearCells zeroes the
   // first (chunk_33, each frame). Nothing in chunk_03 reads them.
@@ -47,18 +73,19 @@ struct Frustum {
   // planes' normals (y down), at half the lens' vertical field of view
   // (CameraLens::Update's m_vFov), as chunk_65's view planes 3 and 4:
   // Frustum::Transform sets them, but they're never made planes
-  FrustumVector m_frameNormals[5];
+  FrustumVector m_frameNormals[FRUSTUM_FRAME_NORMALS];
   // 0x70: a point of each plane in its own frame (0, at the eye), placed by
   // Frustum::Transform
-  FrustumVector m_framePoints[3];
-  FrustumVector m_normals[3]; // 0x94: the planes' normals
-  Plane *m_planes;            // 0xB8: 3 planes
+  FrustumVector m_framePoints[FRUSTUM_PLANE_COUNT];
+  FrustumVector m_normals[FRUSTUM_PLANE_COUNT]; // 0x94: the planes' normals
+  Plane *m_planes;                              // 0xB8: 3 planes
   u8 m_padBC[4];
   Vector3
       m_apex; // 0xC0: where its sides meet, m_apexDist behind the eye, placed
-  Vector3 m_outline[9]; // 0xCC: an outline on the ground (x, z)
-  int m_apexDist;       // 0x138: how far behind the eye its sides meet
-                        // (m_eyeHalfWidth, the fov)
+  Vector3 m_outline[FRUSTUM_OUTLINE_POINTS]; // 0xCC: an outline on the ground
+                                             // (x, z)
+  int m_apexDist; // 0x138: how far behind the eye its sides meet
+                  // (m_eyeHalfWidth, the fov)
   int m_culling;
   int m_cullDist;
   int m_farHalfWidth;   // 0x144: its half-width at m_far (Frustum::SetView)
@@ -88,38 +115,42 @@ struct Frustum {
   CameraLens *m_lens;
 
   // Its far and near distances and field of view written into the lens
-  void SetLens(CameraLens *s);
-  // Its far distance a (eased by the screen's size, within its range) and
-  // half-angle b, its frame and its planes from them
-  void SetView(int a, int b, int c, int d);
+  void SetLens(CameraLens *lens);
+  // Its far distance (eased by the screen's size, within its range) and
+  // half-angle, its frame and its planes from them; the models' depth scales
+  // (CobjetList::ScaleModels, of that kind) from the far distance
+  void SetView(int farDist, int halfFov, int otLength, int modelKind);
   // Its ranges and cell arrays, and three planes on its own normals
-  void Setup(int n0, int n1, int a, int b, int c, int d, int e, WorldRow **f,
-             int g, int h);
+  void Setup(int pointCount, int cellCount, int farMax, int nearDist,
+             int closeDist, int halfFovDegrees, int eyeHalfWidth,
+             WorldRow **rows, int gridWidth, int gridDepth);
   void Free();
   void ClearCells();
   // Placed by the view's matrix: its planes and its outline on the ground
-  void Transform(Matrix *m);
-  // Whether v is inside its three planes; its depth past the front one
-  int Contains(Vector3 *v, int lo, int hi, int *depth);
+  void Transform(Matrix *view);
+  // Whether v is inside its three planes (within margin of each, and its depth
+  // past the front one at most maxDepth); that depth
+  int Contains(Vector3 *v, int margin, int maxDepth, int *depth);
   // Culling on (its planes' normals as the GTE's light matrix) and off
   void CullBegin(int dist);
   void CullEnd();
-  int SphereVisible(Vector3 *p, int radius);
-  // Frustum::SphereVisible for n spheres, stride bytes apart, into out
-  void SpheresVisible(Sphere *s, int n, u8 *out, int stride);
+  int SphereVisible(Vector3 *pos, int radius);
+  // Frustum::SphereVisible for count spheres, stride bytes apart, into out
+  void SpheresVisible(Sphere *spheres, int count, u8 *out, int stride);
   // The ground cells its outline covers, as six triangles
-  void ScanGround(WorldCell **a, WorldCell **b, WorldCell **c, int *d, int *e,
-                  int *f);
-  int ScanTriangles(WorldCell **a, WorldCell **b, WorldCell **c, int *pa,
-                    int *pb, int *pc, Vector3 *tris, int n);
-  // A span of a triangle's rows (s) between its edges xa and xb, their
-  // slopes sa and sb
-  void ScanSpan(int *xa, int sa, int *xb, int sb, struct TriSpan *s);
+  void ScanGround(WorldCell **listA, WorldCell **listB, WorldCell **listC,
+                  int *countA, int *countB, int *countC);
+  int ScanTriangles(WorldCell **listA, WorldCell **listB, WorldCell **listC,
+                    int *countA, int *countB, int *countC, Vector3 *tris,
+                    int triCount);
+  // A span of a triangle's rows between its edges xa and xb, their
+  // slopes slopeA and slopeB
+  void ScanSpan(int *xa, int slopeA, int *xb, int slopeB, struct TriSpan *span);
 
-  Frustum();  // no arrays, its far distance 0x64000
+  Frustum();  // no arrays, its far distance 0x64000 (100 units of 0x1000)
   ~Frustum(); // its arrays freed
   // The cells' walk started (draw.cpp's inline)
-  u16 *CullBegin(int n, u16 *r);
+  u16 *CullBegin(int dist, u16 *codes);
 };
 
 // A sphere: a position and a radius

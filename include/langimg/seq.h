@@ -11,6 +11,9 @@
 
 // An entry of a sequence: an object, its linked entry, and its sound
 // (Cobjet::m_sound)
+// SeqEntry::m_link's bits in the entry's word: all set, -1 (none)
+#define SEQ_ENTRY_LINK_BITS 0xFFF000
+
 struct SeqEntry {
   int m_obj : 12;
   int m_link : 12; // -1: none
@@ -33,8 +36,9 @@ public:
   int m_count : 20;
 
   // Started: its objects' flags and sounds set, its linked entries restarted,
-  // forwards or (back) backwards; whether it has entries
-  int Start(int a, int back, int c);
+  // forwards or (back) backwards, snapped to their keys or not and late ms into
+  // their run; whether it has entries
+  int Start(int snap, int back, int late);
   // A frame: each entry's linked object applied; its objects reset once it
   // stops. Its state
   int Step();
@@ -51,8 +55,8 @@ struct SeqSet {
   int m_lastResults; // last frame's
 
   Seq *Find(const char *name);
-  int Start(Seq *s, int a, int back, int c); // s's count
-  int StartNamed(const char *name, int a, int back, int c);
+  int Start(Seq *seq, int snap, int back, int late); // seq's count
+  int StartNamed(const char *name, int snap, int back, int late);
   void Reset(int mode); // the flags of those of mode (0: all)
   int Step();           // a frame of the running ones
 };
