@@ -1681,8 +1681,8 @@ void CModuleGameMenu::FillResultPages(Race *race) {
     }
     lap = racer->m_lap - 1;
     best = (u32)-1;
-    if (lap >= Race::MAX_LAPS) {
-      lap = Race::MAX_LAPS - 1;
+    if (lap >= RACE_MAX_LAPS) {
+      lap = RACE_MAX_LAPS - 1;
     }
     for (; lap >= 0; lap--) {
       u32 lapTime = race->m_endLapTimes[index][lap];
