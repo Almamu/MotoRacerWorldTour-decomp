@@ -2368,7 +2368,7 @@ void Frustum::SetView(int a, int b, int c, int d) {
   int v = a;
   int f;
 
-  if (gRace && !gRace->m_34C) {
+  if (gRace && !gRace->m_fixedFar) {
     u32 k = gWorldViews[1].m_load;
     int m;
 

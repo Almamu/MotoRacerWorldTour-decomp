@@ -61,15 +61,15 @@ CModuleMr3::CModuleMr3() {
     m_hudCameras[k] = 0;
     m_feeds[k] = 0;
   }
-  m_354 = 1;
-  m_34C = 0;
+  m_unused354 = 1;
+  m_fixedFar = 0;
   m_padHandlers = (void *)gMr3PadHandlers;
-  m_C5C = 0;
+  m_unusedC5C = 0;
   m_backdrop = 0;
-  memset(m_F0, 0, 0x200);
+  memset(m_unusedF0, 0, 0x200);
   m_trackCam = 0;
   m_trackCams = 0;
-  m_460 = 0;
+  m_stepSeqsOn = 0;
   m_chars = 0;
   SetName(gCModuleMr3Name);
   m_reset = 0;
@@ -89,17 +89,17 @@ CModuleMr3::CModuleMr3() {
   m_focal = 0x1000;
   m_454 = 0x1000;
   m_aiTunings = 0;
-  m_384 = 0;
+  m_unused384 = 0;
   m_motors = 0;
-  m_38C = 0;
+  m_unusedRoot33 = 0;
   m_startAngles = 0;
-  m_3F0 = 0;
+  m_unused3F0 = 0;
   m_buffer = 0;
   m_bufferSize = 0;
   m_controls = new BikeControls[2];
   m_script = 0;
   m_map = 0;
-  m_B0 = 0;
+  m_unusedRoot44 = 0;
   m_replayWords = 0;
   m_demo = 0;
 }
@@ -253,7 +253,7 @@ int CModuleMr3::Attach(int f) {
       {
         int b = h->m_leadCount + 6;
 
-        m_DC[i] = i * h->m_rowLen + b;
+        m_unusedDC[i] = i * h->m_rowLen + b;
       }
       {
         int b = h->m_leadCount + 7;
