@@ -75,21 +75,22 @@ struct TrackCam {
   static TrackCamVector s_eyeMove, s_viewPosition, s_previousEye, s_eyeEaseA,
       s_eyeEaseB, s_eyeEaseC, s_eyeEaseD;
 
-  // Whether v is in c's zone: in front of both its planes, or of either
-  int InZone(Vector3 *v);
-  // c entered: its easing in set up from the view's move, or the view put there
+  // Whether pos is in its zone: in front of both its planes, or of either
+  int InZone(Vector3 *pos);
+  // It entered: its easing in set up from the view's move, or the view put
+  // there
   void Enter();
-  // The view of the camera c moved for a frame, looking at v (b's bike)
-  void Update(Camera *view, void *body, RaceEntry *b, Vector3 *v,
-              CModuleMr3 *g);
-  // Where the camera looks from (s_viewPosition), set from s and read into d
-  // (worldview_cam.cpp's inlines)
-  static inline void SetEye(Vector3 *s);
-  static inline void GetEye(Vector3 *d);
+  // The view of the camera moved for a frame, looking at target (entry's bike)
+  void Update(Camera *camera, void *body, RaceEntry *entry, Vector3 *target,
+              CModuleMr3 *module);
+  // Where the camera looks from (s_viewPosition), set from eye and read into
+  // it (worldview_cam.cpp's inlines)
+  static inline void SetEye(Vector3 *eye);
+  static inline void GetEye(Vector3 *eye);
   // MODE_SWING's angles (worldview_cam.cpp's inlines)
   int YawSpan();
-  int LeanAt(int d, int span);
-  int YawAt(int span, int s);
+  int LeanAt(int yawOffset, int span);
+  int YawAt(int span, int swingSine);
 };
 
 // The track's cameras (CModuleMr3's m_trackCams): their list, the one in use,
@@ -103,12 +104,13 @@ struct TrackCamSet {
   TrackCam *m_current;
   TrackCam **m_byId;
 
-  // The camera for the point of the track e is on, by its lap's parity
+  // The camera for the point of the track entry is on, by its lap's parity
   // (entered when it changes), or 0
-  TrackCam *AtPoint(CModuleMr3 *g, int time, RaceEntry *e, TrackSections *t);
-  // The nearest camera whose zone holds v and applies to player n, else the
+  TrackCam *AtPoint(CModuleMr3 *module, int time, RaceEntry *entry,
+                    TrackSections *sections);
+  // The nearest camera whose zone holds pos and applies to player, else the
   // nearest
-  TrackCam *Nearest(CModuleMr3 *g, Vector3 *v, int n);
+  TrackCam *Nearest(CModuleMr3 *module, Vector3 *pos, int player);
 };
 
 #endif

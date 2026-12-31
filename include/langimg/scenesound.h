@@ -20,10 +20,11 @@
 // A voice's definition: its samples and the spreads of its values
 struct SceneSoundVoiceDef {
   // m_flags' bits (2 and 4, either: placed in the world, off past m_maxDist
-  // from the camera, 4 dropping the engine's 0x800 mode bit; 8: the voice's
-  // m_pan, never read, at random)
+  // from the camera, 4 dropping the engine's 0x800 mode bit; what sets the two
+  // apart in the engine isn't known, so they stay numbers)
   enum {
     FLAG_RESTART = 1,            // started again if stopped while holding
+    FLAG_RANDOM_PAN = 8,         // the voice's m_pan, never read, at random
     FLAG_ATTACK = 0x10,          // an attack (its volume from 0)
     FLAG_RELEASE = 0x20,         // a release (its volume to 0)
     FLAG_PITCH_ENVELOPE = 0x40,  // the pitch moved by the attack and release
@@ -100,7 +101,7 @@ struct SceneSoundVoice {
                     // never passed on
   u16 m_volume;     // this frame's
   short m_pan;      // its pan, presumably: 0x40 (the centre), the definition's
-                    // m_pan, or at random (flag 8); never read
+                    // m_pan, or at random (FLAG_RANDOM_PAN); never read
   u8 m_state;       // STATE_*
   s8 m_repeats;     // times left
   s8 m_stopped;     // not playing
@@ -120,10 +121,10 @@ struct SceneSoundVoice {
 struct SceneSoundDef {
   enum { FLAG_UNOWNED = 1 }; // m_flags: started on its own
 
-  int m_pad00;   // nothing reads it
-  short m_count; // its voices
-  u16 m_flags;   // FLAG_UNOWNED
-  u8 *m_banks;   // a SceneSoundBank for each voice
+  int m_pad00;             // nothing reads it
+  short m_count;           // its voices
+  u16 m_flags;             // FLAG_UNOWNED
+  SceneSoundBank *m_banks; // one for each voice
 };
 
 struct SndWorld;
@@ -136,7 +137,7 @@ struct SceneSoundList {
 
   void Clear();
   void Free(); // its voices stopped and given back
-  void Set(Cobjet *c, SceneSoundDef *e, SceneSoundVoice *n);
+  void Set(Cobjet *obj, SceneSoundDef *def, SceneSoundVoice *first);
   int Used();
   void Setup();
   void Stop();
@@ -144,15 +145,21 @@ struct SceneSoundList {
   void Update(Camera *cam);
 };
 
+// A player's set's voices and sounds playing, and the sets (one for each
+// player)
+#define SCENESOUND_MAX_VOICES 16
+#define SCENESOUND_MAX_LISTS 16
+#define SCENESOUND_MAX_SETS 2
+
 // A player's set (0x4C0 bytes): 16 voices and 16 sounds
 struct SceneSoundSet {
-  SceneSoundVoice m_voices[16];
-  SceneSoundList m_lists[16];
+  SceneSoundVoice m_voices[SCENESOUND_MAX_VOICES];
+  SceneSoundList m_lists[SCENESOUND_MAX_LISTS];
 
   void Setup();
   void Stop();
-  int Start(Cobjet *c, SceneSoundDef *e); // the list's index, or -1
-  void FreeFor(Cobjet *c);
+  int Start(Cobjet *obj, SceneSoundDef *def); // the list's index, or -1
+  void FreeFor(Cobjet *obj);
   void Update(Camera *cam);
 };
 
@@ -172,37 +179,37 @@ struct SceneSoundData {
   short m_groupCount; // the groups' count
   short m_defCount;   // the sounds' count
 
-  void Resolve(SndWorld *a); // the groups' names to handles
-  // The sounds started on their own (FLAG_UNOWNED) started in set b
-  void StartUnowned(SceneSoundSet *b);
+  void Resolve(SndWorld *world); // the groups' names to handles
+  // The sounds started on their own (FLAG_UNOWNED) started in the set
+  void StartUnowned(SceneSoundSet *set);
 };
 
 // The scene's sounds: the players' two sets and what they share
 struct SceneSounds {
-  SceneSoundSet m_sets[2];
+  SceneSoundSet m_sets[SCENESOUND_MAX_SETS];
   SceneSoundData *m_data;
   int m_pad984;  // nothing reads it
   short *m_byId; // by the engine's sound id, the sound, or -1
 
-  void Resolve(SndWorld *a);
+  void Resolve(SndWorld *world);
   void Setup(); // both sets'
   void Stop();
-  void FreeIn(Cobjet *a, int i); // set i's sounds of a
-  int StartIn(Cobjet *s, int i);
-  int Start(Cobjet *s); // in both sets
-  void Free(Cobjet *a);
-  void Update(int i, Camera *cam);
-  void Trigger(int k);
+  void FreeIn(Cobjet *obj, int player); // the player's set's sounds of obj
+  int StartIn(Cobjet *obj, int player);
+  int Start(Cobjet *obj); // in both sets
+  void Free(Cobjet *obj);
+  void Update(int player, Camera *cam);
+  void Trigger(int id); // the engine's sound id's lists
 
   // On s_sounds, the scene's (loaded with the track, an SDF root)
   static void ResolveNames(void); // its groups' names to gSndWorld's handles
   static void SetupAll(void);
   static void StopAll(void);
-  // Set i's sounds placed for the camera that hears them (a player's)
-  static void UpdatePlayer(int i, Camera *cam);
+  // The player's set's sounds placed for the camera that hears them
+  static void UpdatePlayer(int player, Camera *cam);
   // An object's sounds started (Start) and stopped (Free)
-  static void StartFor(Cobjet *o);
-  static void StopFor(Cobjet *o);
+  static void StartFor(Cobjet *obj);
+  static void StopFor(Cobjet *obj);
 
   static SceneSounds *s_sounds;
   static int s_player; // the set being updated, or -1

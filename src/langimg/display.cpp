@@ -29,8 +29,9 @@ extern int gVSyncHookArg;    // and its argument
  * the file is built with -fexceptions (its other functions come out the
  * same), so a throw from Defaults destroys the base again (_._11DisplayBase)
  * and rethrows (__throw); terminate if that throws.
- * The table of the two regions is the 8 words at the start of .text
- * (text_table); the frame info GCC adds is dropped (maspsx_plus.py
+ * The table of the two regions is the 8 words at the start of .text (the
+ * Makefile links it there as .text.startup); the frame info GCC adds is dropped
+ * (maspsx_plus.py
  * --no-frame-info). The game's own empty __throw and terminate are in
  * strutil.cpp. */
 

@@ -19,11 +19,13 @@ struct ArchiveEntry {
   u32 m_hash; // its upper-cased name's CRC-32
 };
 
+// before m_entries
+#define ARCHIVE_HEADER_SIZE 0x10
+
 // An archive's header, then its entries
 struct Archive {
   enum { FLAG_SORTED = 8 };           // m_flags: the entries sorted by hash
   enum { ENTRY_SIZE_DEFAULT = 0x30 }; // when m_entrySize is 0
-  enum { HEADER_SIZE = 0x10 };        // before m_entries
 
   u32 m_count;
   u16 m_flags;       // FLAG_*
@@ -58,24 +60,25 @@ typedef void (*CdReadHook)(void *buf);
 
 extern const char gCdRootPath[]; // "\\"
 
+// The CD reader's sizes and tries
+#define CD_SECTOR_SIZE 0x800
+// a size's sectors: (size + CD_SECTOR_SIZE - 1) >> CD_SECTOR_SHIFT
+#define CD_SECTOR_SHIFT 11
+#define CD_SECTOR_WORDS 0x200 // a sector's bytes, as CdGetSector's words
+#define CD_VOLUME_SECTOR 16   // ISO 9660's first volume descriptor
+#define CD_VOLUME_SECTORS 2   // what ReadVolume reads from it
+// A directory record's: its name's length, and its size before the name
+#define CD_RECORD_NAME_LENGTH 0x20
+#define CD_RECORD_HEADER_SIZE 0x21
+#define CD_FIND_TRIES 2     // FindFile's
+#define CD_SECTOR_RETRIES 2 // ReadSectors' reads again after an error
+#define CD_READ_TRIES 20    // ReadRawRetry's
+#define CD_RESTART_TRIES 10 // the last tries, each after the drive's restart
+
 // The CD reader
 class Cd {
 public:
   enum { READ_DATA, READ_ARCHIVE = 2 }; // ReadSectors' mode
-  enum {
-    SECTOR_SIZE = 0x800,
-    SECTOR_SHIFT = 11,    // a size's sectors: (size + SECTOR_SIZE - 1) >> it
-    SECTOR_WORDS = 0x200, // a sector's bytes, as CdGetSector's words
-    VOLUME_SECTOR = 16,   // ISO 9660's first volume descriptor
-    VOLUME_SECTORS = 2,   // what ReadVolume reads from it
-    // A directory record's: its name's length, and its size before the name
-    RECORD_NAME_LENGTH = 0x20,
-    RECORD_HEADER_SIZE = 0x21,
-    FIND_TRIES = 2,     // FindFile's
-    SECTOR_RETRIES = 2, // ReadSectors' reads again after an error
-    READ_TRIES = 20,    // ReadRawRetry's
-    RESTART_TRIES = 10  // the last tries, each after the drive's restart
-  };
 
   // Read as arrays of unknown size, used as [0] (their addresses taken apart)
   static int s_reading[];           // a CD read is going on
@@ -101,8 +104,8 @@ public:
   static int ShellOpen(void); // the drive's shell is open
   // sectorCount sectors read from sector at double speed; 0 on a disk error
   static int ReadRaw(int sector, u32 *buf, int sectorCount);
-  // The same, tried READ_TRIES times: the drive started again when its shell
-  // was opened, and for the last RESTART_TRIES tries
+  // The same, tried CD_READ_TRIES times: the drive started again when its shell
+  // was opened, and for the last CD_RESTART_TRIES tries
   static int ReadRawRetry(int sector, u32 *buf, int sectorCount);
 
   // The game's wrappers of lib/cdaudio's player (chunk_72d):
@@ -119,6 +122,18 @@ public:
 
 // LZSS data unpacked (from after its header: LZSS_MAGIC, the unpacked size)
 enum { LZSS_MAGIC = 0x53535A4C }; // "LZSS"
+// Its codes: a byte of 8 flags (1 a literal byte, 0 a copy) before each 8
+// codes; a copy is a 16-bit word, the distance back in its low 12 bits (0 the
+// end), the length less LZSS_MIN_LENGTH in its high 4
+#define LZSS_FLAGS_PER_BYTE 8
+#define LZSS_DISTANCE_MASK 0xFFF
+#define LZSS_LENGTH_SHIFT 12
+#define LZSS_MIN_LENGTH 3
+// Archive::LoadFile's margins: the bytes left free of the largest heap block,
+// and how far above the unpacked data's end packed data is moved to unpack in
+// place (the unpacking may write past its source's start by up to it)
+#define ARCHIVE_HEAP_SLACK 16
+#define LZSS_IN_PLACE_SLACK 0x1400
 void LzssDecompress(u8 *src, u8 *dst);
 // count bytes copied backwards (the packed data moved up to unpack in place)
 void MemCopyBack(u8 *dst, u8 *src, int count);

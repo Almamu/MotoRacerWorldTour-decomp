@@ -19,13 +19,24 @@
 struct CobjetMotoHumain;
 struct BikeControls; // controls.h
 
-// An event: three values packed into a word (13 bits: the frame, 5, 14)
-struct ReplayEvent {
-  u32 m_a : 13;
-  u32 m_b : 5;
-  u32 m_c : 14;
+// The recorder's limits: the frames it records and its events
+#define REPLAY_MAX_FRAMES 8000
+#define REPLAY_MAX_EVENTS 0x100
 
-  int Set(u32 a, u32 b, u32 c);
+// An event's fields' limits; REPLAY_EVENT_VALUE_NONE stands for a value of -1
+#define REPLAY_EVENT_FRAME_LIMIT (1 << 13)
+#define REPLAY_EVENT_KIND_LIMIT (1 << 5)
+#define REPLAY_EVENT_VALUE_LIMIT (1 << 14)
+#define REPLAY_EVENT_VALUE_NONE (REPLAY_EVENT_VALUE_LIMIT - 1)
+
+// An event: three values packed into a word (13 bits: the frame, 5: what
+// happened, ReplayInput::EVENT_*, 14: its value)
+struct ReplayEvent {
+  u32 m_frame : 13;
+  u32 m_kind : 5; // ReplayInput::EVENT_*
+  u32 m_value : 14;
+
+  int Set(u32 frame, u32 kind, u32 value);
 };
 
 // A frame of the controls (12 bytes): the BikeControls fields it keeps
@@ -57,30 +68,30 @@ struct ReplayInput {
     EVENT_RACE_OVER = 9     // the race over (0)
   };
 
-  u32 m_recorded;    // frames recorded (up to 8000)
+  u32 m_recorded;    // frames recorded (up to REPLAY_MAX_FRAMES)
   u32 m_played;      // frames played
   int m_hasControls; // the frame's controls set (ReplayInput::SetControls)
-  ReplayEvent m_items[0x100]; // 0x0C
-  u32 m_cursor;               // the cursor
-  u32 m_count;                // the events' count
-  ReplayInputFrame m_cur;     // 0x414
-  ReplayInputFrame m_prev;    // 0x420, what the next frame is read against
-  BitStream m_stream;         // 0x42C
-  int m_size;                 // its size
+  ReplayEvent m_items[REPLAY_MAX_EVENTS]; // 0x0C
+  u32 m_cursor;                           // the cursor
+  u32 m_count;                            // the events' count
+  ReplayInputFrame m_cur;                 // 0x414
+  ReplayInputFrame m_prev; // 0x420, what the next frame is read against
+  BitStream m_stream;      // 0x42C
+  int m_size;              // its size
 
-  int Alloc(int a, u32 *words, int c, BitStreamBlock *d, int e);
+  int Alloc(int size, u32 *words, int cap, BitStreamBlock *blocks, int bytes);
   void Clear();
   void Rewind();
   ReplayEvent *Event(); // at the cursor, or 0
-  int AddEvent(u32 b, u32 c);
+  int AddEvent(u32 kind, u32 value);
   int SetFrameTime(short ms); // the frame's time, into m_cur
-  int SetControls(int a, BikeControls *d);
+  int SetControls(int held, BikeControls *controls);
   int Record();
   int Write();
   int Read();
-  int Play(BikeControls *d, short *out);
-  void SetParity(CobjetMotoHumain *s);  // the bike's, into the frame
-  int CheckParity(CobjetMotoHumain *s); // 1 if it differs
+  int Play(BikeControls *controls, short *time);
+  void SetParity(CobjetMotoHumain *bike);  // the bike's, into the frame
+  int CheckParity(CobjetMotoHumain *bike); // 1 if it differs
   // The parity of a vector's bits (static: the vector is passed by value)
   static int BitParity(Vector3 v);
 
@@ -97,14 +108,14 @@ struct ReplayHist {
   Vector3 m_last;     // the previous value
   Vector3 m_value;    // the newest
 
-  void FromDiff(Vector3 *v);
-  void FromValue(Vector3 *v);
+  void FromDiff(Vector3 *diff2);
+  void FromValue(Vector3 *value);
   // The history's pushes (replaypath.cpp's inlines)
-  void PushValue(Vector3 *v);
-  void PushDiff(Vector3 *v);
-  void PushAngleDiff(SVector *a);
-  // The newest value as an angle, into a (replaypath.cpp's inline)
-  void GetAngle(SVector *a);
+  void PushValue(Vector3 *value);
+  void PushDiff(Vector3 *diff2);
+  void PushAngleDiff(SVector *angles);
+  // The newest value as an angle, into out (replaypath.cpp's inline)
+  void GetAngle(SVector *out);
 };
 
 // A path's frame: its time step's change, a position and an angle
@@ -113,6 +124,11 @@ struct ReplayPathFrame {
   Vector3 m_pos;
   SVector m_angles;
 };
+
+#define REPLAY_PATH_BUFFER_SIZE 0x2800 // a path's stream's bytes (Alloc)
+// the bytes a frame may take (226 bits): a path's stream is full under them
+#define REPLAY_PATH_MIN_ROOM 0x1C
+#define REPLAY_PATH_MAX_LAPS 8 // ReplayPath::m_lapTimes
 
 // The path's recorder (0x118 bytes): its bit stream, and the positions' and
 // angles' histories
@@ -134,9 +150,10 @@ struct ReplayPath {
   int m_playTime; // the ticks played: m_lastTime to m_time interpolates
   int m_raceTime; // the race's time the path was recorded in (or NO_RACE_TIME;
                   // CModuleMr3::RaceOver gives it to the replayed entry)
-  int m_lapTimes[8]; // its lap times (only written, never read)
-  int m_unused114;   // only written (-1, eight times in a loop: just past
-                     // m_lapTimes), never read
+  int m_lapTimes[REPLAY_PATH_MAX_LAPS]; // its lap times (only written, never
+                                        // read)
+  int m_unused114; // only written (-1, eight times in a loop: just past
+                   // m_lapTimes), never read
 
   void Alloc();
   void Free();
@@ -145,12 +162,12 @@ struct ReplayPath {
   void Reset(int all);
   void Clear();
   void Rewind();
-  void WriteFrame(ReplayPathFrame *f);
-  void ReadFrame(ReplayPathFrame *f);
-  void Record(int dt, Vector3 pos, SVector ang);
-  int Play(int dt, Vector3 *pos, SVector *ang);
+  void WriteFrame(ReplayPathFrame *frame);
+  void ReadFrame(ReplayPathFrame *frame);
+  void Record(int elapsed, Vector3 pos, SVector ang);
+  int Play(int elapsed, Vector3 *pos, SVector *ang);
   // The last frame read made the one before (replaypath.cpp's inline)
-  void KeepLastFrame(Vector3 *pv, Vector3 *cv);
+  void KeepLastFrame(Vector3 *lastPos, Vector3 *pos);
   int HasFrames();     // a frame left to read
   void ClearWritten(); // no frames written
 

@@ -498,7 +498,7 @@ int KeySeq::Feed(int key, KeySeq *seqs, int count, int unused) {
   }
   for (i = 0; i < count; i++) {
     pos = seqs[i].m_pos;
-    if (pos > MAX_KEYS) {
+    if (pos > KEYSEQ_MAX_KEYS) {
       seqs[i].m_pos = 0;
       pos = 0;
     }
@@ -537,7 +537,7 @@ int KeySeq::Feed(int key, KeySeq *seqs, int count, int unused) {
     } else {
       seqs[i].m_held = 0;
     }
-    if (seqs[i].m_pos && seqs[i].m_time > KEY_TIMEOUT) {
+    if (seqs[i].m_pos && seqs[i].m_time > KEYSEQ_KEY_TIMEOUT) {
       seqs[i].m_pos = 0;
       seqs[i].m_time = 0;
       seqs[i].m_held = 0;

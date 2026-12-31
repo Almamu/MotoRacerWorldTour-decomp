@@ -31,9 +31,9 @@ struct PolyG3Words {
 };
 void GameState::ClearRaceFlags(u32 *flags) { *flags = 0; }
 
-/* The loading spinner: SPINNER_SEGMENTS triangles out from (SPINNER_X,
- * SPINNER_Y), yellow in the middle and red at the ends, their length swinging
- * between 11 and 16. */
+/* The loading spinner: LOADING_SPINNER_SEGMENTS triangles out from
+ * (LOADING_SPINNER_X, LOADING_SPINNER_Y), yellow in the middle and red at the
+ * ends, their length swinging between 11 and 16. */
 void Loading::DrawSpinner(void) {
   PolyG3Words triangle;
   PolyG3Words *packet = &triangle;
@@ -44,31 +44,31 @@ void Loading::DrawSpinner(void) {
   packet->m_colour0 = GPU_POLY_G3 << GPU_CODE_SHIFT | RGB(0x7F, 0x7F, 0);
   packet->m_colour1 = RGB(0x7F, 0, 0);
   packet->m_colour2 = RGB(0x7F, 0, 0);
-  packet->m_xy0 = SPINNER_Y << 16 | SPINNER_X;
-  radius = SPINNER_RADIUS - s_spinnerSize;
+  packet->m_xy0 = LOADING_SPINNER_Y << 16 | LOADING_SPINNER_X;
+  radius = LOADING_SPINNER_RADIUS - s_spinnerSize;
   for (angle = 0; angle < DEGREES(360);) {
     int nextAngle;
 
     packet->m_xy1 =
         (u16)(radius * rcossin_tbl[angle & (DEGREES(360) - 1)][0] / FIXED(1) +
-              SPINNER_X) |
+              LOADING_SPINNER_X) |
         ((radius * rcossin_tbl[angle & (DEGREES(360) - 1)][1] / FIXED(1) +
-          SPINNER_Y)
+          LOADING_SPINNER_Y)
          << 16);
-    nextAngle = angle + DEGREES(360) / SPINNER_SEGMENTS;
+    nextAngle = angle + DEGREES(360) / LOADING_SPINNER_SEGMENTS;
     packet->m_xy2 =
         (u16)(radius * rcossin_tbl[nextAngle & (DEGREES(360) - 1)][0] /
                   FIXED(1) +
-              SPINNER_X) |
+              LOADING_SPINNER_X) |
         ((radius * rcossin_tbl[nextAngle & (DEGREES(360) - 1)][1] / FIXED(1) +
-          SPINNER_Y)
+          LOADING_SPINNER_Y)
          << 16);
     DrawPrim(packet);
     angle = nextAngle;
   }
   s_spinnerSize += s_spinnerStep;
   if (s_spinnerStep > 0) {
-    if (s_spinnerSize >= SPINNER_SWING) {
+    if (s_spinnerSize >= LOADING_SPINNER_SWING) {
       s_spinnerStep = -1;
     }
   } else if (s_spinnerSize <= 0) {
@@ -84,7 +84,7 @@ void Loading::ShowPicture(int unused, const char *name) {
 
   DrawSync(0);
   VSync(0);
-  work = malloc(PICTURE_WORK_SIZE);
+  work = malloc(LOADING_PICTURE_WORK_SIZE);
   if (work) {
     u8 *img;
 
@@ -104,7 +104,7 @@ void Loading::ShowPicture(int unused, const char *name) {
     ClearImage(&vram, 0, 0, 0);
     DrawSync(0);
     SetDispMask(0);
-    decoder.Set(work, PICTURE_WORK_SIZE);
+    decoder.Set(work, LOADING_PICTURE_WORK_SIZE);
     // into each display buffer (y 0 and 256)
     decoder.DecodePicture((BsPicture *)(img + 4), 1, 0, 0, 0);
     DrawSync(0);
@@ -165,7 +165,7 @@ void Vrm::FillTable(void) {
   void **out = s_table;
   int *ids = s_tableHashes;
 
-  for (; i < TABLE_HASHES; i++) {
+  for (; i < VRM_TABLE_HASHES; i++) {
     VrmChunk *chunk = Vrm::FindChunk(*ids);
     char *descriptor = 0;
 
@@ -186,10 +186,10 @@ int *Vrm::s_tableHashes = 0;
 int Loading::s_startPhase = 1;
 
 /* This file's .sbss (0x800CC030; docs/data_map.md, ".bss"): the VRAM bank's
- * chunks by id (Vrm::FillTable fills the first TABLE_HASHES), 0x490 bytes, all
- * that's left before the libraries'. */
+ * chunks by id (Vrm::FillTable fills the first VRM_TABLE_HASHES), 0x490 bytes,
+ * all that's left before the libraries'. */
 /* Before it on 8 (the word at 0x800CBF24 is the alignment of this file's .sbss,
  * as at chunk_07c's start): 0x108 bytes nothing reads (docs/data_map.md,
  * ".bss") */
 int Loading::s_unreadWords[66];
-void *Vrm::s_table[TABLE_SIZE];
+void *Vrm::s_table[VRM_TABLE_SIZE];

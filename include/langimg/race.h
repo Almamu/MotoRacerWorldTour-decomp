@@ -94,6 +94,7 @@ struct TeamName {
   u8 m_pad04[8];
 };
 extern TeamName *gTeamNames;
+#define TEAM_NAME_COUNT 8 // gTeamNames' entries (CModuleGameMenu::SetListText)
 
 // What the race's m_info points to, and each entry's m_info (chunk_31 copies
 // it): only these fields are read. Plain name: what it is isn't known
@@ -158,6 +159,17 @@ struct RaceEntry {
   // Its team (SetTeam's, an index of gTeams): Race::MakeBikes gives each kind's
   // entries the teams from these on, in their order
   enum { TEAM_NONE = -1, TEAM_PLAYER = 0, TEAM_GHOST = 2, TEAM_AI = 4 };
+  // m_crashAsk: a fall of a kind (RaceEntry's step picks CrashBody::FALL_*
+  // by it: on the ground or in the air for the wheels', thrown, sliding), or
+  // a crash at once (above 0)
+  enum {
+    CRASH_SLIDE = -4,  // sliding sideways
+    CRASH_THROWN,      // thrown off
+    CRASH_BACK_WHEEL,  // landed on the back wheel
+    CRASH_FRONT_WHEEL, // and on the front
+    CRASH_NONE
+  };
+
   union {
     int m_flags; // & 0x7E: its kind
     struct RaceEntryBits {
@@ -222,8 +234,8 @@ struct RaceEntry {
   s8 m_riderShadowOn;           // m_riderShadow placed (read signed)
   s8 m_putBack;    // put back on the track this frame (its pose held)
   u8 m_airFrames;  // frames its bike has been off the ground
-  s8 m_crashAsk;   // a crash asked for: > 0 at once, -1 to -4 its fall's kind
-                   // (chunk_38 starts it), 0 none
+  s8 m_crashAsk;   // a crash asked for: > 0 at once, CRASH_* its fall's kind
+                   // (chunk_38 starts it)
   s8 m_crashStart; // the crash starts this frame (CobjetMotoHumain::Crash,
                    // MotoAi::Crash)
   s8 m_crashing;   // the rider is thrown off (m_crash); -1 to -3 getting up
@@ -380,13 +392,21 @@ struct TrackPathPoint {
   // Whether pos lies between points a and b (traffic.cpp; pos by value first)
   static int Between(Vector3 pos, TrackPathPoint *a, TrackPathPoint *b);
 };
+// TrackSection::Walk's no point (found, or to stop at)
+#define TRACK_SECTION_NO_POINT -1
+
 // A section of the track (0x68 bytes; chunk_48's): its points, and the sections
 // around it
+// TrackSection::m_flags' bit: its points counted (chunk_36), tested shifted
+// down
+#define TRACK_SECTION_COUNTED_SHIFT 1
+
 struct TrackSection {
   short m_id;   // its index in the track's sections
   s8 m_segment; // its segment of the lap (TrackSections' m_segStart), -1 none
                 // (an entry there has no lap progress: Race::SortPlaces)
-  u32 m_flags;  // bit 1: counted (chunk_36)
+
+  u32 m_flags; // its bit COUNTED_SHIFT
   union {
     int m_pointCount;  // how many points
     u16 m_pointCountH; // the same read as a halfword (chunk_37b's sum of them)
@@ -541,10 +561,10 @@ struct RaceSettings {
 #define RACE_PLACE_LAP_SHIFT 29
 #define RACE_RANK_ENTRY_MASK 0xF
 #define RACE_RANK_POINTS_SHIFT 8
+// The race's entries (Race::m_entries) and so its bikes
+#define RACE_MAX_ENTRIES 5
 
 struct Race {
-  // The race's entries (m_entries) and so its bikes
-  enum { MAX_ENTRIES = 5 };
   // m_endStatus (the race module's "EndOfRaceStatus" variable)
   enum {
     END_STATUS_ARRIVED = 1, // not all the players' entries are out
@@ -611,19 +631,22 @@ struct Race {
   // the race's length in points: the lap's sections' points times the laps
   // (one fewer with m_settings' m_gridLap: m_toLine adds that one; chunk_37b)
   short m_length;
-  short m_racing;                             // the entries racing
-  int m_rankByPoints[MAX_ENTRIES];            // the entries by points
-                                              // (Race::RankByPoints), -1 after
-  int m_byPlace[MAX_ENTRIES];                 // the entries by place
-  int m_placeOf[MAX_ENTRIES];                 // the places by entry
-  u32 m_lapTimes[MAX_ENTRIES][RACE_MAX_LAPS]; // 0x54: each entry's (chunk_24)
-  u32 m_endLapTimes[MAX_ENTRIES][RACE_MAX_LAPS]; // the lap times, kept at the
-                                                 // race's end (chunk_34)
-  int m_endTimes[MAX_ENTRIES]; // the entries' times, kept at the race's end (a
-                               // replay's end puts them back:
-                               // CModuleMr3::RaceOver)
-  RaceSplit m_splits[MAX_ENTRIES][TRACK_MAX_GATES]; // each entry's at each gate
-  RaceEntry m_entries[MAX_ENTRIES];
+  short m_racing;                       // the entries racing
+  int m_rankByPoints[RACE_MAX_ENTRIES]; // the entries by points
+                                        // (Race::RankByPoints), -1 after
+  int m_byPlace[RACE_MAX_ENTRIES];      // the entries by place
+  int m_placeOf[RACE_MAX_ENTRIES];      // the places by entry
+  u32 m_lapTimes[RACE_MAX_ENTRIES]
+                [RACE_MAX_LAPS]; // 0x54: each entry's (chunk_24)
+  u32 m_endLapTimes[RACE_MAX_ENTRIES]
+                   [RACE_MAX_LAPS]; // the lap times, kept at the
+                                    // race's end (chunk_34)
+  int m_endTimes[RACE_MAX_ENTRIES]; // the entries' times, kept at the race's
+                                    // end (a replay's end puts them back:
+                                    // CModuleMr3::RaceOver)
+  RaceSplit m_splits[RACE_MAX_ENTRIES]
+                    [TRACK_MAX_GATES]; // each entry's at each gate
+  RaceEntry m_entries[RACE_MAX_ENTRIES];
   int m_timeLimit;   // its time limit, in ms (chunk_36c)
   int m_clock;       // the race's clock, in ms: from -6000 (the countdown) up
                      // (chunk_34)
@@ -647,7 +670,7 @@ struct Race {
   // AI's (2) and kind 3's (placed where the player's of the same index is:
   // CModuleMr3::ResetEntry; chunk_37 reads more), and how many of each
   s8 m_humanEntries[RACE_MAX_PLAYERS];
-  s8 m_aiEntries[MAX_ENTRIES];
+  s8 m_aiEntries[RACE_MAX_ENTRIES];
   s8 m_kind3Entries[1];
   int m_humanCount;
   int m_kind3Count;
@@ -684,7 +707,7 @@ struct Race {
   int CountRacing() {
     int count = 0;
     RaceEntry *first = m_entries;
-    RaceEntry *entry = &m_entries[MAX_ENTRIES - 1];
+    RaceEntry *entry = &m_entries[RACE_MAX_ENTRIES - 1];
 
     do {
       if (entry->Racing()) {
@@ -696,7 +719,7 @@ struct Race {
   int CountKind(int kind) {
     int count = 0;
     RaceEntry *first = m_entries;
-    RaceEntry *entry = &m_entries[MAX_ENTRIES - 1];
+    RaceEntry *entry = &m_entries[RACE_MAX_ENTRIES - 1];
 
     do {
       if (entry->Racing() && entry->Kind() == kind) {

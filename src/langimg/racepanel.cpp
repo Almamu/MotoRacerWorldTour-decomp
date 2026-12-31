@@ -671,7 +671,7 @@ void Shadow::FitGround() {
   GTE_SET_ROT_V(&m_mat);
   GTE_SET_TRANS_V(&m_mat);
   for (; n != 0; n--) {
-    GTE_LOAD_V0(p);
+    gte_ldv0(p);
     GTE_MVMVA(1, 0, 0, 0, 0);
     GTE_GET_MAC(x, y, z);
     x <<= 4;

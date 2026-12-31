@@ -30,12 +30,13 @@
 #include "langimg/sdf.h"
 #include "langimg/sfx.h"
 #include "langimg/strutil.h"
+#include "langimg/units.h"
 #include "langimg/vrm.h"
 
 // This file's data, declared before its definitions below
 // gDemoTracks unsized (its address split, as the original's), gDemoTimes sized
 // (small data to cc1: its address one la)
-extern int gDemoTracks[], gDemoTimes[3];
+extern int gDemoTracks[], gDemoTimes[MENU_DEMO_COUNT];
 extern void *gMenuStopBuffer; // only freed at the stop: nothing sets it
 
 /* The start of the file's .data (0x800C56B0): chunk_27's tables, before this
@@ -59,16 +60,16 @@ int gCardIconFrame[72] = {
 };
 // clang-format on
 // The three demos' tracks and lengths (ms), by gGameDemoIndex
-int gDemoTracks[3] = {6, 0, 5};
-int gDemoTimes[3] = {60000, 60000, 60000};
+int gDemoTracks[MENU_DEMO_COUNT] = {6, 0, 5};
+int gDemoTimes[MENU_DEMO_COUNT] = {SECONDS(60), SECONDS(60), SECONDS(60)};
 
 // chunk_26's tail's declarations (CModuleMenu's constructor and first methods)
 extern u8 gMenuPadHandlers[];
 extern s8 gMenuSkipRaceResult;
 
 CModuleMenu::CModuleMenu() {
-  m_life = -1;
-  m_display = -1;
+  m_life = LIFE_FOREVER;
+  m_display = NO_DISPLAY;
   m_kind = KIND_MENU;
   m_padHandlers = gMenuPadHandlers;
   m_scene = 0;
@@ -78,30 +79,30 @@ CModuleMenu::CModuleMenu() {
   m_fresh = 1;
   m_endCine = 0;
   m_endCineCheat = 0;
-  m_flags |= 0x80;
+  m_flags |= FLAG_FIRST_FRAME;
   SetName("CModuleMenu");
 }
 
 CModuleMenu::~CModuleMenu() {}
 
-void CModuleMenu::Load(int f) {
-  if (f & 1) {
+void CModuleMenu::Load(int what) {
+  if (what & LOAD_VRM) {
     if (m_fresh) {
       Vrm::Load("data\\menu\\banks\\MMenuVrm.vrm");
     } else {
       Vrm::Load("data\\menu\\sc_banks\\MENDVRM.vrm");
     }
   }
-  if (f & 2) {
-    int v;
-    Scene *st;
+  if (what & LOAD_SCENE) {
+    int kerning;
+    Scene *scene;
 
     CModuleMenu::SetupScene();
     ((Font *)Vrm::s_table[48])
         ->SetKerning((u16)KernTables::Get()->Find("CENTURGI"), 0x15E);
-    v = (u16)KernTables::Get()->Find("CENTURYG");
-    ((Font *)Vrm::s_table[47])->SetKerning(v, 1000);
-    ((Font *)Vrm::s_table[49])->SetKerning(v, 1000);
+    kerning = (u16)KernTables::Get()->Find("CENTURYG");
+    ((Font *)Vrm::s_table[47])->SetKerning(kerning, 1000);
+    ((Font *)Vrm::s_table[49])->SetKerning(kerning, 1000);
     gFontTable = new KeyTable;
     gFontTable->Alloc(4);
     gFontTable->Add((Font *)Vrm::s_table[48], 0);
@@ -109,8 +110,8 @@ void CModuleMenu::Load(int f) {
     gFontTable->Add((Font *)Vrm::s_table[49], 0);
     gFontTable->Add((Font *)Vrm::s_table[50], 0);
     m_scene->m_colourCount = 6;
-    st = m_scene;
-    st->m_colours = new int[st->m_colourCount];
+    scene = m_scene;
+    scene->m_colours = new int[scene->m_colourCount];
     m_scene->m_colours[0] = (int)Vrm::s_table[51];
     m_scene->m_colours[1] = (int)Vrm::s_table[52];
     m_scene->m_colours[2] = (int)Vrm::s_table[53];
@@ -148,10 +149,14 @@ void CModuleMenu::CheckRaceReturn() {
       (gGameState.m_menuFresh &&
        (gGameState.m_settings.m_gameMode[0] == GameState::MODE_CHAMPIONSHIP ||
         gGameState.m_settings.m_gameMode[0] == GameState::MODE_QUICK_ARCADE) &&
-       !gGameState.m_twoPlayers && gGameState.m_raceVarEndOfRaceStatus == 1 &&
-       (!(gGameState.m_raceVarBonus == -1 || gGameState.m_raceVarBonus == 0 ||
-          gGameState.m_raceVarBonus == 3) ||
-        (gGameState.m_raceFlags & 0xD)))) {
+       !gGameState.m_twoPlayers &&
+       gGameState.m_raceVarEndOfRaceStatus == Race::END_STATUS_ARRIVED &&
+       (!(gGameState.m_raceVarBonus == GameState::BONUS_NONE ||
+          gGameState.m_raceVarBonus == GameState::BONUS_SPARE ||
+          gGameState.m_raceVarBonus == GameState::BONUS_SPARE2) ||
+        (gGameState.m_raceFlags &
+         (GameState::RACE_FLAG_PODIUM | GameState::RACE_FLAG_SERIES_DONE |
+          GameState::RACE_FLAG_LAST_STAGE))))) {
     m_fresh = 0;
   } else {
     m_fresh = 1;
@@ -161,10 +166,10 @@ void CModuleMenu::CheckRaceReturn() {
 
 // Tables of names, copied to the stack (this file's own data)
 struct PageNames {
-  char *m[11];
+  char *m_names[11];
 };
 struct Names3 {
-  char *m[3];
+  char *m_names[3];
 };
 /* After the menu's strings (0x800C5868): chunk_27's word (read with $gp
  * there); ShowRaceResult's literals and tables follow it (the file is built
@@ -176,52 +181,60 @@ void *gMenuStopBuffer = 0;
  * race's). */
 void CModuleMenu::ShowRaceResult() {
   if (!gMenuSkipRaceResult) {
-    MenuVars *e = &((MenuVarBuf *)m_scene->m_varBuf)->m_menu;
-    PageNames a = {{"erreur", "sc.500", "sc.drag", "erreur", "sc.250",
-                    "sc.freestyle", "sc.traffic", "sc.trial", "sc.drag2",
-                    "sc.traffic2", "sc.trial2"}};
-    Names3 b = {{"sc.Gold", "sc.Silver", "sc.Bronze"}};
-    Names3 c = {{"sc.quick", "sc.quick2", "sc.quick3"}}; // copied, never read
-    Names3 d = {{"sc.course", "sc.cross", "sc.worldtour"}};
+    MenuVars *vars = &((MenuVarBuf *)m_scene->m_varBuf)->m_menu;
+    // by bonus, by podium place, by championship
+    PageNames bonusPages = {{"erreur", "sc.500", "sc.drag", "erreur", "sc.250",
+                             "sc.freestyle", "sc.traffic", "sc.trial",
+                             "sc.drag2", "sc.traffic2", "sc.trial2"}};
+    Names3 podiumPages = {{"sc.Gold", "sc.Silver", "sc.Bronze"}};
+    Names3 quickPages = {
+        {"sc.quick", "sc.quick2", "sc.quick3"}}; // copied, never read
+    Names3 champPages = {{"sc.course", "sc.cross", "sc.worldtour"}};
 
     if (!m_fresh) {
-      int k;
+      int champ; // the championship won, or -1
 
-      e->m_vitesseCouple[1] = 0;
-      k = -1;
+      vars->m_vitesseCouple[1] = 0;
+      champ = -1;
       if (gGameState.m_raceVarChampFinished &&
-          gGameState.m_raceVarPointsRanking < 3) {
-        k = gGameState.m_settings.m_curChamp;
+          gGameState.m_raceVarPointsRanking < CHAMP_PODIUM_PLACES) {
+        champ = gGameState.m_settings.m_curChamp;
       }
-      e->m_oldSelectTrack = gGameState.m_raceVarBonusTrack;
-      e->m_goMotos2Mode = gGameState.m_raceVarBonus;
-      e->m_nMotos = gGameState.m_raceVarPointsRanking;
-      e->m_nMotosType = k;
-      if (gGameState.m_raceVarBonus != -1 && gGameState.m_raceVarBonus != 1 &&
-          gGameState.m_raceVarBonus != 4) {
-        e->m_yesNo = 1;
+      vars->m_oldSelectTrack = gGameState.m_raceVarBonusTrack;
+      vars->m_goMotos2Mode = gGameState.m_raceVarBonus;
+      vars->m_nMotos = gGameState.m_raceVarPointsRanking;
+      vars->m_nMotosType = champ;
+      // a bonus race to play (the bikes' bonuses aren't)
+      if (gGameState.m_raceVarBonus != GameState::BONUS_NONE &&
+          gGameState.m_raceVarBonus != GameState::BONUS_500 &&
+          gGameState.m_raceVarBonus != GameState::BONUS_250) {
+        vars->m_yesNo = 1;
       } else {
-        e->m_yesNo = 0;
+        vars->m_yesNo = 0;
       }
-      if (k == 2 && gGameState.m_raceVarChampFinished &&
-          gGameState.m_raceVarPointsRanking < 3) {
+      if (champ == Championship::CHAMP_WORLD_TOUR &&
+          gGameState.m_raceVarChampFinished &&
+          gGameState.m_raceVarPointsRanking < CHAMP_PODIUM_PLACES) {
         m_endCine = 1;
       }
+      // the CD's tracks (Music::Play's): 16 the results' tune
+      // RACE_FLAG_SERIES_DONE (shifted out, as the original)
       if (((u32)gGameState.m_raceFlags >> 2) & 1) {
         Music::Play(16, 0);
         m_scene->OpenPage("sc.quick", 0);
         m_endCine = 1;
       } else if (gGameState.m_raceVarSeasonFinished &&
-                 gGameState.m_raceVarPointsRanking < 3 &&
+                 gGameState.m_raceVarPointsRanking < CHAMP_PODIUM_PLACES &&
                  gGameState.m_raceVarPointsRanking >= 0) {
         Music::Play(16, 0);
-        m_scene->OpenPage(b.m[gGameState.m_raceVarPointsRanking], 0);
+        m_scene->OpenPage(
+            podiumPages.m_names[gGameState.m_raceVarPointsRanking], 0);
       } else if (gGameState.m_raceVarChampFinished &&
-                 gGameState.m_raceVarPointsRanking < 3) {
+                 gGameState.m_raceVarPointsRanking < CHAMP_PODIUM_PLACES) {
         Music::Play(16, 0);
-        m_scene->OpenPage(d.m[k], 0);
-      } else if (gGameState.m_raceVarBonus != -1) {
-        m_scene->OpenPage(a.m[gGameState.m_raceVarBonus], 0);
+        m_scene->OpenPage(champPages.m_names[champ], 0);
+      } else if (gGameState.m_raceVarBonus != GameState::BONUS_NONE) {
+        m_scene->OpenPage(bonusPages.m_names[gGameState.m_raceVarBonus], 0);
       }
     }
   }
@@ -233,10 +246,10 @@ void CModuleMenu::ShowRaceResult() {
 // the name's address is set after the fallback's load)
 #define LANGUAGE_SPRINTF(name, fmt)                                            \
   {                                                                            \
-    BootInfo *s = BootInfo::Get();                                             \
+    BootInfo *boot = BootInfo::Get();                                          \
                                                                                \
-    if (s && s->m_magic == 0x12345670) {                                       \
-      sprintf(name, fmt, s->m_language);                                       \
+    if (boot && boot->m_magic == BOOT_INFO_MAGIC) {                            \
+      sprintf(name, fmt, boot->m_language);                                    \
     } else {                                                                   \
       sprintf(name, fmt, gDefaultLanguage[0]);                                 \
     }                                                                          \
@@ -248,75 +261,76 @@ void CModuleMenu::ShowRaceResult() {
 // original's registers, the track loop's offset stepped by hand, the SDF's name
 // and load written in each arm. The class table is an initializer: GCC builds
 // it in a temporary and copies it in, and the initializer's clobber of the
-// temporary is what puts c5's store to its stack slot before the vtable's
+// temporary is what puts envMap's store to its stack slot before the vtable's
 // (issue-28's D105). The chunk is built with -fwritable-strings (langimg's
 // literals are .data, none merged), so its literals are its own .data, at
 // 0x800C5994 in config/langimg.yaml.
-int CModuleMenu::Start(int *a) {
-  int dbg;
-  CanimBase *an0, *an1, *an2, *an3;
-  Cobjet *c0, *c1, *c2, *c3, *c4, *c5;
+int CModuleMenu::Start(int *args) {
+  int restarted;
+  // an object of each class the script names, for its vtable
+  CanimBase *canimVertex, *canimMove, *canimMoveCamera, *canimSide;
+  Cobjet *cobjet, *cameraMotion, *lightMotion, *interface, *vfonts, *envMap;
 
-  gDisplay = gDisplayTable.GetDisplay(*a);
-  CModuleKeep::Start(a);
+  gDisplay = gDisplayTable.GetDisplay(*args);
+  CModuleKeep::Start(args);
   CheckRaceReturn();
-  dbg = gGameState.m_settings.m_restartMenu != 0;
+  restarted = gGameState.m_settings.m_restartMenu != GameSettings::RESTART_NONE;
   if (m_fresh) {
-    m_cardIcon.m_frames = 1;
+    m_cardIcon.m_frames = 1; // a still icon
     m_cardIcon.m_clut = (CardClut *)gCardIconClut;
     m_cardIcon.m_frame[0] = (CardFrame *)gCardIconFrame;
     m_cardIcon.m_frame[1] = (CardFrame *)gCardIconFrame;
     m_cardIcon.m_frame[2] = (CardFrame *)gCardIconFrame;
     Card::Setup(&m_cardIcon, "BESCES-03037O", "Moto Racer World Tour");
   }
-  an0 = new CanimVertex;
-  an1 = new CanimMove;
-  an2 = new CanimMoveCamera;
-  an3 = new CanimSide;
-  c0 = new Cobjet;
-  c1 = new CobjetCameraMotion;
-  c2 = new CobjetLightMotion;
-  c3 = new CobjetInterface;
-  c4 = new CobjetVFonts;
-  c5 = new CobjetEnvMap;
-  SdfClass syms[10] = {{"CanimVertex", (int)VtableOf(an0)},
-                       {"CanimMove", (int)VtableOf(an1)},
-                       {"CanimMoveCamera", (int)VtableOf(an2)},
-                       {"CanimSide", (int)VtableOf(an3)},
-                       {"Cobjet", (int)VtableOf(c0)},
-                       {"CobjetCameraMotion", (int)VtableOf(c1)},
-                       {"CobjetLightMotion", (int)VtableOf(c2)},
-                       {"CobjetInterface", (int)VtableOf(c3)},
-                       {"CobjetVFonts", (int)VtableOf(c4)},
-                       {"CobjetEnvMap", (int)VtableOf(c5)}};
-  delete an0;
-  delete an1;
-  delete an2;
-  delete an3;
-  delete c0;
-  delete c1;
-  delete c3;
-  delete c4;
-  delete c2;
-  delete c5;
-  Load(1);
+  canimVertex = new CanimVertex;
+  canimMove = new CanimMove;
+  canimMoveCamera = new CanimMoveCamera;
+  canimSide = new CanimSide;
+  cobjet = new Cobjet;
+  cameraMotion = new CobjetCameraMotion;
+  lightMotion = new CobjetLightMotion;
+  interface = new CobjetInterface;
+  vfonts = new CobjetVFonts;
+  envMap = new CobjetEnvMap;
+  SdfClass classes[10] = {{"CanimVertex", (int)VtableOf(canimVertex)},
+                          {"CanimMove", (int)VtableOf(canimMove)},
+                          {"CanimMoveCamera", (int)VtableOf(canimMoveCamera)},
+                          {"CanimSide", (int)VtableOf(canimSide)},
+                          {"Cobjet", (int)VtableOf(cobjet)},
+                          {"CobjetCameraMotion", (int)VtableOf(cameraMotion)},
+                          {"CobjetLightMotion", (int)VtableOf(lightMotion)},
+                          {"CobjetInterface", (int)VtableOf(interface)},
+                          {"CobjetVFonts", (int)VtableOf(vfonts)},
+                          {"CobjetEnvMap", (int)VtableOf(envMap)}};
+  delete canimVertex;
+  delete canimMove;
+  delete canimMoveCamera;
+  delete canimSide;
+  delete cobjet;
+  delete cameraMotion;
+  delete interface;
+  delete vfonts;
+  delete lightMotion;
+  delete envMap;
+  Load(LOAD_VRM);
   Sfx::LoadMenu();
   m_camera = new Camera;
-  void *out[15] = {&m_scene,
-                   &m_models,
-                   &m_anims,
-                   &m_levelRoot3,
-                   &m_levelRoot4,
-                   &m_unreadRoot,
-                   &m_motors,
-                   &gMotosPage,
-                   &gMotos2Page,
-                   &gLoadPage,
-                   &gSavePage,
-                   &ConfigPage::s_instance,
-                   &StandPage::s_instance,
-                   &m_texts,
-                   &Vrm::s_tableHashes};
+  void *roots[15] = {&m_scene,
+                     &m_models,
+                     &m_anims,
+                     &m_levelRoot3,
+                     &m_levelRoot4,
+                     &m_unreadRoot,
+                     &m_motors,
+                     &gMotosPage,
+                     &gMotos2Page,
+                     &gLoadPage,
+                     &gSavePage,
+                     &ConfigPage::s_instance,
+                     &StandPage::s_instance,
+                     &m_texts,
+                     &Vrm::s_tableHashes};
   {
     char name[0x20];
 
@@ -326,37 +340,41 @@ int CModuleMenu::Start(int *a) {
     // literals aren't merged)
     if (m_fresh) {
       LANGUAGE_SPRINTF(name, "data\\final\\Menu_%d.Sdf");
-      m_script = (void *)Sdf::Load(name, out, 15, syms, 10, 0, 0);
+      m_script =
+          (void *)Sdf::Load(name, roots, sizeof(roots) / sizeof(*roots),
+                            classes, sizeof(classes) / sizeof(*classes), 0, 0);
     } else {
       LANGUAGE_SPRINTF(name, "data\\final\\EndM_%d.Sdf");
-      m_script = (void *)Sdf::Load(name, out, 15, syms, 10, 0, 0);
+      m_script =
+          (void *)Sdf::Load(name, roots, sizeof(roots) / sizeof(*roots),
+                            classes, sizeof(classes) / sizeof(*classes), 0, 0);
     }
   }
   gTexts = *(Texts **)m_texts;
   Vrm::FillTable();
-  int b4 = m_fresh;
-  if (b4) {
+  int fresh = m_fresh;
+  if (fresh) {
     // The world map's pictures and masks by track (-1: none)
     // clang-format off
-    static int pics[18] = {
+    static int pics[WORLD_PICTURE_COUNT] = {
         104, 106, 102, 99, 100, 101, 95, 111, 105, 103, 96, 97, 97, 107, 109, 98, 107, 110,
     };
-    static int pics2[18] = {
+    static int pics2[WORLD_PICTURE_COUNT] = {
         105, 106, 95, 96, 103, 111, 104, 99, 100, 101, 102, 109, 110, 107, 107, 108, 97, 98,
     };
-    static int masks[18] = {
+    static int masks[WORLD_PICTURE_COUNT] = {
         122, 124, 120, 117, 118, 119, 113, 129, 123, 121, 114, -1, -1, -1, -1, -1, -1, -1,
     };
-    static int masks2[18] = {
+    static int masks2[WORLD_PICTURE_COUNT] = {
         123, 124, 113, 114, 121, 129, 122, 117, 118, 119, 120, -1, -1, -1, -1, -1, -1, -1,
     };
     // clang-format on
     u32 i;
-    WorldPage *b = new WorldPage;
+    WorldPage *world = new WorldPage;
 
-    b->m_shown = -1;
-    WorldPage::s_instance = b;
-    for (i = 0; i < 18; i++) {
+    world->m_shown = -1;
+    WorldPage::s_instance = world;
+    for (i = 0; i < WORLD_PICTURE_COUNT; i++) {
       WorldPage::Get()->m_pics[i] = (BsPicture *)Vrm::s_table[pics[i]];
       WorldPage::Get()->m_pics2[i] = (BsPicture *)Vrm::s_table[pics2[i]];
       if (masks[i] == -1) {
@@ -371,14 +389,18 @@ int CModuleMenu::Start(int *a) {
       }
     }
     {
-      VrmTexture *t = (VrmTexture *)Vrm::s_table[0x82];
+      // Each place in VRAM: its texture page's (bits 0-3 the x in 64-pixel
+      // steps, bit 4 the y in 256-line steps) plus its corner in the page
+      VrmTexture *texture = (VrmTexture *)Vrm::s_table[0x82];
 
-      WorldPage::Get()->m_x = ((t->m_tpage << 6) & 0x3FF) + t->m_u0;
-      WorldPage::Get()->m_y = ((t->m_tpage << 4) & 0x100) + t->m_v0;
-      t = (VrmTexture *)Vrm::s_table[0x83];
-      WorldPage::Get()->m_x2 = ((t->m_tpage << 6) & 0x3FF) + t->m_u0;
-      WorldPage::Get()->m_y2 = ((t->m_tpage << 4) & 0x100) + t->m_v0;
-      WorldPage::Get()->m_work.Alloc(0x2400);
+      WorldPage::Get()->m_x = ((texture->m_tpage << 6) & 0x3FF) + texture->m_u0;
+      WorldPage::Get()->m_y = ((texture->m_tpage << 4) & 0x100) + texture->m_v0;
+      texture = (VrmTexture *)Vrm::s_table[0x83];
+      WorldPage::Get()->m_x2 =
+          ((texture->m_tpage << 6) & 0x3FF) + texture->m_u0;
+      WorldPage::Get()->m_y2 =
+          ((texture->m_tpage << 4) & 0x100) + texture->m_v0;
+      WorldPage::Get()->m_work.Alloc(WORLD_WORK_SIZE);
     }
     ConfigPage::Get()->SetImages();
     gMenuData[0].m_value = gMotosPage;
@@ -399,16 +421,17 @@ int CModuleMenu::Start(int *a) {
   }
   BindingsInit();
   m_scene->Init((SceneKeys *)m_padHandlers, gMenuBindings,
-                &gGameState.m_settings.m_language, 0x154, 1);
-  MenuVars *q = &((MenuVarBuf *)m_scene->m_varBuf)->m_menu;
-  TrackClassTable t = {{1, 1, 0}};
+                &gGameState.m_settings.m_language, sizeof(GameSettings), 1);
+  MenuVars *vars = &((MenuVarBuf *)m_scene->m_varBuf)->m_menu;
+  TrackClassTable motosByClass = {{1, 1, 0}};
   {
-    int k;
+    int trackClass;
 
-    k = TrackList::Get()->m_tracks[gGameState.m_track].m_class - 1;
-    q->m_nMotos = -1;
-    if ((u32)k < 3) {
-      q->m_nMotos = t.m_byClass[k];
+    trackClass = TrackList::Get()->m_tracks[gGameState.m_track].m_class - 1;
+    vars->m_nMotos = -1;
+    if ((u32)trackClass <
+        sizeof(motosByClass.m_byClass) / sizeof(*motosByClass.m_byClass)) {
+      vars->m_nMotos = motosByClass.m_byClass[trackClass];
     }
   }
   m_scene->BindScript();
@@ -417,123 +440,132 @@ int CModuleMenu::Start(int *a) {
   gModels = m_models;
   gLevelRoot3 = m_levelRoot3;
   gLevelRoot4 = m_levelRoot4;
-  Load(2);
+  Load(LOAD_SCENE);
   gTexts = *(Texts **)m_texts;
   ShowRaceResult();
-  m_scene->m_sounds = new int[21];
-  m_scene->m_sounds[1] = 1;
-  m_scene->m_sounds[2] = 0;
-  m_scene->m_sounds[3] = 2;
-  m_scene->m_sounds[4] = 3;
-  m_scene->m_sounds[5] = 4;
-  m_scene->m_sounds[6] = 5;
-  m_scene->m_sounds[7] = 6;
-  m_scene->m_sounds[8] = 7;
-  m_scene->m_sounds[9] = 8;
-  m_scene->m_sounds[10] = 9;
-  m_scene->m_sounds[11] = 11;
-  m_scene->m_sounds[12] = -1;
-  m_scene->m_sounds[13] = -1;
-  m_scene->m_sounds[14] = -1;
-  m_scene->m_sounds[15] = -1;
-  m_scene->m_sounds[16] = -1;
-  m_scene->m_sounds[17] = -1;
-  m_scene->m_sounds[18] = -1;
-  m_scene->m_sounds[19] = -1;
-  m_scene->m_sounds[20] = -1;
-  m_scene->m_eventSounds = new int[9];
-  m_scene->m_eventSounds[0] = 7;
-  m_scene->m_eventSounds[1] = 4;
-  m_scene->m_eventSounds[2] = 3;
-  m_scene->m_eventSounds[3] = 1;
-  m_scene->m_eventSounds[4] = -1;
-  m_scene->m_eventSounds[5] = -1;
-  m_scene->m_eventSounds[6] = -1;
-  m_scene->m_eventSounds[7] = -1;
-  m_scene->m_eventSounds[8] = -1;
+  m_scene->m_sounds = new int[SCENE_SOUND_COUNT];
+  m_scene->m_sounds[1] = Sfx::SOUND_CANCEL;
+  m_scene->m_sounds[2] = Sfx::SOUND_BACK;
+  m_scene->m_sounds[3] = Sfx::SOUND_CLACK;
+  m_scene->m_sounds[4] = Sfx::SOUND_CONTINUE;
+  m_scene->m_sounds[5] = Sfx::SOUND_DEPLETT;
+  m_scene->m_sounds[6] = Sfx::SOUND_FOCUS;
+  m_scene->m_sounds[7] = Sfx::SOUND_GLASSBRK;
+  m_scene->m_sounds[8] = Sfx::SOUND_SELECT;
+  m_scene->m_sounds[9] = Sfx::SOUND_TITLE;
+  m_scene->m_sounds[10] = Sfx::SOUND_VENT1;
+  m_scene->m_sounds[11] = Sfx::SOUND_SELECT2;
+  m_scene->m_sounds[12] = Scene::SOUND_NONE;
+  m_scene->m_sounds[13] = Scene::SOUND_NONE;
+  m_scene->m_sounds[14] = Scene::SOUND_NONE;
+  m_scene->m_sounds[15] = Scene::SOUND_NONE;
+  m_scene->m_sounds[16] = Scene::SOUND_NONE;
+  m_scene->m_sounds[17] = Scene::SOUND_NONE;
+  m_scene->m_sounds[18] = Scene::SOUND_NONE;
+  m_scene->m_sounds[19] = Scene::SOUND_NONE;
+  m_scene->m_sounds[20] = Scene::SOUND_NONE;
+  m_scene->m_eventSounds = new int[SCENE_EVENT_SOUND_COUNT];
+  m_scene->m_eventSounds[0] = Sfx::SOUND_SELECT;
+  m_scene->m_eventSounds[1] = Sfx::SOUND_DEPLETT;
+  m_scene->m_eventSounds[2] = Sfx::SOUND_CONTINUE;
+  m_scene->m_eventSounds[3] = Sfx::SOUND_CANCEL;
+  m_scene->m_eventSounds[4] = Scene::SOUND_NONE;
+  m_scene->m_eventSounds[5] = Scene::SOUND_NONE;
+  m_scene->m_eventSounds[6] = Scene::SOUND_NONE;
+  m_scene->m_eventSounds[7] = Scene::SOUND_NONE;
+  m_scene->m_eventSounds[8] = Scene::SOUND_NONE;
   gGameState.m_settings.m_sound.Apply();
   Card::s_slots = new CardSlot;
-  InputSetPortCount(2);
-  if (dbg) {
-    if (gGameState.m_settings.m_restartMenu == 10) {
+  InputSetPortCount(2); // the two pads
+  if (restarted) {
+    if (gGameState.m_settings.m_restartMenu == GameSettings::RESTART_DEMO) {
       goto end;
     }
-    m_scene->Begin(&gGameState.m_settings.m_language, 0x154, m_fresh);
+    m_scene->Begin(&gGameState.m_settings.m_language, sizeof(GameSettings),
+                   m_fresh);
     if (m_fresh) {
-      Music::Play(11, 1);
+      Music::Play(11, 1); // the menus' tune
     }
     goto done;
   } else {
-    TrackClassTable u = {{2, 1, 0}};
-    int *pu;
+    TrackClassTable bankByClass = {{2, 1, 0}};
+    int *banks;
     int i, j;
     // The track loop's counter in $a1 and the entries' offset in $a2, as the
     // original's (pinned; the offset stepped by hand, added in the original's
     // operand order)
-    register int k asm("$5");
+    register int track asm("$5");
 
-    for (i = 0; i < 48; i++) {
+    for (i = 0;
+         i < (int)(sizeof(gGameState.m_setups) / sizeof(*gGameState.m_setups));
+         i++) {
       gGameState.m_setups[i] = ((Motor *)m_motors)[i].m_config.m_setups[0];
     }
-    for (j = 0, pu = (int *)&u; j < 16; j++) {
-      MotorSetup *dst;
-      int off;
+    for (j = 0, banks = (int *)&bankByClass; j < GAME_SETUPS_PER_BANK; j++) {
+      MotorSetup *setup;
+      int offset;
 
-      k = 0;
-      dst = &gGameState.m_trackSetups[0][j];
-      off = 0;
-      for (; k < 11; k++) {
-        int m =
-            ((TrackInfo *)(off + (u32)TrackList::Get()->m_tracks))->m_class - 1;
+      track = 0;
+      setup = &gGameState.m_trackSetups[0][j];
+      offset = 0;
+      for (; track < (int)(sizeof(gGameState.m_trackSetups) /
+                           sizeof(*gGameState.m_trackSetups));
+           track++) {
+        int trackClass =
+            ((TrackInfo *)(offset + (u32)TrackList::Get()->m_tracks))->m_class -
+            1;
 
-        off += sizeof(TrackInfo);
+        offset += sizeof(TrackInfo);
 
-        *dst = ((Motor *)m_motors)[*(int *)((char *)pu + (m << 2)) * 16 + j]
-                   .m_config.m_setups[0];
-        dst += 16;
+        *setup =
+            ((Motor *)m_motors)[*(int *)((char *)banks + (trackClass << 2)) *
+                                    GAME_SETUPS_PER_BANK +
+                                j]
+                .m_config.m_setups[0];
+        setup += GAME_SETUPS_PER_BANK;
       }
     }
     *(GameRecords *)gGameState.m_records = *gDefaultRecords;
   }
 end:
   if (m_fresh) {
-    Music::Play(0x13, 0);
+    Music::Play(0x13, 0); // (which tune it is isn't known)
   }
 done:
   return 1;
 }
 
 int CModuleMenu::DisplayOn() {
-  Display *p = gDisplayTable.GetDisplay(m_display);
-  int r = Attach(1);
+  Display *display = gDisplayTable.GetDisplay(m_display);
+  int attached = Attach(1);
 
-  if (r) {
-    ((Screen *)p->SelectScreen(m_scene->m_screen))->m_camera =
+  if (attached) {
+    ((Screen *)display->SelectScreen(m_scene->m_screen))->m_camera =
         (Camera *)m_camera;
   }
-  return r;
+  return attached;
 }
 
 int CModuleMenu::DisplayOff() {
-  int v = Detach();
-  int r = 0;
+  int detached = Detach();
+  int result = 0;
 
-  if (v) {
-    r = CModule::DisplayOff() != 0;
+  if (detached) {
+    result = CModule::DisplayOff() != 0;
   }
-  return r;
+  return result;
 }
 
 /* The race over: what it made freed, the settings kept. */
 void CModuleMenu::Destroy() {
-  WorldPage *b;
-  Scene *a;
+  WorldPage *world;
+  Scene *scene;
 
   Music::Stop(0);
   Sfx::UnloadMenu();
-  if ((b = WorldPage::Get())) {
-    b->m_work.Free();
-    delete b;
+  if ((world = WorldPage::Get())) {
+    world->m_work.Free();
+    delete world;
     WorldPage::s_instance = 0;
   }
   InputReleaseAll(m_padHandlers, this);
@@ -553,9 +585,9 @@ void CModuleMenu::Destroy() {
     delete gFontTable;
     gFontTable = 0;
   }
-  if ((a = m_scene)) {
-    if (a->m_sounds) {
-      delete[] a->m_sounds;
+  if ((scene = m_scene)) {
+    if (scene->m_sounds) {
+      delete[] scene->m_sounds;
       m_scene->m_sounds = 0;
     }
     if (m_scene->m_eventSounds) {
@@ -601,44 +633,45 @@ int CModuleMenu::Draw() {
   return 1;
 }
 
-// The game menu's step by the stage's state: 4 sets up the keys, 7 starts the
-// next demo from two tables by gGameDemoIndex (clamped to 0-2), 6 quits to the
-// module the flags at 0xB4 and 0xBC pick.
+// The menu's step by the scene's state: the keys set up once a page has
+// opened, the next demo started when the menus time out (from two tables by
+// gGameState.m_demoIndex, clamped to the demos), and the menus left to the
+// race, or to the end's menus, as m_fresh and m_endCineCheat say.
 int CModuleMenu::Frame() {
-  int s;
+  int state;
 
   CModuleKeep::Frame();
   m_scene->Frame();
   {
-    Scene *a = m_scene;
+    Scene *scene = m_scene;
 
-    a->m_inputEvents = m_padEvents;
-    s = a->m_state;
+    scene->m_inputEvents = m_padEvents;
+    state = scene->m_state;
   }
-  switch (s) {
-  case 4:
+  switch (state) {
+  case Scene::STATE_OPEN_DONE:
     InputReleaseAll(m_padHandlers, this);
     m_scene->KeysInit();
-    m_scene->m_state = 3;
+    m_scene->m_state = Scene::STATE_OPENED;
     break;
-  case 7: {
+  case Scene::STATE_TIMED_OUT: {
     Quit();
-    gGameState.m_settings.m_restartMenu = 10;
+    gGameState.m_settings.m_restartMenu = GameSettings::RESTART_DEMO;
     {
-      int v = gGameState.m_demoIndex;
-      int r;
+      int index = gGameState.m_demoIndex;
+      int demo;
 
-      if (v >= 0) {
-        r = 2;
-        if (v < 3) {
-          r = v;
+      if (index >= 0) {
+        demo = MENU_DEMO_COUNT - 1;
+        if (index < MENU_DEMO_COUNT) {
+          demo = index;
         }
       } else {
-        r = 0;
+        demo = 0;
       }
-      gGameState.m_demoIndex = r;
+      gGameState.m_demoIndex = demo;
       {
-        int k;
+        int offset;
 
         // A workaround (docs/decomp.md, "Loop-note workarounds"): two nested do
         // { } while (0)s weigh the scaled index's set by two loop levels: with
@@ -647,22 +680,22 @@ int CModuleMenu::Frame() {
         // lui/addiu in both schedulers.
         do {
           do {
-            k = r << 2;
+            offset = demo << 2;
           } while (0);
         } while (0);
-        int c = *(int *)(k + (char *)gDemoTracks);
-        int b = *(int *)(k + (char *)gDemoTimes);
+        int track = *(int *)(offset + (char *)gDemoTracks);
+        int time = *(int *)(offset + (char *)gDemoTimes);
 
-        gGameState.m_demoTime = b;
-        Race::StartDemo(c);
+        gGameState.m_demoTime = time;
+        Race::StartDemo(track);
       }
     }
-    if (++gGameState.m_demoIndex >= 3) {
+    if (++gGameState.m_demoIndex >= MENU_DEMO_COUNT) {
       gGameState.m_demoIndex = 0;
     }
     break;
   }
-  case 6:
+  case Scene::STATE_LEFT:
     if (m_fresh) {
       if (m_endCineCheat) {
         if (m_scene->m_layer.m_fadeH[1] >= m_scene->m_layer.m_fadeTime) {
@@ -670,16 +703,20 @@ int CModuleMenu::Frame() {
           Quit();
           m_endCine = 1;
           m_endCineCheat = 0;
-          gMr3ModuleRunner.Post(2, -1, ModuleMsg::WHAT_CREATE,
+          gMr3ModuleRunner.Post(2, MODULEMSG_NO_DELAY, ModuleMsg::WHAT_CREATE,
                                 CModule::KIND_MENU, 2, &gMr3RaceArgs,
                                 CModule::FLAG_ACTIVE | CModule::FLAG_VISIBLE |
                                     CModule::FLAG_INPUT);
-          gGameState.m_settings.m_restartMenu = s;
+          // STATE_LEFT's value: RESTART_RETIRED's
+          gGameState.m_settings.m_restartMenu = state;
         }
       } else {
         Quit();
-        if ((u32)(gGameState.m_settings.m_restartMenu - 4) < 2) {
-          if (gGameState.m_settings.m_restartMenu == 4) {
+        // RESTART_CHANGE_TRACK or RESTART_NEXT_RACE
+        if ((u32)(gGameState.m_settings.m_restartMenu -
+                  GameSettings::RESTART_CHANGE_TRACK) < 2) {
+          if (gGameState.m_settings.m_restartMenu ==
+              GameSettings::RESTART_CHANGE_TRACK) {
             gGameState.m_p1Bike = gGameState.m_settings.m_bike[0];
             gGameState.m_p2Bike = gGameState.m_settings.m_bike[1];
           }
@@ -694,67 +731,68 @@ int CModuleMenu::Frame() {
       Race::Start();
     } else {
       Quit();
-      gMr3ModuleRunner.Post(
-          2, -1, ModuleMsg::WHAT_CREATE, CModule::KIND_MENU, 2, &gMr3RaceArgs,
-          CModule::FLAG_ACTIVE | CModule::FLAG_VISIBLE | CModule::FLAG_INPUT);
+      gMr3ModuleRunner.Post(2, MODULEMSG_NO_DELAY, ModuleMsg::WHAT_CREATE,
+                            CModule::KIND_MENU, 2, &gMr3RaceArgs,
+                            CModule::FLAG_ACTIVE | CModule::FLAG_VISIBLE |
+                                CModule::FLAG_INPUT);
     }
     break;
   }
-  if (m_display != -1) {
-    gDisplayTable.Get(m_display)->m_used |= 1;
+  if (m_display != NO_DISPLAY) {
+    gDisplayTable.Get(m_display)->m_used |= DISPLAY_USED_BY_MODULE;
   }
   return 1;
 }
 
 void CModuleMenu::Quit() {
-  gMr3ModuleRunner.Post(0, -1, ModuleMsg::WHAT_DELETE, this);
+  gMr3ModuleRunner.Post(0, MODULEMSG_NO_DELAY, ModuleMsg::WHAT_DELETE, this);
   if (m_scene) {
     m_scene->Free(1, 1);
   }
 }
 
-int CModuleMenu::Attach(int f) {
-  int r = 0;
-  Display *p = gDisplayTable.GetDisplay(m_display);
+int CModuleMenu::Attach(int newLayout) {
+  int attached = 0;
+  Display *display = gDisplayTable.GetDisplay(m_display);
 
-  if (p) {
-    r = CModuleKeep::SetLayout(1, 1);
-    if (r) {
+  if (display) {
+    attached = CModuleKeep::SetLayout(1, ScreenList::LAYOUT_TILED);
+    if (attached) {
       m_models->SetZScales(0x3C, 0x3C);
-      if (p->m_kind == 6) {
-        int v;
-        int a;
+      if (display->m_kind == DisplayBase::KIND_PLAYSTATION) {
+        int largest;
+        int spare;
 
-        p->m_clearBg = 1;
-        *(int *)p->m_bg = 0; // the colour and m_16F
-        p->m_x = ((GameSettings *)m_scene->m_shared)->m_screenX;
-        p->m_y = ((GameSettings *)m_scene->m_shared)->m_screenY;
-        p->ApplySettings();
-        p->m_hook = Scene::Disp;
-        p->m_hookArg = m_scene;
-        p->m_vsyncWait = 0;
-        r = 1;
-        v = HeapLargestFree();
-        a = v - 0x8000;
-        printf("available mem : %d\n", v);
-        p->AllocPackets((a / 2) & ~3);
+        display->m_clearBg = 1;
+        *(int *)display->m_bg = 0; // the colour and m_16F
+        display->m_x = ((GameSettings *)m_scene->m_shared)->m_screenX;
+        display->m_y = ((GameSettings *)m_scene->m_shared)->m_screenY;
+        display->ApplySettings();
+        display->m_hook = Scene::Disp;
+        display->m_hookArg = m_scene;
+        display->m_vsyncWait = 0;
+        attached = 1;
+        largest = HeapLargestFree();
+        spare = largest - MENU_HEAP_KEPT;
+        printf("available mem : %d\n", largest);
+        display->AllocPackets((spare / 2) & ~3); // half of it, in words
       }
     }
   }
-  if (!r) {
+  if (!attached) {
     Detach();
   }
-  return r;
+  return attached;
 }
 
 int CModuleMenu::Detach() {
-  Display *p = gDisplayTable.GetDisplay(m_display);
+  Display *display = gDisplayTable.GetDisplay(m_display);
 
-  if (p->m_kind == 6) {
-    p->m_hook = 0;
-    p->m_vsyncWait = 1;
-    p->m_clearBg = 0;
-    p->ApplySettings();
+  if (display->m_kind == DisplayBase::KIND_PLAYSTATION) {
+    display->m_hook = 0;
+    display->m_vsyncWait = 1;
+    display->m_clearBg = 0;
+    display->ApplySettings();
   }
   return CModuleKeep::Detach();
 }

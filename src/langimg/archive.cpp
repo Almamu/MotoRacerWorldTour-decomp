@@ -51,7 +51,7 @@ CdlFILE *Cd::FindFile(CdlFILE *fp, char *name) {
 
   ReadingBegin();
   VSync(0);
-  tries = FIND_TRIES;
+  tries = CD_FIND_TRIES;
   do {
     found = CdSearchFile(fp, name);
   } while (!found && --tries);
@@ -75,15 +75,15 @@ void *Cd::ReadSectors(int mode, CdlLOC *loc, int size, void *buf) {
 
   ReadingBegin();
   VSync(0);
-  sectors = (u32)(size + SECTOR_SIZE - 1) >> SECTOR_SHIFT;
+  sectors = (u32)(size + CD_SECTOR_SIZE - 1) >> CD_SECTOR_SHIFT;
   if (!buf) {
-    buf = malloc(sectors << SECTOR_SHIFT);
+    buf = malloc(sectors << CD_SECTOR_SHIFT);
     ours = 1;
     if (!buf) {
       goto out;
     }
   }
-  tries = SECTOR_RETRIES;
+  tries = CD_SECTOR_RETRIES;
 retry:
   sectorsLeft = sectors;
   dest = (u8 *)buf;
@@ -102,22 +102,22 @@ retry:
       goto retry;
     }
     if (status == CdlDataReady) {
-      if (CdGetSector(dest, SECTOR_WORDS) != status) {
+      if (CdGetSector(dest, CD_SECTOR_WORDS) != status) {
         goto fail;
       }
       if (mode == READ_ARCHIVE && dest == buf) {
         int len = ((Archive *)buf)->m_count * ((Archive *)buf)->EntrySize();
 
-        size = len + Archive::HEADER_SIZE;
-        sectors = (u32)(len + (Archive::HEADER_SIZE + SECTOR_SIZE - 1)) >>
-                  SECTOR_SHIFT;
+        size = len + ARCHIVE_HEADER_SIZE;
+        sectors = (u32)(len + (ARCHIVE_HEADER_SIZE + CD_SECTOR_SIZE - 1)) >>
+                  CD_SECTOR_SHIFT;
         if (ours) {
-          realloc(buf, sectors << SECTOR_SHIFT);
+          realloc(buf, sectors << CD_SECTOR_SHIFT);
         }
         dest = (u8 *)buf;
         sectorsLeft = sectors - 1;
       }
-      dest += SECTOR_SIZE;
+      dest += CD_SECTOR_SIZE;
     }
   }
   CdControlB(CdlPause, 0, 0);
@@ -235,7 +235,7 @@ Archive *Archive::Open(char *name, void *buf) {
     u8 *entryBytes;
 
     archive = (Archive *)Cd::ReadSectors(Cd::READ_ARCHIVE, &file.pos,
-                                         Cd::SECTOR_SIZE, buf);
+                                         CD_SECTOR_SIZE, buf);
     step = archive->EntrySize();
     i = 0;
     if (archive->m_count) {
@@ -245,7 +245,7 @@ Archive *Archive::Open(char *name, void *buf) {
 
         CdIntToPos(
             CdPosToInt(&file.pos) +
-                ((entry->m_offset + Cd::SECTOR_SIZE - 1) >> Cd::SECTOR_SHIFT),
+                ((entry->m_offset + CD_SECTOR_SIZE - 1) >> CD_SECTOR_SHIFT),
             &entry->m_loc);
         entryBytes += step;
         i++;

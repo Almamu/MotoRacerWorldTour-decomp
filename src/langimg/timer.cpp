@@ -27,7 +27,7 @@ Timer::Timer() {
   m_avgFps = 0;
   m_nowWord &= ~TIME_MASK;
   m_histPos = 0;
-  m_nowWord |= NOW_FLAG;
+  m_nowWord |= TIMER_NOW_FLAG;
   memset(m_hist, 0, sizeof(m_hist));
   m_first = 1;
   m_restart = 1;
@@ -42,7 +42,7 @@ int Timer::UpdateClock(void) {
   int lines = gDisplay->m_frameLen;
 
   if (lines) {
-    s_clockMs[0] += lines * LINE_US / 1000;
+    s_clockMs[0] += lines * TIMER_LINE_US / 1000;
   }
   return s_clockMs[0];
 }
@@ -70,7 +70,7 @@ void Timer::Start() {
   m_last = m_now.m_t - RESTART_FRAME_MS;
   elapsed = m_now.m_t - m_last;
   if (elapsed > 0) {
-    clamped = elapsed > MAX_ELAPSED ? MAX_ELAPSED : elapsed;
+    clamped = elapsed > TIMER_MAX_ELAPSED ? TIMER_MAX_ELAPSED : elapsed;
   } else {
     clamped = 1;
   }
@@ -98,7 +98,7 @@ void Timer::Update() {
   }
   elapsed = m_now.m_t - m_last;
   if (elapsed > 0) {
-    clamped = elapsed > MAX_ELAPSED ? MAX_ELAPSED : elapsed;
+    clamped = elapsed > TIMER_MAX_ELAPSED ? TIMER_MAX_ELAPSED : elapsed;
   } else {
     clamped = 1;
   }
@@ -123,7 +123,7 @@ void Timer::Update() {
   if (m_avgFps) {
     m_avgFps = FIXED16(HISTORY * SECONDS(1)) / m_avgFps;
   } else {
-    m_avgFps = NO_FPS;
+    m_avgFps = TIMER_NO_FPS;
   }
   m_first = 0;
   m_fps = FIXED16(SECONDS(1)) / m_elapsed;

@@ -57,7 +57,7 @@ struct Cockpit {
   Pose m_blend;     // 0x104: between the two below
   Pose *m_from;     // 0x120: the pose it blends from
   Pose *m_to;       // 0x124: and to
-  int m_blendT;     // 0x128: 0x1000 once there
+  int m_blendT;     // 0x128: ONE once there
   int m_shiftSteps; // 0x12C: a gear change's poses left (3, 2, 1)
   int m_gear;       // 0x130: the gear shown when it last changed
   // 0x134: the model's channels CHAN_BAR, CHAN_REVS and 7 (its use unknown)
@@ -69,17 +69,17 @@ struct Cockpit {
   FaceAnim *m_overheatLight; // 0x1A4
   FaceAnim *m_units;         // 0x1A8: km/h or mph
 
-  void Reset(RaceEntry *r);
-  void Update(RaceEntry *r);
-  void PlaceCamera(RaceEntry *r, Camera *c);
-  void Draw(RaceEntry *r, Camera *e);
-  void ResetPose(RaceEntry *r);
-  void PoseTo(Pose *t);
+  void Reset(RaceEntry *entry);
+  void Update(RaceEntry *entry);
+  void PlaceCamera(RaceEntry *entry, Camera *cam);
+  void Draw(RaceEntry *entry, Camera *cam);
+  void ResetPose(RaceEntry *entry);
+  void PoseTo(Pose *pose);
   // A point offset by the cockpit's matrix (cockpit.cpp's inline)
   void Offset(Matrix *out, Vector3 *t, Vector3 *pos);
   // The model's angles (out) from the bike's (a, halved, the roll clamped and
   // flipped), the pitch smoothed through *pitch (cockpit.cpp)
-  static void Angles(SVector *a, SVector *out, short *pitch);
+  static void Angles(SVector *angles, SVector *out, short *pitch);
   // A matrix (into m2) turned about x by ang, times the transpose of r1, into
   // out (cockpit.cpp's inline)
   static inline void Turn(int ang, Matrix *r1, Matrix *m2, Matrix *out);

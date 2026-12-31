@@ -8,30 +8,31 @@
 
 void Loading::SetStartPhase(int phase) { s_startPhase = phase; }
 
-/* n bytes of d set to c, by words where it can. */
-void MemFill(void *dst, u32 c, int n) {
-  u8 *d = (u8 *)dst;
-  int k;
+/* count bytes at dst set to value, by words from 7 bytes on (up to 3 bytes
+ * to reach a word boundary, then at least one word). */
+void MemFill(void *dst, u32 value, int count) {
+  u8 *dest = (u8 *)dst;
+  int left;
 
-  if (n >= 7) {
-    c |= c << 8;
-    c |= c << 16;
-    k = 4 - ((u32)d & 3);
-    n -= k;
-    while (k) {
-      *d++ = c;
-      k--;
+  if (count >= 7) {
+    value |= value << 8;
+    value |= value << 16;
+    left = sizeof(u32) - ((u32)dest & (sizeof(u32) - 1));
+    count -= left;
+    while (left) {
+      *dest++ = value;
+      left--;
     }
-    k = n >> 2;
-    n &= 3;
-    while (k) {
-      *(u32 *)d = c;
-      d += 4;
-      k--;
+    left = count >> 2;
+    count &= sizeof(u32) - 1;
+    while (left) {
+      *(u32 *)dest = value;
+      dest += sizeof(u32);
+      left--;
     }
   }
-  while (n) {
-    *d++ = c;
-    n--;
+  while (count) {
+    *dest++ = value;
+    count--;
   }
 }

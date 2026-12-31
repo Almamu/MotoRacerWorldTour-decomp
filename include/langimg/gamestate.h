@@ -18,13 +18,15 @@
 #include "common.h"
 #include "langimg/motor.h"
 
+#define RECORD_NAME_LENGTH 4 // Record::m_name's size: three initials, the end
+
 // A record (12 bytes): a value (a time; -1 for none), the initials it was
 // made with (three characters) and two more numbers
 struct Record {
   int m_value;
   union {
-    char m_name[4]; // its maker's initials
-    int m_nameWord; // the same, copied as one word
+    char m_name[RECORD_NAME_LENGTH]; // its maker's initials
+    int m_nameWord;                  // the same, copied as one word
   };
   short m_racer; // the racer who made it (its index in the race); -1 after the
                  // race
@@ -40,17 +42,18 @@ struct Record {
   inline void CopyRacerGrid(Record *s);
   // Initials emptied, or set from s if it's one to three characters (returns 1
   // then; chunk_70b)
-  static char *ClearName(char *p);
-  static int SetName(char *d, char *s);
+  static char *ClearName(char *name);
+  static int SetName(char *to, char *from);
 };
+
+// A record table's best records (RecordTable::m_best)
+#define RECORD_TABLE_BEST_COUNT 5
 
 // A table of the five best records, in its order, and one more set on its
 // own (0x4C bytes)
 struct RecordTable {
-  enum { BEST_COUNT = 5 };
-
   int m_lowFirst; // 1: the lower values first (times); 0: the higher
-  Record m_best[BEST_COUNT];
+  Record m_best[RECORD_TABLE_BEST_COUNT];
   Record m_one;
 
   RecordTable();
@@ -60,9 +63,9 @@ struct RecordTable {
   void ClearRacers();
   // A value put in the five best in its order, the records after it moved
   // down one; 0 if it doesn't go in
-  int Insert(u32 value, char *name, int a, int b);
+  int Insert(u32 value, char *name, int grid, int racer);
   // The one record set, if it's empty or the value goes the table's way
-  int SetOne(u32 value, char *name, int a, int b);
+  int SetOne(u32 value, char *name, int grid, int racer);
 };
 
 // A track's two tables (0x98 bytes)
@@ -80,7 +83,12 @@ typedef struct ChampStage {
 
 // A championship, from the data file: its stages
 struct ChampProgress;
+#define CHAMP_PODIUM_PLACES 3 // the places on a championship race's podium
 typedef struct Championship {
+  // The championships (GameSettings::m_curChamp; the menus' pages sc.course,
+  // sc.cross, sc.worldtour)
+  enum { CHAMP_ROAD, CHAMP_CROSS, CHAMP_WORLD_TOUR };
+
   ChampStage *m_stages;
 
   // Whether p is at its stage's last race
@@ -95,8 +103,25 @@ typedef struct Championship {
   static Championship *s_all[];
 } Championship;
 
+// The game's counts: the tracks with a flag and setups (GameSettings::m_tracks,
+// GameState::m_trackSetups), a race's seats, the championships and each one's
+// stages, and the bikes of a class (a bank's rows: m_p1Bike + m_bike *
+// GAME_CLASS_BIKES)
+#define GAME_TRACK_COUNT 11
+#define GAME_SEAT_COUNT 5
+#define GAME_CHAMP_COUNT 3
+#define GAME_CHAMP_STAGES 3
+#define GAME_CLASS_BIKES 8
+// GameState::m_ranks' words while sorted: the seat in the low bits, its points
+// above
+#define GAME_RANK_SEAT_MASK 0xF
+#define GAME_RANK_POINTS_SHIFT 8
+
 // A championship's progress (20 bytes)
 struct ChampProgress {
+  // A stage's place (m_place) besides 1 to 3, a podium's
+  enum { PLACE_CLOSED = -1, PLACE_OPEN = 0 };
+
   int m_stage;    // the stage being run (0 to 2)
   int m_race;     // the race of the stage being run
   int m_place[3]; // each stage's best place: 1 to 3 on the podium, 0 open, -1
@@ -127,6 +152,9 @@ typedef struct SoundSettings {
 // these), so the fields take the variables' names: Language, Difficulty,
 // NbPlayers, GameMode and GameMode2, ...
 typedef struct GameSettings {
+  // m_speedUnits' units
+  enum { SPEED_UNITS_MPH, SPEED_UNITS_KMH };
+
   int m_language;    // Language
   int m_difficulty;  // Difficulty (Race::SettingsFromMenu: gGameDifficulty)
   int m_twoPlayers;  // NbPlayers: 0 one player, 1 two (gGameTwoPlayers); the
@@ -141,13 +169,13 @@ typedef struct GameSettings {
   int m_champTeam;      // 0x38: ChampTeam
   // 0x3C: ChSpeedSeason, ChCrossSeason, ChWorldTourSeason (each with its
   // Track and Val1-Val3)
-  ChampProgress m_champ[3];
+  ChampProgress m_champ[GAME_CHAMP_COUNT];
   int m_curChamp;   // 0x78: ChampType, the championship being run
   int m_thirdChamp; // 0x7C: ChWorldTourValid, set when the first two have all
                     // their stages placed
   // 0x80: ValidStdFrance, ValidSuzuka, ..., ValidIleMan3: a flag per track, set
   // by a championship's race on it
-  int m_tracks[11];
+  int m_tracks[GAME_TRACK_COUNT];
   // 0xAC: ValidTrial, ValidTrial2, ValidFreeStyle, ValidTraffic,
   // ValidTraffic2, ValidDragster1, ValidDragster2, Valid500Speed, Valid250Dirt:
   // the flags m_flagPtrs points to
@@ -177,6 +205,31 @@ typedef struct GameSettings {
                      // race (m_flagPtrs' index), or -1
   int m_restartMenu; // 0x150: ReStartMenu: 2 or 5 once a championship's race
                      // is done
+  // m_language: gLanguageNames' order
+  enum {
+    LANGUAGE_ENGLISH,
+    LANGUAGE_FRENCH,
+    LANGUAGE_GERMAN,
+    LANGUAGE_ITALIAN,
+    LANGUAGE_SPANISH,
+    LANGUAGE_SWEDISH
+  };
+  // m_restartMenu: how the menus were left, 0 at the start. The mode pages'
+  // buttons set 1-3 and 7-9 (Menu_N.Sdf's scripts), the race's code the others
+  enum {
+    RESTART_NONE,
+    RESTART_MODES,        // a bonus mode (traffic, dragster, freestyle, trial)
+    RESTART_CHAMPIONSHIP, // a championship (and its race done: ChampRaceDone)
+    RESTART_QUICK_ARCADE,
+    RESTART_CHANGE_TRACK, // the pause menu's: straight to the next race
+    RESTART_NEXT_RACE,    // a championship's next race (Race::Start)
+    RESTART_RETIRED,      // a two-player race given up (and the end
+                          // cinematic's cheat); nothing tests it
+    RESTART_TRAINING,
+    RESTART_TIME_ATTACK,
+    RESTART_SINGLE_RACE,
+    RESTART_DEMO // a demo's end (CModuleMenu::Frame)
+  };
 
   GameSettings();  // its championships set up, then Defaults
   void Defaults(); // the settings' defaults
@@ -194,6 +247,13 @@ typedef struct Seat {
   void Clear(); // no bike, kind or rank
 } Seat;
 
+// The setups (and the menus' motors) of a bank: GameState::m_setups' blocks,
+// and m_trackSetups' setups by track
+#define GAME_SETUPS_PER_BANK 16
+
+// What a save holds: GameState's first bytes, up to m_records' end
+#define GAME_STATE_SAVE_SIZE 0x15AC
+
 // The game's state (0x1744 bytes)
 struct GameState {
   // The game mode (m_mode; GameSettings::m_gameMode, cardpages.cpp's
@@ -210,6 +270,30 @@ struct GameState {
     MODE_CHAMPIONSHIP,
     MODE_TRAINING_SHADOW // training against a shadow
   };
+  // m_raceFlags' bits, after a race (GameState::ChampRaceDone, SeriesNext)
+  enum {
+    RACE_FLAG_PODIUM = 1,      // a championship's race ended on the podium
+    RACE_FLAG_OFF_PODIUM = 2,  // or off it
+    RACE_FLAG_SERIES_DONE = 4, // the quick arcade's last race won
+    RACE_FLAG_LAST_STAGE = 8   // the championship's last stage done
+  };
+  // The bonuses (m_flagPtrs' index; m_bonus, m_settings.m_flagIndex,
+  // m_raceVarBonus): two bikes and the bonus modes' races; 0 and 3 point to a
+  // spare flag (the menus' "erreur" pages)
+  enum {
+    BONUS_NONE = -1,
+    BONUS_SPARE,
+    BONUS_500,
+    BONUS_DRAGSTER,
+    BONUS_SPARE2,
+    BONUS_250,
+    BONUS_FREESTYLE,
+    BONUS_TRAFFIC,
+    BONUS_TRIAL,
+    BONUS_DRAGSTER2,
+    BONUS_TRAFFIC2,
+    BONUS_TRIAL2
+  };
   // The START page's cheats (gCheatSeqs' values, StartPage::CheatKey): most
   // toggle their bit in m_cheats (1 << CHEAT_*), the unlocks act once
   enum {
@@ -225,8 +309,6 @@ struct GameState {
     CHEAT_END_CINE,    // the menu left for the end cinematic
     CHEAT_DEBUG_BITS   // m_debugBits shown (CModuleMr3::DrawCheatBits)
   };
-  // What a save holds: its first bytes, up to m_records' end
-  enum { SAVE_SIZE = 0x15AC };
 
   int m_unused00; // 0x18 once reset, never read
   GameSettings m_settings;
@@ -349,7 +431,7 @@ struct GameState {
   inline int InChampionship(); // m_mode is MODE_CHAMPIONSHIP (modulemr3.cpp)
   int RankOf(int seat);
   // Rank's sort's comparison (qsort's), ignoring the low 4 bits
-  static int CompareRanks(const void *a, const void *b);
+  static int CompareRanks(const void *left, const void *right);
   // m_raceFlags cleared (RaceDone; loading.cpp's, chunk_72). Static: it's
   // given the field's address
   static void ClearRaceFlags(u32 *flags);
@@ -382,8 +464,10 @@ struct Database {
 
 // The data file's track list (Database::Load's tenth table; racecamera.cpp
 // defines the pointer)
+#define TRACK_LIST_COUNT 0x12 // the expected data file's tracks
+
 struct TrackList {
-  int m_count; // 0x12 when the file is the expected one
+  int m_count; // TRACK_LIST_COUNT when the file is the expected one
   TrackInfo *m_tracks;
 
   // The data file's (bound by Database::Load)
@@ -397,8 +481,9 @@ private:
 // What the boot executable (sces's Startup) leaves at 0x80010000 for the game:
 // a magic, then the language chosen on its menu (the archive's state follows,
 // at 0x80010008)
+#define BOOT_INFO_MAGIC 0x12345670 // BootInfo::m_magic
 struct BootInfo {
-  int m_magic; // 0x12345670 once the boot executable has run
+  int m_magic; // BOOT_INFO_MAGIC once the boot executable has run
   union {
     int m_language;
     u8 m_languageB; // its low byte (chunk_70b reads it so)

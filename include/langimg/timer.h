@@ -15,6 +15,11 @@ struct TimerTime {
   u32 m_f : 2;
 };
 
+#define TIMER_NOW_FLAG 0x40000000    // m_now's m_f set to 1 (nothing reads it)
+#define TIMER_MAX_ELAPSED 0x7FFFFFFF // m_elapsed's clamp: the largest int
+#define TIMER_NO_FPS 999             // m_avgFps with no frames counted yet
+#define TIMER_LINE_US 64             // a display line's length, in microseconds
+
 // 0x60 bytes
 struct Timer {
   enum {
@@ -22,11 +27,7 @@ struct Timer {
     RESTART_FRAME_MS = 35, // a frame's length after a restart
     MIN_FRAME_MS = 20,     // m_frameMs' clamp
     MAX_FRAME_MS = 66,
-    TIME_MASK = 0x3FFFFFFF,   // m_now's time (m_t) in m_nowWord
-    NOW_FLAG = 0x40000000,    // m_now's m_f set to 1 (nothing reads it)
-    MAX_ELAPSED = 0x7FFFFFFF, // m_elapsed's clamp: the largest int
-    NO_FPS = 999,             // m_avgFps with no frames counted yet
-    LINE_US = 64              // a display line's length, in microseconds
+    TIME_MASK = 0x3FFFFFFF // m_now's time (m_t) in m_nowWord
   };
 
   int m_last;    // the clock at the last frame (35 ms back after a restart)

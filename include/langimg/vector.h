@@ -67,8 +67,23 @@ struct Vector3 {
   Vector3 &operator+=(const Vector3 &a);
   // += through an inline of its own (MotoBase::PlaceColl's registers)
   inline void Add(const Vector3 *t);
-  // x, and s's y and z (canimmove.cpp's)
-  inline void SetWithX(int x, Vector3 *s);
+  // x, and src's y and z (canimmove.cpp's and particle.cpp's)
+  void SetWithX(int x, Vector3 *src) {
+    int y = src->vy;
+    int z = src->vz;
+
+    vx = x;
+    vy = y;
+    vz = z;
+  }
+  // A falling body's step, this times 0xCC >> 12 through *pb (crashbody.cpp's)
+  inline Vector3 FallDelta(Vector3 **pb);
+  // particle.cpp's: each field a random spread of k about 0; s copied, its x
+  // pinned to $v1 (Particles::Emit's registers)
+  inline void SetRandomSpread(short k);
+  inline void CopyPinned(Vector3 *s);
+  inline void SetSumOf(Vector3 *a, Vector3 *b); // a + b through a local
+  void RotateGteInPlace() { RotateGte(this); }
   // a - b, all six loads first (racebikes.cpp's; SetDiff loads as it goes)
   inline Vector3 *SetDiffLoadsFirst(Vector3 *a, Vector3 *b);
   Vector3 &operator-=(const Vector3 &a);
@@ -132,13 +147,15 @@ struct Vector3 {
   void SetExactLength(int sh); // SetLength through ExactLength
   int ExactLength();           // the 64-bit square's root
   // bike.cpp's (chunk_09's head), in fixed point with shift fraction bits:
-  // turned to the side by a (b fraction bits) and renormalized; turned about y
-  // and about its side by up to 0.3 (each angle clamped, its own fraction
-  // bits; c, cs unused); the cross product with b's y; its y set on the plane
-  // through 0 with normal n (4.12, or 26 fraction bits); scaled to len
-  void TurnSide(int shift, int a, int b);
-  void TurnLimited(int shift, int a, int as, int b, int bs, int c, int cs);
-  int CrossYShift(Vector3 *b, int s);
+  // turned to the side by an angle and renormalized; turned about its side
+  // and about y by up to 0.3 radians (each angle clamped, its own fraction
+  // bits; the roll unused); the cross product with other's y; its y set on
+  // the plane through 0 with normal n (4.12, or 26 fraction bits); scaled to
+  // len
+  void TurnSide(int shift, int angle, int angleShift);
+  void TurnLimited(int shift, int pitch, int pitchShift, int yaw, int yawShift,
+                   int roll, int rollShift);
+  int CrossYShift(Vector3 *other, int shift);
   void PlaneY(Vector3 n);
   void PlaneY26(Vector3 n);
   void ScaleToLength(int len, int shift);

@@ -13,12 +13,23 @@
 #include "sndworld.h"
 #include <libspu.h>
 
+// A bank's or reverb's track for any track (SfxBank's and SfxReverb's m_track)
+#define SFX_TRACK_ANY -1
+// The tables' sizes (Sfx::s_raceNames, s_dirtBikeNames, s_roadBikeNames,
+// s_menuNames, s_banks, s_reverbs)
+#define SFX_RACE_NAMES 94
+#define SFX_DIRT_BIKE_NAMES 5
+#define SFX_ROAD_BIKE_NAMES 8
+#define SFX_MENU_NAMES 13
+#define SFX_BANKS 11
+#define SFX_REVERBS 10
+
 // A race's bank (Sfx::s_banks): its file's name, what it's for, and its names
 struct SfxBank {
   int m_name; // data\sounds\<this>.snd
-  s8 m_kind;  // the race's kind
-  s8 m_bike;
-  s8 m_track; // or -1, any
+  s8 m_kind;  // the race's kind (Race::TRACK_*)
+  s8 m_bike;  // the bike's (Sfx::s_raceBike): 0 or 1
+  s8 m_track; // or SFX_TRACK_ANY
   u8 m_count; // the names'
   NoteDef *m_names;
 };
@@ -27,10 +38,10 @@ struct SfxBank {
 struct SfxReverb {
   u8 m_flagEmitters; // copied to Sfx::s_flagEmitters: the bikes' sounds then
                      // set gSndWorld's unk3 (their emitters flagged 0x100000)
-  s8 m_kind;
-  s8 m_track;
-  s8 m_type;  // the reverb's type
-  s8 m_depth; // and its depth
+  s8 m_kind;         // the race's kind (Race::TRACK_*), or a track's
+  s8 m_track;        // or SFX_TRACK_ANY, a kind's
+  s8 m_type;         // the reverb's type (libspu's SPU_REV_MODE_*)
+  s8 m_depth;        // and its depth
 };
 
 extern SndWorld gSndWorld;
@@ -40,6 +51,14 @@ extern SndWorld gSndWorld;
 void SndSetReverb(int type, int depth); // the reverb
 void SndSetGroupVolume(const char *group, int vol);
 void SndSetOutput(int mode);
+
+// A sound's volume (SndWorld::SetVolume's, Sfx::Play's): 0 to this
+#define SFX_VOLUME_MAX 0x7F
+// A channel's volume (Sfx::SetVolume's): 0 to this
+#define SFX_CHANNEL_VOLUME_MAX 0x3F
+// The engine's pan (gSndWorld.emitterPan, Sfx::s_twoPlayerPans): 0 left to
+// 127 right
+#define SFX_PAN_CENTRE 0x40
 
 // The game's sounds: class Sfx (static methods)
 class Sfx {
@@ -141,11 +160,9 @@ public:
     SOUND_CHUTE_PILOTE, // the rider's fall
     SOUND_GLISSE        // the rider sliding
   };
-  // A sound's volume (Play's, SetVolume's): 0 to VOLUME_MAX
-  enum { VOLUME_MAX = 0x7F };
   // The volumes' channels (SetVolume, s_volumes): the engine's groups
   // (s_volumeGroups), then the master's and the CD's, each 0 to
-  // CHANNEL_VOLUME_MAX
+  // SFX_CHANNEL_VOLUME_MAX
   enum {
     CHANNEL_MOTO,
     CHANNEL_AMBIANCE,
@@ -153,12 +170,8 @@ public:
     CHANNEL_VOICE,
     CHANNEL_SPECIAL,
     CHANNEL_MASTER,
-    CHANNEL_CD,
-    CHANNEL_VOLUME_MAX = 0x3F
+    CHANNEL_CD
   };
-  // The engine's pan (gSndWorld.emitterPan, s_twoPlayerPans): 0 left to 127
-  // right
-  enum { PAN_CENTRE = 0x40 };
   // SetOutput's modes (SoundSettings::m_mode); a third, 2, is stereo too
   enum { OUTPUT_MONO, OUTPUT_STEREO };
 
@@ -171,16 +184,16 @@ public:
   static void LoadRace(int kind, int bike, int track);
   static void UnloadRace(void);
   static int Play(int id, int vol); // a handle, or -1
-  static void Stop(int h);
-  static int PlayRandom(int vol, int a, int b, int c, int d,
-                        int e); // one of up to five
+  static void Stop(int id);
+  // One of up to five sounds, the list ended by SOUND_NONE; vol is 0 to 0xFF
+  static int PlayRandom(int vol, int id1, int id2, int id3, int id4, int id5);
   static void SetListener(int i, Vector3 *pos, Vector3 *speed, Vector3 *front,
                           Vector3 *up);
   static void SetOutput(int mode);
   static void SetVolume(int ch, int vol);
   static short GetVolume(int ch);
   static short AddVolume(int ch, int d);
-  static void SetTwoPlayers(u8 c);
+  static void SetTwoPlayers(u8 twoPlayers);
   // The race's bikes' and scene's sounds stopped, then set up again
   // (bikesound.cpp)
   static void RestartRace(void);
@@ -198,7 +211,7 @@ public:
   static void PlayOnce(SndWorld *w, int id) {
     int n = w->Play(id, 0);
 
-    w->SetVolume(n, 0x7F);
+    w->SetVolume(n, SFX_VOLUME_MAX);
     w->Restart(n);
   }
 
@@ -221,12 +234,13 @@ private:
   static SfxReverb *Reverbs(void);
 
 public:
-  // scenesound.cpp's .sdata
-  static NoteDef s_raceNames[94]; // the names every race's bank adds
-  static NoteDef s_dirtBikeNames[5];
-  static NoteDef s_roadBikeNames[8];
-  static NoteDef s_menuNames[13];
-  static SfxBank s_banks[11];
+  // scenesound.cpp's .sdata: the tables (their sizes SFX_RACE_NAMES ...)
+  static NoteDef
+      s_raceNames[SFX_RACE_NAMES]; // the names every race's bank adds
+  static NoteDef s_dirtBikeNames[SFX_DIRT_BIKE_NAMES];
+  static NoteDef s_roadBikeNames[SFX_ROAD_BIKE_NAMES];
+  static NoteDef s_menuNames[SFX_MENU_NAMES];
+  static SfxBank s_banks[SFX_BANKS];
   // The volumes (0-63) by channel: MOTO, AMBIANCE, EFFECT, VOICE, SPECIAL, the
   // master's and the CD's.
   static short s_volumes[8];
@@ -241,7 +255,7 @@ public:
   // m_flagEmitters), which BikeSounds::UpdateBike passes on to the bikes'
   // sounds
   static s8 s_flagEmitters;
-  static SfxReverb s_reverbs[10];
+  static SfxReverb s_reverbs[SFX_REVERBS];
   // bikesound.cpp's .sdata
   static s8 s_bikesMuted;         // only read (0): nothing sets it
   static int s_twoPlayerPans[2];  // each player's pan in a two-player race

@@ -9,24 +9,24 @@
 
 // A word stored anywhere
 struct PackedUInt {
-  u32 v;
+  u32 word;
 } __attribute__((packed));
 
-void Font::SetKerning(u16 a, u16 b) {
+void Font::SetKerning(u16 table, u16 scale) {
   if (this) {
-    m_kern = a;
-    m_kernScale = b;
+    m_kern = table;
+    m_kernScale = scale;
   }
 }
 
 /* The value of the pair (a, b), or 0. */
-int Font::KernPair(u8 a, u8 b) {
+int Font::KernPair(u8 first, u8 second) {
   int i;
-  FontPair *e = m_pairList;
+  FontPair *pairs = m_pairList;
 
   for (i = 0; i < m_pairs; i++) {
-    if (e[i].m_first == a && e[i].m_second == b) {
-      return e[i].m_kern;
+    if (pairs[i].m_first == first && pairs[i].m_second == second) {
+      return pairs[i].m_kern;
     }
   }
   return 0;
@@ -38,67 +38,70 @@ int Font::KernPair(u8 a, u8 b) {
 // pointer to it (its width read as m_glyphs[i].m_width hoists &m_glyphs out of
 // the loop: 8 off), and the glyph's spacing as in Font::TextSizeKerned (see
 // there).
-int Font::LineWidthKerned(const char *s) {
+int Font::LineWidthKerned(const char *text) {
   u8 prev = 0;
-  int w = 0;
-  int c;
-  const char *p = s;
+  int width = 0;
+  int character;
+  const char *cursor = text;
 
-  while ((c = *p++) != 0) {
-    switch (c) {
+  while ((character = *cursor++) != 0) {
+    switch (character) {
     case '\n':
-      return w;
+      return width;
     case '\t':
-      w += m_space * 2;
+      width += m_space * FONT_TAB_SPACES;
       break;
     case ' ':
       if (m_first <= ' ') {
-        FontGlyph *g = &m_glyphs[c - m_first];
+        FontGlyph *glyph = &m_glyphs[character - m_first];
 
-        w += g->m_width + (s_spacing == -1 ? m_spacing : s_spacing);
+        width += glyph->m_width +
+                 (s_spacing == FONT_DEFAULT ? m_spacing : s_spacing);
       } else {
-        w += m_space;
+        width += m_space;
       }
       break;
     default: {
-      u8 i = c - m_first;
+      u8 i = character - m_first;
 
       if (i < m_count) {
-        FontGlyph *g;
+        FontGlyph *glyph;
 
         if (m_pairs) {
           if (m_kern) {
             int table = ((m_count * m_count) & ~3) + 4; // its size in bytes
 
             if (prev) {
-              s8 *kt = m_kerns;
+              s8 *kerns = m_kerns;
 
-              w += kt[prev - m_first + m_count * i];
+              width += kerns[prev - m_first + m_count * i];
             }
-            g = &m_glyphs[i] + (table >> 2);
+            glyph = &m_glyphs[i] + (table >> 2);
           } else {
             if (prev) {
-              w += KernPair(prev, c);
+              width += KernPair(prev, character);
             }
-            g = &m_glyphs[i] + m_pairs;
+            glyph = &m_glyphs[i] + m_pairs;
           }
         } else {
-          if (m_kernScale != 0xFFFF && prev) {
-            int k = KernTables::Get()->Table(m_kern)->Get(prev, c);
+          if (m_kernScale != FONT_KERN_NONE && prev) {
+            int kerning =
+                KernTables::Get()->Table(m_kern)->Get(prev, character);
 
-            if (k) {
-              w += (short)(k * m_height) / m_kernScale;
+            if (kerning) {
+              width += (short)(kerning * m_height) / m_kernScale;
             }
           }
-          g = &m_glyphs[i];
+          glyph = &m_glyphs[i];
         }
-        w += g->m_width + (!(s_spacing != -1) ? m_spacing : s_spacing);
+        width += glyph->m_width +
+                 (!(s_spacing != FONT_DEFAULT) ? m_spacing : s_spacing);
       }
-      prev = c;
+      prev = character;
     }
     }
   }
-  return w;
+  return width;
 }
 
 /* A text's size, every line: its widest line's width in the top half and its
@@ -109,87 +112,90 @@ int Font::LineWidthKerned(const char *s) {
 // arms the other way round (or `==`), the branch's slot stays empty and the arm
 // after it ends in a jump; this way reorg fills the slot from the other arm, as
 // the original does.
-int Font::TextSizeKerned(const char *s, u32 *size, short *first) {
+int Font::TextSizeKerned(const char *text, u32 *size, short *first) {
   u8 prev = 0;
-  u16 w = 0;
-  u16 h = 0;
-  u16 max = 0;
-  int c;
-  const char *p = s;
+  u16 width = 0;
+  u16 height = 0;
+  u16 maxWidth = 0;
+  int character;
+  const char *cursor = text;
 
   if (first) {
     *first = 0;
   }
-  while ((c = *p++) != 0) {
-    switch (c) {
+  while ((character = *cursor++) != 0) {
+    switch (character) {
     case '\n':
-      h += m_height + (s8)m_lineGap;
+      height += m_height + (s8)m_lineGap;
       if (first && !*first) {
-        *first = w;
+        *first = width;
       }
-      if (max < w) {
-        max = w;
+      if (maxWidth < width) {
+        maxWidth = width;
       }
-      w = 0;
+      width = 0;
       break;
     case '\t':
-      w += m_space * 2;
+      width += m_space * FONT_TAB_SPACES;
       break;
     case ' ':
       if (m_first <= ' ') {
-        FontGlyph *g = &m_glyphs[c - m_first];
+        FontGlyph *glyph = &m_glyphs[character - m_first];
 
-        w += g->m_width + (s_spacing == -1 ? m_spacing : s_spacing);
+        width += glyph->m_width +
+                 (s_spacing == FONT_DEFAULT ? m_spacing : s_spacing);
       } else {
-        w += m_space;
+        width += m_space;
       }
       break;
     default: {
-      u8 i = c - m_first;
+      u8 i = character - m_first;
 
       if (i < m_count) {
-        FontGlyph *g;
+        FontGlyph *glyph;
 
         if (m_pairs) {
           if (m_kern) {
             int table = ((m_count * m_count) & ~3) + 4; // its size in bytes
 
             if (prev) {
-              s8 *kt = m_kerns;
+              s8 *kerns = m_kerns;
 
-              w += kt[prev - m_first + m_count * i];
+              width += kerns[prev - m_first + m_count * i];
             }
-            g = &m_glyphs[i] + (table >> 2);
+            glyph = &m_glyphs[i] + (table >> 2);
           } else {
             if (prev) {
-              w += KernPair(prev, c);
+              width += KernPair(prev, character);
             }
-            g = &m_glyphs[i] + m_pairs;
+            glyph = &m_glyphs[i] + m_pairs;
           }
         } else {
-          if (m_kernScale != 0xFFFF && prev) {
-            int k = KernTables::Get()->Table(m_kern)->Get(prev, c);
+          if (m_kernScale != FONT_KERN_NONE && prev) {
+            int kerning =
+                KernTables::Get()->Table(m_kern)->Get(prev, character);
 
-            if (k) {
-              w += (short)(k * m_height) / m_kernScale;
+            if (kerning) {
+              width += (short)(kerning * m_height) / m_kernScale;
             }
           }
-          g = &m_glyphs[i];
+          glyph = &m_glyphs[i];
         }
-        w += g->m_width + (!(s_spacing != -1) ? m_spacing : s_spacing);
+        width += glyph->m_width +
+                 (!(s_spacing != FONT_DEFAULT) ? m_spacing : s_spacing);
       }
-      prev = c;
+      prev = character;
     }
     }
   }
-  h += m_height;
+  height += m_height;
   if (first && !*first) {
-    *first = w;
+    *first = width;
   }
-  if (max < w) {
-    max = w;
+  if (maxWidth < width) {
+    maxWidth = width;
   }
-  *size = max << 16 | h;
+  *size = maxWidth << 16 | height;
   return 1;
 }
 
@@ -199,390 +205,399 @@ int Font::TextSizeKerned(const char *s, u32 *size, short *first) {
 // The original's registers come from global alloc's order: each case advances
 // the pen and the line width itself (as TextSizeKerned's cases add to the
 // width; the jump pass merges the three copies after allocation, but their
-// references count), which puts the line width above &p[2]'s giv, so it takes
-// $fp and the giv is spilled to 0x5C as in the original (one shared add after
-// the switch: 309 off); gOt read plainly
-// (the one-element table's split address took a reload register and put every
-// later reload in $t0/$t1 the other way round); the space's and the glyph's
-// sprites one glyph variable (it then conflicts with the space's width in $a1
-// and takes $a2), the space's words in the glyph's order; case 2's position as
-// one expression (its tail shared with case 1's); the last packet's mode and
-// tpage in locals. The last packet's next pointer: a copy of p made opaque
-// after the last ADD_PRIM (OPAQUE keeps CSE from folding it into p), as the
-// original copies it after the asm's last swl, and a DELAY_SLOT_BARRIER() after
-// it. The asm's temporaries then take $a1/$a2 only with $v0 held across it (in
-// the original $v0 still holds the packet's mode word there): a workaround, the
-// word copied into a $v0 register variable read after the asm (KEEP_LIVE). The
-// word's pseudo dies in the copy, so local alloc gives it $v0 and the copy is
-// deleted; pinning the word itself to $v0 changes sched1's order and the
-// constants' registers. The kerning's add in a `do` is a workaround, not the
-// original's shape (its loop weight raises the glyph index; without: 46 off):
+// references count), which puts the line width above &packet[2]'s giv, so it
+// takes $fp and the giv is spilled to 0x5C as in the original (one shared add
+// after the switch: 309 off); gOt read plainly (the one-element table's split
+// address took a reload register and put every later reload in $t0/$t1 the
+// other way round); the space's and the glyph's sprites one glyph variable (it
+// then conflicts with the space's width in $a1 and takes $a2), the space's
+// words in the glyph's order; case 2's position as one expression (its tail
+// shared with case 1's); the last packet's mode and tpage in locals. The last
+// packet's next pointer: a copy of packet made opaque after the last ADD_PRIM
+// (OPAQUE keeps CSE from folding it into packet), as the original copies it
+// after the asm's last swl, and a DELAY_SLOT_BARRIER() after it. The asm's
+// temporaries then take $a1/$a2 only with $v0 held across it (in the original
+// $v0 still holds the packet's mode word there): a workaround, the word copied
+// into a $v0 register variable read after the asm (KEEP_LIVE). The word's
+// pseudo dies in the copy, so local alloc gives it $v0 and the copy is deleted;
+// pinning the word itself to $v0 changes sched1's order and the constants'
+// registers. The kerning's add in a `do` is a workaround, not the original's
+// shape (its loop weight raises the glyph index; without: 46 off):
 // docs/decomp.md, "Loop-note workarounds".
-int Font::DrawKerned(const char *t, int x, int y) {
-  Font *f = this;
-  const char *s;
-  int cy, w, h, x0, y0, maxw, maxh, lh, pal, flags, mode, spc;
-  int sp, col, cx;
+int Font::DrawKerned(const char *text, int x, int y) {
+  Font *font = this;
+  const char *cursor;
+  int penY, width, height, boxX, boxY, maxWidth, maxHeight, lineHeight, palette,
+      flags, mode, spacing;
+  int spacingSetting, colour, penX;
   u8 prev;
-  int lw;
+  int lineWidth;
   short first;
   u32 size;
-  u32 *p;
-  u_long *ot;
-  int c;
+  u32 *packet;
+  u_long *orderingTable;
+  int character;
 
   prev = 0;
-  lw = 0;
-  maxw = 0;
-  maxh = 0;
+  lineWidth = 0;
+  maxWidth = 0;
+  maxHeight = 0;
   first = 0;
-  pal = (s_palette != -1 ? s_palette : f->m_palette) << 16;
-  col = s_primColour;
+  palette = (s_palette != FONT_DEFAULT ? s_palette : font->m_palette) << 16;
+  colour = s_primColour;
   flags = s_flags;
   mode = s_mode;
-  sp = s_spacing;
-  s = t;
+  spacingSetting = s_spacing;
+  cursor = text;
   if (!flags) {
-    cx = x;
-    cy = y;
+    penX = x;
+    penY = y;
   } else {
-    f->TextSizeKerned(s, &size, &first);
-    cy = y;
-    w = size >> 16;
-    h = size & 0xFFFF;
+    font->TextSizeKerned(cursor, &size, &first);
+    penY = y;
+    width = size >> 16;
+    height = size & 0xFFFF;
     switch ((u32)(flags & ALIGN_MASK)) {
     case ALIGN_LEFT:
-      cx = x;
+      penX = x;
       break;
     case ALIGN_CENTRE:
-      cx = x + (w >> 1) - (first >> 1);
+      penX = x + (width >> 1) - (first >> 1);
       break;
     case ALIGN_RIGHT:
-      cx = x + (w - first);
+      penX = x + (width - first);
       break;
     }
     if (flags & (ANCHOR_X_MIDDLE | ANCHOR_X_RIGHT)) {
-      int d = w;
+      int offset = width;
 
       if (flags & ANCHOR_X_MIDDLE) {
-        d >>= 1;
+        offset >>= 1;
       }
-      cx -= d;
+      penX -= offset;
     }
     if (flags & (ANCHOR_Y_MIDDLE | ANCHOR_Y_BOTTOM)) {
-      int d = h;
+      int offset = height;
 
       if (flags & ANCHOR_Y_MIDDLE) {
-        d >>= 1;
+        offset >>= 1;
       }
-      cy = y - d;
+      penY = y - offset;
     }
   }
-  x0 = cx;
-  y0 = cy;
-  lh = f->m_height + (s8)f->m_lineGap;
-  p = (u32 *)gPacketNext;
-  ot = gOt;
-  if (sp != -1) {
-    spc = sp;
+  boxX = penX;
+  boxY = penY;
+  lineHeight = font->m_height + (s8)font->m_lineGap;
+  packet = (u32 *)gPacketNext;
+  orderingTable = gOt;
+  if (spacingSetting != FONT_DEFAULT) {
+    spacing = spacingSetting;
   } else {
-    spc = f->m_spacing;
+    spacing = font->m_spacing;
   }
-  while ((c = *s++) != 0) {
-    int adv;
-    FontGlyph *g;
+  while ((character = *cursor++) != 0) {
+    int advance;
+    FontGlyph *glyph;
 
-    switch (c) {
+    switch (character) {
     case '\n':
-      cy += lh;
+      penY += lineHeight;
       switch ((u32)(flags & ALIGN_MASK)) {
       case ALIGN_LEFT:
-        cx = x;
+        penX = x;
         break;
       case ALIGN_CENTRE:
-        cx = x + ((w >> 1) - (f->LineWidthKerned(s) >> 1));
+        penX = x + ((width >> 1) - (font->LineWidthKerned(cursor) >> 1));
         break;
       case ALIGN_RIGHT:
-        cx = x + (w - f->LineWidthKerned(s));
+        penX = x + (width - font->LineWidthKerned(cursor));
         break;
       }
       switch (flags & ANCHOR_X_MASK) {
       case ANCHOR_X_MIDDLE:
-        cx -= w >> 1;
+        penX -= width >> 1;
         break;
       case ANCHOR_X_RIGHT:
-        cx -= w;
+        penX -= width;
         break;
       }
-      if (maxw < lw) {
-        maxw = lw;
+      if (maxWidth < lineWidth) {
+        maxWidth = lineWidth;
       }
-      lw = 0;
+      lineWidth = 0;
       break;
     case '\t':
-      adv = f->m_space * 2;
-      cx += adv;
-      lw += adv;
+      advance = font->m_space * FONT_TAB_SPACES;
+      penX += advance;
+      lineWidth += advance;
       break;
     case ' ':
-      if (f->m_first <= ' ') {
-        g = &f->m_glyphs[c - f->m_first];
+      if (font->m_first <= ' ') {
+        glyph = &font->m_glyphs[character - font->m_first];
 
-        p[0] = 0x04000000;
-        p[1] = col | (GPU_SPRT << GPU_CODE_SHIFT);
-        p[3] = g->m_uv | pal;
-        p[4] = g->m_width | f->m_height << 16;
-        p[2] = (cx & 0xFFFF) | cy << 16;
-        ADD_PRIM(ot + 1, p);
-        p += 5;
-        adv = g->m_width;
+        packet[0] = 4 << GPU_TAG_LEN_SHIFT;
+        packet[1] = colour | (GPU_SPRT << GPU_CODE_SHIFT);
+        packet[3] = glyph->m_uv | palette;
+        packet[4] = glyph->m_width | font->m_height << 16;
+        packet[2] = (penX & 0xFFFF) | penY << 16;
+        ADD_PRIM(orderingTable + 1, packet);
+        packet += 5;
+        advance = glyph->m_width;
       } else {
-        adv = f->m_space;
+        advance = font->m_space;
       }
-      adv += spc;
-      cx += adv;
-      lw += adv;
+      advance += spacing;
+      penX += advance;
+      lineWidth += advance;
       break;
     default: {
-      u8 i = c - f->m_first;
+      u8 i = character - font->m_first;
 
-      if (i >= f->m_count) {
+      if (i >= font->m_count) {
         break;
       }
-      if (f->m_pairs) {
-        if (f->m_kern) {
-          int table = ((f->m_count * f->m_count) & ~3) + 4; // its size in bytes
+      if (font->m_pairs) {
+        if (font->m_kern) {
+          int table =
+              ((font->m_count * font->m_count) & ~3) + 4; // its size in bytes
 
           if (prev) {
-            s8 *kt = f->m_kerns;
+            s8 *kerns = font->m_kerns;
 
             do {
-              cx += kt[prev - f->m_first + f->m_count * i];
+              penX += kerns[prev - font->m_first + font->m_count * i];
             } while (0);
           }
-          g = &f->m_glyphs[i] + (table >> 2);
+          glyph = &font->m_glyphs[i] + (table >> 2);
         } else {
           if (prev) {
-            cx += f->KernPair(prev, c);
+            penX += font->KernPair(prev, character);
           }
-          g = &f->m_glyphs[i] + f->m_pairs;
+          glyph = &font->m_glyphs[i] + font->m_pairs;
         }
       } else {
-        if (f->m_kernScale != 0xFFFF && prev) {
-          int k = KernTables::Get()->Table(f->m_kern)->Get(prev, c);
+        if (font->m_kernScale != FONT_KERN_NONE && prev) {
+          int kerning =
+              KernTables::Get()->Table(font->m_kern)->Get(prev, character);
 
-          if (k) {
-            cx += k * f->m_height / f->m_kernScale;
+          if (kerning) {
+            penX += kerning * font->m_height / font->m_kernScale;
           }
         }
-        g = &f->m_glyphs[i];
+        glyph = &font->m_glyphs[i];
       }
-      p[0] = 0x04000000;
-      p[1] = col | (GPU_SPRT << GPU_CODE_SHIFT);
-      p[3] = g->m_uv | pal;
-      p[4] = g->m_width | f->m_height << 16;
-      p[2] = (cx & 0xFFFF) | cy << 16;
-      ADD_PRIM(ot + 1, p);
-      adv = g->m_width + spc;
-      p += 5;
-      cx += adv;
-      lw += adv;
+      packet[0] = 4 << GPU_TAG_LEN_SHIFT;
+      packet[1] = colour | (GPU_SPRT << GPU_CODE_SHIFT);
+      packet[3] = glyph->m_uv | palette;
+      packet[4] = glyph->m_width | font->m_height << 16;
+      packet[2] = (penX & 0xFFFF) | penY << 16;
+      ADD_PRIM(orderingTable + 1, packet);
+      advance = glyph->m_width + spacing;
+      packet += 5;
+      penX += advance;
+      lineWidth += advance;
       break;
     }
     }
-    prev = c;
+    prev = character;
   }
   {
-    u32 md = (mode & MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
-    u32 tp = f->m_tpage & 0x19F;
+    u32 rateBits = (mode & MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
+    u32 pageBits = font->m_tpage & (GPU_TPAGE_MASK & ~GPU_DRAW_RATE);
 
-    p[1] = (tp | md) | (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
+    packet[1] = (pageBits | rateBits) |
+                (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
   }
-  p[0] = 0x01000000;
-  ADD_PRIM(ot + 1, p);
-  p += 2;
+  packet[0] = 1 << GPU_TAG_LEN_SHIFT;
+  ADD_PRIM(orderingTable + 1, packet);
+  packet += 2;
   if (!flags) {
-    if (maxw < lw) {
-      maxw = lw;
+    if (maxWidth < lineWidth) {
+      maxWidth = lineWidth;
     }
-    if (lh > 0) {
-      maxh = lh;
+    if (lineHeight > 0) {
+      maxHeight = lineHeight;
     }
-    w = maxw;
-    h = maxh;
+    width = maxWidth;
+    height = maxHeight;
   }
-  p[0] = 0x01000000;
-  u32 v = (mode & MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT |
-          (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
-  p[1] = v;
+  packet[0] = 1 << GPU_TAG_LEN_SHIFT;
+  u32 modeWord = (mode & MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT |
+                 (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
+  packet[1] = modeWord;
   {
-    // a copy of p, made opaque after ADD_PRIM; $v0 held across it (see above)
-    u32 *q = p;
-    register u32 hold asm("$2") = v;
+    // a copy of packet, made opaque after ADD_PRIM; $v0 held across it (see
+    // above)
+    u32 *packetCopy = packet;
+    register u32 hold asm("$2") = modeWord;
 
-    gPacketNext = (u8 *)p;
-    ADD_PRIM(gOt + 1, p);
+    gPacketNext = (u8 *)packet;
+    ADD_PRIM(gOt + 1, packet);
     KEEP_LIVE(hold);
-    OPAQUE(q);
+    OPAQUE(packetCopy);
     DELAY_SLOT_BARRIER();
-    s_box.x = x0;
-    s_box.y = y0;
-    gPacketNext = (u8 *)(q + 2);
+    s_box.x = boxX;
+    s_box.y = boxY;
+    gPacketNext = (u8 *)(packetCopy + 2);
   }
-  s_box.w = w;
-  s_box.h = h;
-  return w | h << 16;
+  s_box.w = width;
+  s_box.h = height;
+  return width | height << 16;
 }
 
 /* A text drawn at x, y (aligned by s_flags's flags): a sprite each glyph,
  * code 1 and three bytes its colour, code 2 and a byte an icon; the box it
- * took to r. */
+ * took to box. */
 // The loop is entered at its test (`goto next`, the test at the bottom): a
 // jump into a loop from outside makes loop.c leave it alone, so the packets'
 // constants stay inside it as in the original, while global alloc still weighs
 // its references by the loop's depth (its registers $t5-$t9 and $s0 by
-// priority: first, sp, ys, space, pal, x0). As a `while`/`for`/`do` entered
-// at its top, loop.c hoists the constants. Code 1's colour stays in a
-// do { } while (0) (a workaround, docs/decomp.md, "Loop-note workarounds"):
-// without its notes sched moves the skip's add into the load's delay slot and
-// the lui after it (4 off). The glyph through a pointer to it (as gl[i] the
-// index goes first in the addu). The icon's closing packet sets its mode word
-// before its tag; the last packet's two halves in locals put the mode in $a0.
-// The string copied to a local past the font's test (the parameter stays in
-// $a1); the icon's corner bytes read into locals first; the spacing as two
-// loads, then `sp = fs; if (e != -1) sp = e;`; the last glyph set first and the
+// priority: first, spacing, yWord, space, palette, startX). As a
+// `while`/`for`/`do` entered at its top, loop.c hoists the constants. Code 1's
+// colour stays in a do { } while (0) (a workaround, docs/decomp.md, "Loop-note
+// workarounds"): without its notes sched moves the skip's add into the load's
+// delay slot and the lui after it (4 off). The glyph through a pointer to it
+// (as glyphWords[i] the index goes first in the addu). The icon's closing
+// packet sets its mode word before its tag; the last packet's two halves in
+// locals put the mode in $a0. The string copied to a local past the font's test
+// (the parameter stays in $a1); the icon's corner bytes read into locals first;
+// the spacing as two loads, then `spacing = fontSpacing; if (spacingSetting !=
+// FONT_DEFAULT) spacing = spacingSetting;`; the last glyph set first and the
 // height's word last (they are spilled in the original's slots).
-void Font::Draw(const char *text, int x, int y, RECT *r) {
-  const char *str = text;
-  int h;
-  int x0;
-  const char *s;
+void Font::Draw(const char *text, int x, int y, RECT *box) {
+  const char *textCopy = text;
+  int height;
+  int startX;
+  const char *cursor;
 
   if (!this) {
     return;
   }
-  h = m_height;
-  s = str;
-  if (s) {
+  height = m_height;
+  cursor = textCopy;
+  if (cursor) {
     int flags = s_flags;
-    u32 *gl;
-    int hy, col, first, last, sp, pal, ys, space;
-    u_long *ot;
-    u32 *p;
-    int c;
-    int e;
-    int fs;
+    u32 *glyphWords;
+    int heightWord, colour, first, last, spacing, palette, yWord, space;
+    u_long *orderingTable;
+    u32 *packet;
+    int character;
+    int spacingSetting;
+    int fontSpacing;
 
     if (flags & (ANCHOR_X_MIDDLE | ANCHOR_X_RIGHT)) {
-      int w = TextWidth(s);
+      int width = TextWidth(cursor);
 
       if (flags & ANCHOR_X_MIDDLE) {
-        w >>= 1;
+        width >>= 1;
       }
-      x -= w;
+      x -= width;
     }
     if (flags & (ANCHOR_Y_MIDDLE | ANCHOR_Y_BOTTOM)) {
-      int d = (flags & ANCHOR_Y_MIDDLE) ? h >> 1 : h;
+      int offset = (flags & ANCHOR_Y_MIDDLE) ? height >> 1 : height;
 
-      y -= d;
+      y -= offset;
     }
-    x0 = x;
+    startX = x;
     first = m_first;
     last = first + m_count - 1;
-    gl = m_glyphWords;
-    col = s_primColour;
-    hy = m_height << 16;
+    glyphWords = m_glyphWords;
+    colour = s_primColour;
+    heightWord = m_height << 16;
     space = m_space;
-    e = s_spacing;
-    fs = m_spacing;
-    ys = y << 16;
-    pal = (s_palette != -1 ? s_palette : m_palette) << 16;
-    col |= (GPU_SPRT << GPU_CODE_SHIFT);
-    sp = fs;
-    if (e != -1) {
-      sp = e;
+    spacingSetting = s_spacing;
+    fontSpacing = m_spacing;
+    yWord = y << 16;
+    palette = (s_palette != FONT_DEFAULT ? s_palette : m_palette) << 16;
+    colour |= (GPU_SPRT << GPU_CODE_SHIFT);
+    spacing = fontSpacing;
+    if (spacingSetting != FONT_DEFAULT) {
+      spacing = spacingSetting;
     }
-    space += sp;
-    ot = gOt;
-    ot += 1;
-    p = (u32 *)gPacketNext;
+    space += spacing;
+    orderingTable = gOt;
+    orderingTable += 1;
+    packet = (u32 *)gPacketNext;
     goto next;
     for (;;) {
-      if (c >= first && c <= last) {
-        u32 *gp = &gl[c - first];
-        int g;
-        int w;
+      if (character >= first && character <= last) {
+        u32 *entry = &glyphWords[character - first];
+        int glyph;
+        int width;
 
-        g = *gp; // its UV in the low half, its width above
-        p[0] = 0x04000000;
-        p[1] = col;
-        p[2] = (x & 0xFFFF) | ys;
-        p[3] = (g & 0xFFFF) | pal;
-        w = (g >> 16) & 0xFF;
-        p[4] = w | hy;
-        ADD_PRIM(ot, p);
-        p += 5;
-        x += w + sp;
-      } else if (c == ' ') {
+        glyph = *entry; // its UV in the low half, its width above
+        packet[0] = 4 << GPU_TAG_LEN_SHIFT;
+        packet[1] = colour;
+        packet[2] = (x & 0xFFFF) | yWord;
+        packet[3] = (glyph & 0xFFFF) | palette;
+        width = (glyph >> 16) & 0xFF;
+        packet[4] = width | heightWord;
+        ADD_PRIM(orderingTable, packet);
+        packet += 5;
+        x += width + spacing;
+      } else if (character == ' ') {
         x += space;
-      } else if (c == CHAR_COLOUR) {
+      } else if (character == CHAR_COLOUR) {
         // the do's loop notes: a workaround (see above)
         do {
-          col = (GPU_SPRT << GPU_CODE_SHIFT);
-          col |= ((PackedUInt *)(s - 1))->v >> 8;
+          colour = (GPU_SPRT << GPU_CODE_SHIFT);
+          colour |= ((PackedUInt *)(cursor - 1))->word >> 8;
         } while (0);
-        s += 3;
-      } else if (c == CHAR_ICON) {
-        VrmTexture *m = (VrmTexture *)Vrm::s_table[*s++]; // an icon
+        cursor += 3;
+      } else if (character == CHAR_ICON) {
+        VrmTexture *icon = (VrmTexture *)Vrm::s_table[*cursor++]; // an icon
 
-        p[0] = 0x04000000;
-        if (m) {
-          int w, mh;
-          int r0 = m->m_u1;
-          int l0 = m->m_u0;
-          int b0 = m->m_v2;
-          int t0 = m->m_v0;
+        packet[0] = 4 << GPU_TAG_LEN_SHIFT;
+        if (icon) {
+          int width, iconHeight;
+          int right = icon->m_u1;
+          int left = icon->m_u0;
+          int bottom = icon->m_v2;
+          int top = icon->m_v0;
 
-          p[1] = (GPU_SPRT << GPU_CODE_SHIFT) | 0x808080; // the neutral colour
-          p[3] = *(u16 *)m | m->m_clut << 16;
-          w = r0 - l0 + 1;
-          mh = b0 - t0 + 1;
-          p[4] = (w & 0xFFFF) | mh << 16;
-          p[2] = (x & 0xFFFF) | (ys + ((m_height - mh) >> 1 << 16));
-          ADD_PRIM(ot, p);
-          p += 5;
-          x += w + 1;
-          p[1] = (m->m_tpage & 0x19F) |
-                 (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
-          p[0] = 0x01000000;
-          ADD_PRIM(ot, p);
-          p += 2;
+          packet[1] =
+              (GPU_SPRT << GPU_CODE_SHIFT) | 0x808080; // the neutral colour
+          packet[3] = *(u16 *)icon | icon->m_clut << 16;
+          width = right - left + 1;
+          iconHeight = bottom - top + 1;
+          packet[4] = (width & 0xFFFF) | iconHeight << 16;
+          packet[2] =
+              (x & 0xFFFF) | (yWord + ((m_height - iconHeight) >> 1 << 16));
+          ADD_PRIM(orderingTable, packet);
+          packet += 5;
+          x += width + 1;
+          packet[1] = (icon->m_tpage & (GPU_TPAGE_MASK & ~GPU_DRAW_RATE)) |
+                      (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
+          packet[0] = 1 << GPU_TAG_LEN_SHIFT;
+          ADD_PRIM(orderingTable, packet);
+          packet += 2;
         }
       }
     next:
-      c = *s++;
-      if (c == 0) {
+      character = *cursor++;
+      if (character == 0) {
         break;
       }
     }
     {
-      u32 md = (s_mode & MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
-      u32 tp = m_tpage & 0x19F;
+      u32 rateBits = (s_mode & MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
+      u32 pageBits = m_tpage & (GPU_TPAGE_MASK & ~GPU_DRAW_RATE);
 
-      p[1] = (tp | md) | (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
+      packet[1] = (pageBits | rateBits) |
+                  (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
     }
-    p[0] = 0x01000000;
-    ADD_PRIM(ot, p);
-    p += 2;
-    gPacketNext = (u8 *)p;
+    packet[0] = 1 << GPU_TAG_LEN_SHIFT;
+    ADD_PRIM(orderingTable, packet);
+    packet += 2;
+    gPacketNext = (u8 *)packet;
   } else {
-    x0 = x;
+    startX = x;
   }
-  if (r) {
-    r->x = x0;
-    r->y = y;
-    r->w = x - x0;
-    r->h = h;
+  if (box) {
+    box->x = startX;
+    box->y = y;
+    box->w = x - startX;
+    box->h = height;
   }
 }
 
@@ -592,121 +607,121 @@ void Font::Draw(const char *text, int x, int y, RECT *r) {
  * the parameter (or CSE has the tests read the parameter), and the width then
  * skips $a1, which the parameter prefers. The loop is entered at its test, at
  * the bottom, as Font::Draw's (see there); the glyph through a pointer
- * to it (gl[k] adds the index first: 1 off). */
-int Font::TextWidth(const char *str) {
-  const char *s = str;
-  int w;
-  int c;
+ * to it (glyphs[i] adds the index first: 1 off). */
+int Font::TextWidth(const char *text) {
+  const char *cursor = text;
+  int width;
+  int character;
   int first;
   int last;
-  int sp;
+  int spacing;
   int space;
-  FontGlyph *gl;
+  FontGlyph *glyphs;
 
-  OPAQUE(s);
-  if (!s) {
+  OPAQUE(cursor);
+  if (!cursor) {
     return 0;
   }
-  if (!*s) {
+  if (!*cursor) {
     return 0;
   }
-  w = 0;
+  width = 0;
   space = m_space;
   first = m_first;
   last = first + m_count - 1;
-  gl = m_glyphs;
-  sp = m_spacing;
-  if (s_spacing != -1) {
-    sp = s_spacing;
+  glyphs = m_glyphs;
+  spacing = m_spacing;
+  if (s_spacing != FONT_DEFAULT) {
+    spacing = s_spacing;
   }
-  space += sp;
+  space += spacing;
   goto next;
   for (;;) {
-    if (c >= first && c <= last) {
-      FontGlyph *g = &gl[c - first];
+    if (character >= first && character <= last) {
+      FontGlyph *glyph = &glyphs[character - first];
 
-      w += sp;
-      w += g->m_width;
-    } else if (c == ' ') {
-      w += space;
-    } else if (c == CHAR_COLOUR) {
-      s += 3;
-    } else if (c == CHAR_ICON) {
-      VrmTexture *i = (VrmTexture *)Vrm::s_table[*s++]; // an icon
+      width += spacing;
+      width += glyph->m_width;
+    } else if (character == ' ') {
+      width += space;
+    } else if (character == CHAR_COLOUR) {
+      cursor += 3;
+    } else if (character == CHAR_ICON) {
+      VrmTexture *icon = (VrmTexture *)Vrm::s_table[*cursor++]; // an icon
 
-      w++;
-      w += i->m_u1 - i->m_u0;
+      width++;
+      width += icon->m_u1 - icon->m_u0;
     }
   next:
-    if ((c = *s++) == 0) {
+    if ((character = *cursor++) == 0) {
       break;
     }
   }
-  return w;
+  return width;
 }
 
 /* A character's place in the font's symbols. */
-int Font::ToSymbol(s8 c) {
-  if (c == '-') {
-    c = 0x5B;
-  } else if (c == '+') {
-    c = 0x5C;
-  } else if (c == ' ') {
-    c = 0x5D;
-  } else if (c == '0') {
-    c = 0x5E;
-  } else if (c == '1') {
-    c = 0x5F;
-  } else if (c == '2') {
-    c = 0x60;
-  } else if (c == '3') {
-    c = 0x61;
-  } else if (c == '4') {
-    c = 0x62;
-  } else if (c == '5') {
-    c = 0x63;
-  } else if (c == '6') {
-    c = 0x64;
-  } else if (c == '7') {
-    c = 0x65;
-  } else if (c == '8') {
-    c = 0x66;
-  } else if (c == '9') {
-    c = 0x67;
+int Font::ToSymbol(s8 character) {
+  if (character == '-') {
+    character = SYMBOL_MINUS;
+  } else if (character == '+') {
+    character = SYMBOL_PLUS;
+  } else if (character == ' ') {
+    character = SYMBOL_SPACE;
+  } else if (character == '0') {
+    character = SYMBOL_DIGITS;
+  } else if (character == '1') {
+    character = SYMBOL_DIGITS + 1;
+  } else if (character == '2') {
+    character = SYMBOL_DIGITS + 2;
+  } else if (character == '3') {
+    character = SYMBOL_DIGITS + 3;
+  } else if (character == '4') {
+    character = SYMBOL_DIGITS + 4;
+  } else if (character == '5') {
+    character = SYMBOL_DIGITS + 5;
+  } else if (character == '6') {
+    character = SYMBOL_DIGITS + 6;
+  } else if (character == '7') {
+    character = SYMBOL_DIGITS + 7;
+  } else if (character == '8') {
+    character = SYMBOL_DIGITS + 8;
+  } else if (character == '9') {
+    character = SYMBOL_DIGITS + 9;
   }
-  return c;
+  return character;
 }
 
 /* Back from the font's symbols. */
-int Font::FromSymbol(s8 c) {
-  if (c == 0x5B) {
-    c = '-';
-  } else if (c == 0x5C) {
-    c = '+';
-  } else if (c == 0x5D) {
-    c = ' ';
-  } else if (c == 0x5E) {
-    c = '0';
-  } else if (c == 0x5F) {
-    c = '1';
-  } else if (c == 0x60) {
-    c = '2';
-  } else if (c == 0x61) {
-    c = '3';
-  } else if (c == 0x62) {
-    c = '4';
-  } else if (c == 0x63) {
-    c = '5';
-  } else if (c == 0x64) {
-    c = '6';
-  } else if (c == 0x65) {
-    c = '7';
-  } else if (c == 0x66) {
-    c = '8';
-  } else if (c == 0x67) {
-    c = '9';
+int Font::FromSymbol(s8 character) {
+  if (character == SYMBOL_MINUS) {
+    character = '-';
+  } else if (character == SYMBOL_PLUS) {
+    character = '+';
+  } else if (character == SYMBOL_SPACE) {
+    character = ' ';
+  } else if (character == SYMBOL_DIGITS) {
+    character = '0';
+  } else if (character == SYMBOL_DIGITS + 1) {
+    character = '1';
+  } else if (character == SYMBOL_DIGITS + 2) {
+    character = '2';
+  } else if (character == SYMBOL_DIGITS + 3) {
+    character = '3';
+  } else if (character == SYMBOL_DIGITS + 4) {
+    character = '4';
+  } else if (character == SYMBOL_DIGITS + 5) {
+    character = '5';
+  } else if (character == SYMBOL_DIGITS + 6) {
+    character = '6';
+  } else if (character == SYMBOL_DIGITS + 7) {
+    character = '7';
+  } else if (character == SYMBOL_DIGITS + 8) {
+    character = '8';
+  } else if (character == SYMBOL_DIGITS + 9) {
+    character = '9';
   }
-  return c;
+  return character;
 }
 
 /* Up by 32 to past 128, then down by 32 to below 0. */
@@ -739,198 +754,200 @@ inline int OtBuffer::ClampEntry(int z) {
 // A constant fold can't move to the outside of an expression: an inline call.
 // Written plainly, (b << 16) | ((g << 8) | (GPU_SPRT << GPU_CODE_SHIFT)) | r
 // has the code ored into b << 16 first.
-static inline u32 NoFold(u32 k) { return k; }
+static inline u32 NoFold(u32 value) { return value; }
 
 // A sprite's colour and code from the mode's flags: Font::s_colour's three
 // bytes, or Font::s_grey's grey (by the flags' low bits, one or two of its
 // channels); GPU_SEMI_TRANS in the semi-transparent code
-inline void Font::SetSpriteColour(u32 *p) {
-  u8 m = s_mode;
+inline void Font::SetSpriteColour(u32 *packet) {
+  u8 mode = s_mode;
 
-  if (m & MODE_COLOUR) {
-    if (m & MODE_SEMI_TRANS) {
-      p[1] = (((u8 *)&s_colour)[2] << 16) |
-             ((((u8 *)&s_colour)[1] << 8) |
-              NoFold(((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT))) |
-             *(u8 *)&s_colour;
+  if (mode & MODE_COLOUR) {
+    if (mode & MODE_SEMI_TRANS) {
+      packet[1] = (((u8 *)&s_colour)[2] << 16) |
+                  ((((u8 *)&s_colour)[1] << 8) |
+                   NoFold(((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT))) |
+                  *(u8 *)&s_colour;
     } else {
-      p[1] =
+      packet[1] =
           (((u8 *)&s_colour)[2] << 16) |
           ((((u8 *)&s_colour)[1] << 8) | NoFold((GPU_SPRT << GPU_CODE_SHIFT))) |
           *(u8 *)&s_colour;
     }
-  } else if (m & MODE_SEMI_TRANS) {
-    p[1] = (s_grey << 16) |
-           ((s_grey << 8) |
-            NoFold(((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT))) |
-           s_grey;
+  } else if (mode & MODE_SEMI_TRANS) {
+    packet[1] = (s_grey << 16) |
+                ((s_grey << 8) |
+                 NoFold(((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT))) |
+                s_grey;
   } else {
-    switch (m & MODE_RATE_MASK) {
-    case 0:
-      p[1] = (s_grey << 16) |
-             ((s_grey << 8) | NoFold((GPU_SPRT << GPU_CODE_SHIFT))) | s_grey;
+    switch (mode & MODE_RATE_MASK) {
+    case GREY_ALL:
+      packet[1] = (s_grey << 16) |
+                  ((s_grey << 8) | NoFold((GPU_SPRT << GPU_CODE_SHIFT))) |
+                  s_grey;
       break;
-    case 1:
-      p[1] = (s_grey << 8) | (s_grey | NoFold((GPU_SPRT << GPU_CODE_SHIFT)));
+    case GREY_RED:
+      packet[1] =
+          (s_grey << 8) | (s_grey | NoFold((GPU_SPRT << GPU_CODE_SHIFT)));
       break;
-    case 2:
-      p[1] = (s_grey << 8) | NoFold((GPU_SPRT << GPU_CODE_SHIFT));
+    case GREY_GREEN:
+      packet[1] = (s_grey << 8) | NoFold((GPU_SPRT << GPU_CODE_SHIFT));
       break;
-    case 3:
-      p[1] = (s_grey << 16) | NoFold((GPU_SPRT << GPU_CODE_SHIFT));
+    case GREY_BLUE:
+      packet[1] = (s_grey << 16) | NoFold((GPU_SPRT << GPU_CODE_SHIFT));
       break;
     }
   }
 }
 
 /* A text in the font's fixed width ('W''s), each glyph centred in its cell,
- * aligned by s_flags's flags; the n-th character is the one being edited:
- * *a's choice put in the text
- * (*a set from it first unless *b is -1 or n), blinking when flag 0x8000 is
- * set. *b = n. */
-int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
-  int grey;
-  short cy;
-  int wd;
-  int pal;
+ * aligned by s_flags's flags; the editIndex-th character is the one being
+ * edited: *choice put in the text (*choice set from it first unless *lastEdited
+ * is -1 or editIndex), blinking with BLINK_EDITING. *lastEdited = editIndex. */
+int Font::DrawEditing(char *text, int x, int y, int editIndex, s8 *choice,
+                      int *lastEdited) {
+  int savedGrey;
+  short penY;
+  int cellWidth;
+  int palette;
   u8 prev = 0;
-  char *s;
-  short cx;
+  char *cursor;
+  short penX;
   short i;
-  int c;
-  FontGlyph *g;
+  int character;
+  FontGlyph *glyph;
 
-  pal = (s_palette != -1 ? s_palette : m_palette) << 16;
-  g = &m_glyphs['W' - m_first];
-  wd = g->m_width;
-  s = t;
+  palette = (s_palette != FONT_DEFAULT ? s_palette : m_palette) << 16;
+  glyph = &m_glyphs['W' - m_first];
+  cellWidth = glyph->m_width;
+  cursor = text;
 
   if (!s_flags) {
-    cx = x;
-    cy = y;
+    penX = x;
+    penY = y;
   } else {
-    short w = strlen(s) * wd;
-    int h;
+    short textWidth = strlen(cursor) * cellWidth;
+    int height;
     int flags;
 
-    cx = x;
-    cy = y;
+    penX = x;
+    penY = y;
     flags = s_flags;
-    h = m_height;
+    height = m_height;
     if (flags & (ANCHOR_X_MIDDLE | ANCHOR_X_RIGHT)) {
-      int d = w;
+      int offset = textWidth;
 
       if (flags & ANCHOR_X_MIDDLE) {
-        d = w >> 1;
+        offset = textWidth >> 1;
       }
-      cx -= d;
+      penX -= offset;
     }
-    if ((flags = s_flags) & 0x300) {
-      int d = h;
+    if ((flags = s_flags) & (ANCHOR_Y_MIDDLE | ANCHOR_Y_BOTTOM)) {
+      int offset = height;
 
       if (flags & ANCHOR_Y_MIDDLE) {
-        d >>= 1;
+        offset >>= 1;
       }
-      cy -= d;
+      penY -= offset;
     }
   }
   i = 0;
-  grey = s_grey;
-  while ((c = *s++) != 0) {
-    if (i == n) {
-      if (*b != -1 && *b != n) {
-        *a = Font::ToSymbol(c);
+  savedGrey = s_grey;
+  while ((character = *cursor++) != 0) {
+    if (i == editIndex) {
+      if (*lastEdited != -1 && *lastEdited != editIndex) {
+        *choice = Font::ToSymbol(character);
       }
-      c = (u8)FromSymbol(*a);
-      s[-1] = c;
+      character = (u8)FromSymbol(*choice);
+      cursor[-1] = character;
       if (s_flags & BLINK_EDITING) {
-        s_grey = s_blinkGrey + 0x40;
+        s_grey = s_blinkGrey + 0x40; // a quarter brighter
       }
     }
-    switch (c) {
+    switch (character) {
     case '\t':
     case '\n':
       break;
     case ' ':
       if (m_first <= ' ') {
-        u32 *p = (u32 *)gPacketNext;
+        u32 *packet = (u32 *)gPacketNext;
 
-        g = &m_glyphs[c - m_first];
+        glyph = &m_glyphs[character - m_first];
 
-        p[0] = 0x04000000;
-        SetSpriteColour(p);
-        p[3] = g->m_uv | pal;
-        p[4] = g->m_width | m_height << 16;
-        p[2] = ((cx - (g->m_width >> 1)) & 0xFFFF) | cy << 16;
+        packet[0] = 4 << GPU_TAG_LEN_SHIFT;
+        SetSpriteColour(packet);
+        packet[3] = glyph->m_uv | palette;
+        packet[4] = glyph->m_width | m_height << 16;
+        packet[2] = ((penX - (glyph->m_width >> 1)) & 0xFFFF) | penY << 16;
         ADD_PRIM(gOt + OtBuffer::ClampEntry(1), gPacketNext);
         i++;
         gPacketNext += 5 * 4;
-        cx += m_spacing + wd;
+        penX += m_spacing + cellWidth;
       } else {
         i++;
-        cx += m_space;
+        penX += m_space;
       }
       break;
     default: {
-      u8 k = c - m_first;
+      u8 glyphIndex = character - m_first;
 
-      if (k < m_count) {
-        u32 *p;
+      if (glyphIndex < m_count) {
+        u32 *packet;
 
         if (m_pairs) {
           if (m_kern) {
             int table = ((m_count * m_count) & ~3) + 4; // its size in bytes
 
             if (prev) {
-              s8 *kt = m_kerns;
+              s8 *kerns = m_kerns;
 
-              cx += kt[prev - m_first + m_count * k];
+              penX += kerns[prev - m_first + m_count * glyphIndex];
             }
-            g = &m_glyphs[k] + (table >> 2);
+            glyph = &m_glyphs[glyphIndex] + (table >> 2);
           } else {
             if (prev) {
-              cx += KernPair(prev, c);
+              penX += KernPair(prev, character);
             }
-            g = &m_glyphs[k] + m_pairs;
+            glyph = &m_glyphs[glyphIndex] + m_pairs;
           }
         } else {
-          g = &m_glyphs[k];
+          glyph = &m_glyphs[glyphIndex];
         }
-        p = (u32 *)gPacketNext;
-        p[0] = 0x04000000;
-        SetSpriteColour(p);
-        p[3] = g->m_uv | pal;
-        p[4] = g->m_width | m_height << 16;
-        p[2] = ((cx - (g->m_width >> 1)) & 0xFFFF) | cy << 16;
+        packet = (u32 *)gPacketNext;
+        packet[0] = 4 << GPU_TAG_LEN_SHIFT;
+        SetSpriteColour(packet);
+        packet[3] = glyph->m_uv | palette;
+        packet[4] = glyph->m_width | m_height << 16;
+        packet[2] = ((penX - (glyph->m_width >> 1)) & 0xFFFF) | penY << 16;
         ADD_PRIM(gOt + OtBuffer::ClampEntry(1), gPacketNext);
         i++;
         gPacketNext += 5 * 4;
-        cx += m_spacing + wd;
+        penX += m_spacing + cellWidth;
       }
-      prev = c;
+      prev = character;
     }
     }
-    s_grey = grey;
+    s_grey = savedGrey;
   }
   m_tpage &= ~GPU_DRAW_RATE;
   m_tpage |= (s_mode & MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
   {
-    u32 *p = (u32 *)gPacketNext;
-    int len;
+    u32 *packet = (u32 *)gPacketNext;
+    int otLength;
     int z;
 
-    p[0] = 0x01000000;
-    p[1] =
-        (m_tpage & 0x1FF) | (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
-    len = gOtBuffer->m_len;
+    packet[0] = 1 << GPU_TAG_LEN_SHIFT;
+    packet[1] = (m_tpage & GPU_TPAGE_MASK) |
+                (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
+    otLength = gOtBuffer->m_len;
     z = 1;
-    if (!(len > z)) {
-      z = len - 1;
+    if (!(otLength > z)) {
+      z = otLength - 1;
     }
     ADD_PRIM(gOt + z, gPacketNext);
     gPacketNext += 2 * 4;
   }
-  *b = n;
+  *lastEdited = editIndex;
   return 1;
 }
 
@@ -938,54 +955,57 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
 // switch on an unsigned value and a third empty case, which keeps GCC from
 // dropping the empty case 0x1000; the four arguments are passed through to
 // Font::DrawKerned
-int Font::DrawText(const char *t, int x, int y) {
-  int r;
+int Font::DrawText(const char *text, int x, int y) {
+  int size;
 
   s_box.w = 0;
   s_box.h = 0;
   s_box.x = 0;
   s_box.y = 0;
-  r = 0;
+  size = 0;
   switch ((u32)(s_flags & DRAWER_MASK)) {
   case DRAWER_KERNED:
-    r = DrawKerned(t, x, y);
+    size = DrawKerned(text, x, y);
     break;
-  case 0x1000:
+  case 0x1000: // drawers 1 and 2: none in this build
     break;
   case 0x2000:
     break;
   }
-  return r;
+  return size;
 }
 
 /* The colour from the mode's flags. */
 void Font::SetColour(void) {
-  u8 f = s_mode;
-  int c = s_colour;
+  u8 mode = s_mode;
+  int colour = s_colour;
 
-  if (f & MODE_COLOUR) {
-    c &= (f & MODE_SEMI_TRANS) ? 0x2FFFFFF : 0xFFFFFF;
-  } else if (f & MODE_SEMI_TRANS) {
-    c = ((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) | (s_grey << 16) |
-        (s_grey << 8) | s_grey;
+  if (mode & MODE_COLOUR) {
+    // The colour, and the semi-transparent code bit with MODE_SEMI_TRANS
+    colour &= (mode & MODE_SEMI_TRANS)
+                  ? (GPU_SEMI_TRANS << GPU_CODE_SHIFT) | 0xFFFFFF
+                  : 0xFFFFFF;
+  } else if (mode & MODE_SEMI_TRANS) {
+    colour = ((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) | (s_grey << 16) |
+             (s_grey << 8) | s_grey;
   } else {
-    f &= MODE_RATE_MASK;
-    switch (f) {
-    case 0:
-      c = (s_grey << 16) | (s_grey << 8) | s_grey;
+    mode &= MODE_RATE_MASK;
+    switch (mode) {
+    case GREY_ALL:
+      colour = (s_grey << 16) | (s_grey << 8) | s_grey;
       break;
-    case 1:
-      c = s_grey;
+    case GREY_RED:
+      colour = s_grey;
       break;
-    case 2:
-      c = s_grey << 8;
+    case GREY_GREEN:
+      colour = s_grey << 8;
       break;
-    case 3:
-      c = s_grey << 16;
+    case GREY_BLUE:
+      colour = s_grey << 16;
       break;
     }
   }
-  s_primColour = c;
+  s_primColour = colour;
 }
 
 KeyTable::KeyTable() {
@@ -1012,25 +1032,25 @@ void KeyTable::Free() {
   m_count = 0;
 }
 
-void KeyTable::Alloc(int n) {
-  if (n > 0) {
-    m_keys = new Font *[n];
-    m_values = new int[n];
+void KeyTable::Alloc(int count) {
+  if (count > 0) {
+    m_keys = new Font *[count];
+    m_values = new int[count];
     if (m_keys) {
-      memset(m_keys, 0, n * 4);
-      m_count = n;
+      memset(m_keys, 0, count * sizeof(Font *));
+      m_count = count;
     }
   }
 }
 
-int KeyTable::Add(Font *k, int v) {
+int KeyTable::Add(Font *key, int value) {
   int i;
 
-  Find(k);
+  Find(key);
   i = FirstFree();
   if (i != -1) {
-    m_keys[i] = k;
-    m_values[i] = v;
+    m_keys[i] = key;
+    m_values[i] = value;
   }
   return i;
 }
