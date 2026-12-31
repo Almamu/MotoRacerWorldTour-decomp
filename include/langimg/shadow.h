@@ -16,6 +16,11 @@
 #include "langimg/vector.h"
 #include <libgte.h>
 
+// A shadow's mesh: a grid of SHADOW_GRID_SIZE by SHADOW_GRID_SIZE quads
+#define SHADOW_GRID_SIZE 2
+#define SHADOW_GRID_QUADS 4
+#define SHADOW_GRID_POINTS 9
+
 // A shadow (0x74 bytes)
 struct Shadow {
   Matrix m_mat;     // where it is, turned to the heading
@@ -23,22 +28,23 @@ struct Shadow {
   ModelMesh m_mesh; // 0x40: its points (SVECTORs) and quads (ShadowQuads)
   int m_visible[2]; // 0x6C: seen by each player's screen
 
-  // Made at p in grey n (its mesh; 0 when out of memory), its mesh freed,
-  // placed at p unturned, turned to m and sized to the box lo..hi when a screen
-  // sees it, its points set on the ground, drawn for screen i
-  int Init(Vector3 *p, int n);
+  // Made at pos in grey (its mesh; 0 when out of memory), its mesh freed,
+  // placed at pos unturned, turned to place and sized to the box
+  // boxMin..boxMax when a screen sees it, its points set on the ground, drawn
+  // for a player's screen
+  int Init(Vector3 *pos, int grey);
   void Free();
-  void Place(Vector3 *p);
-  void Update(Matrix *m, Vector3 *lo, Vector3 *hi);
+  void Place(Vector3 *pos);
+  void Update(Matrix *place, Vector3 *boxMin, Vector3 *boxMax);
   void FitGround();
-  void Draw(int i);
+  void Draw(int player);
   // Its quads and points, as its mesh keeps them
   MeshFace *Quads() { return (MeshFace *)m_mesh.m_faces; }
   SVector *Points() { return m_mesh.m_points; }
 
 private:
-  // Place's body: its matrix unturned, at p (racepanel.cpp)
-  void UnturnedAt(Vector3 *p);
+  // Place's body: its matrix unturned, at pos (racepanel.cpp)
+  void UnturnedAt(Vector3 *pos);
 };
 
 // Its quads and points as new[] makes them (their constructors empty, as the

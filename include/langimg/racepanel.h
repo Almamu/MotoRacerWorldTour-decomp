@@ -25,6 +25,8 @@ struct RacePanelText {
 };
 
 // The panel's strings (0x110 bytes)
+#define RACE_PANEL_ROWS 2 // a row each player
+
 struct RacePanel {
   char m_times[3][2][16]; // 0x00: each row's three lap times (a colour, then
                           // the time at 4)
@@ -44,23 +46,23 @@ struct RacePanel {
   u8 m_unused108[8]; // only cleared (RacePanel::Clear)
 
   void Clear();
-  void Setup(CModuleMr3 *m); // its texts, the racers and laps
-  void SetRacers(CModuleMr3 *m);
-  void SetBest(CModuleMr3 *m);
-  int SetTopSpeed(RaceEntry *e); // 1 if past the track's limit
-  // Row row's three lap times around the k-th (the k-th highlighted), of the
-  // entry f
-  void SetLapTimes(int row, Race *r, int k, int f);
-  void SetPlace(int row, Race *r, int flag, int col);
-  void SetSpeed(int row, RaceEntry *e, int mode);
-  void SetIcon(int row, RaceEntry *e, CModuleMr3 *m, int f);
-  void SetLap(int row, int v, int max);
-  void SetLapTime(Race *r);               // coloured by how fast
-  void UpdateRow(int row, CModuleMr3 *m); // for the rider shown
+  void Setup(CModuleMr3 *module); // its texts, the racers and laps
+  void SetRacers(CModuleMr3 *module);
+  void SetBest(CModuleMr3 *module);
+  int SetTopSpeed(RaceEntry *entry); // 1 if past the track's limit
+  // Row row's three lap times around the lap-th (it highlighted), of the
+  // entry
+  void SetLapTimes(int row, Race *run, int lap, int entry);
+  void SetPlace(int row, Race *race, int progress, int entry);
+  void SetSpeed(int row, RaceEntry *entry, int kind);
+  void SetIcon(int row, RaceEntry *entry, CModuleMr3 *module, int lap);
+  void SetLap(int row, int lap, int max);
+  void SetLapTime(Race *run);                  // coloured by how fast
+  void UpdateRow(int row, CModuleMr3 *module); // for the rider shown
 
   // The speed's units set (gGameState's), and the level's panel's rows' units'
   // text
-  static void SetUnits(int i);
+  static void SetUnits(int units);
   // The race HUD's four fonts (gRaceFont0) from Vrm::s_table
   static void InitFonts();
 

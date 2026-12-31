@@ -148,6 +148,10 @@ struct KernSpan {
   u8 m_char;
   s8 m_kern;
 };
+#define KERN_FIRST_CHAR ' ' // the first character with spans
+#define KERN_LAST_CHAR 224  // the last one kerned
+#define KERN_OUTSIDE 3      // the kerning past KERN_LAST_CHAR
+
 struct KernTable {
   u8 m_header[0x30]; // its name at 4 (read as a NameItem's)
   u8 *m_counts;      // each first character's spans

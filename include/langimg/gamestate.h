@@ -254,6 +254,8 @@ typedef struct Seat {
 // What a save holds: GameState's first bytes, up to m_records' end
 #define GAME_STATE_SAVE_SIZE 0x15AC
 
+#define GAME_TRACK_IDS 18 // every track's id (m_track, m_records)
+
 // The game's state (0x1744 bytes)
 struct GameState {
   // The game mode (m_mode; GameSettings::m_gameMode, cardpages.cpp's

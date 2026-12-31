@@ -169,14 +169,17 @@ struct HudLayout {
 };
 
 // The layouts, by the race mode's bit, the race's kind (9) and the player (2)
+#define HUD_LAYOUT_KINDS 9   // the race's kinds
+#define HUD_LAYOUT_PLAYERS 2 // and players
+
 struct HudLayoutList {
   HudLayout **m_layouts;
   int m_unused04; // nothing reads or writes it as a field
   int m_unused08; // nothing reads or writes it as a field
 
-  // A layout's index and the layout for the race mode x, kind b and player c
-  int Index(int x, int b, int c);
-  HudLayout *Find(int x, int b, int c);
+  // A layout's index and the layout for the race mode, kind and player
+  int Index(int mode, int kind, int player);
+  HudLayout *Find(int mode, int kind, int player);
 };
 
 // What the HUD is drawn for (gHudContext; HudContext::Set)
