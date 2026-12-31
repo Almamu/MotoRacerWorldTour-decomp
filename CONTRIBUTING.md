@@ -151,6 +151,12 @@ state, a mode, a flag bit, an error code, a table's size. Name it.
 - Keep a field's type as it is: an enum constant is compared with or
   stored in the field (a `u16 m_op` stays `u16`), so the layout and the
   loads don't change.
+- A value in an internal scale is written in the unit a person thinks in,
+  through include/langimg/units.h's conversions: `FIXED(0.7)` (4.12 fixed
+  point), `DEGREES(90)`, `REVS(1.0)`, `KMH(72)`, `SECONDS(4)`. Each folds
+  to the same constant; use one only where it gives the value exactly, and
+  add a new scale there (one header), with a comment on where in the code
+  its scale comes from.
 - Names come from what the code does with the value. If its meaning
   isn't clear, leave the number and say what's known in a comment.
 
