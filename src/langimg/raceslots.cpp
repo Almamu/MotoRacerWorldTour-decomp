@@ -471,7 +471,8 @@ int Race::ChooseTrack() {
       gGameState.m_bike = 0;
       gGameState.m_aiSkill = 0;
     }
-    gGameState.m_laps = TrackList::Get()->m_tracks[gGameState.m_track].m_laps;
+    gGameState.m_laps =
+        Singleton<TrackList>::Get()->m_tracks[gGameState.m_track].m_laps;
   } else if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE) {
     SeriesRace *seriesRace = &gSeriesTable->m_races[gGameState.m_seriesEntry];
 
@@ -518,7 +519,8 @@ int Race::ChooseTrack() {
     if (gGameState.m_mode == GameState::MODE_TRAINING_SHADOW) {
       gGameState.m_laps = 1;
     } else {
-      gGameState.m_laps = TrackList::Get()->m_tracks[gGameState.m_track].m_laps;
+      gGameState.m_laps =
+          Singleton<TrackList>::Get()->m_tracks[gGameState.m_track].m_laps;
     }
     // the two players' bikes into the seats
     n = 1;

@@ -124,7 +124,7 @@ void CModuleMr3::DrawPoints(int player, RaceEntry *entry) {
     IntToStr(buf, entry->m_pointsToAdd);
     gRaceFont0[1]->Draw(buf, x, y, &drawn);
   }
-  TrickMsg::Get()->Draw(player, entry);
+  Singleton<TrickMsg>::Get()->Draw(player, entry);
 }
 
 // The table row read through one pointer bumped between its two words keeps GCC
@@ -221,7 +221,7 @@ void CModuleMr3::MarkCells(WorldCell **z, int n) {
     WorldCell *cell = *z;
     int count;
     Cobjet **object;
-    if (test && !TrackVis::Get()->Cell(cell)) {
+    if (test && !Singleton<TrackVis>::Get()->Cell(cell)) {
       *z = 0;
       continue;
     }
@@ -299,7 +299,7 @@ void CModuleMr3::DrawView(int i) {
   Matrix view;
   Matrix rotation;
 
-  TrackVis::Get()->SetPlayer(i);
+  Singleton<TrackVis>::Get()->SetPlayer(i);
   view = gCamera->m_inverse.RotationY();
   rotation = view;
   {
@@ -657,22 +657,22 @@ int CModuleMr3::Frame() {
         SPAD_STACK(0x1F8003F8);
         ((Traffic *)m_traffic)->Update(m_track);
         SPAD_STACK_END();
-        if (RaceGap::Get()) {
+        if (Singleton<RaceGap>::Get()) {
           int k;
 
           k = two;
           do {
-            RaceGap::Get()->Slide(k);
+            Singleton<RaceGap>::Get()->Slide(k);
           } while (--k >= 0);
         }
-        if (TrickMsg::Get()) {
+        if (Singleton<TrickMsg>::Get()) {
           int k;
 
           k = two;
           do {
             RaceEntry *entry = m_race->EntryAt(m_playerEntry[k]);
 
-            TrickMsg::Get()->Update(k, entry);
+            Singleton<TrickMsg>::Get()->Update(k, entry);
           } while (--k >= 0);
         }
         if (two) {
@@ -680,8 +680,8 @@ int CModuleMr3::Frame() {
 
           if (b) {
             b->m_bike->GetPlace(&placeKind, &place);
-            TrackVis::Get()->SetPlayer(1);
-            TrackVis::Get()->Follow(place);
+            Singleton<TrackVis>::Get()->SetPlayer(1);
+            Singleton<TrackVis>::Get()->Follow(place);
           }
         }
         {
@@ -692,8 +692,8 @@ int CModuleMr3::Frame() {
             if (placeKind) {
               place = 0;
             }
-            TrackVis::Get()->SetPlayer(0);
-            TrackVis::Get()->Follow(place);
+            Singleton<TrackVis>::Get()->SetPlayer(0);
+            Singleton<TrackVis>::Get()->Follow(place);
           }
         }
       }

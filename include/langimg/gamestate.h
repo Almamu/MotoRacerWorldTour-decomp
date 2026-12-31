@@ -17,6 +17,7 @@
 
 #include "common.h"
 #include "langimg/motor.h"
+#include "langimg/singleton.h"
 
 #define RECORD_NAME_LENGTH 4 // Record::m_name's size: three initials, the end
 
@@ -478,11 +479,10 @@ struct TrackList {
   int m_count; // TRACK_LIST_COUNT when the file is the expected one
   TrackInfo *m_tracks;
 
-  // The data file's (bound by Database::Load)
-  static TrackList *Get() { return s_instance; }
-
 private:
   friend struct Database;
+  friend struct Singleton<TrackList>;
+  // The data file's (bound by Database::Load)
   static TrackList *s_instance;
 };
 
@@ -497,10 +497,9 @@ struct BootInfo {
     u8 m_languageB; // its low byte (chunk_70b reads it so)
   };
 
-  // At 0x80010000, where the boot executable leaves it
-  static BootInfo *Get() { return s_instance; }
-
 private:
+  friend struct Singleton<BootInfo>;
+  // At 0x80010000, where the boot executable leaves it
   static BootInfo *s_instance;
 };
 // [0]: the language when the boot executable hasn't run (database.cpp's; the

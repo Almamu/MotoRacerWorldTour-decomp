@@ -10442,14 +10442,14 @@ its differences are in its own loop.
 A global's load as a method call's object (`gRaceGap->Place(i, f,
 gDisplay->m_screens.Get(m_hudScreen[i]), c)`) is scheduled after the other
 arguments, calls included; the inline getter that replaces it
-(`RaceGap::Get()->Place(...)`, #1887) is expanded first, so its pseudo lives
+(`Singleton<RaceGap>::Get()->Place(...)`, #1887) is expanded first, so its pseudo lives
 across the argument's call and takes a saved register: CModuleMr3::Draw grew
 two instructions with `$s2` to `$s5` renumbered, and CModuleMr3::Frame's
-`TrickMsg::Get()` test took `$v0` for `$a0`. The argument in a temporary of
+`Singleton<TrickMsg>::Get()` test took `$v0` for `$a0`. The argument in a temporary of
 its own, then the call (`Screen *w = gDisplay->m_screens.Get(...);
-RaceGap::Get()->Place(i, f, w, c);`, and Frame's `RaceEntry *e`), gives the
+Singleton<RaceGap>::Get()->Place(i, f, w, c);`, and Frame's `RaceEntry *e`), gives the
 original's code. A getter whose call has no call among its arguments
-(`SkidMarks::Get()->Draw()`, `RacePanel::Get()->UpdateRow(-1, this)`) needs
+(`Singleton<SkidMarks>::Get()->Draw()`, `Singleton<RacePanel>::Get()->UpdateRow(-1, this)`) needs
 nothing.
 
 ### Asm loads from a constant address: grouping them picks the registers

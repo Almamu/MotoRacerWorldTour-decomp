@@ -8,6 +8,7 @@
 #include "langimg/motor.h"
 #include "langimg/picture.h"
 #include "langimg/scene.h"
+#include "langimg/singleton.h"
 #include <libgpu.h>
 
 // The menus' own pages (chunks 69-71): the code the menus' scene binds by name
@@ -58,7 +59,7 @@ struct MenuVarBuf {
 
 // The STAND (the pits), BDVITESSE (the gearing's speed graph) and CURVE (the
 // engine's power curve, chunk_68b) pages' data (their ScenePage::m_data,
-// StandPage::Get())
+// Singleton<StandPage>::Get())
 struct StandPage {
   // m_measureTexts' lines (ShowStats)
   enum {
@@ -161,11 +162,10 @@ struct StandPage {
   static int CurveEase(int position, int from, int to, int fromValue,
                        int toValue);
 
-  // The menu's (made by the SDF file's load, bound by CModuleMenu::Start)
-  static StandPage *Get() { return s_instance; }
-
 private:
   friend struct CModuleMenu;
+  friend struct Singleton<StandPage>;
+  // The menu's (made by the SDF file's load, bound by CModuleMenu::Start)
   static StandPage *s_instance;
 };
 
@@ -186,9 +186,10 @@ private:
 #define CONFIG_PAGE_LAST_ANALOG_LAYOUT 6
 #define CONFIG_PAGE_VIBRATION_FRAMES 5 // a VIB action's
 
-// The CONFIGURATION page's data (its ScenePage::m_data, ConfigPage::Get()): the
-// pad buttons' images (ConfigPage::SetImages), the objects showing each
-// player's buttons, pad and vibration, and its pad's type
+// The CONFIGURATION page's data (its ScenePage::m_data,
+// Singleton<ConfigPage>::Get()): the pad buttons' images
+// (ConfigPage::SetImages), the objects showing each player's buttons, pad and
+// vibration, and its pad's type
 struct ConfigPage {
   // The pads' types (m_padTypes: the input's, the high nibble of the pad's
   // data)
@@ -218,18 +219,17 @@ struct ConfigPage {
   static void ActionVib(Scene *scene, int unused, Widget *widget);
   static void PadTypeKey(Ev *event, CModule *module, ScenePlayer *player);
 
-  // The menu's (made by the SDF file's load, bound by CModuleMenu::Start)
-  static ConfigPage *Get() { return s_instance; }
-
 private:
   friend struct CModuleMenu;
+  friend struct Singleton<ConfigPage>;
+  // The menu's (made by the SDF file's load, bound by CModuleMenu::Start)
   static ConfigPage *s_instance;
 };
 
 // The WORLD pages' data (and the SR pages', the DRAGSTER, TRIAL and TRAFFIC
-// pages'; WorldPage::Get(), 0x144 bytes, made by CModuleMenu::Start): pictures
-// drawn in pairs of frames, from four tables of 18 VRM textures, a work buffer
-// and two VRAM places
+// pages'; Singleton<WorldPage>::Get(), 0x144 bytes, made by
+// CModuleMenu::Start): pictures drawn in pairs of frames, from four tables of
+// 18 VRM textures, a work buffer and two VRAM places
 #define WORLD_PICTURE_COUNT 18 // WorldPage's tables'
 #define WORLD_WORK_SIZE 0x2400 // WorldPage::m_work's
 struct WorldPage {
@@ -255,11 +255,10 @@ struct WorldPage {
   static void TrialOpen(Scene *scene, int);
   static void TrafficOpen(Scene *scene, int);
 
-  // The menu's (CModuleMenu::Start's, freed by CModuleMenu::Destroy)
-  static WorldPage *Get() { return s_instance; }
-
 private:
   friend struct CModuleMenu;
+  friend struct Singleton<WorldPage>;
+  // The menu's (CModuleMenu::Start's, freed by CModuleMenu::Destroy)
   static WorldPage *s_instance;
 };
 // The track pages' data (chunk_70b's): made and freed by CModuleMenu::Start and

@@ -2,15 +2,16 @@
 #define LANGIMG_RACEHUD_H
 
 // chunk_57's parts of the race HUD, two players' each: the time gap to the
-// racer ahead or behind (RaceGap::Get()), the tricks' messages
-// (TrickMsg::Get()), both objects of the level's SDF; the layouts of labels
-// picked by the race's mode and kind (gHudLayouts, chunk_56's
+// racer ahead or behind (Singleton<RaceGap>::Get()), the tricks' messages
+// (Singleton<TrickMsg>::Get()), both objects of the level's SDF; the layouts of
+// labels picked by the race's mode and kind (gHudLayouts, chunk_56's
 // HudLayoutList::Find) and what they're drawn for (gHudContext). RaceGap and
 // TrickMsg are placeholder names.
 
 #include "common.h"
 #include "langimg/race.h"
 #include "langimg/screen.h"
+#include "langimg/singleton.h"
 #include "langimg/vrm.h"
 
 // The gap's time for each player (0x64 bytes): where it slides from and to,
@@ -36,11 +37,10 @@ struct RaceGap {
   void Draw(int player);
   void Clear(int player);
 
-  // The level's, or 0 (an SDF object, bound by RaceSlots::Load)
-  static RaceGap *Get() { return s_instance; }
-
 private:
   friend struct RaceSlots;
+  friend struct Singleton<RaceGap>;
+  // The level's, or 0 (an SDF object, bound by RaceSlots::Load)
   static RaceGap *s_instance;
 };
 
@@ -88,11 +88,10 @@ struct TrickMsg {
   // The third argument, which chunk_33 passes (its entry), isn't read
   int Draw(int player, RaceEntry *unused);
 
-  // The level's, or 0 (an SDF object, bound by RaceSlots::Load)
-  static TrickMsg *Get() { return s_instance; }
-
 private:
   friend struct RaceSlots;
+  friend struct Singleton<TrickMsg>;
+  // The level's, or 0 (an SDF object, bound by RaceSlots::Load)
   static TrickMsg *s_instance;
 };
 

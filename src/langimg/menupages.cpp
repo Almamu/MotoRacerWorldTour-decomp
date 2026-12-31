@@ -474,9 +474,9 @@ void StandPage::Open(Scene *scene, int) {
   if (!stand->m_motor) {
     Motor *motor = stand->m_motors;
     int bank =
-        bankTable
-            .m_byClass[TrackList::Get()->m_tracks[gGameState.m_track].m_class -
-                       1];
+        bankTable.m_byClass
+            [Singleton<TrackList>::Get()->m_tracks[gGameState.m_track].m_class -
+             1];
 
     stand->m_bankWord = bank;
     motor += gGameState.m_p1Bike + gGameState.m_bike * 8 + bank * 16;
@@ -580,9 +580,9 @@ void WorldPage::SrChampPreOpen(Scene *scene, int) {
     menuVars->m_curSelectTrack = world->m_next = gGameState.m_track;
     world->m_shown = -1;
     menuVars->m_nMotos =
-        bankTable
-            .m_byClass[TrackList::Get()->m_tracks[gGameState.m_track].m_class -
-                       1];
+        bankTable.m_byClass
+            [Singleton<TrackList>::Get()->m_tracks[gGameState.m_track].m_class -
+             1];
     champ = Championship::Current();
     progress = ChampProgress::Current();
     stage = champ->m_stages + progress->m_stage;
@@ -612,9 +612,9 @@ void WorldPage::SrSinglePreOpen(Scene *scene, int) {
     menuVars->m_curSelectTrack = world->m_next = gGameState.m_track;
     world->m_shown = -1;
     menuVars->m_nMotos =
-        bankTable
-            .m_byClass[TrackList::Get()->m_tracks[gGameState.m_track].m_class -
-                       1];
+        bankTable.m_byClass
+            [Singleton<TrackList>::Get()->m_tracks[gGameState.m_track].m_class -
+             1];
     menuVars->m_curSelectTrack = world->m_next = gGameState.m_track;
     menuVars->m_nMotosType = gGameState.m_bike + menuVars->m_nMotos * 2;
   }
@@ -1081,17 +1081,17 @@ void CModuleGameMenu::BindingsFree(void) {
 SceneNamed gMenuData[15] = {
     {"MOTOS", gMotosPage},
     {"MOTOS2", gMotos2Page},
-    {"WORLD", WorldPage::Get()},
+    {"WORLD", Singleton<WorldPage>::Get()},
     {"LOAD", gLoadPage},
     {"SAVE", gSavePage},
-    {"CONFIGURATION", ConfigPage::Get()},
-    {"BDVITESSE", StandPage::Get()},
-    {"CURVE", StandPage::Get()},
-    {"STAND", StandPage::Get()},
+    {"CONFIGURATION", Singleton<ConfigPage>::Get()},
+    {"BDVITESSE", Singleton<StandPage>::Get()},
+    {"CURVE", Singleton<StandPage>::Get()},
+    {"STAND", Singleton<StandPage>::Get()},
     {"LECTURE", gLoadPage},
-    {"SRCHAMP", WorldPage::Get()},
-    {"SRSINGLE", WorldPage::Get()},
-    {"DRAGSTER", WorldPage::Get()},
-    {"TRIAL", WorldPage::Get()},
-    {"TRAFFIC", WorldPage::Get()},
+    {"SRCHAMP", Singleton<WorldPage>::Get()},
+    {"SRSINGLE", Singleton<WorldPage>::Get()},
+    {"DRAGSTER", Singleton<WorldPage>::Get()},
+    {"TRIAL", Singleton<WorldPage>::Get()},
+    {"TRAFFIC", Singleton<WorldPage>::Get()},
 };

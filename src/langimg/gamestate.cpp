@@ -70,7 +70,8 @@ MotorSetup *GameState::CurrentSetup() {
   } else {
     // the block by the track's class (TrackInfo::m_class, 1 to 3)
     int blockByClass[3] = {2, 1, 0};
-    int block = blockByClass[TrackList::Get()->m_tracks[track].m_class - 1];
+    int block =
+        blockByClass[Singleton<TrackList>::Get()->m_tracks[track].m_class - 1];
 
     setup = &m_setups[m_p1Bike + m_bike * GAME_CLASS_BIKES +
                       block * GAME_SETUPS_PER_BANK];

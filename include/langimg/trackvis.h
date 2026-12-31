@@ -9,6 +9,7 @@
 // TrackVis is a placeholder name.
 
 #include "common.h"
+#include "langimg/singleton.h"
 
 struct WorldCell;
 
@@ -56,11 +57,10 @@ struct TrackVis {
   void Follow(int v);
   int Cell(WorldCell *c); // the map's cell at a world cell's place
 
-  // The level's (an SDF variable, bound by RaceSlots::Load)
-  static TrackVis *Get() { return s_instance; }
-
 private:
   friend struct RaceSlots;
+  friend struct Singleton<TrackVis>;
+  // The level's (an SDF variable, bound by RaceSlots::Load)
   static TrackVis *s_instance;
 };
 

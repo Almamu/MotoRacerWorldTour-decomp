@@ -2,13 +2,14 @@
 #define LANGIMG_RACEPANEL_H
 
 // chunk_56's race panel: the texts the race's HUD shows (its strings are in
-// the level's SDF, whose variable RacePanel::Get() points at), one row for
-// each player: its lap, place, lap times, speed and an icon, and the race's
-// lap time, best lap, racers and laps. A colour is a code 1 and its three
-// bytes before the text, 2 a sprite. Chunks 32, 34, 36c and 37 fill it as
+// the level's SDF, whose variable Singleton<RacePanel>::Get() points at), one
+// row for each player: its lap, place, lap times, speed and an icon, and the
+// race's lap time, best lap, racers and laps. A colour is a code 1 and its
+// three bytes before the text, 2 a sprite. Chunks 32, 34, 36c and 37 fill it as
 // the race goes. RacePanel is a placeholder name.
 
 #include "common.h"
+#include "langimg/singleton.h"
 
 struct Font;
 struct RaceEntry;
@@ -66,11 +67,10 @@ struct RacePanel {
   // The race HUD's four fonts (gRaceFont0) from Vrm::s_table
   static void InitFonts();
 
-  // The level's (an SDF variable, bound by RaceSlots::Load)
-  static RacePanel *Get() { return s_instance; }
-
 private:
   friend struct RaceSlots;
+  friend struct Singleton<RacePanel>;
+  // The level's (an SDF variable, bound by RaceSlots::Load)
   static RacePanel *s_instance;
 };
 
@@ -81,11 +81,10 @@ struct HudUnits {
   char *m_title;  // "Best speed"; nothing reads it
   int m_units[2]; // 0x08: by gGameState.m_settings.m_speedUnits
 
-  // The level's (an SDF variable, bound by RaceSlots::Load)
-  static HudUnits *Get() { return s_instance; }
-
 private:
   friend struct RaceSlots;
+  friend struct Singleton<HudUnits>;
+  // The level's (an SDF variable, bound by RaceSlots::Load)
   static HudUnits *s_instance;
 };
 

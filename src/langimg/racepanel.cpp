@@ -84,8 +84,10 @@ void RacePanel::InitFonts() {
 
 void RacePanel::SetUnits(int units) {
   gGameState.m_settings.m_speedUnits = units;
-  RacePanel::Get()->m_units[0] = HudUnits::Get()->m_units[units];
-  RacePanel::Get()->m_units[1] = HudUnits::Get()->m_units[units];
+  Singleton<RacePanel>::Get()->m_units[0] =
+      Singleton<HudUnits>::Get()->m_units[units];
+  Singleton<RacePanel>::Get()->m_units[1] =
+      Singleton<HudUnits>::Get()->m_units[units];
 }
 
 // A rectangle's four values set, as setRECT does
