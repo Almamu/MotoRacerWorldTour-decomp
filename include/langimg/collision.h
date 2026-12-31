@@ -96,6 +96,8 @@ struct CollPos {
   // Its constructor (made with no face) and destructor (chunk_04)
   CollPos();
   ~CollPos();
+  // s's face, last face and position copied, not its side plane (bike.cpp's)
+  inline void CopyPosition(CollPos *s);
 
   // The position walked to v from its face, through the neighbours (10 steps at
   // most): clamped onto a wall, whose edge it returns

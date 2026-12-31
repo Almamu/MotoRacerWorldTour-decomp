@@ -420,7 +420,7 @@ langimg.raceframe_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$
 # A file not listed reaches none.
 langimg.cobjet_SMALL := gCobjetAngleLast,gCobjetMatrixDepth,__sngCobjetAngles
 langimg.frustum_SMALL := gBlinkTime,__sngFrustum
-langimg.particle_SMALL := gRandomFractionNext,__sngRandomFractions
+langimg.particle_SMALL := _15RandomFractions.s_next,__sngRandomFractions
 # The particles' file with -fconserve-space: the random table a common symbol,
 # built by GCC's static initializer under its sentry (__sngRandomFractions),
 # and -G1024 to cc1 (maspsx keeps -G8): its address one la (Particles::Emit's)

@@ -1288,7 +1288,7 @@ the top block took the original's place.
   `insn_list` to the store), and written before it it is free of it. When
   the original's load sits between the stores, or far from them, read it
   before them. chunk_06's `Particles::Emit` (group D102): `k = ps->m_next;`
-  before the spread's three `gRandomFractionNext++`, where read after the
+  before the spread's three `RandomFractions::s_next++`, where read after the
   first value it was tied to that store, which raised `k * 96`'s priority
   above the store it must follow in sched1; sched2 then put the `lh`
   between the stores, as the original.

@@ -67,8 +67,23 @@ struct Vector3 {
   Vector3 &operator+=(const Vector3 &a);
   // += through an inline of its own (MotoBase::PlaceColl's registers)
   inline void Add(const Vector3 *t);
-  // x, and s's y and z (canimmove.cpp's)
-  inline void SetWithX(int x, Vector3 *s);
+  // x, and src's y and z (canimmove.cpp's and particle.cpp's)
+  void SetWithX(int x, Vector3 *src) {
+    int y = src->vy;
+    int z = src->vz;
+
+    vx = x;
+    vy = y;
+    vz = z;
+  }
+  // A falling body's step, this times 0xCC >> 12 through *pb (crashbody.cpp's)
+  inline Vector3 FallDelta(Vector3 **pb);
+  // particle.cpp's: each field a random spread of k about 0; s copied, its x
+  // pinned to $v1 (Particles::Emit's registers)
+  inline void SetRandomSpread(short k);
+  inline void CopyPinned(Vector3 *s);
+  inline void SetSumOf(Vector3 *a, Vector3 *b); // a + b through a local
+  void RotateGteInPlace() { RotateGte(this); }
   // a - b, all six loads first (racebikes.cpp's; SetDiff loads as it goes)
   inline Vector3 *SetDiffLoadsFirst(Vector3 *a, Vector3 *b);
   Vector3 &operator-=(const Vector3 &a);

@@ -259,10 +259,10 @@ static inline void SetFrameMs(CobjetMotoHumain *b, short v) {
   b->m_dt2 = (b->m_frameMs << 13) / 1000;
 }
 
-static inline void FrameCopy(CollPos *d, CollPos *s) {
-  d->m_face = s->m_face;
-  d->m_lastFace = s->m_lastFace;
-  d->m_pos.Set(s->m_pos);
+inline void CollPos::CopyPosition(CollPos *s) {
+  m_face = s->m_face;
+  m_lastFace = s->m_lastFace;
+  m_pos.Set(s->m_pos);
 }
 
 /* The engine speed (of the redline, 4.12) at a road speed x in a gear (0 when
@@ -538,33 +538,6 @@ CobjetMotoHumain::~CobjetMotoHumain() {
 /* The bike's matrix from its three angles (y, then x, then z) and its
  * position: its heading the matrix's z (4.26), its side and up from it. */
 
-// A turn about y by ang into m (its translation cleared)
-static inline void TurnY(Matrix *m, SVector *r, int ang) {
-  r->vx = 0;
-  r->vy = ang;
-  r->vz = 0;
-  m->Rotation(r);
-  m->t[0] = m->t[1] = m->t[2] = 0;
-}
-
-// A turn about x by ang into m (its translation cleared)
-static inline void TurnX(Matrix *m, SVector *r, int ang) {
-  r->vy = 0;
-  r->vz = 0;
-  r->vx = ang;
-  m->Rotation(r);
-  m->t[0] = m->t[1] = m->t[2] = 0;
-}
-
-// A turn about z by ang into m (its translation cleared)
-static inline void TurnZ(Matrix *m, SVector *r, int ang) {
-  r->vx = 0;
-  r->vy = 0;
-  r->vz = ang;
-  m->Rotation(r);
-  m->t[0] = m->t[1] = m->t[2] = 0;
-}
-
 // The bike's matrix from its three angles: an inline function's locals, so
 // their addresses are computed anew for each call as in the original
 static inline void MatrixOfAngles(CobjetMotoHumain *b) {
@@ -575,12 +548,15 @@ static inline void MatrixOfAngles(CobjetMotoHumain *b) {
   Matrix mz;
   SVector rz;
 
-  TurnY(&my, &ry, b->m_angles.vy);
-  TurnX(&mx, &rx, b->m_angles.vx);
+  ry.Set(0, b->m_angles.vy, 0);
+  my.RotationNoTrans(&ry);
+  rx.Set(b->m_angles.vx, 0, 0);
+  mx.RotationNoTrans(&rx);
   my.Mul(&mx, &m);
   ((Vector3 *)mx.t)->RotateGte((Vector3 *)m.t);
   *m.Trans() += *((Vector3 *)my.t);
-  TurnZ(&mz, &rz, -b->m_angles.vz);
+  rz.Set(0, 0, -b->m_angles.vz);
+  mz.RotationNoTrans(&rz);
   m.Mul(&mz, &a);
   ((Vector3 *)mz.t)->RotateGte((Vector3 *)a.t);
   *((Vector3 *)a.t) += *m.Trans();
@@ -814,15 +790,15 @@ void CobjetMotoHumain::StateClear(MotoState *m) {
 
 // The wheels' places on the collision surface kept as the frame starts
 void CobjetMotoHumain::SaveWheelColl() {
-  FrameCopy(&m_lastFrontColl, m_frontColl);
-  FrameCopy(&m_lastRearColl, m_rearColl);
+  m_lastFrontColl.CopyPosition(m_frontColl);
+  m_lastRearColl.CopyPosition(m_rearColl);
 }
 
-// A matrix's z column, read into locals first
-static inline void MatColumnZ(Vector3 *v, Matrix *m) {
-  int x = m->m[0][2];
-  int y = m->m[1][2];
-  int z = m->m[2][2];
+// The z column, read into locals first
+inline void Matrix::GetColumnZ(Vector3 *v) {
+  int x = m[0][2];
+  int y = m[1][2];
+  int z = m[2][2];
 
   v->vx = x;
   v->vy = y;
@@ -860,7 +836,7 @@ void CobjetMotoHumain::UpdateAngles() {
   same:
     if (m_spinTime > 500 || m_offRoad || m_speed < 0x1000 || ad >= 0x3334 ||
         m_wheelie) {
-      MatColumnZ(&m_heading, &m_mat);
+      m_mat.GetColumnZ(&m_heading);
       m_heading <<= 14;
     } else {
       int dx = m_pitch - m_lastPitch;
@@ -890,9 +866,9 @@ void CobjetMotoHumain::UpdateAngles() {
     m.RotationYXZ(&p.r);
     p.t.Zero();
     m.SetTrans(p.t);
-    MatColumnZ(&m_heading, &m_mat);
+    m_mat.GetColumnZ(&m_heading);
     m_heading <<= 14;
-    MatColumnZ(&m_forward, &m);
+    m.GetColumnZ(&m_forward);
     m_forward <<= 14;
   }
   if ((u8)(m_motorKind - 1) >= 2) {
