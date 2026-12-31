@@ -923,7 +923,7 @@ void Dashboard::Show(int x, int y) {
         f = !(t & 7);
       }
       if (f) {
-        SfxPlay(0x44, 0x7F);
+        Sfx::Play(0x44, 0x7F);
       }
       g = b->m_gearShown;
       up = 0;
@@ -1463,8 +1463,8 @@ void StartLights::Update(int now) {
     m_h = (u32)(v * 25) >> 11;
     break;
   }
-  SfxPlay(a, 127);
-  SfxPlay(n, 127);
+  Sfx::Play(a, 127);
+  Sfx::Play(n, 127);
   m_left = m_x - m_w / 2;
   m_top = m_y - m_h / 2;
 }

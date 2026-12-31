@@ -1462,7 +1462,7 @@ These stay (instructions off without the workaround; what was tried):
 Gone, as what they stood for:
 
 - **Duplicated tails.** `Scene::PlaySound` plays its sound in each arm
-  (`if (s != -1) SfxPlay(s, 0x7F);` twice) and `ModelTable::SetZScales`
+  (`if (s != -1) Sfx::Play(s, 0x7F);` twice) and `ModelTable::SetZScales`
   divides in each arm (`0x8000000 / (k * 3)`, `0x8000000 / (k * 4)`): GCC's
   cross-jumping makes one tail of the two, and the references counted in
   both arms give the original's registers. SetZScales' two nested

@@ -65,8 +65,8 @@ extern int gCamCrossDist[], gCamCrossHeights[], gCamSpeedDist[],
 // loop,
 
 void Race::LoadSounds() {
-  SfxLoadRace(Race::TrackKind(gGameState.m_track), gGameState.m_bike,
-              gGameState.m_track);
+  Sfx::LoadRace(Race::TrackKind(gGameState.m_track), gGameState.m_bike,
+                gGameState.m_track);
 }
 
 // The race's length: the lap's points times the laps (one fewer when the run
@@ -360,7 +360,7 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
         (BitStreamBlock *)(m_buffer + (gMr3BufferSizes->m_skidMarks << 3)),
         gMr3BufferSizes->m_replay << 3);
   }
-  SfxSetTwoPlayers((m_race->m_mode & Race::MODES_TWO_PLAYERS) != 0);
+  Sfx::SetTwoPlayers((m_race->m_mode & Race::MODES_TWO_PLAYERS) != 0);
   return 1;
 }
 
@@ -584,7 +584,7 @@ int CModuleMr3::Start(int *args) {
     RaceEntry *b = m_race->m_entries;
 
     for (; i < 5; i++, b++) {
-      SfxBikeSetup(i, b);
+      BikeSounds::SetupBike(i, b);
     }
   }
   InitShadows();

@@ -83,7 +83,7 @@ struct TrickMsg {
 struct TrickName {
   char *m_name;
   u16 m_score;    // read unsigned (chunks 38, 57)
-  short m_sfx;    // the sound played with it (SfxPlay)
+  short m_sfx;    // the sound played with it (Sfx::Play)
   int m_unused08; // nothing reads or writes it as a field
 };
 extern TrickName gTrickMessages[];

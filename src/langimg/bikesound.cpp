@@ -54,7 +54,7 @@ void BikeSound::Stop() {
 }
 
 // The voices' bank through a second name for its address (gSndWorldB: with one
-// name CSE shares the address with SndWorldStopVoice's inlined gSndWorld and
+// name CSE shares the address with Sfx::StopVoice's inlined gSndWorld and
 // keeps the first call's high half in $s1 for the later ones (61 of 121 off),
 // which pushes the saved registers one along; the file's -G5956 doesn't make
 // the 0x1D00 bytes small, and -G8192 changes Stop's and others' order). The
@@ -109,7 +109,7 @@ void BikeSound::Update(RaceEntry *b) {
   none = -1;
   if (vol && k != none && !b->m_crashing) {
     if ((s8)m_lastSurface != g) {
-      SndWorldStopVoice(&m_voice);
+      Sfx::StopVoice(&m_voice);
     }
     if (m_voice == none) {
       int n = gSndWorldB.Play(k, 0);
@@ -119,7 +119,7 @@ void BikeSound::Update(RaceEntry *b) {
     }
     gSndWorldB.SetVolume(m_voice, vol);
   } else {
-    SndWorldStopVoice(&m_voice);
+    Sfx::StopVoice(&m_voice);
   }
 }
 
@@ -143,10 +143,10 @@ void BikeSoundB::Reset() {
 
 void BikeSoundB::Stop() {
   BikeSound::Stop();
-  SndWorldStopVoice(&m_voices[0]);
-  SndWorldStopVoice(&m_voices[VOICE_ENGINE]);
-  SndWorldStopVoice(&m_voices[VOICE_RUMBLE]);
-  SndWorldStopVoice(&m_voices[VOICE_SKID]);
+  Sfx::StopVoice(&m_voices[0]);
+  Sfx::StopVoice(&m_voices[VOICE_ENGINE]);
+  Sfx::StopVoice(&m_voices[VOICE_RUMBLE]);
+  Sfx::StopVoice(&m_voices[VOICE_SKID]);
 }
 
 // The second kind's sounds by surface
@@ -249,8 +249,8 @@ void BikeSoundB::Update(RaceEntry *b) {
     pitch = lo;
   }
   if (!vol) {
-    SndWorldStopVoice(&m_voices[VOICE_ENGINE]);
-    SndWorldStopVoice(&m_voices[VOICE_RUMBLE]);
+    Sfx::StopVoice(&m_voices[VOICE_ENGINE]);
+    Sfx::StopVoice(&m_voices[VOICE_RUMBLE]);
   } else {
     int now;
 
@@ -320,7 +320,7 @@ void BikeSoundB::Update(RaceEntry *b) {
     int id = gBikeSoundBSurfaceSounds[surf];
 
     if ((s8)m_lastSurface != surf) {
-      SndWorldStopVoice(&m_voices[VOICE_SKID]);
+      Sfx::StopVoice(&m_voices[VOICE_SKID]);
       if (id == 0x55) {
         int h = gSndWorld.Play(0x63, 0);
 
@@ -336,7 +336,7 @@ void BikeSoundB::Update(RaceEntry *b) {
     }
     gSndWorld.SetVolumePitch(m_voices[VOICE_SKID], vol, pitch);
   } else {
-    SndWorldStopVoice(&m_voices[VOICE_SKID]);
+    Sfx::StopVoice(&m_voices[VOICE_SKID]);
   }
 }
 
@@ -367,11 +367,11 @@ void BikeSoundA::Reset() {
 
 void BikeSoundA::Stop() {
   BikeSound::Stop();
-  SndWorldStopVoice(&m_voices[VOICE_IDLE]);
-  SndWorldStopVoice(&m_voices[VOICE_ENGINE]);
-  SndWorldStopVoice(&m_voices[VOICE_RUN]);
-  SndWorldStopVoice(&m_voices[VOICE_SKID]);
-  SndWorldStopVoice(&m_voices[4]);
+  Sfx::StopVoice(&m_voices[VOICE_IDLE]);
+  Sfx::StopVoice(&m_voices[VOICE_ENGINE]);
+  Sfx::StopVoice(&m_voices[VOICE_RUN]);
+  Sfx::StopVoice(&m_voices[VOICE_SKID]);
+  Sfx::StopVoice(&m_voices[4]);
 }
 
 // A list of loop starts (with BikeSoundSet, the layout of this file's
@@ -490,12 +490,12 @@ void BikeSoundA::Update(RaceEntry *b) {
     run = 1;
   }
   if (!eng) {
-    SndWorldStopVoice(&m_voices[VOICE_ENGINE]);
+    Sfx::StopVoice(&m_voices[VOICE_ENGINE]);
   } else {
     int pt;
 
     if (shift || !m_wasInAir) {
-      SndWorldStopVoice(&m_voices[VOICE_ENGINE]);
+      Sfx::StopVoice(&m_voices[VOICE_ENGINE]);
     }
     if (m_voices[VOICE_ENGINE] == -1) {
       int smp;
@@ -558,7 +558,7 @@ void BikeSoundA::Update(RaceEntry *b) {
     gSndWorld.SetPitch(m_voices[VOICE_ENGINE], pt);
   }
   if (!skid) {
-    SndWorldStopVoice(&m_voices[VOICE_SKID]);
+    Sfx::StopVoice(&m_voices[VOICE_SKID]);
   } else if (m_voices[VOICE_SKID] == -1) {
     int smp = NextSample(&set->m_skid, &m_sampleNext[5]);
     int h = gSndWorld.Play(0x53, 0);
@@ -570,7 +570,7 @@ void BikeSoundA::Update(RaceEntry *b) {
     gSndWorld.Restart(m_voices[VOICE_SKID]);
   }
   if (!run) {
-    SndWorldStopVoice(&m_voices[VOICE_RUN]);
+    Sfx::StopVoice(&m_voices[VOICE_RUN]);
   } else {
     if (m_voices[VOICE_RUN] == -1) {
       int smp = NextSample(&set->m_run, &m_sampleNext[4]);
@@ -591,7 +591,7 @@ void BikeSoundA::Update(RaceEntry *b) {
     }
   }
   if (!idle) {
-    SndWorldStopVoice(&m_voices[VOICE_IDLE]);
+    Sfx::StopVoice(&m_voices[VOICE_IDLE]);
   } else if (m_voices[VOICE_IDLE] == -1) {
     int h = gSndWorld.Play(0x48, 0);
 
@@ -736,10 +736,10 @@ extern s8 gSfxBikesMuted;
    functions are chunk_46's above, which is how the two chunks show as one file
    (docs/data_map.md). */
 s8 gSfxBikesMuted = 0; // only read (0): nothing sets it
-// Each player's pan in a two-player race (SfxBikeUpdate sets the engine's pan
-// for new sounds, gSndWorld.emitterPan, from it)
+// Each player's pan in a two-player race (BikeSounds::UpdateBike sets the
+// engine's pan for new sounds, gSndWorld.emitterPan, from it)
 int gSfxTwoPlayerPans[2] = {14, 114};
-// The volume groups' names (SfxSetVolume)
+// The volume groups' names (Sfx::SetVolume)
 char *gSfxVolumeGroups[6] = {
     "MOTO", "AMBIANCE", "EFFECT", "VOICE", "SPECIAL", 0,
 };
@@ -805,32 +805,32 @@ void BikeSounds::Update(RaceEntry *b) {
         v = 0;
       }
       if (v) {
-        SfxPlayRandom(v, 0x58, 0x59, 0x5A, -1, -1);
+        Sfx::PlayRandom(v, 0x58, 0x59, 0x5A, -1, -1);
       }
     }
     m_lastOnGround = f;
   }
   if (b->m_horn) {
     if (gSfxHorn) {
-      SndWorldPlayOnce(&gSndWorld, 0x67);
+      Sfx::PlayOnce(&gSndWorld, 0x67);
     }
     b->m_horn = 0;
   }
   if (b->m_crashStart) {
-    SndWorldPlayOnce(&gSndWorld, 0x57);
+    Sfx::PlayOnce(&gSndWorld, 0x57);
   }
   if (m->m_wallHitVolume) {
     int h = m->m_wallHitVolume;
-    int g = SndBumpVolume(h);
+    int g = Sfx::BumpVolume(h);
 
     if ((s8)m->m_wallHitVolume < 0) {
-      SfxPlayRandom(g, 0x5E, -1, -1, -1, -1);
+      Sfx::PlayRandom(g, 0x5E, -1, -1, -1, -1);
     }
-    SfxPlayRandom(g, 0x5C, 0x5D, -1, -1, -1);
+    Sfx::PlayRandom(g, 0x5C, 0x5D, -1, -1, -1);
     m->m_wallHitVolume = 0;
   }
   if (m->m_bumpVolume) {
-    SfxPlayRandom(m->m_bumpVolume, 0x5C, 0x5D, -1, -1, -1);
+    Sfx::PlayRandom(m->m_bumpVolume, 0x5C, 0x5D, -1, -1, -1);
     m->m_bumpVolume = 0;
   }
   if (m->m_landVolume) {
@@ -855,7 +855,7 @@ void BikeSounds::Update(RaceEntry *b) {
         v = 0;
       }
       if (b->m_crash.m_bounces < 4) {
-        SfxPlayRandom(v, 0x6D, -1, -1, -1, -1);
+        Sfx::PlayRandom(v, 0x6D, -1, -1, -1, -1);
       }
     }
     if (b->m_crash.m_groundFrames >= 3) {
@@ -897,13 +897,13 @@ done:
   gSndWorld.unk3 = 0;
 }
 
-void SfxRestartRace(void) {
-  SfxStopRace();
+void Sfx::RestartRace(void) {
+  StopRace();
   gSndWorld.FreeAll();
   SceneSoundSetupAll();
 }
 
-void SfxStopRace(void) {
+void Sfx::StopRace(void) {
   u32 i;
 
   for (i = 0; i < 5; i++) {
@@ -912,11 +912,11 @@ void SfxStopRace(void) {
   SceneSoundStopAll();
 }
 
-void SfxBikeSetup(int i, RaceEntry *) { gSfxMotoSounds[i].Setup(); }
+void BikeSounds::SetupBike(int i, RaceEntry *) { gSfxMotoSounds[i].Setup(); }
 
-void SfxBikeReset(int i, RaceEntry *x) { gSfxMotoSounds[i].Reset(); }
+void BikeSounds::ResetBike(int i, RaceEntry *x) { gSfxMotoSounds[i].Reset(); }
 
-void SfxBikeUpdate(int i, RaceEntry *x, int d) {
+void BikeSounds::UpdateBike(int i, RaceEntry *x, int d) {
   int v = 0x40;
 
   if (gSfxTwoPlayers) {
@@ -924,7 +924,7 @@ void SfxBikeUpdate(int i, RaceEntry *x, int d) {
   }
   gSndWorld.emitterPan = v;
   if (x->m_putBack) {
-    SfxBikeReset(i, x);
+    ResetBike(i, x);
   }
   if (d <= 0x95FFF && !gSfxBikesMuted) {
     gSfxMotoSounds[i].Update(x);
@@ -933,7 +933,7 @@ void SfxBikeUpdate(int i, RaceEntry *x, int d) {
   }
 }
 
-void SfxSetListener(int i, Vector3 *a, Vector3 *b, Vector3 *d, Vector3 *e) {
+void Sfx::SetListener(int i, Vector3 *a, Vector3 *b, Vector3 *d, Vector3 *e) {
   SndWorld *w = &gSndWorld;
   SndListener *c = &w->listeners[i];
 
@@ -941,7 +941,7 @@ void SfxSetListener(int i, Vector3 *a, Vector3 *b, Vector3 *d, Vector3 *e) {
   w->listener = c;
 }
 
-void SfxSetOutput(int mode) {
+void Sfx::SetOutput(int mode) {
   switch (mode) {
   case 0:
     CdDaMono();
@@ -960,7 +960,7 @@ void SfxSetOutput(int mode) {
 
 /* Sets one of the volumes (0 to 63): 5 the master, 6 the CD's, the others
  * a channel's. */
-void SfxSetVolume(int ch, int vol) {
+void Sfx::SetVolume(int ch, int vol) {
   int v;
 
   if (vol >= 0) {
@@ -982,9 +982,9 @@ void SfxSetVolume(int ch, int vol) {
   gSfxVolumes[ch] = v;
 }
 
-short SfxGetVolume(int i) { return gSfxVolumes[i]; }
+short Sfx::GetVolume(int i) { return gSfxVolumes[i]; }
 
-short SfxAddVolume(int a, int b) {
-  SfxSetVolume(a, SfxGetVolume(a) + b);
-  return SfxGetVolume(a);
+short Sfx::AddVolume(int a, int b) {
+  SetVolume(a, GetVolume(a) + b);
+  return GetVolume(a);
 }

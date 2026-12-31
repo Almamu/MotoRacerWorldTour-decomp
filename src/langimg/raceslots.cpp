@@ -301,7 +301,7 @@ int RaceSlots::Start() {
 int RaceSlots::Stop() {
   Music::Stop(0);
   free((void *)m_level);
-  SfxUnloadRace();
+  Sfx::UnloadRace();
   return 1;
 }
 

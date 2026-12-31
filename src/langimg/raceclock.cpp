@@ -115,7 +115,7 @@ void CModuleMr3::EntryFinished(RaceEntry *b, int k) {
     int lim = !(m_race->m_mode & Race::MODES_TWO_PLAYERS) << 1;
 
     if (lim >= b->m_place) {
-      SfxPlay(70, 127);
+      Sfx::Play(70, 127);
     }
   }
   if ((m_race->m_mode & Race::MODES_TWO_PLAYERS) && !b->m_place) {
@@ -193,7 +193,7 @@ void CModuleMr3::RaceOver() {
     m_replayInput->AddEvent(9, 0);
     gGameState.m_raceFinished = !ok;
     if (!ok) {
-      SfxPlay(0x2F, 0x7F);
+      Sfx::Play(0x2F, 0x7F);
     }
     {
       Race *r = m_race;
@@ -728,7 +728,7 @@ void CModuleMr3::EntryLapDone(int k, RaceEntry *b) {
           if (t) {
             Message(t, 4000, b->m_index, 2, 0xFF00, 4);
           }
-          SfxPlay(56, 127);
+          Sfx::Play(56, 127);
         }
       } else if (b->m_lap >= m_race->m_lapsB) {
         b->SetMode(RaceEntry::MODE_ARRIVED);

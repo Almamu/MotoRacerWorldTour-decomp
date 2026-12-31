@@ -427,7 +427,7 @@ void Dxr::Run(const char *name) {
   g = gDisplay;
   Relocate(code, (u32 *)(code + (ov[0] >> 2 << 2)));
   CdDaEnd();
-  SfxQuit();
+  Sfx::Quit();
   InputStop();
   g->ClearCallbacks();
   StopCallback();
@@ -446,7 +446,7 @@ void Dxr::Run(const char *name) {
   g->Flip();
   g->Clear(0);
   SetDispMask(1);
-  SfxInit();
+  Sfx::Init();
 }
 
 void Music::Play(int a, int b) {

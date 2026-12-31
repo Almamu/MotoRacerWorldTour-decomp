@@ -443,18 +443,18 @@ s8 gSfxTwoPlayers = 0;
 s8 gSfxFlagEmitters =
     0; // the track's reverb entry's first byte (sfx.h's SfxReverb)
 
-void SfxInit(void) {
+void Sfx::Init(void) {
   gSndWorld.InitSpu();
   CdDaSetFadeSteps(5);
 }
 
-void SfxQuit(void) { gSndWorld.Quit(); }
+void Sfx::Quit(void) { gSndWorld.Quit(); }
 
-void SfxUpdate(void) { gSndWorld.Frame(gTimer.m_frameRate); }
+void Sfx::Update(void) { gSndWorld.Frame(gTimer.m_frameRate); }
 
 // gSfxMenuNames declared small: its address is one la
 
-void SfxLoadMenu(void) {
+void Sfx::LoadMenu(void) {
   if (gSndWorld.LoadBank("data\\sounds\\menu.snd")) {
     gSndWorld.AddNotes(13, gSfxMenuNames);
     SndSetReverb(4, 40);
@@ -462,7 +462,7 @@ void SfxLoadMenu(void) {
   }
 }
 
-void SfxUnloadMenu(void) {
+void Sfx::UnloadMenu(void) {
   gSndWorld.FreeBank();
   gSndWorld.unk3 = 0;
 }
@@ -470,7 +470,7 @@ void SfxUnloadMenu(void) {
 // The sound table declared small: each address built from it is one la
 static inline SfxBank *SfxBanks(void) { return gSfxBanks; }
 
-SfxBank *SfxFindBank(int a, int b, int c) {
+SfxBank *Sfx::FindBank(int a, int b, int c) {
   SfxBank *r = 0;
   u32 i;
 
@@ -487,9 +487,9 @@ SfxBank *SfxFindBank(int a, int b, int c) {
 // gSfxRaceNames and gSfxReverbs declared small: their addresses are one la
 static inline SfxReverb *SfxReverbs(void) { return gSfxReverbs; }
 
-void SfxLoadRace(int a, int b, int c) {
+void Sfx::LoadRace(int a, int b, int c) {
   char buf[256];
-  SfxBank *d = SfxFindBank(a, b, c);
+  SfxBank *d = FindBank(a, b, c);
   u32 i;
 
   if (d) {
@@ -499,7 +499,7 @@ void SfxLoadRace(int a, int b, int c) {
       gSndWorld.AddNotes(0x5E, gSfxRaceNames);
     }
   }
-  SfxAddVolume(0, 0);
+  AddVolume(0, 0);
   gSndWorld.nListeners = 2;
   gSfxFlagEmitters = 0;
   for (i = 0; i < 10; i++) {
@@ -515,7 +515,7 @@ void SfxLoadRace(int a, int b, int c) {
   gSfxHorn = (u32)(c - 14) < 2;
 }
 
-// The reverb by race kind or track (SfxLoadRace)
+// The reverb by race kind or track (Sfx::LoadRace)
 // clang-format off
 SfxReverb gSfxReverbs[10] = {
     {1, 0, 0, 3, 20}, {1, 0, 2, 3, 40}, {1, 0, 3, 3, 40}, {1, 0, 4, 2, 10}, {0, 0, 5, 0, 10},
@@ -523,15 +523,15 @@ SfxReverb gSfxReverbs[10] = {
 };
 // clang-format on
 
-void SfxUnloadRace(void) {
+void Sfx::UnloadRace(void) {
   gSceneSounds = 0;
   gSndWorld.FreeBank();
 }
 
-void SfxSetTwoPlayers(u8 c) { gSfxTwoPlayers = c; }
+void Sfx::SetTwoPlayers(u8 c) { gSfxTwoPlayers = c; }
 
 /* A sound started: on the banks if they have it, else on the channels. */
-int SfxPlay(int id, int a) {
+int Sfx::Play(int id, int a) {
   int r = -1;
 
   if (id != -1) {
@@ -546,14 +546,14 @@ int SfxPlay(int id, int a) {
   return r;
 }
 
-void SfxStop(int id) {
+void Sfx::Stop(int id) {
   if (id != -1) {
     gSndWorld.Stop(id);
   }
 }
 
 /* One of up to five sounds (the list ends at -1), picked at random. */
-int SfxPlayRandom(int vol, int a, int b, int c, int d, int e) {
+int Sfx::PlayRandom(int vol, int a, int b, int c, int d, int e) {
   short ids[5];
   int n = 0;
   int h;
