@@ -33,7 +33,7 @@ static inline void CompView(Matrix *c, Matrix *m, Matrix *s) {
 
 /* The GTE's matrix: the camera's, or m's through it; the translation scaled
  * (1.0 is 0x100000). */
-void GteSetViewMatrix(Matrix *m, int scale) {
+void Camera::SetGteMatrix(Matrix *m, int scale) {
   Matrix t;
   Matrix *s;
   int x;
@@ -269,13 +269,6 @@ void Model::DrawSprite(Matrix *m) {
 /* A mesh's faces drawn, one function per kind of primitive: chunk_52's mesh
  * code built with -fmove-all-movables
  * (docs/matching/issue-53-langimg-chunk52.md) */
-
-void ModelDrawF3(MeshTri *t, SVECTOR *v, int n);
-void ModelDrawF3Semi(MeshTri *t, SVECTOR *v, int n);
-void ModelDrawG3(MeshTriG *t, SVECTOR *v, int n);
-void ModelDrawG3Semi(MeshTriG *t, SVECTOR *v, int n);
-void ModelDrawG4(MeshQuadG *t, SVECTOR *v, int n);
-void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n);
 
 // The light matrix, through $v0 and $v1, in two statements (workaround). As one
 // asm (inline_c.h's GTE_SET_LIGHT_M) the view and r are block-local pseudos of
@@ -545,7 +538,7 @@ void Model::DrawCopies(Matrix *m) {
  * dropped when the GTE flags an error or when it faces away (unless its bit 30
  * says otherwise; bit 7 then halves its colour), linked at its average depth as
  * MeshQuad::Draw's. */
-void ModelDrawF3(MeshTri *t, SVECTOR *v, int n) {
+void Model::DrawF3(MeshTri *t, SVECTOR *v, int n) {
   int used = gPacketNext - gPacketStart + 4;
 
   if (used + n * 4 < gPacketSize) {
@@ -617,9 +610,9 @@ void ModelDrawF3(MeshTri *t, SVECTOR *v, int n) {
   }
 }
 
-/* n semi-transparent flat triangles drawn as ModelDrawF3's, each with a draw
+/* n semi-transparent flat triangles drawn as Model::DrawF3's, each with a draw
  * mode packet before it (its blending from the triangle's bits 5-6). */
-void ModelDrawF3Semi(MeshTri *t, SVECTOR *v, int n) {
+void Model::DrawF3Semi(MeshTri *t, SVECTOR *v, int n) {
   int used = gPacketNext - gPacketStart + 12;
 
   if (used + n * 4 < gPacketSize) {
@@ -695,9 +688,9 @@ void ModelDrawF3Semi(MeshTri *t, SVECTOR *v, int n) {
   }
 }
 
-/* n Gouraud-shaded triangles (POLY_G3) drawn as ModelDrawF3's, all three
+/* n Gouraud-shaded triangles (POLY_G3) drawn as Model::DrawF3's, all three
  * colours halved from behind. */
-void ModelDrawG3(MeshTriG *t, SVECTOR *v, int n) {
+void Model::DrawG3(MeshTriG *t, SVECTOR *v, int n) {
   int used = gPacketNext - gPacketStart + 4;
 
   if (used + n * 6 < gPacketSize) {
@@ -779,9 +772,9 @@ void ModelDrawG3(MeshTriG *t, SVECTOR *v, int n) {
   }
 }
 
-/* n semi-transparent Gouraud-shaded triangles drawn as ModelDrawG3's, each with
- * a draw mode packet before it as ModelDrawF3Semi's. */
-void ModelDrawG3Semi(MeshTriG *t, SVECTOR *v, int n) {
+/* n semi-transparent Gouraud-shaded triangles drawn as Model::DrawG3's, each
+ * with a draw mode packet before it as Model::DrawF3Semi's. */
+void Model::DrawG3Semi(MeshTriG *t, SVECTOR *v, int n) {
   int used = gPacketNext - gPacketStart + 12;
 
   if (used + n * 6 < gPacketSize) {
@@ -867,9 +860,9 @@ void ModelDrawG3Semi(MeshTriG *t, SVECTOR *v, int n) {
   }
 }
 
-/* n Gouraud-shaded quads (POLY_G4) drawn as ModelDrawF4's flat ones, all four
+/* n Gouraud-shaded quads (POLY_G4) drawn as Model::DrawF4's flat ones, all four
  * colours halved from behind. */
-void ModelDrawG4(MeshQuadG *t, SVECTOR *v, int n) {
+void Model::DrawG4(MeshQuadG *t, SVECTOR *v, int n) {
   int used = gPacketNext - gPacketStart + 4;
 
   if (used + n * 8 < gPacketSize) {
@@ -975,10 +968,10 @@ void ModelDrawG4(MeshQuadG *t, SVECTOR *v, int n) {
   }
 }
 
-/* n flat quads (POLY_F4) drawn as ModelDrawF3's triangles: points 0, 1 and 3
+/* n flat quads (POLY_F4) drawn as Model::DrawF3's triangles: points 0, 1 and 3
  * projected, then point 2; a quad whose first three points face away is tested
  * again on its last three. */
-void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n) {
+void Model::DrawF4(MeshQuad *t, SVECTOR *v, int n) {
   int used = gPacketNext - gPacketStart + 4;
 
   if (used + n * 5 < gPacketSize) {
@@ -1073,29 +1066,17 @@ void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n) {
 /* The game's code built with GCC 2.91.66, mostly GTE code marked
  * hand-written (docs/matching/issue-54-langimg-chunk53.md). */
 
-void ModelSetMatrix(Matrix *e, int a);
-void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n);
-void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n);
-void ModelDrawG4Semi(FaceQuadG *f, SVECTOR *v, int n);
-void ModelDrawGT4(FaceQuadG *f, SVECTOR *v, int n);
 typedef void (*CellDrawFn)(FaceQuad *f, SVECTOR *v, int n, s8 *c);
-// The drawing functions by kind (ModelDrawCells's)
+// The drawing functions by kind (Model::DrawCells's)
 extern CellDrawFn gModelDrawByKindCell[25];
 typedef void (*FaceDrawFn)(FaceQuad *f, SVECTOR *v, int n);
 // The drawing loops by kind (Model::DrawFaces's)
 extern FaceDrawFn gModelDrawByKind[25];
 
-void ModelDrawFT4Cell(FaceQuad *f, SVECTOR *v, int n, s8 *c);
-
-void ModelDrawFT3(FaceTri *f, SVECTOR *v, int n);
-void ModelDrawGT3(FaceTriG *f, SVECTOR *v, int n);
-void ModelDrawFT3Cell(FaceTri *f, SVECTOR *v, int n, s8 *c);
-void ModelDrawGT3Cell(FaceTriG *f, SVECTOR *v, int n, s8 *c);
-
 /* A model's shaded quads (POLY_G4) behind a draw mode (its transparency from
  * the face's flags) projected, culled and added to the ordering table;
  * semi-transparent faces get their colours halved. */
-void ModelDrawG4Semi(FaceQuadG *f, SVECTOR *v, int n) {
+void Model::DrawG4Semi(FaceQuadG *f, SVECTOR *v, int n) {
   u32 *p0 = (u32 *)gPacketNext;
   int used = gPacketNext - gPacketStart + 12;
 
@@ -1211,8 +1192,8 @@ void ModelDrawG4Semi(FaceQuadG *f, SVECTOR *v, int n) {
 }
 
 /* A model's shaded textured triangles (POLY_GT3) projected, culled and added
- * to the ordering table: ModelDrawFT3's loop with three colours. */
-void ModelDrawGT3(FaceTriG *f, SVECTOR *v, int n) {
+ * to the ordering table: Model::DrawFT3's loop with three colours. */
+void Model::DrawGT3(FaceTriG *f, SVECTOR *v, int n) {
   u32 *p = (u32 *)gPacketNext;
   int used = gPacketNext - gPacketStart + 4;
 
@@ -1290,9 +1271,9 @@ void ModelDrawGT3(FaceTriG *f, SVECTOR *v, int n) {
   }
 }
 
-/* A model's shaded textured quads (POLY_GT4): ModelDrawFT4's loop with four
+/* A model's shaded textured quads (POLY_GT4): Model::DrawFT4's loop with four
  * colours. */
-void ModelDrawGT4(FaceQuadG *f, SVECTOR *v, int n) {
+void Model::DrawGT4(FaceQuadG *f, SVECTOR *v, int n) {
   u32 *p0 = (u32 *)gPacketNext;
   int used = gPacketNext - gPacketStart + 4;
 
@@ -1414,7 +1395,7 @@ void ModelDrawGT4(FaceQuadG *f, SVECTOR *v, int n) {
  * coordinates stored through a copy of the packet pointer (`q = p` after the
  * nclip), and the depth limit written in the test (`len - 5`, which
  * -fmove-all-movables hoists to a saved register). */
-void ModelDrawFT3(FaceTri *f, SVECTOR *v, int n) {
+void Model::DrawFT3(FaceTri *f, SVECTOR *v, int n) {
   u32 *p = (u32 *)gPacketNext;
   int used = gPacketNext - gPacketStart + 4;
 
@@ -1486,7 +1467,7 @@ void ModelDrawFT3(FaceTri *f, SVECTOR *v, int n) {
 /* A model's flat textured quads (POLY_FT4) projected, culled and added to the
  * ordering table: the first three vertices through rtpt, the fourth through
  * rtps, a quad culled when both its halves face away (unless two-sided). */
-void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n) {
+void Model::DrawFT4(FaceQuad *f, SVECTOR *v, int n) {
   u32 *p0 = (u32 *)gPacketNext;
   int used = gPacketNext - gPacketStart + 4;
 
@@ -1594,7 +1575,7 @@ void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n) {
  * to the scratchpad when they fit (and the model isn't the one copied last),
  * the codes run through the table gModelDrawByKind (at most 25), the factors
  * put back and the model's colour applied to the packets drawn
- * (ModelApplyColour) unless it's neutral. */
+ * (Model::ApplyColour) unless it's neutral. */
 void Model::DrawFaces() {
   u8 *pk = (u8 *)gPacketNext;
   int z3, z4, k, n, nv, sz, same;
@@ -1667,7 +1648,7 @@ void Model::DrawFaces() {
   }
   GTE_SET_ZSF(z3, z4);
   if (gModelColour != 0x808080) {
-    ModelApplyColour(pk, gModelColour);
+    Model::ApplyColour(pk, gModelColour);
   }
 }
 
@@ -1688,7 +1669,7 @@ void Model::DrawFaces() {
                    : "r"(p)                                                    \
                    : "$2", "$3")
 #define CTC2_REG(r, c) __asm__("ctc2 $" #r ", $" #c)
-void ModelSetMatrix(Matrix *e, int scale) {
+void Model::SetMatrix(Matrix *e, int scale) {
   Camera *c = gCamera;
   // the scratchpad's matrix: the camera's view times the model's
   Matrix *sm = (Matrix *)0x1F8003E0;
@@ -1745,14 +1726,14 @@ void Model::Draw(Matrix *e) {
     v.vy = e->t[1];
     v.vz = e->t[2];
 
-    ModelEnvMapUVs(e, &v, m_mesh->m_points, m_mesh->m_cells->m_envUVs,
-                   m_mesh->m_pointCount);
+    Model::EnvMapUVs(e, &v, m_mesh->m_points, m_mesh->m_cells->m_envUVs,
+                     m_mesh->m_pointCount);
   }
-  ModelSetMatrix(e, m_scale);
+  Model::SetMatrix(e, m_scale);
   sp = SetSp(0x1F8003F0);
   if (m_mesh->m_flags & ModelMesh::FLAG_CELLS) {
     gModelInScratch = 0;
-    ModelDrawCells(this);
+    DrawCells();
   } else {
     DrawFaces();
   }
@@ -1763,17 +1744,17 @@ void ModelMesh::DrawFT4Faces(Matrix *e, int d) {
   int z3, z4, k, z;
 
   GTE_GET_ZSF(z3, z4);
-  ModelSetMatrix(e, d);
+  Model::SetMatrix(e, d);
   k = (d >> 8) * gCamera->m_lens->m_curFar;
   z = gCamera->m_lens->m_otLength << 16;
   GTE_SET_ZSF(z / (k * 3), z / (k * 4));
-  ModelDrawFT4((FaceQuad *)m_faces, m_points, m_faceCount);
+  Model::DrawFT4((FaceQuad *)m_faces, m_points, m_faceCount);
   GTE_SET_ZSF(z3, z4);
 }
 
-/* A model's flat quads (POLY_F4) behind a draw mode, as ModelDrawG4Semi's with
- * one colour (halved for semi-transparent faces). */
-void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n) {
+/* A model's flat quads (POLY_F4) behind a draw mode, as Model::DrawG4Semi's
+ * with one colour (halved for semi-transparent faces). */
+void Model::DrawF4Semi(FaceQuad *f, SVECTOR *v, int n) {
   u32 *p0 = (u32 *)gPacketNext;
   int used = gPacketNext - gPacketStart + 12;
 
@@ -1892,12 +1873,12 @@ inline u16 *Frustum::CullBegin(int n, u16 *r) {
 
 // The table's end is ot + (m * 4 - 1), so the count's register is the one
 // stepped back.
-void ModelDrawCells(Model *o0) {
+void Model::DrawCells() {
   // A workaround: the object's copy pinned to $v0 and the codes' pointer to
   // $s2. Through the inline, the returned pointer is a pseudo of its own that
   // the loop's pointer doesn't share (a saved register more), and the object's
   // copy takes the pointer's register.
-  register Model *o asm("$2") = o0;
+  register Model *o asm("$2") = this;
   int z3, z4, sh, n, m, k;
   FaceQuad *a;
   SVECTOR *b;
@@ -1957,7 +1938,7 @@ void ModelDrawCells(Model *o0) {
  * What matched it: the face pointer a copy of the argument made after the
  * mask, the bias in the second flags' variable, the shift read before it, and
  * the table's index summed into it in one statement (all register choices). */
-void ModelDrawFT4Cell(FaceQuad *f0, SVECTOR *v, int n, s8 *c) {
+void Model::DrawFT4Cell(FaceQuad *f0, SVECTOR *v, int n, s8 *c) {
   s8 *vis = (s8 *)0x1F800008;
   int mask = 0x7FC7E000;
   FaceQuad *f = f0;
@@ -2066,13 +2047,13 @@ again:
 }
 
 /* A model's flat textured triangles (POLY_FT3) seen from the camera's cell,
- * ModelDrawFT4Cell's loop with three vertices. Besides its shapes: the
+ * Model::DrawFT4Cell's loop with three vertices. Besides its shapes: the
  * scratchpad read through a pointer (its address is then one pseudo from the
  * function's start, which loses its register and is rebuilt in the loop as the
  * original's lui), the face pointer's copy declared at the top (so it, not
  * the face pointer, is CSE's name for the face and the loop makes no
  * pointers from it), and the first face's indices read twice. */
-void ModelDrawFT3Cell(FaceTri *f0, SVECTOR *v, int n, s8 *c) {
+void Model::DrawFT3Cell(FaceTri *f0, SVECTOR *v, int n, s8 *c) {
   s8 *vis = (s8 *)0x1F800008;
   int *spad = (int *)0x1F800000;
   int mask = 0x7FC7E000;
@@ -2166,10 +2147,10 @@ again:
 }
 
 /* A model's shaded textured triangles (POLY_GT3) seen from the camera's cell,
- * ModelDrawFT3Cell's loop with three colours and the mipmap always taken; the
+ * Model::DrawFT3Cell's loop with three colours and the mipmap always taken; the
  * packet's copy for the swc2s made after the flags' test (made before it, it
  * overlaps the flags and takes another register). */
-void ModelDrawGT3Cell(FaceTriG *f0, SVECTOR *v, int n, s8 *c) {
+void Model::DrawGT3Cell(FaceTriG *f0, SVECTOR *v, int n, s8 *c) {
   s8 *vis = (s8 *)0x1F800008;
   int *spad = (int *)0x1F800000;
   int mask = 0x7FC7E000;
@@ -2267,16 +2248,14 @@ again:
 
 /* The drawing loops (docs/matching/issue-55-langimg-chunk54.md). The
  * double-drawn loops
- * (-fno-gcse) and ModelEnvMapUVs, EnvMapSetMatrix and ModelApplyColour (unsplit
- * addresses) are the file's second object, chunk_54c. */
-
-void ModelDrawGT4Cell(FaceQuadG *f, SVECTOR *v, int n, s8 *c);
+ * (-fno-gcse) and Model::EnvMapUVs, EnvMap::SetMatrix and Model::ApplyColour
+ * (unsplit addresses) are the file's second object, chunk_54c. */
 
 /* A model's shaded textured quads (POLY_GT4) seen from the camera's cell, as
- * chunk_53's ModelDrawFT4Cell with four colours (the last two swapped, as the
+ * chunk_53's Model::DrawFT4Cell with four colours (the last two swapped, as the
  * vertices). The UVs are copied into the packet first, then read again for the
  * mipmap. */
-void ModelDrawGT4Cell(FaceQuadG *f0, SVECTOR *v, int n, s8 *c) {
+void Model::DrawGT4Cell(FaceQuadG *f0, SVECTOR *v, int n, s8 *c) {
   s8 *vis = (s8 *)0x1F800008;
   int *spad = (int *)0x1F800000;
   int mask = 0x7FC7E000;
@@ -2406,11 +2385,9 @@ again:
   gPacketNext = (u8 *)p;
 }
 
-void ModelDrawF4Cell(FaceQuad *f, SVECTOR *v, int n, s8 *c);
-
 /* A model's flat quads (POLY_F4) seen from the camera's cell, as chunk_53's
- * ModelDrawFT4Cell without the texture: the depth's bias only, no code. */
-void ModelDrawF4Cell(FaceQuad *f0, SVECTOR *v, int n, s8 *c) {
+ * Model::DrawFT4Cell without the texture: the depth's bias only, no code. */
+void Model::DrawF4Cell(FaceQuad *f0, SVECTOR *v, int n, s8 *c) {
   s8 *vis = (s8 *)0x1F800008;
   int *spad = (int *)0x1F800000;
   int mask = 0x7FC7E000;
@@ -2498,26 +2475,26 @@ FaceDrawFn gModelDrawByKind[25] = {0,
                                    0,
                                    0,
                                    0,
-                                   (FaceDrawFn)ModelDrawF3,
-                                   (FaceDrawFn)ModelDrawF3Semi,
-                                   (FaceDrawFn)ModelDrawG3,
-                                   (FaceDrawFn)ModelDrawG3Semi,
-                                   (FaceDrawFn)ModelDrawF4,
-                                   (FaceDrawFn)ModelDrawF4Semi,
-                                   (FaceDrawFn)ModelDrawG4,
-                                   (FaceDrawFn)ModelDrawG4Semi,
-                                   (FaceDrawFn)ModelDrawFT3,
-                                   (FaceDrawFn)ModelDrawGT3,
-                                   (FaceDrawFn)ModelDrawFT4,
-                                   (FaceDrawFn)ModelDrawGT4,
-                                   (FaceDrawFn)ModelDrawF3Env,
-                                   (FaceDrawFn)ModelDrawG3Env,
-                                   (FaceDrawFn)ModelDrawF4Env,
-                                   (FaceDrawFn)ModelDrawG4Env,
-                                   (FaceDrawFn)ModelDrawFT3Env,
-                                   (FaceDrawFn)ModelDrawGT3Env,
-                                   (FaceDrawFn)ModelDrawFT4Env,
-                                   (FaceDrawFn)ModelDrawGT4Env};
+                                   (FaceDrawFn)Model::DrawF3,
+                                   (FaceDrawFn)Model::DrawF3Semi,
+                                   (FaceDrawFn)Model::DrawG3,
+                                   (FaceDrawFn)Model::DrawG3Semi,
+                                   (FaceDrawFn)Model::DrawF4,
+                                   (FaceDrawFn)Model::DrawF4Semi,
+                                   (FaceDrawFn)Model::DrawG4,
+                                   (FaceDrawFn)Model::DrawG4Semi,
+                                   (FaceDrawFn)Model::DrawFT3,
+                                   (FaceDrawFn)Model::DrawGT3,
+                                   (FaceDrawFn)Model::DrawFT4,
+                                   (FaceDrawFn)Model::DrawGT4,
+                                   (FaceDrawFn)Model::DrawF3Env,
+                                   (FaceDrawFn)Model::DrawG3Env,
+                                   (FaceDrawFn)Model::DrawF4Env,
+                                   (FaceDrawFn)Model::DrawG4Env,
+                                   (FaceDrawFn)Model::DrawFT3Env,
+                                   (FaceDrawFn)Model::DrawGT3Env,
+                                   (FaceDrawFn)Model::DrawFT4Env,
+                                   (FaceDrawFn)Model::DrawGT4Env};
 CellDrawFn gModelDrawByKindCell[25] = {0,
                                        0,
                                        0,
@@ -2527,14 +2504,14 @@ CellDrawFn gModelDrawByKindCell[25] = {0,
                                        0,
                                        0,
                                        0,
-                                       (CellDrawFn)ModelDrawF4Cell,
+                                       (CellDrawFn)Model::DrawF4Cell,
                                        0,
                                        0,
                                        0,
-                                       (CellDrawFn)ModelDrawFT3Cell,
-                                       (CellDrawFn)ModelDrawGT3Cell,
-                                       (CellDrawFn)ModelDrawFT4Cell,
-                                       (CellDrawFn)ModelDrawGT4Cell,
+                                       (CellDrawFn)Model::DrawFT3Cell,
+                                       (CellDrawFn)Model::DrawGT3Cell,
+                                       (CellDrawFn)Model::DrawFT4Cell,
+                                       (CellDrawFn)Model::DrawGT4Cell,
                                        0,
                                        0,
                                        0,

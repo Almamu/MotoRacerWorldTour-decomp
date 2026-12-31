@@ -298,7 +298,7 @@ void Cockpit::Draw(RaceEntry *r, Camera *e) {
     gEnvMap.m_index = 0x9E;
     gEnvMap.m_texture = (VrmTexture *)gVrmTable[158];
     sp->m_model = &r1;
-    EnvMapSetMatrix(sp);
+    sp->SetMatrix();
     m_model.m_model->m_viewScale >>= 2;
     m_model.m_model->m_shift += 2;
     {

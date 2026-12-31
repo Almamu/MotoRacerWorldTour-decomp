@@ -232,7 +232,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 - `Cockpit::Draw`: 225/140 -> 226/138: `d.vx`/`d.vy` in the other order,
   `out.m[0][0] <<= 2` and `gAnimDrawByKind[1] = &Anim17::Draw` in `do { }
   while (0)`s. The sweep's best swap put `gEnvMapIndex.m_14 = &r1` after
-  `EnvMapSetMatrix(&gEnvMapIndex)` (5 fewer aligned), but the original stores
+  `EnvMap::SetMatrix(&gEnvMapIndex)` (5 fewer aligned), but the original stores
   it before the call: dropped. Moving that store among the three before
   the call changes nothing.
 - `CobjetMotoHumain::UpdateObject`: no variant better (46/37).
@@ -352,7 +352,7 @@ larger). With the copy's references gone `a` would have fewer than `v`
 (9 over 169, `floor_log2(n) * n / live` 0.16 against `v`'s 0.17) and
 the two would take the original's `$s3`/`$s2`, so the copy is what sets
 the registers here. A `swap` sweep's best (112) moves `gEnvMapIndex.m_14 =
-&r1` after the `EnvMapSetMatrix` call that reads it: dropped.
+&r1` after the `EnvMap::SetMatrix` call that reads it: dropped.
 
 ## Group 3aj
 
@@ -575,7 +575,7 @@ D52's): 62-137, the pins move the whole function.
 
 ## Group D64 (tries, nothing kept)
 
-`Cockpit::Draw` (22 aligned, unchanged). The tail before `EnvMapSetMatrix`:
+`Cockpit::Draw` (22 aligned, unchanged). The tail before `EnvMap::SetMatrix`:
 the original loads `an->m_model` into `$v1` and stores `0x9E` after the
 `m_draw` copy and the `D_800CC2A8` load; ours loads it into `$a2` and
 stores `0x9E` between the `m_kind` load and the copy. Tried, 22 every

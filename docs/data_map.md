@@ -512,7 +512,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   | `-G0` (same code) | `-G8` (differs at `-G0`) |
   | --- | --- |
   | chunk_44's `Rumble::Init` to `Rumble::Update` | `MotorConfig::ApplySetup` before is either; the HUD after (`HudItem::MoveTo` on) |
-  | chunk_52's `Display::ApplySettings` to `Display::DrawArea` | `GteSetViewMatrix` to `Model::DrawSprite` (it reads chunk_51's `gViewMatrix` in one `la`) |
+  | chunk_52's `Display::ApplySettings` to `Display::DrawArea` | `Camera::SetGteMatrix` to `Model::DrawSprite` (it reads chunk_51's `gViewMatrix` in one `la`) |
   | chunk_71's `MemCopyBack` to the end, chunk_72's start to its static initializer | chunk_71 up to `DbLoad`; chunk_72's `LoadingSpinnerDraw`, `GameInit`, `VrmTableFill` |
   | chunk_72's `CdReadingBegin` to `CdMusicUpdate`, and `MemFill` | `StartPhaseSet` (`$gp`: `gStartPhase`) |
   | chunk_72b, 72c, 73, 74: all | chunk_74's SDF functions are either, but their `"SDF0"` is `.sdata` (0x800C9F38) |

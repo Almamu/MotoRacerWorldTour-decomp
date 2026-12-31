@@ -13,7 +13,7 @@
 
 /* The model's colour applied to the packets drawn since prim: each packet's
  * first colour depth-cued (DPCL, IR0 0) towards it, as 15 bits. */
-void ModelApplyColour(u8 *prim, u32 c) {
+void Model::ApplyColour(u8 *prim, u32 c) {
   u8 *p = prim;
   u8 *end = gPacketNext;
   int z = 0;

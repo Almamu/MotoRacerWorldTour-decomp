@@ -294,7 +294,7 @@ langimg.scene_bind_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.raceend_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.ease_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.draw_env_CFLAGS := $(langimg_CFLAGS) -fno-gcse -G1024
-# (and the drawing code's last function, ModelApplyColour, in a file of its
+# (and the drawing code's last function, Model::ApplyColour, in a file of its
 # own, draw_colour, without the first scheduling pass: the original computes
 # its colour in source order, which that pass interleaves (docs/
 # source_files.md); with -fconserve-space: gEnvMap a common symbol built by

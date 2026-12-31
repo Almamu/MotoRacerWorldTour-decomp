@@ -33,19 +33,19 @@ struct EnvMap {
   VrmTexture *m_texture; // 0x04: the texture
   Vector3 m_light;       // 0x08: the light's position
   Matrix *m_model; // 0x14: the model's matrix (its translation where it is)
-  // 0x18: EnvMapSetMatrix's: rows 0 and 1 turn a normal into the texture's u
+  // 0x18: EnvMap::SetMatrix's: rows 0 and 1 turn a normal into the texture's u
   // and v (the GTE's light matrix), t the texture's centre
   Matrix m_uv;
 
   // Empty: gEnvMap's static initializer (draw_colour.cpp) is its sentry's count
   EnvMap() {}
+  // m_uv from gEnvMap's light and texture and m_model, for the texture's size
+  // (draw_env.cpp)
+  void SetMatrix();
 };
 
 extern EnvMap gEnvMap; // the one the models are drawn with (draw_colour.cpp)
 
 #endif
-
-// The map's m_uv from its light and m_model, for the texture's size
-void EnvMapSetMatrix(EnvMap *o);
 
 #endif

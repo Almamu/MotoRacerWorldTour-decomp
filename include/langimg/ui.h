@@ -46,7 +46,7 @@ struct UiList {
 // lwl/swl on the links' 3 bytes, which C can't express (an unaligned access is
 // an lwl/lwr pair, and the SDK's masks are more instructions). A macro, like
 // the SDK's: as an inline function its parameters' copies change the callers'
-// registers (ModelDrawF3, Font::DrawEditing, ...)
+// registers (Model::DrawF3, Font::DrawEditing, ...)
 #define ADD_PRIM(ot, p)                                                        \
   ({                                                                           \
     u_long _l, _p;                                                             \

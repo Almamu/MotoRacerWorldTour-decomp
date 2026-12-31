@@ -304,7 +304,7 @@ void CModuleMr3::DrawView(int i) {
     int sp, sp2, j;
 
     SpadStackCall((void *)&CModuleMr3::ScanGround, this);
-    GteSetViewMatrix(0, m_viewScale);
+    Camera::SetGteMatrix(0, m_viewScale);
     gWorldViews[i].BeginFrame();
     sp = SetSp(0x1F8003F0);
     MarkCells(m_world->m_visA, m_world->m_countA);
