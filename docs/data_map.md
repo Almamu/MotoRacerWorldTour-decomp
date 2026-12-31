@@ -202,7 +202,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
     preview's (to 0x800C9D3C) then the game state's (words chunk_05, 26,
     27, 71, 72 read, the game modes' table and the tracks' short names'
     table, the game state's words in gamestate.h, the data file's name
-    `gDbFileName`, which only chunk_71 reads, with $gp), then chunk_72's
+    `Database::s_fileName`, which only chunk_71 reads, with $gp), then chunk_72's
     loading screen (`gSpinnerSize`, `gDefaultPicture`, ...). chunk_71 and
     chunk_72 define them, as named arrays: their strings are in `.rodata`,
     no `-fwritable-strings` (below). The game modes' table is `{id, name}`
@@ -399,7 +399,7 @@ chunk_65 (the VRAM bank's entries, 0x800CBE80-0x800CBE90), chunk_69 (the menus' 
 (0x800CB5D0-0x800CB850: `gSfxRaceKind` and `gSfxRaceTrack`, which sfx.h now
 declares first, the users counts, `gSfxMotoSounds`, then `gSfxRaceSelectedBike`, declared
 in bikesound.h after them: the race's bike, which picks the bikes' sounds),
-chunk_71 (0x800CBF18-0x800CBF24: `gSndPreviewVolume`, a short, then a word
+chunk_71 (0x800CBF18-0x800CBF24: `SndPreview::s_volume`, a short, then a word
 nothing reads, `gUnreadCardPagesWord`, then `gCardPagesDisplay`), the HUD's file (`hud.cpp`, the old
 chunk_44c and chunk_45 up to its static initializer and finalizer, GCC's:
 0x800CB478-0x800CB5D0, `gHudVisibleList`, `gHudTextObjects` on 8, the sprites' sentry
@@ -513,7 +513,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   | --- | --- |
   | chunk_44's `Rumble::Init` to `Rumble::Update` | `MotorConfig::ApplySetup` before is either; the HUD after (`HudItem::MoveTo` on) |
   | chunk_52's `Display::ApplySettings` to `Display::DrawArea` | `Camera::SetGteMatrix` to `Model::DrawSprite` (it reads chunk_51's `gViewMatrix` in one `la`) |
-  | chunk_71's `MemCopyBack` to the end, chunk_72's start to its static initializer | chunk_71 up to `DbLoad`; chunk_72's `LoadingSpinnerDraw`, `GameInit`, `VrmTableFill` |
+  | chunk_71's `MemCopyBack` to the end, chunk_72's start to its static initializer | chunk_71 up to `Database::Load`; chunk_72's `LoadingSpinnerDraw`, `GameInit`, `VrmTableFill` |
   | chunk_72's `Cd::ReadingBegin` to `Cd::MusicUpdate`, and `MemFill` | `StartPhaseSet` (`$gp`: `gStartPhase`) |
   | chunk_72b, 72c, 73, 74: all | chunk_74's SDF functions are either, but their `"SDF0"` is `.sdata` (0x800C9F38) |
 

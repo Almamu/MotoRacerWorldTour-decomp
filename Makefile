@@ -496,7 +496,7 @@ langimg.menupages_SMALL := gCheatSeqCount,gMenuBindings,gOptionBindings,gCardSta
 # variables) built by GCC's static initializer under its sentry
 # (__sngMenuData); -G5956 to cc1: gGameState's fields one access each
 langimg.menupages_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
-langimg.cardpages_SMALL := gMenuBindings,gOptionBindings,gCardStartupDone,gMenuDataRefs,gSndPreview,gSndPreviewStopTime,gSndPreviewOn,gSndPreviewMaster,gDbFileName,gSndPreviewVolume,gCardPagesDisplay
+langimg.cardpages_SMALL := gMenuBindings,gOptionBindings,gCardStartupDone,gMenuDataRefs,_10SndPreview.s_handle,_10SndPreview.s_stopTime,_10SndPreview.s_on,_10SndPreview.s_master,_8Database.s_fileName,_10SndPreview.s_volume,gCardPagesDisplay
 langimg.loading_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,gStartPhase
 langimg.memcard_sjis_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,gStartPhase
 langimg.memcard_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,gStartPhase

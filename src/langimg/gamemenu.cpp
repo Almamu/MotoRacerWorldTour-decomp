@@ -1010,13 +1010,13 @@ void CModuleGameMenu::FillTop5(Race *r, ScenePage *d) {
     if (id && *id != -1) {
       sprintf(buf, "f_name%d (1)", i + 1);
       e = (MenuEntry *)d->m_objects->Find(buf, -1);
-      RecordNameSet(name, e->m_data->m_text);
+      Record::SetName(name, e->m_data->m_text);
     }
     name += 12;
     id += 3;
   }
   e = (MenuEntry *)d->m_objects->Find("f_btname (1)", -1);
-  RecordNameSet(base->m_one.m_name, e->m_data->m_text);
+  Record::SetName(base->m_one.m_name, e->m_data->m_text);
 }
 
 // Each of the five places' lines: the bike's name, its place digit and its
