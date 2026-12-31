@@ -189,7 +189,6 @@ struct MusicTable {
 
 extern int
     gRaceSeed; // the race's random seed (Random::TimeSeed; a replay keeps it)
-extern int gReplayCaptionEntry;
 extern int gRaceMusicPicked; // the race's music track, by the track's class
 
 /* The file's .data (0x800C690C): its strings, several read more than once

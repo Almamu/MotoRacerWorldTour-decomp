@@ -12,8 +12,6 @@
 #include "langimg/vector.h"
 #include <libgte.h>
 
-// A race entry (0x568 bytes; Race::m_entries)
-struct RaceEntry;
 struct TrackGateList;
 // A bike (motobase.h): MotoBase, what every entry has, and the AI's, MotoAi
 struct MotoBase;
@@ -697,8 +695,6 @@ struct Race {
   static int ChooseTrack();
   static int PostModules();
 };
-// The race's module (mr3.h)
-struct CModuleMr3;
 // The track's gates (SDF root 28, 0x188 bytes; docs/formats/sdf.md, "Track
 // gates"): its gate lists (the lap's, then the branches), and the race's
 // places on it. Its AI entries (kind 0x44) are grouped by their m_group

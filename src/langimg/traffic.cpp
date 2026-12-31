@@ -386,14 +386,8 @@ static inline void SetRotZSinCos(Matrix *r, int sn, int cs) {
   r->m[1][0] = sn;
 }
 
-static inline void MulInto(Matrix *o, Matrix *r, Matrix *m) {
-  o->Mul(r, m);
-  ((Vector3 *)r->t)->RotateGte((Vector3 *)m->t);
-  *((Vector3 *)m->t) += *((Vector3 *)o->t);
-  *o = *m;
-}
-
-// The same, giving m's translation a register of its own after the rotation and
+// o = r * m, m's translation rotated by r and moved by o's, then m copied to o,
+// giving m's translation a register of its own after the rotation and
 // returning it, for TrafficCar::Update's second product (group D46). A
 // workaround: t pinned to the original's $s2 (group D49). Unpinned, it was the
 // block's busiest call-crossing local and took $s0, which pushed the sine table

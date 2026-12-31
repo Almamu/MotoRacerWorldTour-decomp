@@ -18,8 +18,6 @@
  * (0x54-0x234), generated from what the code reads, so the padding has no
  * meaning. Positions are in 1/32 units, speeds m/s in 4.12. */
 
-struct CModuleMr3;
-
 class MotoBase : public Cobjet {
 public:
   // m_onGround: the wheels on the ground

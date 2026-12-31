@@ -37,8 +37,6 @@
 // (small data to cc1: its address one la)
 extern int gDemoTracks[], gDemoTimes[3];
 extern void *gMenuStopBuffer; // only freed at the stop: nothing sets it
-// The pages' data the SDF file's roots are loaded to (chunk_70b's)
-extern void *gMotosPage, *gMotos2Page, *gLoadPage, *gSavePage;
 
 /* The start of the file's .data (0x800C56B0): chunk_27's tables, before this
  * chunk's strings (26/27 interleave: one file) */

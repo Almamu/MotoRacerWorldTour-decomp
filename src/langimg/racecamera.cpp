@@ -37,8 +37,6 @@
 /* Classes on Cobjet and CName, their globals
  * (docs/matching/issue-30-langimg-chunk29.md) */
 
-extern int *gCameraViewDistances;
-extern int *gCamViewHeights;
 // collision.h's CamCollider::KeepClear's self (never read)
 // A scale's four weights for each of its kinds, and its sizes
 

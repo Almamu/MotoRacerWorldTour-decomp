@@ -1400,17 +1400,10 @@ void RecordTable::ClearRacers() {
  * (Database::Load), then the file's data and .sbss
  * (docs/matching/issue-72-langimg-chunk71.md) */
 
-extern int
-    gUnreadCardPagesWord; // after it in this file's .sbss; nothing reads it
-extern int gCardPagesDisplay;
 // (uninitialized: this file's .sbss, in this order, docs/data_map.md ".bss")
 short SndPreview::s_volume;
 int gUnreadCardPagesWord;
 int gCardPagesDisplay;
-
-extern char gWorldSelWorldName[], gWorldSelWorld2Name[];
-extern char gWorldPagePrefix[], gWorldBlk2Item[], gWorldT0Item[],
-    gWorldTabInt03Name[], gWorldMotoItem[];
 
 /* A value put in the group's table of five in its order, the entries after
  * it moved down one; 0 if it doesn't go in. */

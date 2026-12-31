@@ -419,8 +419,6 @@ int StandPage::CurveEase(int a, int b, int c, int d, int e) {
   return (v * t + 0x800) / 4096 + d;
 }
 
-extern char gMenuIntFormat[];
-
 // Each tick's two packets go through pointers of their own, declared in the
 // loop (q for the tick's line, p from the draw mode on, r the copy for the next
 // line's tag). The step `r = p; p = r + 2;` is the original's copy and step
