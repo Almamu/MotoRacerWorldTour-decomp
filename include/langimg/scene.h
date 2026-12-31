@@ -208,13 +208,14 @@ struct ScenePage {
   void SetSprite(Cobjet *o, int id);
   void SetSpriteNamed(const char *name, int id);
   Widget *FindWidget(const char *name);
-  int WidgetTextSelect(const char *name, int a, int b);
+  int WidgetTextSelect(const char *name, int select, int save);
   SceneList *FindList(const char *name);
   void GroupsInit();
   PageEvent *FindEvent(int kind, const s8 *name);
   PageEvent *FindEventSeq(const char *name);
-  WidgetList *GroupShow(int g, int a, int b, int c, int d, int e);
-  WidgetList *GroupList(int g, int a);
+  WidgetList *GroupShow(int group, int mode, int keepFocused, int initFocus,
+                        int focus, int force);
+  WidgetList *GroupList(int group, int player);
   // Its counts' and flags' word at 0x2C, as chunk_20 reads it, shifting it
   // itself: there a test of m_flat compiles to a mask, and the original shifts
   u32 Bits() { return ((u32 *)&m_fog)[1]; }
@@ -343,6 +344,24 @@ struct Scene {
   // event's (m_eventSounds); a table's entry, the sound's id or none
   enum { SOUND_OF_EVENT = -1, SOUND_NONE = -1 };
   enum { NO_TIME_LIMIT = -1 }; // m_timeLimit: none
+  // The keys SetKey sets a handler for: KEY_MENU every direction, press and
+  // back; KEY_ANY any button (the pad layer's analog "any")
+  enum {
+    KEY_MENU,
+    KEY_UP,
+    KEY_DOWN,
+    KEY_RIGHT,
+    KEY_LEFT,
+    KEY_PRESS,
+    KEY_BACK,
+    KEY_OPTION = 12, // the in-race menu's (CModuleGameMenu's OptionKey)
+    KEY_ANY = 21
+  };
+  // The pad layer's events (Ev::val)
+  enum { EV_RELEASED = 0, EV_HELD = 0xFE, EV_PRESSED = 0xFF };
+  // Typing (KeyUp, KeyDown): a held key repeats after REPEAT_DELAY ms, every
+  // REPEAT_RATE ms
+  enum { REPEAT_DELAY = 800, REPEAT_RATE = 100 };
   // m_flags' bits
   enum {
     FLAG_BACK_ONE = 1,        // back one page (BackOne): the variables restored
@@ -443,7 +462,7 @@ struct Scene {
   void SaveState();
   SceneList *FindList(const char *name);
   void Draw(int display);
-  void SetLayer(int mode, SceneLayerSet *p);
+  void SetLayer(int mode, SceneLayerSet *set);
   void Frame();
   ScenePage *FindPage(const char *name);
   ScenePage *OpenPage(const char *name, int dec);
@@ -459,8 +478,8 @@ struct Scene {
   void KeysInit();
   void SetButtonImage();
   void DrawButtons();
-  void SetPadTypeKey(int player, SceneKeyFn f);
-  void SetKey(int key, int player, SceneKeyFn f);
+  void SetPadTypeKey(int player, SceneKeyFn handler);
+  void SetKey(int key, int player, SceneKeyFn handler);
   int GetKey(int key, int player);
   // chunk_22b, chunk_23
   void BindPages();
