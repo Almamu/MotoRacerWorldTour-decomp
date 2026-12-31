@@ -637,7 +637,7 @@ void Shadow::Update(Matrix *m, Vector3 *lo, Vector3 *hi) {
     {
       // The mesh's field read here, not Points(): through the inline the
       // stores after it swap $v1 and $a0
-      register SVECTOR *q asm("$4") = m_mesh.m_points;
+      register SVector *q asm("$4") = m_mesh.m_points;
 
       q[2].vx = sx;
     }
@@ -666,7 +666,7 @@ void Shadow::Update(Matrix *m, Vector3 *lo, Vector3 *hi) {
 void Shadow::FitGround() {
   CollPos *g = &m_coll;
   int n = m_mesh.m_pointCount;
-  SVECTOR *p = Points();
+  SVector *p = Points();
   int x;
   int y;
   int z;

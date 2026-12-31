@@ -518,7 +518,7 @@ void AnimChannel::EaseOffset(int x, int y, int z) {
 
 // Identity inlines: a channel's field through one keeps its address in a
 // register for the stores (Anim::SetPose)
-static inline SVECTOR *AnglesOf(SVECTOR *p) { return p; }
+static inline SVector *AnglesOf(SVector *p) { return p; }
 static inline Vector3 *PositionOf(Vector3 *p) { return p; }
 
 // (the angles' and the position's addresses through AnglesOf and PositionOf,
@@ -531,7 +531,7 @@ void Anim::SetPose(Pose *t) {
 
   for (i = 0; i < n; i++) {
     PoseAngles *p = t->GetAngles(i);
-    SVECTOR *d = AnglesOf(&m_chans[i].m_angles);
+    SVector *d = AnglesOf(&m_chans[i].m_angles);
     PoseAngles q;
     int x, y, z;
 
@@ -1490,7 +1490,7 @@ static inline void DepthSteps(s8 *t, int x) {
  * no do { } while (0)s; three of its loads go through plain pointers instead
  * of the struct's fields, so sched1 and sched2 order them as the original. */
 void Anim::DrawKind1(Matrix *m) {
-  SVECTOR *pts;
+  SVector *pts;
   int zsf3, zsf4;
   AnimChannel *chans;
   int ng;
@@ -1652,7 +1652,7 @@ void Anim::DrawKind1(Matrix *m) {
 
           n = pt->m_pointTriples;
           if (n) {
-            SVECTOR *v = pts + pt->m_firstPoint;
+            SVector *v = pts + pt->m_firstPoint;
             int *q = (int *)(0x1F800000 + pt->m_firstProj);
             // x1 declared before z0_: their priorities tie,
             // and the lower pseudo gets the earlier register
@@ -1865,7 +1865,7 @@ static inline void StoreHalf(short *p, int v) { *p = v; }
 
 void Anim::DrawKind1Lit(Matrix *m0) {
   register Matrix *m asm("$20") = m0; // the original's $s4 (pin)
-  SVECTOR *pts;
+  SVector *pts;
   int zsf3, zsf4;
   AnimChannel *chans;
   u32 *nrms;
@@ -2075,11 +2075,11 @@ void Anim::DrawKind1Lit(Matrix *m0) {
         n = c->m_part->m_pointCount;
         if (n) {
           u32 *nv = nrms + c->m_part->m_firstPoint;
-          SVECTOR *v = pts + c->m_part->m_firstPoint;
+          SVector *v = pts + c->m_part->m_firstPoint;
           // The offset first and the step back a statement of its own after the
           // loads: the original's addu $a1, $a0, $t8 and addiu $a1 after the
           // lwc2s (group D60)
-          SVECTOR *q = (SVECTOR *)(c->m_part->m_firstProj + (int)spad);
+          SVector *q = (SVector *)(c->m_part->m_firstProj + (int)spad);
           u32 mask;
 
           GTE_LWC2(0, 0, v);
@@ -2151,9 +2151,9 @@ void Anim::DrawKind1Lit(Matrix *m0) {
         int o1 = i0 >> 16;
         int o2 = i1 & 0xFFFF;
         int i3 = i1 >> 16;
-        SVECTOR *va = (SVECTOR *)(sp + o0);
-        SVECTOR *vb;
-        SVECTOR *vc;
+        SVector *va = (SVector *)(sp + o0);
+        SVector *vb;
+        SVector *vc;
         u_long *q;
         u_long *q2;
         int fl;
@@ -2162,9 +2162,9 @@ void Anim::DrawKind1Lit(Matrix *m0) {
         int b;
 
         GTE_LWC2(12, 0, va);
-        vb = (SVECTOR *)(sp + o1);
+        vb = (SVector *)(sp + o1);
         GTE_LWC2(13, 0, vb);
-        vc = (SVECTOR *)(sp + o2);
+        vc = (SVector *)(sp + o2);
         GTE_LWC2(14, 0, vc);
         semi = f->m_flags & 0x400;
         if (i3 < 0) {
@@ -2225,7 +2225,7 @@ void Anim::DrawKind1Lit(Matrix *m0) {
             ((u16 *)q2)[14] = e2;
           }
         } else {
-          SVECTOR *vd;
+          SVector *vd;
           int ms;
 
           GTE_NCLIP();
@@ -2241,7 +2241,7 @@ void Anim::DrawKind1Lit(Matrix *m0) {
           GTE_SWC2(13, 16, q2);
           GTE_SWC2(14, 32, q2);
           GTE_MFC2(ms, 24);
-          vd = (SVECTOR *)(sp + i3);
+          vd = (SVector *)(sp + i3);
           GTE_LWC2(13, 0, vd);
           GTE_CMD("nclip");
           p[1] = LoadWord((int *)0x1F8003FC);
@@ -2375,7 +2375,7 @@ void Anim::PartBounds(AnimChannel *n, AnimBox *b) {
   AnimPart *p = n->m_part;
   int sh = m->m_shift;
   int k = p->m_pointCount;
-  SVECTOR *e = &m->m_points[p->m_firstPoint];
+  SVector *e = &m->m_points[p->m_firstPoint];
   sh = 12 - sh;
 
   if (k) {
@@ -3224,7 +3224,7 @@ void AnimList::Draw(Camera *e) {
   }
 }
 
-static inline void AnglesFromVec(PoseAngles *p, SVECTOR *v) {
+static inline void AnglesFromVec(PoseAngles *p, SVector *v) {
   p->m_x = v->vx >> 2;
   p->m_y = v->vy >> 2;
   p->m_z = v->vz >> 2;

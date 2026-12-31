@@ -89,7 +89,7 @@ struct ReplayHist {
   // The history's pushes (replaypath.cpp's inlines)
   void PushValue(Vector3 *v);
   void PushDiff(Vector3 *v);
-  void PushAngleDiff(SVECTOR *a);
+  void PushAngleDiff(SVector *a);
 };
 
 // A path's frame: its time step's change, a position and an angle
@@ -132,8 +132,8 @@ struct ReplayPath {
   void Rewind();
   void WriteFrame(ReplayPathFrame *f);
   void ReadFrame(ReplayPathFrame *f);
-  void Record(int dt, Vector3 pos, SVECTOR ang);
-  int Play(int dt, Vector3 *pos, SVECTOR *ang);
+  void Record(int dt, Vector3 pos, SVector ang);
+  int Play(int dt, Vector3 *pos, SVector *ang);
   int HasFrames();     // a frame left to read
   void ClearWritten(); // no frames written
 

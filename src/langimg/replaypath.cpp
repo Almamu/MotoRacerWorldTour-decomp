@@ -187,10 +187,10 @@ inline void ReplayHist::PushValue(Vector3 *v) {
   m_diff.Set(m_value - m_last);
   m_diff2.Set(m_diff - m_lastDiff);
 }
-void ReplayPath::Record(int dt, Vector3 pos, SVECTOR ang) {
+void ReplayPath::Record(int dt, Vector3 pos, SVector ang) {
   ReplayPathFrame f;
   Vector3 p;
-  SVECTOR a;
+  SVector a;
   int e;
 
   if (!m_stream.HasBuffer() || HasRoom()) {
@@ -252,7 +252,7 @@ inline void ReplayHist::PushDiff(Vector3 *v) {
 }
 
 // The angle pushed through its history as a long vector
-inline void ReplayHist::PushAngleDiff(SVECTOR *a) {
+inline void ReplayHist::PushAngleDiff(SVector *a) {
   Vector3 t;
 
   t.vx = a->vx;
@@ -262,11 +262,11 @@ inline void ReplayHist::PushAngleDiff(SVECTOR *a) {
 }
 
 // The angle history's newest as the angle
-static inline void AngleOfHist(SVECTOR *a, ReplayHist *h) {
+static inline void AngleOfHist(SVector *a, ReplayHist *h) {
   int x = h->m_value.vx;
   int y = h->m_value.vy;
   int z = h->m_value.vz;
-  SVECTOR sv;
+  SVector sv;
 
   sv.vx = x;
   sv.vy = y;
@@ -282,10 +282,10 @@ static inline void AngleOfHist(SVECTOR *a, ReplayHist *h) {
 // words go through ints, which keeps the original's lw and lh.
 /* The replay player, each tick: frames read up to the time reached, the
  * position and angle interpolated between the last two. */
-int ReplayPath::Play(int dt, Vector3 *pos, SVECTOR *ang) {
+int ReplayPath::Play(int dt, Vector3 *pos, SVector *ang) {
   int r = 0;
   Vector3 *pv, *cv;
-  SVECTOR *ca;
+  SVector *ca;
 
   if (m_stream.HasBuffer() && !HasRoom()) {
     m_playTime += dt;
@@ -317,7 +317,7 @@ int ReplayPath::Play(int dt, Vector3 *pos, SVECTOR *ang) {
       int k = ((m_playTime - m_lastTime) << 12) / (m_time - m_lastTime);
       int x, y, z;
       int px, py, pz;
-      SVECTOR *pa;
+      SVector *pa;
 
       {
         int ax = pv->vx;

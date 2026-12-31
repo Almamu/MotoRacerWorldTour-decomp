@@ -214,10 +214,10 @@ void World::DrawObjects() {
   int za, zb;
   int s;
   int last;
-  SVECTOR *recs;
+  SVector *recs;
   u8 *faces;
   u8 *texs;
-  SVECTOR *pts;
+  SVector *pts;
   int wide;
   int step;
   WorldCell **list;
@@ -280,10 +280,10 @@ void World::DrawObjects() {
     }
     do {
       int k = f->m_points;
-      SVECTOR *p0 = &pts[idx[k & 0xFF]];
-      SVECTOR *p1 = &pts[idx[(k >> 8) & 0xFF]];
-      SVECTOR *p2 = &pts[idx[(k >> 16) & 0xFF]];
-      SVECTOR *p3;
+      SVector *p0 = &pts[idx[k & 0xFF]];
+      SVector *p1 = &pts[idx[(k >> 8) & 0xFF]];
+      SVector *p2 = &pts[idx[(k >> 16) & 0xFF]];
+      SVector *p3;
       int all, any;
       u32 fl;
       int quad, one;
@@ -334,12 +334,12 @@ void World::DrawObjects() {
                 goto next;
               }
             }
-          } else if (!RenderState::FaceIsFront((SVECTOR *)&v[0],
-                                               (SVECTOR *)&v[1],
-                                               (SVECTOR *)&v[3]) &&
-                     !RenderState::FaceIsFront((SVECTOR *)&v[2],
-                                               (SVECTOR *)&v[3],
-                                               (SVECTOR *)&v[1])) {
+          } else if (!RenderState::FaceIsFront((SVector *)&v[0],
+                                               (SVector *)&v[1],
+                                               (SVector *)&v[3]) &&
+                     !RenderState::FaceIsFront((SVector *)&v[2],
+                                               (SVector *)&v[3],
+                                               (SVector *)&v[1])) {
             goto next;
           }
         } else {
@@ -350,9 +350,9 @@ void World::DrawObjects() {
             if (m < 0) {
               goto next;
             }
-          } else if (!RenderState::FaceIsFront((SVECTOR *)&v[0],
-                                               (SVECTOR *)&v[1],
-                                               (SVECTOR *)&v[2])) {
+          } else if (!RenderState::FaceIsFront((SVector *)&v[0],
+                                               (SVector *)&v[1],
+                                               (SVector *)&v[2])) {
             goto next;
           }
         }
@@ -527,7 +527,7 @@ void Vector3::ShiftTo22Bits() {
  * rotation, against a's position through the rotation and translation scaled by
  * the state's 0x24 (the light matrix holds it for the product): 1 when their
  * product is below 1. */
-int RenderState::FaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c) {
+int RenderState::FaceIsFront(SVector *a, SVector *b, SVector *c) {
   register RenderState *g asm("$25");
   int t;
   Vector3 e1;
@@ -616,7 +616,7 @@ int RenderState::FaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c) {
  * it indexes. ApplyRotMatrixLV returns its output (PsyQ's VECTOR *): declared
  * void, the rotated words were loaded into $v0 and $v1. The translation goes in
  * with three ctc2s, its words read into fresh locals in the order y, z, x. */
-SVECTOR *World::SetAnchor(int i, SVECTOR *recs) {
+SVector *World::SetAnchor(int i, SVector *recs) {
   Vector3 v;
   int x;
   int y;

@@ -1873,7 +1873,7 @@ void Scene::Draw(int state) {
         fp = &v->m_pos;
         fp->Set(t);
       } else {
-        SVECTOR r;
+        SVector r;
         Vector3 t;
 
         q->GetAngles(&r);

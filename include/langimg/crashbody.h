@@ -13,6 +13,7 @@
 
 #include "common.h"
 #include "langimg/matrix.h"
+#include "langimg/svector.h"
 #include "langimg/vector.h"
 #include <libgte.h>
 
@@ -68,12 +69,12 @@ struct CrashBody {
   u8 m_unused05;         // no use as a field (only its place in the struct)
   s8 m_lastTouching;     // how many touched last frame
   u8 m_still;            // moved under 1000 in the frame
-  SVECTOR m_spin;        // its spin
-  SVECTOR m_riderAngles; // the rider's angles in m_riderFrame (CrashBody::Move
+  SVector m_spin;        // its spin
+  SVector m_riderAngles; // the rider's angles in m_riderFrame (CrashBody::Move
                          // eases x and z)
   Vector3 m_centre;      // its centre in the body
   Vector3 m_startPos;    // the bike's position and angles at the start
-  SVECTOR m_startAngles;
+  SVector m_startAngles;
   Vector3 m_lastPos;      // last frame's position
   Vector3 m_centrePlaced; // its centre placed
   Vector3 m_velocity;     // its speed (CrashBody::Contact adds gravity to it)
@@ -116,7 +117,7 @@ struct CrashBody {
 
   // Set up on its bike (the bike's velocity given isn't read)
   void Start(Vector3 *velocity, CollPos *ground, int touch, RaceEntry *owner,
-             SVECTOR *rot);
+             SVector *rot);
   void Step(CollSurface *surface);
   // Its matrix (the first 0x20 bytes) copied out, to the bike's model's
   void GetMatrix(Matrix *out);
@@ -136,7 +137,7 @@ private:
   void PivotApply(Matrix *r, Matrix *n, Vector3 *t);
   void AddRiderFrame(Vector3 *nt, Vector3 *mt);
   void FallStep(Vector3 *sp, Vector3 **pb);
-  void AimRider(Vector3 *pos, Vector3 *e, Vector3 *a, SVECTOR *u, Vector3 *b,
+  void AimRider(Vector3 *pos, Vector3 *e, Vector3 *a, SVector *u, Vector3 *b,
                 Vector3 *c, Vector3 *d, Pose *r, Matrix *m, Vector3 *pe);
 };
 

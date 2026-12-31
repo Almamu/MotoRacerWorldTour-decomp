@@ -77,7 +77,7 @@ IdTable::IdTable() { memset(this, 0, 0x20); }
 // Free, then GCC's test of the delete flag
 IdTable::~IdTable() { IdTable::Free(); }
 
-void IdTable::Alloc(int n, int m, WorldBlock *blocks, SVECTOR *points) {
+void IdTable::Alloc(int n, int m, WorldBlock *blocks, SVector *points) {
   m_blocks = blocks;
   m_n = n;
   m_blockCount = m;
@@ -833,9 +833,9 @@ void WorldView::PlacePoints() {
  * screen position and depth, 8 bytes apart from 0x1F800000. The loop is entered
  * at its projection (the goto): each pass stores the last point's results and
  * loads the next one while the GTE works, as the original does. */
-void WorldView::Project(SVECTOR *pts, short *idx, int n) {
+void WorldView::Project(SVector *pts, short *idx, int n) {
   int *q;
-  SVECTOR *p;
+  SVector *p;
   int i, x, y;
 
   n -= 2;

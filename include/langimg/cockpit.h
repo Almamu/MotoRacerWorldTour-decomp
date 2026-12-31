@@ -14,6 +14,7 @@
 #include "langimg/anim.h"
 #include "langimg/faceanim.h"
 #include "langimg/matrix.h"
+#include "langimg/svector.h"
 #include "langimg/vector.h"
 #include <libgte.h>
 
@@ -62,8 +63,8 @@ struct Cockpit {
   int m_gear;       // 0x130: the gear shown when it last changed
   // 0x134: the model's channels CHAN_BAR, CHAN_REVS and 7 (its use unknown)
   Matrix m_mats[3];
-  SVECTOR
-  m_angles; // 0x194: the model's angles, from the bike's (Cockpit::Angles)
+  SVector
+      m_angles; // 0x194: the model's angles, from the bike's (Cockpit::Angles)
   FaceAnim *m_digits;        // 0x19C: the speed's three digits
   FaceAnim *m_heatGauge;     // 0x1A0: the heat, 10 steps
   FaceAnim *m_overheatLight; // 0x1A4
@@ -79,7 +80,7 @@ struct Cockpit {
   void Offset(Matrix *out, Vector3 *t, Vector3 *pos);
   // The model's angles (out) from the bike's (a, halved, the roll clamped and
   // flipped), the pitch smoothed through *pitch (cockpit.cpp)
-  static void Angles(SVECTOR *a, SVECTOR *out, short *pitch);
+  static void Angles(SVector *a, SVector *out, short *pitch);
 };
 
 extern int gCockpitBlink; // the overheat light's frames, 0-7

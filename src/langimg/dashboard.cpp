@@ -1684,14 +1684,14 @@ void StartLights::Draw() {
   }
 }
 
-void Mr3Pic::SetPlace(SVECTOR *v) {
+void Mr3Pic::SetPlace(SVector *v) {
   m_boxFrom = *v;
   m_box = *v;
   m_boxTo = *v;
   m_progress = 0x1000;
 }
 
-void Mr3Pic::MoveTo(SVECTOR *v, int a) {
+void Mr3Pic::MoveTo(SVector *v, int a) {
   m_boxFrom = m_box;
   m_boxTo = *v;
   m_moveStart = gTimer.m_runTime;
@@ -1783,7 +1783,7 @@ void Mr3Pic::Draw() {
   GTE_CTC2(ty, 6);
   GTE_CTC2(0, 7);
   {
-    SVECTOR *v = s->m_points;
+    SVector *v = s->m_points;
     // A workaround (group D19): the count pinned to $t4, the original's (84 to
     // 62 aligned with the faces' base pinned, which d now replaces).
     d = (u32 *)0x1F800000;

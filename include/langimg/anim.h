@@ -66,9 +66,9 @@ struct AnimModel {
   short m_partCount; // how many parts
   u8 m_unused02[8];
   short m_kind;         // how it's drawn (gAnimDrawByKind)
-  SVECTOR *m_projected; // its points, projected
+  SVector *m_projected; // its points, projected
   u8 m_unused10[4];
-  SVECTOR *m_points; // its points
+  SVector *m_points; // its points
   u8 m_unused18[4];
   short m_shift;     // its points' shift
   short m_viewScale; // the view's translation is scaled by it (VecMulFix; the
@@ -104,7 +104,7 @@ struct AnimChannel {
   AnimChannel *m_next;
   Matrix *m_parentMat; // its parent's matrix (unless FLAG_PARENT_MATRIX_SET)
   Matrix *m_mat;
-  SVECTOR m_angles;
+  SVector m_angles;
   Vector3 m_pos;    // its position
   Vector3 m_offset; // added to its part's position (FLAG_OFFSET)
   u8 m_unused34[2];
@@ -142,7 +142,7 @@ struct Anim {
   AnimChannel *m_chans;
   Matrix *m_mats;    // the channels' matrices
   Vector3 m_pos;     // its position
-  SVECTOR m_angles;  // its angles
+  SVector m_angles;  // its angles
   short m_depthBias; // the depth's bias
   u8 m_unused26;     // no use as a field (only its place in the struct)
   s8 m_clutAdd;      // added to the CLUTs' high bytes
@@ -284,7 +284,7 @@ struct AnimObject : Anim {
   AnimTrackPlayer m_player;
   AnimObject *m_next;
   Vector3 m_basePos;    // copied to its position each frame
-  SVECTOR m_baseAngles; // and to its angles
+  SVector m_baseAngles; // and to its angles
   int m_loop;           // the track started again once it ends
   int m_active;
 };

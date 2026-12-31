@@ -23,7 +23,7 @@
 /* A model's flat triangles (POLY_F3), each drawn twice as Model::DrawFT3Env's,
  * a face seen from behind kept when two-sided and its colour halved (plus 0x10
  * in the code byte: semi-transparent) with flag 0x80. */
-void Model::DrawF3Env(FaceTri *f, SVECTOR *v, int n) {
+void Model::DrawF3Env(FaceTri *f, SVector *v, int n) {
   PacketFT3 *p0 = (PacketFT3 *)gPacketNext;
   int used = gPacketNext - gPacketStart + 15;
 
@@ -35,9 +35,9 @@ void Model::DrawF3Env(FaceTri *f, SVECTOR *v, int n) {
     VrmTexture *t = gEnvMap.m_texture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVECTOR *a = v + (g->m_p01 & 0xFFFF);
-    SVECTOR *b = v + (g->m_p01 >> 16);
-    SVECTOR *c = v + g->m_p2;
+    SVector *a = v + (g->m_p01 & 0xFFFF);
+    SVector *b = v + (g->m_p01 >> 16);
+    SVector *c = v + g->m_p2;
     u16 clut = t->m_clut;
     u16 tp = t->m_tpage + 0x20;
 
@@ -129,7 +129,7 @@ void Model::DrawF3Env(FaceTri *f, SVECTOR *v, int n) {
 /* A model's flat quads (POLY_F4), each drawn twice as Model::DrawF3Env's
  * triangles: culled when both halves face away unless two-sided, the colour
  * then halved (semi-transparent) with flag 0x80. */
-void Model::DrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
+void Model::DrawF4Env(FaceQuad *f, SVector *v, int n) {
   PacketFT4 *p0 = (PacketFT4 *)gPacketNext;
   int used = gPacketNext - gPacketStart + 17;
 
@@ -142,10 +142,10 @@ void Model::DrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
     VrmTexture *t = gEnvMap.m_texture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVECTOR *a = v + (g->m_p01 & 0xFFFF);
-    SVECTOR *b = v + (g->m_p01 >> 16);
-    SVECTOR *c = v + (g->m_p23 & 0xFFFF);
-    SVECTOR *d = v + (g->m_p23 >> 16);
+    SVector *a = v + (g->m_p01 & 0xFFFF);
+    SVector *b = v + (g->m_p01 >> 16);
+    SVector *c = v + (g->m_p23 & 0xFFFF);
+    SVector *d = v + (g->m_p23 >> 16);
     u16 clut = t->m_clut;
     u16 tp = t->m_tpage + 0x20;
 
@@ -157,7 +157,7 @@ void Model::DrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
       PacketF4 *r;
       PacketF4 *r2;
       PacketF4 *r3;
-      SVECTOR *e;
+      SVector *e;
 
       GTE_LDV3(a, b, d);
       f = g;
@@ -261,7 +261,7 @@ void Model::DrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
 /* A model's shaded triangles (POLY_G3), each drawn twice as Model::DrawF3Env's
  * flat ones, the three colours through the face's pointer (all three halved
  * for a two-sided face seen from behind with flag 0x80). */
-void Model::DrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
+void Model::DrawG3Env(FaceTriG *f, SVector *v, int n) {
   PacketFT3 *p0 = (PacketFT3 *)gPacketNext;
   int used = gPacketNext - gPacketStart + 15;
 
@@ -273,9 +273,9 @@ void Model::DrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
     VrmTexture *t = gEnvMap.m_texture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVECTOR *a = v + (g->m_p01 & 0xFFFF);
-    SVECTOR *b = v + (g->m_p01 >> 16);
-    SVECTOR *c = v + g->m_p2;
+    SVector *a = v + (g->m_p01 & 0xFFFF);
+    SVector *b = v + (g->m_p01 >> 16);
+    SVector *c = v + g->m_p2;
     u16 clut = t->m_clut;
     u16 tp = t->m_tpage + 0x20;
 
@@ -373,7 +373,7 @@ void Model::DrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
 
 /* A model's shaded quads (POLY_G4), each drawn twice as Model::DrawF4Env's flat
  * ones, the four colours through the face's pointer. */
-void Model::DrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
+void Model::DrawG4Env(FaceQuadG *f, SVector *v, int n) {
   PacketFT4 *p0 = (PacketFT4 *)gPacketNext;
   int used = gPacketNext - gPacketStart + 17;
 
@@ -386,10 +386,10 @@ void Model::DrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
     VrmTexture *t = gEnvMap.m_texture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVECTOR *a = v + (g->m_p01 & 0xFFFF);
-    SVECTOR *b = v + (g->m_p01 >> 16);
-    SVECTOR *c = v + (g->m_p23 & 0xFFFF);
-    SVECTOR *d = v + (g->m_p23 >> 16);
+    SVector *a = v + (g->m_p01 & 0xFFFF);
+    SVector *b = v + (g->m_p01 >> 16);
+    SVector *c = v + (g->m_p23 & 0xFFFF);
+    SVector *d = v + (g->m_p23 >> 16);
     u16 clut = t->m_clut;
     u16 tp = t->m_tpage + 0x20;
 
@@ -401,7 +401,7 @@ void Model::DrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
       PacketFT4 *q;
       PacketG4 *r;
       PacketG4 *r2;
-      SVECTOR *e;
+      SVector *e;
 
       GTE_LDV3(a, b, d);
       f = g;
@@ -511,7 +511,7 @@ void Model::DrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
  * own packet (culled when it faces away, unless two-sided) and under it a
  * semi-transparent POLY_FT3 with gEnvMap.m_texture's CLUT and page, its UVs
  * from the vertices' pad words, both at the same clamped depth. */
-void Model::DrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
+void Model::DrawFT3Env(FaceTri *f, SVector *v, int n) {
   PacketFT3 *p0 = (PacketFT3 *)gPacketNext;
   int used = gPacketNext - gPacketStart + 15;
 
@@ -523,9 +523,9 @@ void Model::DrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
     VrmTexture *t = gEnvMap.m_texture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVECTOR *a = v + (g->m_p01 & 0xFFFF);
-    SVECTOR *b = v + (g->m_p01 >> 16);
-    SVECTOR *c = v + g->m_p2;
+    SVector *a = v + (g->m_p01 & 0xFFFF);
+    SVector *b = v + (g->m_p01 >> 16);
+    SVector *c = v + g->m_p2;
     u16 clut = t->m_clut;
     u16 tp = t->m_tpage + 0x20;
 
@@ -619,7 +619,7 @@ void Model::DrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
 /* A model's flat textured quads (POLY_FT4), each drawn twice as
  * Model::DrawFT3Env draws its triangles: culled when both halves face away
  * (unless two-sided). */
-void Model::DrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
+void Model::DrawFT4Env(FaceQuad *f, SVector *v, int n) {
   PacketFT4 *p0 = (PacketFT4 *)gPacketNext;
   int used = gPacketNext - gPacketStart + 17;
 
@@ -632,10 +632,10 @@ void Model::DrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
     VrmTexture *t = gEnvMap.m_texture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVECTOR *a = v + (g->m_p01 & 0xFFFF);
-    SVECTOR *b = v + (g->m_p01 >> 16);
-    SVECTOR *c = v + (g->m_p23 & 0xFFFF);
-    SVECTOR *d = v + (g->m_p23 >> 16);
+    SVector *a = v + (g->m_p01 & 0xFFFF);
+    SVector *b = v + (g->m_p01 >> 16);
+    SVector *c = v + (g->m_p23 & 0xFFFF);
+    SVector *d = v + (g->m_p23 >> 16);
     u16 tp = t->m_tpage + 0x20;
     u16 clut = t->m_clut;
 
@@ -646,7 +646,7 @@ void Model::DrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
       PacketFT4 *r;
       PacketFT4 *r2;
       PacketFT4 *r3;
-      SVECTOR *e;
+      SVector *e;
 
       GTE_LDV3(a, b, d);
       f = g;
@@ -752,7 +752,7 @@ void Model::DrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
 /* A model's shaded textured triangles (POLY_GT3), each drawn twice as
  * Model::DrawFT3Env draws its flat ones: under it the overlay's
  * semi-transparent POLY_FT3. */
-void Model::DrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
+void Model::DrawGT3Env(FaceTriG *f, SVector *v, int n) {
   PacketFT3 *p0 = (PacketFT3 *)gPacketNext;
   int used = gPacketNext - gPacketStart + 17;
 
@@ -764,9 +764,9 @@ void Model::DrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
     VrmTexture *t = gEnvMap.m_texture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVECTOR *a = v + (g->m_p01 & 0xFFFF);
-    SVECTOR *b = v + (g->m_p01 >> 16);
-    SVECTOR *c = v + g->m_p2;
+    SVector *a = v + (g->m_p01 & 0xFFFF);
+    SVector *b = v + (g->m_p01 >> 16);
+    SVector *c = v + g->m_p2;
     u16 clut = t->m_clut;
     u16 tp = t->m_tpage + 0x20;
 
@@ -868,7 +868,7 @@ void Model::DrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
 /* A model's shaded textured quads (POLY_GT4), each drawn twice as
  * Model::DrawFT4Env draws its flat ones, the four colours through the face's
  * pointer. */
-void Model::DrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
+void Model::DrawGT4Env(FaceQuadG *f, SVector *v, int n) {
   PacketFT4 *p0 = (PacketFT4 *)gPacketNext;
   int used = gPacketNext - gPacketStart + 20;
 
@@ -881,10 +881,10 @@ void Model::DrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
     VrmTexture *t = gEnvMap.m_texture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVECTOR *a = v + (g->m_p01 & 0xFFFF);
-    SVECTOR *b = v + (g->m_p01 >> 16);
-    SVECTOR *c = v + (g->m_p23 & 0xFFFF);
-    SVECTOR *d = v + (g->m_p23 >> 16);
+    SVector *a = v + (g->m_p01 & 0xFFFF);
+    SVector *b = v + (g->m_p01 >> 16);
+    SVector *c = v + (g->m_p23 & 0xFFFF);
+    SVector *d = v + (g->m_p23 >> 16);
     u16 clut = t->m_clut;
     u16 tp = t->m_tpage + 0x20;
 
@@ -896,7 +896,7 @@ void Model::DrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
       PacketFT4 *q;
       PacketGT4 *r;
       PacketGT4 *r2;
-      SVECTOR *e;
+      SVector *e;
 
       GTE_LDV3(a, b, d);
       f = g;
@@ -1017,7 +1017,7 @@ void Model::DrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
 /* A model's vertices lit facing the camera: EnvMap::SetMatrix's sprite matrix
  * (the overlay's texture corners) as the light colour matrix, each vertex's
  * packed normal (three signed bytes) through cc, the colour in its pad. */
-void Model::EnvMapUVs(Matrix *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
+void Model::EnvMapUVs(Matrix *e, Vector3 *v, SVector *a, u32 *b, int n) {
   VrmTexture *t = gEnvMap.m_texture;
   Matrix r;
   Matrix m;

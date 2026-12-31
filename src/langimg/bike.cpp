@@ -539,7 +539,7 @@ CobjetMotoHumain::~CobjetMotoHumain() {
  * position: its heading the matrix's z (4.26), its side and up from it. */
 
 // A turn about y by ang into m (its translation cleared)
-static inline void TurnY(Matrix *m, SVECTOR *r, int ang) {
+static inline void TurnY(Matrix *m, SVector *r, int ang) {
   r->vx = 0;
   r->vy = ang;
   r->vz = 0;
@@ -548,7 +548,7 @@ static inline void TurnY(Matrix *m, SVECTOR *r, int ang) {
 }
 
 // A turn about x by ang into m (its translation cleared)
-static inline void TurnX(Matrix *m, SVECTOR *r, int ang) {
+static inline void TurnX(Matrix *m, SVector *r, int ang) {
   r->vy = 0;
   r->vz = 0;
   r->vx = ang;
@@ -557,7 +557,7 @@ static inline void TurnX(Matrix *m, SVECTOR *r, int ang) {
 }
 
 // A turn about z by ang into m (its translation cleared)
-static inline void TurnZ(Matrix *m, SVECTOR *r, int ang) {
+static inline void TurnZ(Matrix *m, SVector *r, int ang) {
   r->vx = 0;
   r->vy = 0;
   r->vz = ang;
@@ -569,11 +569,11 @@ static inline void TurnZ(Matrix *m, SVECTOR *r, int ang) {
 // their addresses are computed anew for each call as in the original
 static inline void MatrixOfAngles(CobjetMotoHumain *b) {
   Matrix a, m, my;
-  SVECTOR ry;
+  SVector ry;
   Matrix mx;
-  SVECTOR rx;
+  SVector rx;
   Matrix mz;
-  SVECTOR rz;
+  SVector rz;
 
   TurnY(&my, &ry, b->m_angles.vy);
   TurnX(&mx, &rx, b->m_angles.vx);

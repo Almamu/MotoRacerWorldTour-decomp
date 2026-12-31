@@ -104,7 +104,7 @@ void Cobjet::Init() {
 /* Sets up the object's parts (Cobjet::AllocLods) and the n part numbers that
  * follow; m_3D is the first that isn't -1. The position and rotation given
  * aren't read. */
-int Cobjet::SetLods(Vector3 *pos, SVECTOR *rot, int n, ...) {
+int Cobjet::SetLods(Vector3 *pos, SVector *rot, int n, ...) {
   int r = 0;
   int i;
   int j;
@@ -150,7 +150,7 @@ void Cobjet::SetMatrix(Matrix *m, int own) {
   m_matp = m;
 }
 
-static inline void AxisRotX(Matrix *m, SVECTOR *a, int ang) {
+static inline void AxisRotX(Matrix *m, SVector *a, int ang) {
   a->vx = ang;
   a->vy = 0;
   a->vz = 0;
@@ -158,7 +158,7 @@ static inline void AxisRotX(Matrix *m, SVECTOR *a, int ang) {
   m->t[0] = m->t[1] = m->t[2] = 0;
 }
 
-static inline void AxisRotY(Matrix *m, SVECTOR *a, int ang) {
+static inline void AxisRotY(Matrix *m, SVector *a, int ang) {
   a->vy = ang;
   a->vx = 0;
   a->vz = 0;
@@ -166,7 +166,7 @@ static inline void AxisRotY(Matrix *m, SVECTOR *a, int ang) {
   m->t[0] = m->t[1] = m->t[2] = 0;
 }
 
-static inline void AxisRotZ(Matrix *m, SVECTOR *a, int ang) {
+static inline void AxisRotZ(Matrix *m, SVector *a, int ang) {
   a->vz = ang;
   a->vx = 0;
   a->vy = 0;
@@ -176,9 +176,9 @@ static inline void AxisRotZ(Matrix *m, SVECTOR *a, int ang) {
 
 // The rotation, x, then y, then z: its matrices are the inline's locals, so
 // their addresses are computed anew for each call, as the original's
-static inline void RotateXYZ(Cobjet *o, SVECTOR *rot) {
+static inline void RotateXYZ(Cobjet *o, SVector *rot) {
   Matrix mx;
-  SVECTOR a;
+  SVector a;
   Matrix my;
   Matrix mz;
   Matrix res;
@@ -200,7 +200,7 @@ static inline void RotateXYZ(Cobjet *o, SVECTOR *rot) {
 
 /* Sets the object's rotation (x, then y, then z) and position; with no
  * position it keeps its own. */
-void Cobjet::SetRotationXYZ(SVECTOR *rot, Vector3 *pos) {
+void Cobjet::SetRotationXYZ(SVector *rot, Vector3 *pos) {
   Vector3 cur;
 
   if (!m_matp) {
@@ -220,9 +220,9 @@ void Cobjet::SetRotationXYZ(SVECTOR *rot, Vector3 *pos) {
 }
 
 // The rotation, x, then z, then y
-static inline void RotateXZY(Cobjet *o, SVECTOR *rot) {
+static inline void RotateXZY(Cobjet *o, SVector *rot) {
   Matrix mx;
-  SVECTOR a;
+  SVector a;
   Matrix my;
   Matrix mz;
   Matrix res;
@@ -243,7 +243,7 @@ static inline void RotateXZY(Cobjet *o, SVECTOR *rot) {
 }
 
 /* As Cobjet::SetRotationXYZ, the rotation in the order x, z, y. */
-void Cobjet::SetRotationXZY(SVECTOR *rot, Vector3 *pos) {
+void Cobjet::SetRotationXZY(SVector *rot, Vector3 *pos) {
   Vector3 cur;
 
   if (!m_matp) {
@@ -264,8 +264,8 @@ void Cobjet::SetRotationXZY(SVECTOR *rot, Vector3 *pos) {
 
 // The rotation, z then y then x, into the caller's mx: a parameter, so its
 // address stays in a saved register as the original's
-static inline void RotateZYX(Cobjet *o, SVECTOR *rot, Matrix *mx) {
-  SVECTOR a;
+static inline void RotateZYX(Cobjet *o, SVector *rot, Matrix *mx) {
+  SVector a;
   Matrix my;
   Matrix mz;
   Matrix res;
@@ -287,7 +287,7 @@ static inline void RotateZYX(Cobjet *o, SVECTOR *rot, Matrix *mx) {
 
 /* Sets the object's rotation (in the order z, y, x) and, if given, its
  * position. */
-void Cobjet::SetRotationZYX(SVECTOR *rot, Vector3 *pos) {
+void Cobjet::SetRotationZYX(SVector *rot, Vector3 *pos) {
   Matrix mx;
 
   if (!m_matp) {
@@ -331,10 +331,10 @@ void Cobjet::GetPosition(Vector3 *out) {
 }
 
 /* The object's angles, from the cache or its matrix. */
-void Cobjet::GetAngles(SVECTOR *out) {
+void Cobjet::GetAngles(SVector *out) {
   if (!CobjetAngles::Cached(this, out)) {
-    SVECTOR b;
-    SVECTOR a;
+    SVector b;
+    SVector a;
 
     m_matp->AnglesYXZ(&a);
     b = a;
@@ -363,7 +363,7 @@ void CobjetAngles::Clear() {
 }
 
 /* Caches an object's angles, over the oldest entry. */
-void CobjetAngles::Cache(Cobjet *o, SVECTOR *v) {
+void CobjetAngles::Cache(Cobjet *o, SVector *v) {
   Cobjet **p;
 
   if (++gCobjetAngleLast >= 10) {
@@ -382,7 +382,7 @@ int gCobjetUnusedWord = 0x5F6D;
 int gCobjetMatrixDepth = -1;
 
 /* An object's angles from the cache, newest first; 0 if not there. */
-int CobjetAngles::Cached(Cobjet *o, SVECTOR *out) {
+int CobjetAngles::Cached(Cobjet *o, SVector *out) {
   int i = gCobjetAngleLast;
   int start = i;
 
@@ -400,7 +400,7 @@ int CobjetAngles::Cached(Cobjet *o, SVECTOR *out) {
   return 0;
 }
 
-void Cobjet::SetAngles(SVECTOR *v) {}
+void Cobjet::SetAngles(SVector *v) {}
 
 void Cobjet::RotateX(int angle) {}
 

@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "langimg/matrix.h"
+#include "langimg/svector.h"
 #include "langimg/vector.h"
 #include <libgte.h>
 
@@ -110,8 +111,8 @@ struct Backdrop {
   // Face f drawn, its points' addresses in the scratchpad
   void DrawFace(BackdropFace *f);
   // A model's n triangles (quads) from face f on, their points v
-  void DrawTris(SVECTOR *v, BackdropFace *f, int n);
-  void DrawQuads(SVECTOR *v, BackdropFace *f, int n);
+  void DrawTris(SVector *v, BackdropFace *f, int n);
+  void DrawQuads(SVector *v, BackdropFace *f, int n);
 };
 
 // The polygon a of n points clipped against a plane (each point's distance to

@@ -523,7 +523,7 @@ void CModuleMr3::CameraBody(int i) {
 // A rotation about y (its angle in a local of its own, so the call's
 // argument is computed straight into $a1)
 static inline void YawRotation(Matrix *r, int y) {
-  SVECTOR a;
+  SVector a;
 
   a.vx = 0;
   a.vy = y;
@@ -624,7 +624,7 @@ void CModuleMr3::CameraEyeView(int i) {
   }
   c = m_cameras[i];
   if (m) {
-    SVECTOR a, d;
+    SVector a, d;
     Matrix r;
 
     a = m->m_angles;
@@ -646,7 +646,7 @@ void CModuleMr3::CameraEyeView(int i) {
 // (with ApplyTrans) every use of the matrix's address is an inline's and is
 // built fresh at each call (addiu $a0, $sp, 0xA0), as the original's; a direct
 // call made it one pseudo kept in a saved register (D80b)
-static inline void RotationNoTrans(Matrix *m, SVECTOR *a) {
+static inline void RotationNoTrans(Matrix *m, SVector *a) {
   m->Rotation(a);
   m->t[0] = m->t[1] = m->t[2] = 0;
 }
@@ -672,7 +672,7 @@ static inline void ForwardPoint(Matrix *t, Vector3 *out) {
 // Matched in group D80b (76 aligned to 0): the eye block's matrix through
 // one-call inlines (RotationNoTrans, ApplyTrans) so its address is built fresh
 // at each call; the stack slots from 0x90 up the original's (ForwardPoint's
-// inline frame, the kind arms' b first, an unused SVECTOR after rm); pointer
+// inline frame, the kind arms' b first, an unused SVector after rm); pointer
 // locals for the addresses the original keeps in saved registers, set in its
 // order; the m_placed block's do around VecMulToK dropped, so the copy before
 // it is scheduled into its arguments. Group D80 (81 -> 76 aligned): the two
@@ -1094,7 +1094,7 @@ void CModuleMr3::CameraFollow(int i) {
           Matrix rm;
           // Unused: it takes the 8 bytes left after rm (0xC0), so ang is a new
           // slot at 0xE0 and eye at 0xE8, as the original's (D80b)
-          SVECTOR unused UNUSED;
+          SVector unused UNUSED;
           SVector ang;
           Vector3 eye;
           Vector3 o1;

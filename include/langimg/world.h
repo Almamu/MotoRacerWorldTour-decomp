@@ -2,6 +2,7 @@
 #define LANGIMG_WORLD_H
 
 #include "common.h"
+#include "langimg/svector.h"
 #include "langimg/vector.h"
 #include <libgte.h>
 
@@ -48,7 +49,7 @@ struct WorldMesh {
   u8 m_pad00[4];
   short m_pointCount; // how many points
   u8 m_pad06[0x12];
-  SVECTOR *m_points; // 0x18: its points
+  SVector *m_points; // 0x18: its points
   u8 m_pad1C[0xC];
   WorldFaceSet *m_faceSet; // 0x28: its faces and textures
 };
@@ -136,7 +137,7 @@ struct World {
   // its first point in the mesh's points
   static void Draw();
   static void DrawObjects();
-  static SVECTOR *SetAnchor(int i, SVECTOR *points);
+  static SVector *SetAnchor(int i, SVector *points);
 };
 
 // Each player's view of the ground (chunks 60b-61, 0x74 bytes; the two of them
@@ -184,7 +185,7 @@ struct WorldViewBlock {
   WorldViewBlock *m_next;
   WorldViewBlock
       *m_prev; // the older (WorldView::PlacePoints walks them from the newest)
-  SVECTOR *m_points; // 0x08: the mesh's points from the block's
+  SVector *m_points; // 0x08: the mesh's points from the block's
   Vector3 m_pos;     // 0x0C: its origin (x, 0, z, 20.12)
   Vector3 m_view;    // 0x18: from the camera, turned (the strips' translation)
   WorldViewBlock() {}
@@ -198,7 +199,7 @@ struct IdRef {
 
 // The blocks in use (0x20 bytes): one item each, made with its first reference
 struct IdTable {
-  SVECTOR *m_points;       // the mesh's points
+  SVector *m_points;       // the mesh's points
   WorldBlock *m_blocks;    // 0x04
   IdRef *m_refs;           // 0x08: per block
   WorldViewBlock *m_items; // 0x0C
@@ -208,7 +209,7 @@ struct IdTable {
   short m_nfree;
   short m_blockCount; // 0x1C
 
-  void Alloc(int n, int m, WorldBlock *blocks, SVECTOR *points);
+  void Alloc(int n, int m, WorldBlock *blocks, SVector *points);
   IdTable();  // zeroed
   ~IdTable(); // Free
   void Free();
@@ -301,7 +302,7 @@ struct WorldView {
 
   // A strip's n points (indices idx into pts) projected into the scratchpad
   // (worldview.cpp)
-  static void Project(SVECTOR *pts, short *idx, int n);
+  static void Project(SVector *pts, short *idx, int n);
 };
 
 // The players' views (modulemr3.cpp's)

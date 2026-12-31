@@ -426,7 +426,7 @@ int gEngineSounds[8] = {0, 2, 10, 10, -1, -1, -1, -1};
 // turns take their slots from two forms: the first block's r and e at 0x48 and
 // 0x68 with z (0x70) the inline's, which stays allocated, so the second block's
 // r and z go to 0x80 and 0xA0.
-static inline void ForwardOfAngles(Matrix *r, SVECTOR *e, Vector3 *d) {
+static inline void ForwardOfAngles(Matrix *r, SVector *e, Vector3 *d) {
   Vector3 z;
 
   r->Rotation(e);
@@ -436,7 +436,7 @@ static inline void ForwardOfAngles(Matrix *r, SVECTOR *e, Vector3 *d) {
   *d += *((Vector3 *)r->t);
 }
 // The same with r the inline's own (the second block's form)
-static inline void ForwardOfAnglesLocal(SVECTOR *e, Vector3 *d) {
+static inline void ForwardOfAnglesLocal(SVector *e, Vector3 *d) {
   Matrix r;
   Vector3 z;
 
@@ -493,7 +493,7 @@ void CModuleMr3::BikeEffects() {
       a += *((Vector3 *)mat->t);
       {
         Matrix r;
-        SVECTOR e;
+        SVector e;
 
         e.vx = 0x155;
         e.vy = 0;
@@ -606,7 +606,7 @@ void CModuleMr3::BikeEffects() {
         h.Set(0, 0, 0x1800);
         mat->Apply(&h, &d);
         {
-          SVECTOR e;
+          SVector e;
 
           e.vx = 0x155;
           e.vy = 0;

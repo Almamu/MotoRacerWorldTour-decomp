@@ -129,7 +129,7 @@ static inline void ZeroTrans(Matrix *m) {
 }
 
 // The angles of m relative to n
-static inline void RelativeAngles(SVECTOR *out, Matrix *a, Matrix *b, Matrix *m,
+static inline void RelativeAngles(SVector *out, Matrix *a, Matrix *b, Matrix *m,
                                   Matrix *n) {
   b->Inverse(m);
   b->Mul(n, a);
@@ -140,7 +140,7 @@ static inline void RelativeAngles(SVECTOR *out, Matrix *a, Matrix *b, Matrix *m,
 
 // The shape set up on its bike: placed at the bike's matrix, its points with it
 void CrashBody::Start(Vector3 *velocity, CollPos *ground, int touch,
-                      RaceEntry *bike, SVECTOR *rot) {
+                      RaceEntry *bike, SVector *rot) {
   int i;
 
   m_nextTracks = 0;
@@ -259,9 +259,9 @@ void CrashBody::Start(Vector3 *velocity, CollPos *ground, int touch,
       }
       m_riderFrame = m_matrix.RotationY();
       {
-        SVECTOR r;
+        SVector r;
         Matrix a, b;
-        SVECTOR q;
+        SVector q;
 
         RelativeAngles(&q, &a, &b, &m_riderFrame, &m_matrix);
         r = q;
@@ -470,12 +470,12 @@ inline void CrashBody::KickSpin(Quaternion *q, Matrix *m) {
   // argument copy, and CSE reused it for the pivot's d (the same slot), whose
   // saved register then was set here.
   {
-    SVECTOR d;
-    SVECTOR *a;
+    SVector d;
+    SVector *a;
     int x, y, z;
 
     {
-      SVECTOR w;
+      SVector w;
 
       m->AnglesXYZ(&w);
       a = &m_spin;
@@ -910,7 +910,7 @@ void CrashBody::End() {
 // first half (on landing) and of its second
 extern s8 gFallRows[][2][5];
 
-static inline void RotationXYZOf(Matrix *m, SVECTOR *v) {
+static inline void RotationXYZOf(Matrix *m, SVector *v) {
   m->RotationXYZ(v->vx, v->vy, v->vz);
 }
 
@@ -930,7 +930,7 @@ static inline void ZeroTransEach(Matrix *m) {
 
 // The flight frame's rotation through an inline: &m is passed fresh, as the
 // original's, and not merged with the aim's &a at the same slot (group D61)
-static inline void RotationOf(Matrix *m, SVECTOR *a) { m->Rotation(a); }
+static inline void RotationOf(Matrix *m, SVector *a) { m->Rotation(a); }
 
 // The product's translation turned and moved by the shape's: nt and
 // m_riderFrame.t passed fresh, as the original's; mt (m_riderMatrix.t) the
@@ -963,9 +963,9 @@ inline void CrashBody::FallStep(Vector3 *sp, Vector3 **pb) {
 }
 
 inline void CrashBody::AimRider(Vector3 *pos, Vector3 *e, Vector3 *a,
-                                SVECTOR *u, Vector3 *b, Vector3 *c, Vector3 *d,
+                                SVector *u, Vector3 *b, Vector3 *c, Vector3 *d,
                                 Pose *r, Matrix *m, Vector3 *pe) {
-  SVECTOR w;
+  SVector w;
   Vector3 f, g;
 
   {
@@ -1056,7 +1056,7 @@ void CrashBody::Move() {
   {
     Vector3 e;
     Vector3 a;
-    SVECTOR u;
+    SVector u;
     Matrix *pm;
     Vector3 c, b, d;
     RaceEntry *bk = m_owner;

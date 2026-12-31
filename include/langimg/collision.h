@@ -10,6 +10,7 @@
 // CollSurface and CollPos are placeholder names; the probes stay plain.
 
 #include "common.h"
+#include "langimg/svector.h"
 #include "langimg/vecmath.h"
 #include "langimg/vector.h"
 #include <libgte.h>
@@ -48,10 +49,10 @@ struct CollFace {
   int FindIn(Vector3 *v, int n, CollFace *prev); // the first of n, or -1
   int Contains(Vector3 *v);
   // A position in the face's coordinates (0 when out of reach) and back
-  int ToLocal(Vector3 *v, SVECTOR *c);
-  void FromLocal(SVECTOR *c, Vector3 *v);
+  int ToLocal(Vector3 *v, SVector *c);
+  void FromLocal(SVector *c, Vector3 *v);
   // Whether a local position is inside the face's edges; their distances in d
-  int InsideLocal(SVECTOR *c, int *d);
+  int InsideLocal(SVector *c, int *d);
   // The floor's height under a position (24.8), its normal in n; a position
   // pushed back out of the floor along it
   int Height(Vector3 *v, Vector3 *n);
@@ -59,10 +60,10 @@ struct CollFace {
   // a and b's distances from an edge, whether it's between them; a over a -
   // b; a towards b by t (4.12); a moved onto the edge (when behind it) or where
   // a to b crosses it. The face itself is unread
-  int EdgeDistances(int *edge, SVECTOR *a, SVECTOR *b, long *d);
+  int EdgeDistances(int *edge, SVector *a, SVector *b, long *d);
   int EdgeRatio(int a, int b);
-  void Lerp(int t, SVECTOR *a, SVECTOR *b, SVECTOR *out);
-  int EdgeClamp(int *edge, SVECTOR *a, SVECTOR *b, SVECTOR *out);
+  void Lerp(int t, SVector *a, SVector *b, SVector *out);
+  int EdgeClamp(int *edge, SVector *a, SVector *b, SVector *out);
 };
 
 // The surface: its faces and their lookup grid
