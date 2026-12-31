@@ -308,7 +308,7 @@ int CModuleMr3::Attach(int chooseLayout) {
     }
     m_models->SetZScales(m_race->m_settings->m_viewFar[layoutIndex],
                          m_race->m_settings->m_modelFarFlagged);
-    if (display->m_kind == DisplayBase::KIND_PLAYSTATION) {
+    if (display->m_kind == DISPLAY_BASE_KIND_PLAYSTATION) {
       (gDisplayTable.GetDisplay(m_display))
           ->SetVSyncHook((VSyncHook)Rumble::OnVSync, 0);
       attached = 1;

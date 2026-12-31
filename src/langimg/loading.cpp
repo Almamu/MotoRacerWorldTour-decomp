@@ -142,7 +142,7 @@ int Game::Init(void) {
   s_initDone = on;
   gMr3ModuleRunner.Tick(1);
   holder =
-      new DisplayHolder(-1, -1, 0x200, 0x100, DisplayBase::KIND_PLAYSTATION);
+      new DisplayHolder(-1, -1, 0x200, 0x100, DISPLAY_BASE_KIND_PLAYSTATION);
   gDisplayTable.Add(holder);
   // 14 screens before 2 rows of 8, 4 screens made, the display's size; then
   // each screen's ordering table (Screen::AllocOt's two values), the first 14

@@ -774,10 +774,10 @@ int NameList::Find(const char *name) {
 /* The constructor. */
 void Screen::Init() {
   m_drawn = 1;
-  x = UNSET;
-  y = UNSET;
-  w = UNSET;
-  h = UNSET;
+  x = SCREEN_UNSET;
+  y = SCREEN_UNSET;
+  w = SCREEN_UNSET;
+  h = SCREEN_UNSET;
   m_areaW = 0;
   m_areaH = 0;
   m_centreX = 0;
@@ -795,10 +795,10 @@ void Screen::Init() {
   m_nbRight = 0;
   m_nbAbove = 0;
   m_nbBelow = 0;
-  m_posX = UNSET;
-  m_posY = UNSET;
-  m_width = UNSET;
-  m_height = UNSET;
+  m_posX = SCREEN_UNSET;
+  m_posY = SCREEN_UNSET;
+  m_width = SCREEN_UNSET;
+  m_height = SCREEN_UNSET;
   m_gapLeft = 0;
   m_gapRight = 0;
   m_gapAbove = 0;
@@ -953,14 +953,14 @@ int Screen::PlaceDepth() {
 }
 
 /* Placed against its neighbours (m_54 left, m_58 right, m_5C above, m_60
- * below) or by its sizes and positions (or UNSET), then its
+ * below) or by its sizes and positions (or SCREEN_UNSET), then its
  * edges and centre; m_38 cleared if a neighbour isn't placed yet. */
 // A size: absolute above 1.0 (16.16), else a fraction of the whole, stored in
 // *out. Storing in each arm (not returning the value) makes a later read of the
 // field a load: the original's lhu after the join where the two stores were
 // cross-jumped into one.
 inline void Screen::SizeStore(short *out, int size, int *whole, int inset) {
-  if (size > WHOLE) {
+  if (size > SCREEN_WHOLE) {
     *out = size >> 16;
   } else {
     *out = size * (*whole - inset) >> 16;
@@ -968,7 +968,7 @@ inline void Screen::SizeStore(short *out, int size, int *whole, int inset) {
 }
 // The same, returned
 inline int Screen::SizeFrom(int size, int *whole, int inset) {
-  if (size > WHOLE) {
+  if (size > SCREEN_WHOLE) {
     return size >> 16;
   }
   return size * (*whole - inset) >> 16;
@@ -999,7 +999,7 @@ int Screen::Place() {
         goto fail_x;
       }
       rect.x = m_gapLeft + (before->x + before->w);
-      if (m_width != UNSET) {
+      if (m_width != SCREEN_UNSET) {
         rect.w = SizeFrom(m_width, &m_areaW, 0);
       } else {
         rect.w = m_areaW - m_gapRight - rect.x;
@@ -1013,10 +1013,10 @@ int Screen::Place() {
     if (neighbour) {
       if (neighbour->m_placed) {
         rightEdge = neighbour->x - m_gapRight;
-        if (m_width != UNSET) {
+        if (m_width != SCREEN_UNSET) {
           SizeStore(&rect.w, m_width, &m_areaW, 0);
           rect.x = rightEdge - rect.w + 1;
-        } else if (m_posX != UNSET) {
+        } else if (m_posX != SCREEN_UNSET) {
           SizeStore(&rect.x, m_posX, &m_areaW, 1);
           rect.w = rightEdge - rect.x + 1;
         } else {
@@ -1030,13 +1030,13 @@ int Screen::Place() {
     } else {
       int x;
 
-      if (m_posX != UNSET) {
+      if (m_posX != SCREEN_UNSET) {
         x = SizeFrom(m_posX, &m_areaW, 1);
       } else {
         x = m_gapLeft;
       }
       rect.x = x;
-      if (m_width != UNSET) {
+      if (m_width != SCREEN_UNSET) {
         rect.w = SizeFrom(m_width, &m_areaW, 0);
       } else {
         rect.w = m_areaW - m_gapRight - x;
@@ -1059,7 +1059,7 @@ int Screen::Place() {
           goto fail_y;
         }
         rect.y = m_gapAbove + (before->y + before->h);
-        if (m_height != UNSET) {
+        if (m_height != SCREEN_UNSET) {
           rect.h = SizeFrom(m_height, &m_areaH, 0);
         } else {
           rect.h = m_areaH - m_gapBelow - rect.y;
@@ -1074,10 +1074,10 @@ int Screen::Place() {
         if (neighbour->m_placed) {
           int bottomEdge = neighbour->y - m_gapBelow;
 
-          if (m_height != UNSET) {
+          if (m_height != SCREEN_UNSET) {
             SizeStore(&rect.h, m_height, &m_areaH, 0);
             rect.y = bottomEdge - rect.h + 1;
-          } else if (m_posY != UNSET) {
+          } else if (m_posY != SCREEN_UNSET) {
             SizeStore(&rect.y, m_posY, &m_areaH, 1);
             rect.h = bottomEdge - rect.y + 1;
           } else {
@@ -1091,13 +1091,13 @@ int Screen::Place() {
       } else {
         int y;
 
-        if (m_posY != UNSET) {
+        if (m_posY != SCREEN_UNSET) {
           y = SizeFrom(m_posY, &m_areaH, 1);
         } else {
           y = m_gapAbove;
         }
         rect.y = y;
-        if (m_height != UNSET) {
+        if (m_height != SCREEN_UNSET) {
           rect.h = SizeFrom(m_height, &m_areaH, 0);
         } else {
           rect.h = m_areaH - m_gapBelow - y;

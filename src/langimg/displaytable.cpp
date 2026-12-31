@@ -397,7 +397,7 @@ void Camera::SetLook() {
 
 /* The constructor: the vtable, m_minPacketsSize, its screens' constructor, the
  * rest. */
-DisplayBase::DisplayBase() : m_minPacketsSize(MIN_PACKETS_SIZE) {
+DisplayBase::DisplayBase() : m_minPacketsSize(DISPLAY_BASE_MIN_PACKETS_SIZE) {
   m_ready = 0;
   m_unusedSetupArg = 0;
   m_kind = 0;
@@ -546,14 +546,14 @@ DisplayHolder::DisplayHolder(int x, int y, int width, int height, int kind) {
   m_open = Open();
 }
 
-/* The display made, for KIND_PLAYSTATION, and set up; deleted if that fails or
- * it isn't ready. */
+/* The display made, for DISPLAY_BASE_KIND_PLAYSTATION, and set up; deleted if
+ * that fails or it isn't ready. */
 int DisplayHolder::Open() {
   int opened = 0;
   Display *display;
 
   m_opening = 1;
-  if (m_kind == DisplayBase::KIND_PLAYSTATION) {
+  if (m_kind == DISPLAY_BASE_KIND_PLAYSTATION) {
     m_display = new Display;
   }
   display = m_display;
@@ -577,7 +577,7 @@ int DisplayHolder::Open() {
 DisplayTable::DisplayTable() {
   int i;
 
-  for (i = MAX_DISPLAYS - 1; i >= 0; i--) {
+  for (i = DISPLAY_TABLE_MAX_DISPLAYS - 1; i >= 0; i--) {
     m_items[i] = 0;
   }
 }
@@ -590,7 +590,7 @@ int DisplayTable::Add(DisplayHolder *holder) {
   int i;
 
   if (holder) {
-    for (i = 0; i < MAX_DISPLAYS; i++) {
+    for (i = 0; i < DISPLAY_TABLE_MAX_DISPLAYS; i++) {
       if (!m_items[i]) {
         m_items[i] = holder;
         return i;
@@ -605,7 +605,7 @@ int DisplayTable::Find(DisplayHolder *holder) {
   int i;
 
   if (holder) {
-    for (i = 0; i < MAX_DISPLAYS; i++) {
+    for (i = 0; i < DISPLAY_TABLE_MAX_DISPLAYS; i++) {
       if (m_items[i] == holder) {
         return i;
       }

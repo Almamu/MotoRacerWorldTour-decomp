@@ -759,7 +759,7 @@ int CModuleMenu::Attach(int newLayout) {
     attached = CModuleKeep::SetLayout(1, ScreenList::LAYOUT_TILED);
     if (attached) {
       m_models->SetZScales(0x3C, 0x3C);
-      if (display->m_kind == DisplayBase::KIND_PLAYSTATION) {
+      if (display->m_kind == DISPLAY_BASE_KIND_PLAYSTATION) {
         int largest;
         int spare;
 
@@ -788,7 +788,7 @@ int CModuleMenu::Attach(int newLayout) {
 int CModuleMenu::Detach() {
   Display *display = gDisplayTable.GetDisplay(m_display);
 
-  if (display->m_kind == DisplayBase::KIND_PLAYSTATION) {
+  if (display->m_kind == DISPLAY_BASE_KIND_PLAYSTATION) {
     display->m_hook = 0;
     display->m_vsyncWait = 1;
     display->m_clearBg = 0;

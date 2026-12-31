@@ -215,7 +215,7 @@ int RaceSlots::Load() {
       area.x = 0;
       area.y = 0;
       area.w = 0x200; // VRAM's first 512 columns
-      area.h = Display::VRAM_HEIGHT;
+      area.h = DISPLAY_VRAM_HEIGHT;
       ClearImage(&area, 0, 0, 0);
     }
     if ((m_level = Sdf::Load(gMr3LevelFileName, varList,

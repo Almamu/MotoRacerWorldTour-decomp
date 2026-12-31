@@ -14,7 +14,7 @@ struct BsPicture;
 /* A work area, its start and size (the game's picture.h WorkBuf, a
  * placeholder class name); one global instance (gPictureBuf), set by main,
  * which pictures are decoded in. */
-#define WORKBUF_STRIP_WIDTH 16 /* a picture's strips' pixels across */
+#define WORK_BUF_STRIP_WIDTH 16 /* a picture's strips' pixels across */
 
 class WorkBuf {
 public:

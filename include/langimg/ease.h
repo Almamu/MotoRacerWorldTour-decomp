@@ -11,13 +11,12 @@
 #include "common.h"
 #include <libgte.h>
 
+#define EASE_DEFAULT_RATE 0x3AE // Reset's rate
+#define EASE_DEFAULT_LEAD 0x333 // Reset's lead, 0.2 of the way
+
 // An eased value (0x1C bytes); the values are in 4096ths (libgte's ONE is 1.0,
 // the value's limit either way)
 struct Ease {
-  enum {
-    DEFAULT_RATE = 0x3AE, // Reset's rate
-    DEFAULT_LEAD = 0x333  // Reset's lead, 0.2 of the way
-  };
 
   int m_value;  // within -0x1000..0x1000
   int m_target; // what it's moved towards

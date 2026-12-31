@@ -25,7 +25,7 @@ char *gAuthorName = "C.LOISEL";
 // takes, 3, by the race's mode: Race::MODE_RACE_2P's own, less a quarter of
 // one)
 int gWorldViewFrameLines =
-    3 * Display::LINES_PER_FRAME - Display::LINES_PER_FRAME / 4;
+    3 * DISPLAY_LINES_PER_FRAME - DISPLAY_LINES_PER_FRAME / 4;
 s8 gWorldViewFrames = 3;
 s8 gWorldViewFramesRace2P = 3;
 PiecePool::PiecePool() { memset(this, 0, sizeof(PiecePool)); }
@@ -316,7 +316,7 @@ void WorldView::Draw() {
     count = gWorldViewFrames;
   }
   gWorldViewFrameLines =
-      count * Display::LINES_PER_FRAME - Display::LINES_PER_FRAME / 4;
+      count * DISPLAY_LINES_PER_FRAME - DISPLAY_LINES_PER_FRAME / 4;
   vsyncLoad = gDisplay->m_vsync * WORLDVIEW_LOAD_ALL / gWorldViewFrameLines;
   if (vsyncLoad < poolLoad) {
     vsyncLoad = poolLoad;
