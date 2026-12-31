@@ -97,9 +97,9 @@ void RaceGap::SetTime(int player, int time, int symbol) {
   absTime = time;
   if (absTime < 0) {
     absTime = -absTime;
-    colour = 0xFF; // red: behind
+    colour = RGB(0xFF, 0, 0); // red: behind
   } else {
-    colour = 0xFF00; // green: ahead
+    colour = RGB(0, 0xFF, 0); // green: ahead
   }
   if (TimeSplit(absTime, &minutes, &seconds, &hundredths)) {
     int minutesShown;
@@ -110,7 +110,8 @@ void RaceGap::SetTime(int player, int time, int symbol) {
     if (minutes == 0) {
       // A workaround: the colour code pinned to $t0, the original's (a global
       // pseudo there, by its register; here a local quantity, which takes $v0).
-      register int whiteWord asm("$8") = 0xFFFFFF << 8 | Font::CHAR_COLOUR;
+      register int whiteWord asm("$8") =
+          RGB(0xFF, 0xFF, 0xFF) << 8 | Font::CHAR_COLOUR;
 
       ((PackedInt *)text)->word = whiteWord;
       text += 4;
@@ -189,7 +190,7 @@ void RaceGap::Draw(int player) {
     if (m_image[player]) {
       gSpriteMode = Font::MODE_SEMI_TRANS;
       gSpriteLevel = 0x80;
-      gSpriteColour.m_word = 0xFFFFFF;
+      gSpriteColour.m_word = RGB(0xFF, 0xFF, 0xFF);
       m_image[player]->Draw(VrmTexture::ALIGN_BOTTOM, x, y);
     }
     Font::s_flags = 0;
@@ -223,7 +224,8 @@ void RaceGap::Draw(int player) {
 
       packet = (u32 *)gPacketNext;
       packet[0] = 5 << GPU_TAG_LEN_SHIFT;
-      packet[1] = ((GPU_POLY_F4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) | 0x808080;
+      packet[1] = ((GPU_POLY_F4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) |
+                  RGB(0x80, 0x80, 0x80);
 
       packet[2] = XY(left, top);
       packet[3] = XY(left + (short)width, top);
@@ -451,8 +453,8 @@ int TrickMsg::Draw(int player, RaceEntry *unused) {
       Font::s_grey = 0;
       Font::SetColour();
     }
-    if (Font::s_colour != 0xFFFFFF) { // white
-      Font::s_colour = 0xFFFFFF;
+    if (Font::s_colour != RGB(0xFF, 0xFF, 0xFF)) { // white
+      Font::s_colour = RGB(0xFF, 0xFF, 0xFF);
       Font::SetColour();
     }
     gRaceFont0[1]->Draw(m_text[player], x, y, 0);
@@ -490,8 +492,8 @@ int TrickMsg::Draw(int player, RaceEntry *unused) {
           }
         }
         Font::s_flags = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
-        if (Font::s_colour != 0xFF) { // red
-          Font::s_colour = 0xFF;
+        if (Font::s_colour != RGB(0xFF, 0, 0)) { // red
+          Font::s_colour = RGB(0xFF, 0, 0);
           Font::SetColour();
         }
         gRaceFont0[font]->Draw(text, x + halfWidth, y + halfHeight, 0);
@@ -710,7 +712,7 @@ void CModuleMr3::ProgressGaugeDraw(Display *display) {
     display->SelectScreen(12); // the whole screen's
     if (startX != endX) {
       packet = (u32 *)gPacketNext;
-      packet[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFFFF);
+      packet[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | RGB(0xFF, 0xFF, 0));
       packet[0] = 3 << GPU_TAG_LEN_SHIFT;
       packet[2] = XY(startX, startY);
       packet[3] = XY(endX, startY);
@@ -718,7 +720,7 @@ void CModuleMr3::ProgressGaugeDraw(Display *display) {
       gPacketNext += 0x10;
     } else {
       packet = (u32 *)gPacketNext;
-      packet[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFFFF);
+      packet[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | RGB(0xFF, 0xFF, 0));
       packet[0] = 3 << GPU_TAG_LEN_SHIFT;
       packet[2] = XY(startX, startY);
       packet[3] = XY(startX, endY);
@@ -756,7 +758,7 @@ void CModuleMr3::ProgressGaugeDraw(Display *display) {
 
         side = entry->m_align;
         if (entry->m_index != -1) {
-          colour = 0xFF0000;
+          colour = RGB(0, 0, 0xFF);
         }
         int lapProgress = entry->m_lapProgress;
         int lastLapProgress = entry->m_lastLapProgress;
@@ -959,8 +961,8 @@ void CModuleMr3::DrawPauseText() {
 
     Font::s_flags = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
     font = (Font *)Vrm::s_table[18];
-    if (Font::s_colour != 0xFFFF) { // yellow
-      Font::s_colour = 0xFFFF;
+    if (Font::s_colour != RGB(0xFF, 0xFF, 0)) { // yellow
+      Font::s_colour = RGB(0xFF, 0xFF, 0);
       Font::SetColour();
     }
     sprintf(gTextWork, "PAUSE");

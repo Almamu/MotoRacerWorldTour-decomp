@@ -125,9 +125,9 @@ void RaceEntry::Respawn() {
   CobjetMotoHumain *bike = (CobjetMotoHumain *)m_bike;
 
   if (bike && bike->m_onRunEnd && bike->m_runEndArmed && !PathDone()) {
-    // more than 2.2 s on it, or 0.5 s stopped (ms)
-    if (bike->m_runEndTime > 2200 ||
-        (bike->m_runEndTime > 500 && !bike->m_moveSpeed)) {
+    // too long on it, or stopped on it
+    if (bike->m_runEndTime > SECONDS(2.2) ||
+        (bike->m_runEndTime > SECONDS(0.5) && !bike->m_moveSpeed)) {
       bike->PlaceAt(&m_startPos, &m_startAngles);
       if (!m_checkpoint) {
         bike->m_runEndArmed = 0;
@@ -635,8 +635,8 @@ void CModuleMr3::DrawCheatBits() {
       }
     }
     gDisplay->SelectScreen(0);
-    if (Font::s_colour != 0xFFFF) { // yellow (BGR)
-      Font::s_colour = 0xFFFF;
+    if (Font::s_colour != RGB(0xFF, 0xFF, 0)) { // yellow
+      Font::s_colour = RGB(0xFF, 0xFF, 0);
       Font::SetColour();
     }
     {
@@ -823,15 +823,15 @@ void CModuleMr3::DrawText() {
     int image;
 
     gSpriteMode = 4;
-    gSpriteColour.m_word = 0xFFFFFF;
+    gSpriteColour.m_word = RGB(0xFF, 0xFF, 0xFF);
     image = (int)Vrm::s_table[21]; // the replay's sign
     gSpriteLevel = 0x80;           // the sprites' full level
     ((VrmTexture *)image)
         ->Draw(VrmTexture::ALIGN_RIGHT, screen->m_right, screen->m_top);
   }
   lightsOn = -(m_flags & 1);
-  // the start's lights (ms) from 5.5 s before the start to 1.5 s after
-  if (lightsOn && (u32)(m_race->m_clock + 5499) < SECONDS(7) &&
+  // the start's lights from 5.5 s before the start to 1.5 s after
+  if (lightsOn && (u32)(m_race->m_clock + SECONDS(5.5) - 1) < SECONDS(7) &&
       gStartLights.m_img[0]) {
     gStartLights.Draw();
   }
@@ -943,13 +943,13 @@ void CModuleMr3::DrawViewText(int i) {
     now = gTimer.m_now.m_t;
     risen = m_race->m_topSpeedTime[i];
     shown = m_race->m_topSpeedShown[i];
-    if (risen != -1 && shown == -1 && now - risen > 500 &&
+    if (risen != -1 && shown == -1 && now - risen > SECONDS(0.5) &&
         RacePanel::Get()->SetTopSpeed(entry)) {
       HudLabel *label = layout->Get(11, 1); // the top speed's
 
       if (label) {
         label->m_timing.mask = 2;
-        label->m_timing.timer = 500;
+        label->m_timing.timer = SECONDS(0.5);
         label->m_timing.c1 = 0;
       }
       m_race->m_topSpeedShown[i] = now;

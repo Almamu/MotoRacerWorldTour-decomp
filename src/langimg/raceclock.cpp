@@ -746,7 +746,7 @@ void CModuleMr3::EntryLapDone(int k, RaceEntry *b) {
           char *text = Text(45); // the final lap's
 
           if (text) {
-            Message(text, SECONDS(4), b->m_index, 2, 0xFF00, 4);
+            Message(text, SECONDS(4), b->m_index, 2, RGB(0, 0xFF, 0), 4);
           }
           Sfx::Play(Sfx::SOUND_FINALLAP, SFX_VOLUME_MAX);
         }

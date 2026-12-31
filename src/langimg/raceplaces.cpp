@@ -399,7 +399,8 @@ void CModuleMr3::RaceReset() {
     }
     gHudVisibleList->Update(1);
     if (gGameState.m_demo) {
-      HudText *text = gHudVisibleList->AddText(0, "DEMO", 0, 0, 0xFFFF, 0);
+      HudText *text =
+          gHudVisibleList->AddText(0, "DEMO", 0, 0, RGB(0xFF, 0xFF, 0), 0);
 
       if (text) {
         text->m_font = 0x12;
@@ -818,7 +819,7 @@ int CModuleMr3::ShowFinish(RaceEntry *e, int index) {
       // the player's text id 3 + its index (Mr3ScriptStep::KIND_WAIT_HUD's)
       gHudVisibleList->RemoveId(player + 3);
       hud = gHudVisibleList->AddText(m_hudScreen[player], text, 0x800000, 0x50,
-                                     0xFFFFFF, player + 3);
+                                     RGB(0xFF, 0xFF, 0xFF), player + 3);
       if (hud) {
         hud->m_font = 0x11;
         hud->m_drawMode = Font::MODE_COLOUR;
