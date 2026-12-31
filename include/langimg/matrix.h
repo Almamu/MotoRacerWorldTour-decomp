@@ -173,6 +173,10 @@ struct Matrix : MATRIX {
   inline Vector3 *PivotAbout(Vector3 *c, Vector3 *d, Vector3 *rc, Vector3 *dv);
   inline Vector3 *PivotStart(CrashPoint **p, Vector3 *d, Vector3 *rc,
                              Vector3 *dv);
+  // The GTE's rotation and translation set to the light matrix times this
+  // (anim.cpp's drawing)
+  inline void SetLightRotation() const;
+  inline void SetLightTranslation();
 
   // The math library's operations (chunks 67-68)
   Matrix *LookAt(Vector3 *a, Vector3 *b);   // from a to b, y up

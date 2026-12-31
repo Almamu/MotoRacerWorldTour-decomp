@@ -809,19 +809,19 @@ void Anim::SetModel(AnimModel *model) {
 // The rotation: the light matrix times m, column by column (each variable
 // reused as the original's registers are); its words read through m each
 // time, since a local copy of the pointer costs DrawKind1Lit a register move
-static inline void LightRotation(const Matrix *m) {
+inline void Matrix::SetLightRotation() const {
   int a, b, c, d, e, f;
 
-  a = m->Words()[0];
-  b = m->Words()[1];
-  c = m->Words()[3];
+  a = Words()[0];
+  b = Words()[1];
+  c = Words()[3];
   GTE_MTC2(a, 9);
   GTE_MTC2(b >> 16, 10);
   GTE_MTC2(c, 11);
   a = (u32)a >> 16;
   c = (u32)c >> 16;
   GTE_MVMVA_B(1, 1, 3, 3, 0);
-  d = m->Words()[2];
+  d = Words()[2];
   GTE_MTC2(c, 1);
   a |= d << 16;
   GTE_MTC2(a, 0);
@@ -831,7 +831,7 @@ static inline void LightRotation(const Matrix *m) {
   GTE_MVMVA_B(1, 1, 0, 3, 0);
   d = (b & 0xFFFF) | (d & 0xFFFF0000);
   GTE_MTC2(d, 2);
-  GTE_LWC2(3, 16, m);
+  GTE_LWC2(3, 16, this);
   GTE_MFC2(b, 9);
   GTE_MFC2(d, 10);
   GTE_MFC2(f, 11);
@@ -848,7 +848,8 @@ static inline void LightRotation(const Matrix *m) {
 
 // The translation: v by the light matrix plus the background colour, in two
 // halves of 15 bits (the high one unscaled and shifted back by 3)
-static inline void LightTranslation(Vector3 *v) {
+inline void Matrix::SetLightTranslation() {
+  Vector3 *v = Trans();
   int x = v->vx;
   int y = v->vy;
   int z = v->vz;
@@ -1092,8 +1093,8 @@ void Anim::DrawKind0(Matrix *view) {
       if ((flags & m_mask) != m_mask) {
         continue;
       }
-      LightRotation(chan->m_mat);
-      LightTranslation(chan->m_mat->Trans());
+      chan->m_mat->SetLightRotation();
+      chan->m_mat->SetLightTranslation();
       face = chan->m_part->m_faces;
       faceCount = chan->m_part->m_faceCount;
       points01 = face->m_p01;
@@ -1665,8 +1666,8 @@ void Anim::DrawKind1(Matrix *view) {
           goto faces;
         }
         chanMat = chan->m_mat;
-        LightRotation(chanMat);
-        LightTranslation(chanMat->Trans());
+        chanMat->SetLightRotation();
+        chanMat->SetLightTranslation();
         GTE_CFC2(flags, 3);
         flags = (flags << 16) >> 23;
         DepthSteps((s8 *)0x1F8003D0, flags);
@@ -2053,8 +2054,8 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
         GTE_CTC2(view->t[0], 13);
         GTE_CTC2(view->t[1], 14);
         GTE_CTC2(view->t[2], 15);
-        LightRotation(chanMat);
-        LightTranslation(chanMat->Trans());
+        chanMat->SetLightRotation();
+        chanMat->SetLightTranslation();
         GTE_CTC2(LoadWord((int *)0x1F8003DC), 16);
         GTE_CTC2(LoadWord((int *)0x1F8003E0), 17);
         GTE_CTC2(LoadWord((int *)0x1F8003E4), 18);
@@ -2510,11 +2511,11 @@ void Anim::ChannelBounds(int index, Vector3 *min, Vector3 *max, int pose) {
  * matrix from its part (or its own at 0x10), placed by its parent's. */
 // A part's rotation: the four loads first, then the three sums (the scratch
 // matrix's address computed at each use, as the inline's)
-static inline void PartRotation(Matrix *t, AnimChannel *c) {
-  int ax = c->m_angles.vx;
-  AnimPart *p = (AnimPart *)c->m_part;
-  int ay = c->m_angles.vy;
-  int az = c->m_angles.vz;
+inline void AnimChannel::PartRotation(Matrix *t) {
+  int ax = m_angles.vx;
+  AnimPart *p = (AnimPart *)m_part;
+  int ay = m_angles.vy;
+  int az = m_angles.vz;
 
   ax += p->m_angles[0];
   ay += p->m_angles[1];
@@ -2565,7 +2566,7 @@ void Anim::PoseMatrices(Matrix *root) {
         if (flags & AnimChannel::FLAG_MATRIX_SET) {
           local = (Matrix *)chan->m_mat;
         } else {
-          PartRotation(&partMat, chan);
+          chan->PartRotation(&partMat);
           local = &partMat;
         }
         part = (AnimPart *)chan->m_part;
@@ -2652,7 +2653,7 @@ PosePosition *Pose::GetPosition(int id) {
     return &m_positions[id];
   }
   if (m_posCount == 0) {
-    return &gPoseDefaultPosition;
+    return &s_defaultPosition;
   }
   for (i = 0; i < m_posCount; i++) {
     if (m_posIds[i] == id) {
@@ -2660,7 +2661,7 @@ PosePosition *Pose::GetPosition(int id) {
       break;
     }
   }
-  return found ? &m_positions[i] : &gPoseDefaultPosition;
+  return found ? &m_positions[i] : &s_defaultPosition;
 }
 
 /* A 4-byte entry by id, or the default. */
@@ -2672,7 +2673,7 @@ PoseAngles *Pose::GetAngles(int id) {
     return &m_angles[id];
   }
   if (m_angleCount == 0) {
-    return &gPoseDefaultAngles;
+    return &s_defaultAngles;
   }
   for (i = 0; i < m_angleCount; i++) {
     if (m_angleIds[i] == id) {
@@ -2680,7 +2681,7 @@ PoseAngles *Pose::GetAngles(int id) {
       break;
     }
   }
-  return found ? &m_angles[i] : &gPoseDefaultAngles;
+  return found ? &m_angles[i] : &s_defaultAngles;
 }
 
 /* A table's entries copied into another's (by id or directly), the rest
@@ -3227,23 +3228,6 @@ void AnimList::Update(int now) {
 
 /* Each object on: posed under the eye's matrix, then drawn through its
  * pointer to member. */
-// a - b, all six loads first
-static inline void VecDiff(Vector3 *d, Vector3 *a, Vector3 *b) {
-  long ax = a->vx;
-  long ay = a->vy;
-  long az = a->vz;
-  long bx = b->vx;
-  long by = b->vy;
-  long bz = b->vz;
-
-  ax -= bx;
-  ay -= by;
-  az -= bz;
-  d->vx = ax;
-  d->vy = ay;
-  d->vz = az;
-}
-
 void AnimList::Draw(Camera *camera) {
   AnimObject *object;
 
@@ -3259,7 +3243,7 @@ void AnimList::Draw(Camera *camera) {
       eyeMatRef = &eyeMat;
       camera->m_view.Mul(&objectMat, eyeMatRef);
       objectPos = (Vector3 *)objectMat.t;
-      VecDiff(&offset, objectPos, (Vector3 *)camera->m_view.t);
+      offset.SetDiffLoadsFirst(objectPos, (Vector3 *)camera->m_view.t);
       offset.RotateGte((Vector3 *)eyeMat.t);
       ((Anim *)object)->PoseMatrices(eyeMatRef);
       (object->*object->m_draw)(0);
@@ -3267,31 +3251,34 @@ void AnimList::Draw(Camera *camera) {
   }
 }
 
-static inline void AnglesFromVec(PoseAngles *p, SVector *v) {
-  p->m_x = v->vx >> 2;
-  p->m_y = v->vy >> 2;
-  p->m_z = v->vz >> 2;
+inline void PoseAngles::FromVector(const SVector &v) {
+  m_x = v.vx >> 2;
+  m_y = v.vy >> 2;
+  m_z = v.vz >> 2;
 }
 
 // The defaults and their users (anim.h; uninitialized: this file's .sbss,
 // docs/data_map.md ".bss")
-int gPoseDefaultPositionRefs, gPoseDefaultAnglesRefs;
-PosePosition gPoseDefaultPosition;
-PoseAngles gPoseDefaultAngles;
+// (declared and defined in the reverse of their order: GCC writes the counts
+// first, then the position, then the angles, as the original has them)
+PoseAngles Pose::s_defaultAngles;
+PosePosition Pose::s_defaultPosition;
+int Pose::s_defaultAnglesRefs;
+int Pose::s_defaultPositionRefs;
 
 /* The two defaults set up, the first time. */
 void PoseInitDefaults(void) {
-  if (++gPoseDefaultPositionRefs == 1) {
+  if (++Pose::s_defaultPositionRefs == 1) {
     Vector3 v;
 
     v.Zero();
-    gPoseDefaultPosition.FromVector(v);
+    Pose::s_defaultPosition.FromVector(v);
   }
-  if (++gPoseDefaultAnglesRefs == 1) {
+  if (++Pose::s_defaultAnglesRefs == 1) {
     SVector v;
 
     v.Zero();
-    AnglesFromVec(&gPoseDefaultAngles, &v);
+    Pose::s_defaultAngles.FromVector(v);
   }
 }
 

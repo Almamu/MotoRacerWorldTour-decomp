@@ -1,7 +1,7 @@
 # The game's chunk_64: animation tables and tracks (#65)
 
 Animation tables (`Tab64`) with two kinds of entries by id, each with a
-default (`gPoseDefaultPosition`, three shorts; `gPoseDefaultAngles`, three 10-bit
+default (`Pose::s_defaultPosition`, three shorts; `Pose::s_defaultAngles`, three 10-bit
 coordinates packed in a word), set up the first time they're needed.
 
 Tracks (`Track64`, keys of a 0x1C-byte pose and a time) and what plays
@@ -24,13 +24,13 @@ One file, `src/langimg/chunk_64.cpp`, 0x800910EC-0x80093150.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals `gPoseDefaultPositionRefs`, `gPoseDefaultAnglesRefs` and `gPoseDefaultAngles`.
+globals `Pose::s_defaultPositionRefs`, `Pose::s_defaultAnglesRefs` and `Pose::s_defaultAngles`.
 
 ## Notes
 
 - **Two default returns kept apart.** `Pose::GetPosition` and `Pose::GetAngles`
-  return the default from two places. With two `return &gPoseDefaultPosition;`
-  GCC merged them; `return found ? &t->m_10[i] : &gPoseDefaultPosition;` at the
+  return the default from two places. With two `return &Pose::s_defaultPosition;`
+  GCC merged them; `return found ? &t->m_10[i] : &Pose::s_defaultPosition;` at the
   end kept the second one. The table's count is read from the field each
   time (no local), which gave the original's copy of it before the loop.
 - **A "next" pointer.** `Anim::LinkParents` walks its channels with the

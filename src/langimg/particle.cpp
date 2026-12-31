@@ -350,23 +350,6 @@ inline void Vector3::SetRandomSpread(short k) {
   vz = z;
 }
 
-// Each difference in a's own variable, set twice (Particles::Emit's dir, group
-// D57): set once, the six loads and three subtractions were births sched1
-// raised to just above their uses, between the stores; set twice they stay
-// above them, all six loads first, as the original
-static inline void VecDiff(Vector3 *d, Vector3 *a, Vector3 *b) {
-  int x = a->vx;
-  int y = a->vy;
-  int z = a->vz;
-  x -= b->vx;
-  y -= b->vy;
-  z -= b->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 // d = a + b through a sum of its own (Particles::Emit's speed, group D50:
 // through the inline the call builds &q in a0; written in the loop's body, CSE
 // gives it and the second sum's &q one pseudo, which loop hoists into a saved
@@ -404,7 +387,7 @@ void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
   u32 t;
   int s;
 
-  VecDiff(&dir, to, from);
+  dir.SetDiffLoadsFirst(to, from);
   int step = pd->m_step;
   int len = dir.Length();
   if (len) {

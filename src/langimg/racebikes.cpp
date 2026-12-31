@@ -2246,24 +2246,6 @@ void CModuleMr3::SolveChains(Anim *o, int f) {
   gAnimIkStage = 2;
 }
 
-// a - b, all six loads first
-inline Vector3 *Vector3::SetDiffLoadsFirst(Vector3 *a, Vector3 *b) {
-  long ax = a->vx;
-  long ay = a->vy;
-  long az = a->vz;
-  long bx = b->vx;
-  long by = b->vy;
-  long bz = b->vz;
-
-  ax -= bx;
-  ay -= by;
-  az -= bz;
-  vx = ax;
-  vy = ay;
-  vz = az;
-  return this;
-}
-
 // Through the array's address (m_faces[s] written in place computes the
 // selection's offset first: 3 of CModuleMr3::BikeDraw's instructions differ)
 inline FaceAnim *Mr3BikeModels::Faces(int s) {

@@ -366,7 +366,7 @@ each defined in its own file, which emits its `.sbss` where the
 original's object did (while the rest was disassembled, a segment of splat's
 config cut the disassembled `.sbss` around it). The declarations' order
 is the layout's: a header that declares them in another order (anim.h had
-`gPoseDefaultPosition` before its users count) is put in the original's.
+`Pose::s_defaultPosition` before its users count) is put in the original's.
 A small one stays small data for `$gp` within the chunk's `--small-externs`.
 A label nothing reads (the disassembly sized the one before it to cover it) is a
 variable of its own, unless it's the 4 bytes before an
