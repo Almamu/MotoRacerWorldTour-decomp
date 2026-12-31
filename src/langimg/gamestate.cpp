@@ -160,16 +160,15 @@ void Seat::Clear() {
 void SoundSettings::Apply() {
   Sfx::SetOutput(m_mode);
   Sfx::SetVolume(Sfx::CHANNEL_MASTER,
-                 m_volume[0] * Sfx::CHANNEL_VOLUME_MAX / 100);
-  Sfx::SetVolume(Sfx::CHANNEL_MOTO,
-                 m_volume[1] * Sfx::CHANNEL_VOLUME_MAX / 100);
+                 m_volume[0] * SFX_CHANNEL_VOLUME_MAX / 100);
+  Sfx::SetVolume(Sfx::CHANNEL_MOTO, m_volume[1] * SFX_CHANNEL_VOLUME_MAX / 100);
   Sfx::SetVolume(Sfx::CHANNEL_EFFECT,
-                 m_volume[3] * Sfx::CHANNEL_VOLUME_MAX / 100);
+                 m_volume[3] * SFX_CHANNEL_VOLUME_MAX / 100);
   Sfx::SetVolume(Sfx::CHANNEL_VOICE,
-                 m_volume[4] * Sfx::CHANNEL_VOLUME_MAX / 100);
+                 m_volume[4] * SFX_CHANNEL_VOLUME_MAX / 100);
   Sfx::SetVolume(Sfx::CHANNEL_AMBIANCE,
-                 m_volume[2] * Sfx::CHANNEL_VOLUME_MAX / 100);
-  Sfx::SetVolume(Sfx::CHANNEL_CD, m_volume[5] * Sfx::CHANNEL_VOLUME_MAX / 100);
+                 m_volume[2] * SFX_CHANNEL_VOLUME_MAX / 100);
+  Sfx::SetVolume(Sfx::CHANNEL_CD, m_volume[5] * SFX_CHANNEL_VOLUME_MAX / 100);
 }
 
 /* The player's setup saved for the current cell, or 0 (when racing, or past the
