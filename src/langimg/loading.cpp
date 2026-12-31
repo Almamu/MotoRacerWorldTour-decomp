@@ -114,7 +114,7 @@ void Loading::ShowPicture(int unused, const char *name) {
     if (img) {
       free(img);
     }
-    CdDaSetWaitCallback((void (*)(int))DrawSpinner);
+    CdAudio::SetWaitCallback((void (*)(int))DrawSpinner);
     if (work) {
       free(work);
     }
@@ -138,7 +138,7 @@ int Game::Init(void) {
   InputSetModes(INPUT_MODE_DIGITAL | INPUT_MODE_ANALOG | 2);
   InputSetRumbleModes(INPUT_RUMBLE_ACTUATORS);
   Cd::Start(0);
-  CdDaSetWaitCallback((void (*)(int))Loading::DrawSpinner);
+  CdAudio::SetWaitCallback((void (*)(int))Loading::DrawSpinner);
   s_initDone = on;
   gMr3ModuleRunner.Tick(1);
   holder =

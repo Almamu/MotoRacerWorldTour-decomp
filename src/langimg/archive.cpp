@@ -34,11 +34,11 @@ int Archive::EntrySize() {
 int Cd::Start(int errorCallback) {
   CdInit();
   CdSetDebug(0);
-  CdDaStart((void (*)(int))errorCallback);
+  CdAudio::Start((void (*)(int))errorCallback);
   if (!ReadVolume()) {
     return -1;
   }
-  if (!CdDaReadToc()) {
+  if (!CdAudio::ReadToc()) {
     return -1;
   }
   return 1;
@@ -297,14 +297,14 @@ void *Archive::LoadEntry(const char *name, void *buf, int *size) {
 }
 
 int Cd::MusicPlay(int *tracks, int count, int mode) {
-  return CdDaPlay(tracks, count, mode);
+  return CdAudio::Play(tracks, count, mode);
 }
 
-int Cd::MusicStop(int wait) { return CdDaStop(wait); }
+int Cd::MusicStop(int wait) { return CdAudio::Stop(wait); }
 
 int Cd::MusicPrepare(int unused) { return 1; }
 
-void Cd::MusicUpdate(void) { CdDaUpdate(); }
+void Cd::MusicUpdate(void) { CdAudio::Update(); }
 
 /* The CD reader's file, built with -G0 as the original was (no $gp in its
  * code): its uninitialized globals in .bss (0x800D6000; docs/data_map.md,
