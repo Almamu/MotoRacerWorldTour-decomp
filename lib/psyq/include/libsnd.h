@@ -5,6 +5,40 @@
 
 #include <sys/types.h>
 
+/* SsSetTickMode's ticks: the sequencer's calls a second */
+#define SS_NOTICK 0x1000
+#define SS_NOTICK0 0
+#define SS_TICK60 1
+#define SS_TICK240 2
+#define SS_TICK120 3
+#define SS_TICK50 4
+#define SS_TICKVSYNC 5
+
+/* SsVabTransCompleted's flag: whether it waits for the transfer */
+#define SS_IMMEDIATE 0
+#define SS_WAIT_COMPLETED 1
+
+/* SsUtSetReverbType's types */
+#define SS_REV_TYPE_OFF 0
+#define SS_REV_TYPE_ROOM 1
+#define SS_REV_TYPE_STUDIO_A 2
+#define SS_REV_TYPE_STUDIO_B 3
+#define SS_REV_TYPE_STUDIO_C 4
+#define SS_REV_TYPE_HALL 5
+#define SS_REV_TYPE_SPACE 6
+#define SS_REV_TYPE_ECHO 7
+#define SS_REV_TYPE_DELAY 8
+#define SS_REV_TYPE_PIPE 9
+
+/* SsSetSerialAttr's input (A: the CD, B: the external one), attribute and
+ * mode */
+#define SS_SERIAL_A 0
+#define SS_SERIAL_B 1
+#define SS_MIX 0
+#define SS_REV 1
+#define SS_SOFF 0
+#define SS_SON 1
+
 #ifdef __cplusplus
 extern "C" {
 #endif

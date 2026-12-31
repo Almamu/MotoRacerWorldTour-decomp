@@ -42,10 +42,10 @@ done:
 /* A field of a note's tone in the VAB: tone note->tone of program note->prog
  * (the tones follow the header and the 128 programs, 16 to a program). */
 u16 SndNoteRate(SndNote *note) {
-  VagAtr *t = (VagAtr *)(gSndVab + (note->prog * 0x200 + 0x820));
+  VabTone *t = (VabTone *)(gSndVab + (note->prog * 0x200 + 0x820));
 
   t += note->tone;
-  return t->unkC;
+  return t->rate;
 }
 
 /* Clears the voices' bookkeeping, reserved voices left out of use. The
@@ -96,11 +96,11 @@ int SndVoicesStop(void) {
     }
     if (VOICE(i)->unkA & 1) {
       VOICE(i)->unkA &= ~1;
-      SpuSetPitchLFOVoice(0, bit);
+      SpuSetPitchLFOVoice(SpuOff, bit);
     }
   }
-  SpuSetKey(0, mask);
-  SpuSetReverbVoice(0, mask);
+  SpuSetKey(SpuOff, mask);
+  SpuSetReverbVoice(SpuOff, mask);
   gSndKeyOff = 0;
   gSndVoicesOn = 0;
   D_800C473C = 0;
@@ -126,15 +126,15 @@ void SndVoicesUpdate(void) {
       }
       if (VOICE(i)->unkA & 1) {
         VOICE(i)->unkA &= ~1;
-        SpuSetPitchLFOVoice(0, bit << i);
+        SpuSetPitchLFOVoice(SpuOff, bit << i);
       }
     }
   }
   SndVoicesCollect(gSndVoicesOn);
   SndVoicesStatus();
   if (gSndKeyOff) {
-    SpuSetKey(0, gSndKeyOff);
-    SpuSetReverbVoice(0, gSndKeyOff);
+    SpuSetKey(SpuOff, gSndKeyOff);
+    SpuSetReverbVoice(SpuOff, gSndKeyOff);
     gSndKeyOff = 0;
   }
 }
@@ -179,7 +179,7 @@ int SndVoicesStatus(void) {
  * (full up to nearDist, none from farDist) and the voices to leave alone. */
 int SndInit(int nearDist, int farDist, int reserved) {
   SpuInit();
-  SpuSetReverb(0);
+  SpuSetReverb(SpuOff);
   SpuClearReverbWorkArea(7);
   SpuSetCommonMasterVolume(0x3FFF, 0x3FFF);
   SpuSetCommonCDMix(1);
@@ -218,7 +218,7 @@ void SndSetReverb(int type, int depth) {
   SpuClearReverbWorkArea(type);
   SpuSetReverbModeType(type);
   SpuSetReverbModeDepth(depth << 8, depth << 8);
-  SpuSetReverb(1);
+  SpuSetReverb(SpuOn);
   gSndReverb = 0;
   gSndReverbAll = 0;
   D_800C4740 = 0;
@@ -228,7 +228,7 @@ void SndSetReverb(int type, int depth) {
 int SndQuit(void) {
   SndFreeBank();
   SndWaitQuiet();
-  SpuSetReverb(0);
+  SpuSetReverb(SpuOff);
   SpuQuit();
   gSndSpuState = 0;
   return 1;
@@ -265,10 +265,10 @@ int SndLoadBank(const char *name) {
     *p++ = addr;
     addr += len;
   } while (n-- != 0);
-  SpuSetTransferMode(0);
+  SpuSetTransferMode(SpuTransferByDMA);
   SpuSetTransferStartAddr(0x1010);
   SpuWrite(dir->samples, size);
-  SpuIsTransferCompleted(1);
+  SpuIsTransferCompleted(SPU_TRANSFER_WAIT);
   dir = (Dir *)realloc(dir, dir->samples - (u8 *)dir);
   gSndBank = dir;
   gSndNotes = dir->notes;
@@ -470,7 +470,7 @@ int SndNoteFindVoice(SndNote *note, int level) {
         }
         if (v->unkA & 1) {
           v->unkA &= ~1;
-          SpuSetPitchLFOVoice(0, 1 << best);
+          SpuSetPitchLFOVoice(SpuOff, 1 << best);
         }
       }
       if (stereo && v[-1].unk0) {
@@ -483,7 +483,7 @@ int SndNoteFindVoice(SndNote *note, int level) {
         }
         if (VOICE(prev)->unkA & 1) {
           VOICE(prev)->unkA &= ~1;
-          SpuSetPitchLFOVoice(0, 1 << prev);
+          SpuSetPitchLFOVoice(SpuOff, 1 << prev);
         }
       }
       found = best;
@@ -515,7 +515,7 @@ s8 SndNoteStartVoice(SlotVoice *sv, SndNote *note, int pitch, int left,
                      int right) {
   u8 *vab = gSndVab;
   u8 *prog = (u8 *)(note->prog * 16 + (int)vab);
-  VagAtr *t = (VagAtr *)(vab + (note->prog * 0x200 + 0x820)) + note->tone;
+  VabTone *t = (VabTone *)(vab + (note->prog * 0x200 + 0x820)) + note->tone;
   int level = t->vol * prog[0x21] >> 7;
   SpuVoiceAttr attr;
   int r;
@@ -558,7 +558,7 @@ s8 SndNoteStartVoice(SlotVoice *sv, SndNote *note, int pitch, int left,
     if (pitch < 0) {
       p = -pitch;
     } else {
-      p = pitch * t->unkC / 44100;
+      p = pitch * t->rate / 44100;
     }
     if (shift) {
       p = (shift + 30) * p >> 6;
@@ -592,7 +592,7 @@ s8 SndNoteStartVoice(SlotVoice *sv, SndNote *note, int pitch, int left,
       attr.adsr1 = t->adsr1;
       attr.adsr2 = t->adsr2;
       if (flags & 0x400) {
-        SpuSetPitchLFOVoice(1, bit);
+        SpuSetPitchLFOVoice(SpuOn, bit);
         SlotVoice *n = &sv[1];
 
         n->voice = voice - 1;
@@ -603,7 +603,7 @@ s8 SndNoteStartVoice(SlotVoice *sv, SndNote *note, int pitch, int left,
     attr.voice = bit;
     SpuNSetVoiceAttr(voice, &attr);
     if (!again) {
-      SpuSetKey(1, bit);
+      SpuSetKey(SpuOn, bit);
     }
     r = 1;
     gSndKeyOff &= ~bit;
@@ -931,7 +931,7 @@ void SndVoicesCollect(int playing) {
           }
           if (VOICE(v)->unkA & 1) {
             VOICE(v)->unkA &= ~1;
-            SpuSetPitchLFOVoice(0, 1 << v);
+            SpuSetPitchLFOVoice(SpuOff, 1 << v);
           }
         }
         all &= sv->voice;

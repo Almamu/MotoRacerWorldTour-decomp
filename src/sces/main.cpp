@@ -104,7 +104,7 @@ int main(void) {
   Sound::ReverbOn();
   VSync(0);
   Sound::VolumeMax();
-  SsSetSerialAttr(0, 0, 1);
+  SsSetSerialAttr(SS_SERIAL_A, SS_MIX, SS_SON);
   gPictureBuf.Set(gWorkBuf0, sizeof(gWorkBuf0) + sizeof(gWorkBuf1));
   gPictureBuf.DecodePicture((BsPicture *)(gPresentsBs + 4),
                             WorkBuf::DECODE_24BIT, 0, 0);

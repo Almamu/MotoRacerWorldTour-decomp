@@ -275,7 +275,7 @@ void Movie::ScreenInit(int w, int h) {
   SetGraphDebug(0);
   SetDefDispEnv(&s_disp[0], 0, 0, w, h);
   SetDefDispEnv(&s_disp[1], 0, 256, w, h);
-  SetVideoMode(1);
+  SetVideoMode(MODE_PAL);
   s_disp[0].screen.x = s_disp[1].screen.x = 0;
   s_disp[0].screen.y = s_disp[1].screen.y = 14;
   SetDefDrawEnv(&s_draw[0], 0, 0, w, h);

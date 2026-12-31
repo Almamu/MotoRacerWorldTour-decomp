@@ -83,6 +83,9 @@ void StSetStream(u_long mode, u_long start_frame, u_long end_frame,
                  void (*func1)(), void (*func2)());
 void StFreeRing(u_long *base);
 
+/* libcd's own wait for a command (CdSync's): mode 0 waits, 1 only asks */
+int CD_sync(int mode, u_char *result);
+
 #ifdef __cplusplus
 }
 #endif

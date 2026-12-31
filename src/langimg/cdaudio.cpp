@@ -7,9 +7,7 @@
 #include <libetc.h>
 #include <stdio.h>
 
-extern "C" {
-int CD_sync(int mode, u8 *result); /* libcd's */
-}
+extern "C" {}
 
 /* This file saw SndSetCdVolume (the CD volume) with short parameters, the
  * sound engine's with s8 ones: callers extend to 16 bits. */

@@ -3,6 +3,18 @@
 #ifndef _LIBSPU_H_
 #define _LIBSPU_H_
 
+/* An on_off argument (SpuSetKey, SpuSetReverb, SpuSetReverbVoice, ...) */
+#define SpuOff 0
+#define SpuOn 1
+
+/* SpuSetTransferMode's modes */
+#define SpuTransferByDMA 0
+#define SpuTransferByIO 1
+
+/* SpuIsTransferCompleted's flag: whether it waits */
+#define SPU_TRANSFER_PEEK 0
+#define SPU_TRANSFER_WAIT 1
+
 typedef struct {
   short left;
   short right;
