@@ -10131,7 +10131,7 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   (`int x;`, not `int x = 0;`, which is data): GCC writes them at the end
   of the file in the order the file first declares them, a header's
   `extern` included, so the header's order is the layout's (chunk_64's
-  `gPoseDefault*`: anim.h reordered). In `.bss` instead: a `-G0` file's,
+  `Pose::s_default*`: anim.h reordered). In `.bss` instead: a `-G0` file's,
   a file static over 8 bytes (`.lcomm`: chunk_65's CD volume) and the two
   globals over 0x1000 bytes (maspsx_plus.py's `SBSS_MAX`: `gParticles`,
   `gSndWorld`). A word inside one is read as its field

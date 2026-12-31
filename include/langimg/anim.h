@@ -136,6 +136,8 @@ struct AnimChannel {
   void IkSolveTwoBones(int fracBits);
   void IkTurnTwoBones(int fracBits);
   void EaseOffset(int x, int y, int z);
+  // t set to its angles plus its part's (Anim::PoseMatrices)
+  inline void PartRotation(Matrix *t);
   // m_parentMat set by hand (FLAG_PARENT_MATRIX_SET)
   void MarkParentMatrixSet() { m_flags |= FLAG_PARENT_MATRIX_SET; }
 };
@@ -225,6 +227,8 @@ struct PoseAngles {
   int m_y : 10;
   int m_z : 10;
   unsigned m_w : 2;
+
+  inline void FromVector(const SVector &v); // v's angles, in 10 bits
 };
 
 // A pose (0x1C bytes): each channel's angles and position, by id or indexed
@@ -247,6 +251,12 @@ struct Pose {
   PosePosition *m_positions;
   s8 *m_flags; // a flag byte per channel
   u8 m_unused18[4];
+
+  // The defaults for a missing id, and how many times each was set up
+  // (declared and defined in the reverse of their order in anim.cpp's .sbss)
+  static PoseAngles s_defaultAngles;
+  static PosePosition s_defaultPosition;
+  static int s_defaultAnglesRefs, s_defaultPositionRefs;
 
   PosePosition *GetPosition(int id);
   PoseAngles *GetAngles(int id);
@@ -318,11 +328,6 @@ struct AnimList {
 };
 
 extern AnimDraw gAnimDrawByKind[]; // by the model's kind
-// (in the order chunk_64 defines them in: its .sbss follows the declarations)
-extern int gPoseDefaultPositionRefs,
-    gPoseDefaultAnglesRefs;               // how many times each was set up
-extern PosePosition gPoseDefaultPosition; // the default position entry
-extern PoseAngles gPoseDefaultAngles;     // the default angles entry
 
 int SquaredLength3(int x, int y, int z);
 int Length3(int x, int y, int z);

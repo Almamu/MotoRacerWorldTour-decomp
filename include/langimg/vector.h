@@ -84,8 +84,24 @@ struct Vector3 {
   inline void CopyPinned(Vector3 *s);
   inline void SetSumOf(Vector3 *a, Vector3 *b); // a + b through a local
   void RotateGteInPlace() { RotateGte(this); }
-  // a - b, all six loads first (racebikes.cpp's; SetDiff loads as it goes)
-  inline Vector3 *SetDiffLoadsFirst(Vector3 *a, Vector3 *b);
+  // a - b, all six loads first (racebikes.cpp's, anim.cpp's and particle.cpp's;
+  // SetDiff loads as it goes)
+  Vector3 *SetDiffLoadsFirst(Vector3 *a, Vector3 *b) {
+    long ax = a->vx;
+    long ay = a->vy;
+    long az = a->vz;
+    long bx = b->vx;
+    long by = b->vy;
+    long bz = b->vz;
+
+    ax -= bx;
+    ay -= by;
+    az -= bz;
+    vx = ax;
+    vy = ay;
+    vz = az;
+    return this;
+  }
   Vector3 &operator-=(const Vector3 &a);
   Vector3 &operator+=(int k); // k added to each field
   Vector3 &operator-=(int k); // k taken from each field

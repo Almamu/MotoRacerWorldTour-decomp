@@ -511,13 +511,13 @@ constructor, so its initializer is the seven sentries' counts, the old
 what the four-word "vectors" of the old .sbss were, and worldview_cam.cpp,
 at -G1024, reads their fields through $gp as the same file's commons).
 Those still hand-written, and what was tried:
-- anim.cpp's `PoseInitDefaults`: `gPoseDefaultPosition` and
-  `gPoseDefaultAngles`, each built from a zero vector under its own count. A
+- anim.cpp's `PoseInitDefaults`: `Pose::s_defaultPosition` and
+  `Pose::s_defaultAngles`, each built from a zero vector under its own count. A
   constructor on `PosePosition`/`PoseAngles` would run on every local of
   them (anim.cpp, crashbody.cpp), and an empty default one leaves an empty
   loop on a local array (`PoseAngles z[2]`). Tried with -fconserve-space
   (a dynamically initialized object gets a sentry too): `PosePosition
-  gPoseDefaultPosition(Vector3::Make(0, 0, 0))` with a converting
+  Pose::s_defaultPosition(Vector3::Make(0, 0, 0))` with a converting
   constructor gives the code but one store of the zero vector through $sp
   where the original's goes through the argument's register (also with a
   by-value or NRV-function form, which adds a copy); the angles from a
