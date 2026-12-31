@@ -355,11 +355,13 @@ struct TrackPathPoint {
   // Whether pos lies between points a and b (traffic.cpp; pos by value first)
   static int Between(Vector3 pos, TrackPathPoint *a, TrackPathPoint *b);
 };
+// TrackSection::Walk's no point (found, or to stop at)
+#define TRACK_SECTION_NO_POINT -1
+
 // A section of the track (0x68 bytes; chunk_48's): its points, and the sections
 // around it
 struct TrackSection {
-  enum { NO_POINT = -1 }; // Walk's: no point (found, or to stop at)
-  short m_id;             // its index in the track's sections
+  short m_id;   // its index in the track's sections
   s8 m_segment; // its segment of the lap (TrackSections' m_segStart), -1 none
                 // (an entry there has no lap progress: Race::SortPlaces)
   u32 m_flags;  // bit 1: counted (chunk_36)

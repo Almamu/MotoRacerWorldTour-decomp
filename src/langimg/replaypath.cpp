@@ -37,7 +37,7 @@ void ReplayPath::Alloc() {
   BitStream *stream = &m_stream;
 
   if (!stream->HasBuffer()) {
-    stream->Alloc(BUFFER_SIZE, 0, 0, 0, 0);
+    stream->Alloc(REPLAY_PATH_BUFFER_SIZE, 0, 0, 0, 0);
   }
 }
 
@@ -49,7 +49,7 @@ void ReplayPath::Free() {
   }
 }
 
-int ReplayPath::HasRoom() { return m_stream.Left() < MIN_ROOM; }
+int ReplayPath::HasRoom() { return m_stream.Left() < REPLAY_PATH_MIN_ROOM; }
 
 int ReplayPath::HasFrames() { return m_read < m_written - 1; }
 
@@ -60,7 +60,7 @@ ReplayPath *ReplayPath::Copy(ReplayPath *src) {
     m_stream.Copy(&src->m_stream);
     m_written = src->m_written;
     m_raceTime = src->m_raceTime;
-    for (i = 0; i < MAX_LAPS; i++) {
+    for (i = 0; i < REPLAY_PATH_MAX_LAPS; i++) {
       m_lapTimes[i] = src->m_lapTimes[i];
     }
     Rewind();
@@ -89,7 +89,7 @@ void ReplayPath::Reset(int all) {
   m_angHist.m_diff.Set(m_angHist.m_value);
   if (all) {
     m_raceTime = NO_RACE_TIME;
-    for (i = 0; i < MAX_LAPS; i++) {
+    for (i = 0; i < REPLAY_PATH_MAX_LAPS; i++) {
       m_unused114 = -1;
     }
   }
@@ -468,18 +468,18 @@ int TrackSection::IsBehind(TrackSection *key) {
  * its distance from the point reached, step the direction (back when
  * negative), between whether TrackPathPoint::Between must agree, end the point
  * before point (then the walks' previous point), stopAt a point not to pass
- * (then NO_POINT), unusedLimit not read. NO_POINT when none. Written in the
- * original's block order with gotos; each walk is a for (;;) whose -1 is
- * hoisted into a saved register by -fmove-all-movables. */
+ * (then TRACK_SECTION_NO_POINT), unusedLimit not read. TRACK_SECTION_NO_POINT
+ * when none. Written in the original's block order with gotos; each walk is a
+ * for (;;) whose -1 is hoisted into a saved register by -fmove-all-movables. */
 int TrackSection::Walk(int point, Vector3 *pos, int *dist, int step,
                        int between, TrackPathPoint *end, int unusedLimit,
                        int stopAt) {
-  int result = NO_POINT;
+  int result = TRACK_SECTION_NO_POINT;
   int done = 0;
   int i, j, distance;
   TrackPathPoint *current;
 
-  if (point == NO_POINT) {
+  if (point == TRACK_SECTION_NO_POINT) {
     goto out;
   }
   current = Point(point);
@@ -511,7 +511,7 @@ int TrackSection::Walk(int point, Vector3 *pos, int *dist, int step,
   if (done) {
     goto fail;
   }
-  if (result != NO_POINT) {
+  if (result != TRACK_SECTION_NO_POINT) {
     goto out;
   }
   for (;;) {
@@ -535,7 +535,7 @@ int TrackSection::Walk(int point, Vector3 *pos, int *dist, int step,
     if (done) {
       goto fail;
     }
-    if (result != NO_POINT) {
+    if (result != TRACK_SECTION_NO_POINT) {
       goto out;
     }
   }
@@ -544,7 +544,7 @@ fwd:
   distance = *dist;
   if (point == m_pointCount - 1) {
   none:
-    result = NO_POINT;
+    result = TRACK_SECTION_NO_POINT;
     goto out;
   }
   i = point + 1;
@@ -585,7 +585,7 @@ b_found:
   if (done) {
     goto fail;
   }
-  if (result != NO_POINT) {
+  if (result != TRACK_SECTION_NO_POINT) {
     goto out;
   }
   for (;;) {
@@ -615,7 +615,7 @@ b_found:
     if (done) {
       goto fail;
     }
-    if (result != NO_POINT) {
+    if (result != TRACK_SECTION_NO_POINT) {
       goto out;
     }
   }
@@ -633,7 +633,7 @@ ahead:
   if (done) {
     goto fail;
   }
-  if (result != NO_POINT) {
+  if (result != TRACK_SECTION_NO_POINT) {
     goto out;
   }
   for (;;) {
@@ -663,7 +663,7 @@ ahead:
     if (done) {
       goto fail;
     }
-    if (result != NO_POINT) {
+    if (result != TRACK_SECTION_NO_POINT) {
       goto out;
     }
   }
@@ -674,7 +674,7 @@ back:
     result = 0;
     goto out;
   }
-  if (result != NO_POINT) {
+  if (result != TRACK_SECTION_NO_POINT) {
     goto out;
   }
   i = point - 1;
@@ -698,14 +698,14 @@ back:
     *dist = distance;
   e_next:
     i--;
-    if (result != NO_POINT) {
+    if (result != TRACK_SECTION_NO_POINT) {
       break;
     }
   }
 out:
   if (done) {
   fail:
-    result = NO_POINT;
+    result = TRACK_SECTION_NO_POINT;
   }
   return result;
 }
