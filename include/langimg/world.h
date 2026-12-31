@@ -118,7 +118,7 @@ struct World {
   WorldCell **m_visB;
   WorldCell **m_visA;
   int m_cellDiagonal; // a cell's diagonal, in 32nds
-  int m_viewDistance; // how far objects are seen (10 times m_34)
+  int m_viewDistance; // how far objects are seen (10 times m_cellDiagonal)
   u8 m_pad3C[4];
   int m_indexCount;  // how many point indices
   int m_blockCount;  // how many blocks

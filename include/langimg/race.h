@@ -292,8 +292,8 @@ struct RaceEntry {
   // The race's path of checkpoints (an entry's m_path, chunk_32): each frame
   // the entry passes its next point (RaceEntry::PassCheckpoint), its best
   // counted and the point's time given to the race (RaceEntry::ReachCheckpoint,
-  // the time left in m_1DF0); done at the last point. RaceEntry::Respawn puts
-  // the bike back at its last point after its time on surface 6;
+  // the time left in m_timeLimit); done at the last point. RaceEntry::Respawn
+  // puts the bike back at its last point after its time on surface 6;
   // RaceEntry::Penalty adds 5 s once it's x off (x over 0xF00)
   int Checkpoints(CModuleMr3 *o);
   int PathDone();
@@ -783,7 +783,7 @@ int RaceCompareUp(const void *a, const void *b);
 int RaceComparePoints(const void *a, const void *b);
 struct Mr3RaceArgs;
 int RaceTrackKind(
-    int track); // the race's kind (m_1E08) for a track (gTrackTypes)
+    int track); // the race's kind (m_kind) for a track (gTrackTypes)
 int RaceKindOfType(int type);
 
 #endif

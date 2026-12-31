@@ -88,8 +88,8 @@ struct TrackCam {
   int YawAt(int span, int s);
 };
 
-// The track's cameras (CModuleMr3's m_458): their list, the one in use, and
-// by number (TrackPathPoint's m_cams)
+// The track's cameras (CModuleMr3's m_trackCams): their list, the one in use,
+// and by number (TrackPathPoint's m_cams)
 struct TrackCamSet {
   // A track point's camera id (its m_cams, one for each lap's parity): none
   enum { CAM_NONE = 0x3F };
