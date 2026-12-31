@@ -144,9 +144,18 @@ def map_sections(target, section=".text"):
     return out
 
 
+# Objects the build writes the source of: build/<target>/<name>.o from the
+# objects, by this tool (the constructor lists, docs/decomp.md).
+GENERATED = {"ctors": ROOT / "tools" / "ctors.py"}
+
+
 def object_source(target, obj):
-    """The source an object of target's link list is built from."""
-    stem = ROOT / Path(obj).relative_to(f"build/{target}").with_suffix("")
+    """The source an object of target's link list is built from (for one
+    the build generates, the tool that writes it)."""
+    rel = Path(obj).relative_to(f"build/{target}")
+    if rel.parent == Path(".") and rel.stem in GENERATED:
+        return GENERATED[rel.stem]
+    stem = ROOT / rel.with_suffix("")
     for ext in (".cpp", ".c", ".s"):
         if stem.with_suffix(ext).exists():
             return stem.with_suffix(ext)

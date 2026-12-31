@@ -12,10 +12,6 @@
  * (startlights.cpp) (docs/source_files.md,
  * docs/matching/issue-59-langimg-chunk58.md). */
 
-extern "C" {
-void DashboardStaticInit(void);
-}
-
 void Mr3Pic::SetPlace(SVector *place) {
   m_boxFrom = *place;
   m_box = *place;
@@ -217,7 +213,11 @@ void Mr3Pic::Draw() {
 
 /* The static initializer of the race HUD's files (racehud.cpp to this one):
  * the HUD's context cleared and the dashboard set up. It ends the original's
- * object, after the pictures, so it stays here. */
+ * object, after the pictures, so it stays here. Spelled out: GCC builds the
+ * objects in the order they are defined, the original gHudContext first with
+ * gDashboard first in .sbss (docs/decomp.md, "C++ names"). Named
+ * <Name>StaticInit, it goes in the constructor list in this object's place
+ * (tools/ctors.py). */
 void DashboardStaticInit(void) {
   HudContext *context = &gHudContext;
 

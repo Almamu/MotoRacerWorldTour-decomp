@@ -346,8 +346,5 @@ extern AnimDraw gAnimDrawByKind[]; // by the model's kind
 int SquaredLength3(int x, int y, int z);
 int Length3(int x, int y, int z);
 u32 SqrtRound(u32 x);
-extern "C" {
-void PoseInitDefaults(void);
-}
 
 #endif

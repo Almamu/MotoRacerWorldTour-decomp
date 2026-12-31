@@ -87,9 +87,7 @@ writes the finaliser first, the original has the initialiser first
 (`PictureBufStaticInit`, then `PictureBufStaticFini`, the end of `chunk_01`), so the two
 are spelled out and the object is defined as plain storage. Its free
 functions have C++ linkage like the game's ("C++ names", "Linkage"):
-only `PictureBufStaticInit` and `PictureBufStaticFini`, which `ctors.s`
-lists, and the libraries' and `vlc.s`'s functions are declared `extern
-"C"`.
+only the libraries' and `vlc.s`'s functions are declared `extern "C"`.
 
 The VLC decoder at 0x801365F8-0x80136B4C is hand-written assembly (it
 counts leading zeros with the GTE, the game has the same code), so it's
@@ -376,8 +374,8 @@ byte. So a class's functions are written as its methods whatever its name
   "C"` is only where C linkage is needed, for a function defined outside
   C++ (the SDK's, whose headers in `lib/psyq/include/` wrap their own
   declarations; the `.s` files' and the C libraries') or one that a C or
-  `.s` object names (`ctors.s`'s `DashboardStaticInit`, `PoseInitDefaults`,
-  `PictureBufStaticInit`/`Fini`; `printf`; libgcc's `__throw`). Variables
+  `.s` object names (`printf`; libgcc's `__throw`; the static initializers
+  spelled out need none, "The constructor lists"). Variables
   aren't mangled by g++ 2.x, so their declarations don't need it either. A
   function's declarations must agree on its parameters' types, as its
   mangled name has them (#1727).
@@ -491,7 +489,7 @@ come before the listeners' `Init` calls, so it can't be that
 constructor's body.
 
 The counter-built statics GCC builds itself (-fconserve-space, the sentry
-`__sn<name>`, `_GLOBAL_.I/.D.<first global>` in ctors.s): the frustum
+`__sn<name>`, `_GLOBAL_.I/.D.<first global>` in the constructor lists): the frustum
 (`gFrustum`), the random fractions (`RandomFractions`, its constructor the
 table's loop), the menus' settings table (`gMenuData`: an aggregate of
 variables, so built at start-up, each entry a cleared temporary copied in),
@@ -511,7 +509,7 @@ constructor, so its initializer is the seven sentries' counts, the old
 what the four-word "vectors" of the old .sbss were, and worldview_cam.cpp,
 at -G1024, reads their fields through $gp as the same file's commons).
 Those still hand-written, and what was tried:
-- anim.cpp's `PoseInitDefaults`: `Pose::s_defaultPosition` and
+- anim.cpp's `PoseStaticInit`: `Pose::s_defaultPosition` and
   `Pose::s_defaultAngles`, each built from a zero vector under its own count. A
   constructor on `PosePosition`/`PoseAngles` would run on every local of
   them (anim.cpp, crashbody.cpp), and an empty default one leaves an empty
@@ -522,7 +520,14 @@ Those still hand-written, and what was tried:
   where the original's goes through the argument's register (also with a
   by-value or NRV-function form, which adds a copy); the angles from a
   function returning by value fold the zero x the original reads back. The
-  original likely had Vector3 and SVECTOR-like constructors.
+  original likely had Vector3 and SVECTOR-like constructors. Also tried
+  (#1968), with -fconserve-space: the function's two blocks as the inline
+  constructors of two empty objects (`gPoseDefaultPosition`, ...) give its
+  sentries and its order, but GCC inlines the vector's `Zero` into the
+  inlined constructor and stores all three zeros through `$sp` (the
+  original's second and third go through the argument's register, as the
+  plain function's do), and folds the angles' x as well; `= Vector3()` and
+  `= SVector()` temporaries are cleared with `memset` calls.
 - (#1617) modulerunner.cpp's `gModuleList`, `gModuleNextId` and
   `gModuleTime` are gone: `ModuleRunner::Frame` reads `gMr3ModuleRunner.m_list`
   through `$gp` with the runner in modulerunner's `_SMALL` (ASPSX reached a
@@ -1053,7 +1058,7 @@ tools/exe_header.py psx-exe build/sces.elf build/sces.img build/sces.bin \
   with only data goes where its data belongs. The game's list is its
   objects in `.text` order (after display.o's exception table, below), each
   data-only object right after the one whose data comes before it in its
-  section (`ctors.o` before chunk_01b, the first other `.rodata`; the
+  section (`ctors.o`, the constructor lists, before chunk_01b, the first other `.rodata`; the
   libraries' data in their lib chunks, docs/libraries.md, "Modules in C").
   The boot executable's has `ctors.o` first (`__CTOR_LIST__` starts
   `.rodata`) and its resources (`resources.o`, data only) after the VLC
@@ -1126,31 +1131,42 @@ game does, and the two linkers put it in different places:
 
 ### The constructor lists
 
-`__CTOR_LIST__` and `__DTOR_LIST__` are hand-written: `src/langimg/ctors.s`
-(19 static initializers, then 8 finalizers) and `src/sces/ctors.s` (one
-each), at the start of `.rodata` (0x800B716C, 0x8014C224), each a word per
-function, no count and no terminator. psylink built them in the original
-from each file's `.ctors` and `.dtors`, in link order, and SNMAIN's
-`__main` calls the first list: its start is `__CTOR_LIST__`, its count
-psylink's `(.ctors end - .ctors start) / 4`, a number in `__main`'s code
-(0x13, 1), here `ld`'s (`<target>_LDSYMS`, Makefile). Nothing calls the second. The toolchain can't make them here:
+`__CTOR_LIST__` and `__DTOR_LIST__` (19 static initializers, then 8
+finalizers in the game; one each in the boot executable) are at the start
+of `.rodata` (0x800B716C, 0x8014C224), each a word per function, no count
+and no terminator. psylink built them in the original from each file's
+static initializer and finalizer, in link order, and SNMAIN's `__main` calls
+the first list: its start is `__CTOR_LIST__`, its count psylink's `(.ctors
+end - .ctors start) / 4`, a number in `__main`'s code (0x13, 1), here `ld`'s
+(`<target>_LDSYMS`, Makefile). Nothing calls the second.
 
-- GCC 2.91.66 for the PlayStation writes no `.ctors` section: it marks each
-  file's `_GLOBAL_.I.*` and `_GLOBAL_.D.*` with collect2's set-vector stabs
-  (`.stabs "___CTOR_LIST__",22,...`), which `ld` doesn't gather for ELF.
-  And the sources spell their static initializers as plain functions
-  (`CobjetStaticInit`, ...), as GCC writes the finalizer first and the
-  original has the initializer first ("The boot executable" above).
-- `ld`'s own script (binutils 2.46) puts an object's `.ctors` and `.dtors`
-  in `.init_array` and `.fini_array` (only `crtbegin.o`'s and `crtend.o`'s,
-  the -1 and 0 around a GNU list, go in `.ctors` and `.dtors`), all of them
-  after `.rodata`, `.eh_frame` and `.gcc_except_table`, between the
-  read-only data and `.data`: not at the start of `.rodata`, where the
-  original has them. Only a linker script of ours could put them there.
+Here the build writes them from the objects: `tools/ctors.py` reads each
+object of the executable, in link order, and writes `build/<target>/ctors.s`,
+which is assembled and linked first in `.rodata` (`ctors.o`, the Makefile's
+`<target>_OBJECTS`). A static initializer added or removed, or an object
+moved, changes the lists (and `__main`'s count) by itself.
 
-So each list is one hand-written `.rodata` object, linked first in
-`.rodata` (`ctors.o`), its entries named. A static initializer added or
-removed is a line here (`__main`'s count follows, `<target>_LDSYMS`).
+- GCC 2.91.66 for the PlayStation writes no `.ctors` section for them (its
+  configuration has no `ASM_OUTPUT_CONSTRUCTOR`, and no option changes
+  that): it marks each file's `_GLOBAL_.I.*` and `_GLOBAL_.D.*` with
+  collect2's set-vector stabs, `.stabs "___CTOR_LIST__",22,0,0,_GLOBAL_.I.<name>`
+  (`N_SETT`), which GNU `as` keeps in the object's `.stab`, its function a
+  relocation. `ld` doesn't gather them for ELF; `tools/ctors.py` does.
+- The static initializers GCC can't write as the original's are plain
+  functions named `<Name>StaticInit` (and `<Name>StaticFini`), which
+  `tools/ctors.py` lists in their object's place, in address order:
+  mr3pic.cpp's `DashboardStaticInit` and anim.cpp's `PoseStaticInit` (their
+  objects built in another order, or their code different, "C++ names",
+  the counter-built statics), and the boot executable's
+  `PictureBufStaticInit` and `PictureBufStaticFini` (GCC 2.91.66 and 2.8.1
+  write the finalizer first, the original has the initializer first, "The
+  boot executable"; 2.95.2 has that order, but through a
+  `__static_initialization_and_destruction_0` the original hasn't). They
+  have C++ linkage: nothing else names them.
+- `ld`'s own `.ctors` handling wouldn't do either: its script (binutils
+  2.46) puts an object's `.ctors` and `.dtors` in `.init_array` and
+  `.fini_array`, after `.rodata`, `.eh_frame` and `.gcc_except_table`,
+  between the read-only data and `.data`, not at the start of `.rodata`.
 
 ## Hand-written assembly
 
@@ -1162,7 +1178,6 @@ order:
 
 | File | What | Where |
 |------|------|-------|
-| `src/langimg/ctors.s`, `src/sces/ctors.s` | the constructor lists ("The constructor lists") | first in `.rodata` |
 | `src/langimg/worldview_draw.s` | `WorldView::DrawGT3`, `DrawGT4`, `DrawFT3`, `DrawFT4`: the world views' strip drawers (GTE) | between chunk_60b and chunk_61 (in the views' file) |
 | `src/langimg/clip_polygon_plane.s` | `ClipPolygonPlane`: a polygon clipped against a plane (GTE `intpl`, `dpcs`) | inside chunk_65 (below) |
 | `src/langimg/vlc.s`, `src/sces/vlc.s` | the VLC decoder (`VlcTableLoad`/`VlcInit`, `VlcDecode` and its parts), with its table and state | after chunk_74c; after chunk_01b |
@@ -1736,7 +1751,7 @@ same with `cc1`. Each object's compiler and flags can differ
 | 0x80011800–0x80011820 | 0x10        | 8 words of data at the start of `.text`               |
 | 0x80011820–0x800A7084 | 0x30        | game code (`chunk_00`–`chunk_74`)                     |
 | 0x800A7084–0x800B716C | 0x95894     | PsyQ startup code and libraries (`lib_00`–`lib_07`)   |
-| 0x800B716C–0x800B71D8 | 0xA597C     | constructor list (19 static initialisers) and destructor list (8), `src/langimg/ctors.s` |
+| 0x800B716C–0x800B71D8 | 0xA597C     | constructor list (19 static initialisers) and destructor list (8), `build/langimg/ctors.s` (tools/ctors.py) |
 | 0x800B71D8–0x800B8734 | 0xA59E8     | `.rodata`: strings and jump tables, by file           |
 | 0x800B8734–0x800BCF5C | 0xA6F44     | data: the CD audio's cdaudio.cpp, then the game's `-G0` files' (chunk_44b, 52, 71b, 73, 74b, 74c) |
 | 0x800BCF5C–0x800C46F0 | 0xAB76C     | the PsyQ libraries' data                              |
@@ -1756,7 +1771,7 @@ original translation unit.
 | –                     | 0x0         | PS-X EXE header (`tools/exe_header.py`, from the ELF) |
 | 0x80133334–0x80136B4C | 0x800       | boot code (`chunk_00`, `chunk_01`, `chunk_01b`, `vlc`) |
 | 0x80136B4C–0x8014C224 | 0x4018      | startup code and libraries (`lib_00`–`lib_10`) |
-| 0x8014C224–0x8014C22C | 0x196F0     | `__CTOR_LIST__`, `__DTOR_LIST__` (`src/sces/ctors.s`: one constructor, one destructor) |
+| 0x8014C224–0x8014C22C | 0x196F0     | `__CTOR_LIST__`, `__DTOR_LIST__` (`build/sces/ctors.s`, tools/ctors.py: one constructor, one destructor) |
 | 0x8014C22C–0x8014D0C0 | 0x196F8     | `.rodata`, by file                          |
 | 0x8014D0C0–0x8019DB74 | 0x1A58C     | data of `chunk_00`, `chunk_01`, `chunk_01b` (from C, [data_map.md](data_map.md)) |
 | 0x8019DB74–0x8019DC88 | 0x6B040     | the VLC decoder's data (`src/sces/vlc.s`)   |

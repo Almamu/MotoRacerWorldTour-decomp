@@ -680,8 +680,9 @@ $(foreach t,$(TARGETS),$(eval $(call target_vars,$(t))))
 # the entry point (-e). ld lays out each output section (.text, .rodata,
 # .data, .sdata, .bss) from the objects in command-line order, so an object
 # with only data goes where its data belongs: here ctors.o first, for
-# __CTOR_LIST__ at the start of .rodata (src/sces/ctors.s, written by hand:
-# docs/decomp.md, "The constructor lists"), resources.o after the VLC decoder,
+# __CTOR_LIST__ at the start of .rodata (the constructor lists, written by
+# tools/ctors.py from the objects: docs/decomp.md, "The constructor lists"),
+# resources.o after the VLC decoder,
 # then Sony's libraries, one object per module (docs/libraries.md), in the
 # original's order, which interleaves libraries as psylink pulled them.
 # libsn SNMAIN's table of the program's sections (PSYQ_LDSYMS, below), but
@@ -690,7 +691,7 @@ sces_LDSYMS := $(PSYQ_LDSYMS) --defsym=__psyq_text_start=_ftext
 sces_LOAD    := 0x80133334
 sces_ENTRY   := __SN_ENTRY_POINT
 sces_OBJECTS := \
-	$(BUILD)/sces/src/sces/ctors.o \
+	$(BUILD)/sces/ctors.o \
 	$(BUILD)/sces/src/sces/movie.o \
 	$(BUILD)/sces/src/sces/main.o \
 	$(BUILD)/sces/src/sces/system.o \
@@ -905,7 +906,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/sndengine.o \
 	$(BUILD)/langimg/src/langimg/sndlistener.o \
 	$(BUILD)/langimg/src/langimg/sndworld.o \
-	$(BUILD)/langimg/src/langimg/ctors.o \
+	$(BUILD)/langimg/ctors.o \
 	$(BUILD)/langimg/src/langimg/cdaudio.o \
 	$(BUILD)/langimg/src/langimg/uilist.o \
 	$(BUILD)/langimg/src/langimg/cname.o \
@@ -1324,6 +1325,16 @@ $(BUILD)/$(1)/%.o: %.s
 	@mkdir -p $$(dir $$@)
 	$(AS) $(ASFLAGS) $$(call AS_MD,$$@) -o $$@ $$<
 	@$$(call as_deps,$$@)
+	$(ALIGN4) $$@
+
+# The constructor lists (docs/decomp.md, "The constructor lists"): written
+# from the other objects' static initializers and finalizers, in link order,
+# so they follow the sources.
+$(BUILD)/$(1)/ctors.s: $$(filter-out $(BUILD)/$(1)/ctors.o,$$($(1)_OBJECTS)) tools/ctors.py
+	$(PYTHON) tools/ctors.py $$@ $$(filter-out $(BUILD)/$(1)/ctors.o,$$($(1)_OBJECTS))
+
+$(BUILD)/$(1)/ctors.o: $(BUILD)/$(1)/ctors.s
+	$(AS) $(ASFLAGS) -o $$@ $$<
 	$(ALIGN4) $$@
 
 # C and C++: preprocess, compile, fix up with maspsx (PsyQ's assembler
