@@ -11,211 +11,214 @@ extern "C" {
 int CD_sync(int mode, u8 *result); /* libcd's */
 }
 
-/* This file saw SndSetCdVolume (the CD volume) with short parameters, the
- * sound engine's with s8 ones: callers extend to 16 bits. */
-#define SET_CD_VOLUME(v) ((void (*)(int, short, short))SndSetCdVolume)(0, v, v)
-
 /* The player's state, this file's .data (0x800B8734): no $gp, so the small
  * globals are .data, in order; the words nobody reads keep placeholders
- * (the first four too: the start of .data, before gCdDaState). */
+ * (the first four too: the start of .data, before s_state). */
 int D_800B8734 = 0;
 int D_800B8738 = 0;
 int D_800B873C = 0;
 int D_800B8740 = 0;
-volatile int gCdDaState = 0;
+volatile int CdAudio::s_state = CdAudio::STATE_IDLE;
 int D_800B8748 = 0;
 int D_800B874C = 0;
 int D_800B8750 = 0;
-int gCdDaErrors = 0;
-int gCdDaStatus = 0;
-int D_800B875C = 0;
+int CdAudio::s_errors = 0;
+int CdAudio::s_status = 0;
+int D_800B875C = 0; /* compared before and after Wait; nothing writes it */
 int D_800B8760 = 0;
-int gCdDaShellOpen = 0;
+int CdAudio::s_shellOpen = 0;
 int D_800B8768 = 0;
 int D_800B876C = 0;
 int D_800B8770 = 0;
 int D_800B8774 = 0;
-volatile int gCdDaEndedFlag = 0;
-int gCdDaFadeSteps = 5; /* the fade's steps */
-int gCdDaVolume = 0x80; /* the CD volume */
-int gCdDaOn = 0;
+volatile int CdAudio::s_ended = 0;
+int CdAudio::s_fadeSteps = CDAUDIO_DEFAULT_FADE;
+int CdAudio::s_volume = CDAUDIO_VOLUME_FULL;
+int CdAudio::s_on = 0;
 
-/* And its .bss (0x800CC4C8-0x800CC698): a word nothing reads, a global
- * (g++ writes it in .data, maspsx_plus.py's --space-to-bss in .bss, before
- * the statics: psylink's .bss starts with it), then file statics, which GCC
- * writes as .lcomm, in .bss with -G0, in this order; the words nobody reads
- * keep placeholders. */
-int D_800CC4C8;
-static int gCdDaLoop; /* loop the tracks */
-static int D_800CC4D0 UNUSED;
-static int *gCdDaTracks;    /* the tracks to play, indices into gCdDaToc */
-static int gCdDaFadeVolume; /* the volume, << 16 */
-static int gCdDaWaitArg;    /* the callback's argument */
-static void (*gCdDaWaitCallback)(int); /* called while waiting (CdDaWait) */
-static int D_800CC4E4 UNUSED;
-static void (*gCdDaErrorCallback)(int); /* told of errors (8) */
-static int gCdDaFadeStep;               /* the fade's step */
-static int gCdDaTrackCount;             /* the number of tracks to play */
-static int D_800CC4F4 UNUSED;
-static CdlLOC gCdDaToc[101]; /* the tracks' positions */
-static int gCdDaTrack;       /* the track playing, from the first */
-static int gCdDaTocCount;    /* the number of tracks (CdGetToc) */
-static int D_800CC694 UNUSED;
+/* And its .bss (0x800CC4C8-0x800CC698), in this order (g++ writes them in
+ * .data, maspsx_plus.py's --space-to-bss in .bss: psylink's .bss starts with
+ * the first), the words nothing reads among them. g++ writes a class's
+ * uninitialized static members last declared first: cdaudio.h declares
+ * them from the last. */
+int CdAudio::s_unread0;
+int CdAudio::s_loop;
+int CdAudio::s_unread1;
+int *CdAudio::s_tracks;
+int CdAudio::s_fadeVolume;
+int CdAudio::s_waitArg;
+void (*CdAudio::s_waitCallback)(int);
+int CdAudio::s_unread2;
+void (*CdAudio::s_errorCallback)(int);
+int CdAudio::s_fadeStep;
+int CdAudio::s_trackCount;
+int CdAudio::s_unread3;
+CdlLOC CdAudio::s_toc[CDAUDIO_TOC_ENTRIES];
+int CdAudio::s_track;
+int CdAudio::s_tocCount;
+int CdAudio::s_unread4;
+
+/* This file saw SndSetCdVolume (the CD volume) with short parameters, the
+ * sound engine's with s8 ones: the calls extend the volume to 16 bits. */
+inline void CdAudio::SetMixVolume(int volume) {
+  ((void (*)(int, short, short))SndSetCdVolume)(0, volume, volume);
+}
 
 /* Once a frame: watches the drive and runs the player's states (9: start
  * a track, 10 and 13: fade, 7: fade out and stop, 12 and 15: go on).
  * Each fade's step is subtracted in one statement, before the count goes
  * up: through a variable, or counted first, the registers differ. */
-void CdDaUpdate(void) {
+void CdAudio::Update(void) {
   u8 param[8];
   u8 result[8];
   int status;
 
-  if (!gCdDaOn || gCdDaState == 11 || !gCdDaState) {
+  if (!s_on || s_state == STATE_PLAYING || !s_state) {
     return;
   }
-  status = CD_sync(1, 0);
+  status = CD_sync(1, 0); /* 1: its status, without waiting */
   if (status == CdlDiskError) {
-    gCdDaStatus = 8;
+    s_status = CDAUDIO_STATUS_ERROR;
     if (Cd::ShellOpen()) {
-      gCdDaShellOpen = 1;
-      if (gCdDaState == 11) {
-        gCdDaState = 9;
+      s_shellOpen = 1;
+      if (s_state == STATE_PLAYING) {
+        s_state = STATE_START;
       }
     } else {
-      gCdDaShellOpen = 0;
+      s_shellOpen = 0;
     }
     return;
   }
   if (status != CdlComplete) {
     return;
   }
-  if (gCdDaState == 9) {
-    SET_CD_VOLUME(gCdDaVolume);
+  if (s_state == STATE_START) {
+    SetMixVolume(s_volume);
     param[0] = CdlModeDA | CdlModeAP;
     CdControlB(CdlSetmode, param, result);
-    CdControlF(CdlPlay, (u8 *)&gCdDaToc[gCdDaTracks[gCdDaTrack]]);
-    gCdDaState = 11;
+    CdControlF(CdlPlay, (u8 *)&s_toc[s_tracks[s_track]]);
+    s_state = STATE_PLAYING;
   }
-  if (gCdDaState == 10) {
-    SET_CD_VOLUME(gCdDaFadeVolume >> 16);
-    if (!(gCdDaFadeStep < gCdDaFadeSteps)) {
+  if (s_state == STATE_NEXT_FADE) {
+    SetMixVolume(s_fadeVolume >> 16);
+    if (!(s_fadeStep < s_fadeSteps)) {
       CdControlF(CdlPause, 0);
-      gCdDaState = 12;
+      s_state = STATE_NEXT_START;
     }
-    gCdDaFadeVolume -= (gCdDaVolume << 16) / gCdDaFadeSteps;
-    gCdDaFadeStep++;
-  } else if (gCdDaState == 12) {
-    SET_CD_VOLUME(gCdDaVolume);
+    s_fadeVolume -= (s_volume << 16) / s_fadeSteps;
+    s_fadeStep++;
+  } else if (s_state == STATE_NEXT_START) {
+    SetMixVolume(s_volume);
     param[0] = CdlModeDA | CdlModeAP;
     CdControlB(CdlSetmode, param, result);
-    CdControlF(CdlPlay, (u8 *)&gCdDaToc[gCdDaTracks[gCdDaTrack]]);
-    gCdDaState = 11;
+    CdControlF(CdlPlay, (u8 *)&s_toc[s_tracks[s_track]]);
+    s_state = STATE_PLAYING;
   }
-  if (gCdDaState == 7) {
-    if (gCdDaVolume) {
-      SET_CD_VOLUME(gCdDaFadeVolume >> 16);
+  if (s_state == STATE_STOP_FADE) {
+    if (s_volume) {
+      SetMixVolume(s_fadeVolume >> 16);
     }
-    if (!(gCdDaFadeStep < gCdDaFadeSteps) || !gCdDaVolume) {
+    if (!(s_fadeStep < s_fadeSteps) || !s_volume) {
       param[0] = CdlModeSpeed;
       CdControlB(CdlSetmode, param, result);
       CdControlF(CdlPause, 0);
-      gCdDaState = 0;
+      s_state = STATE_IDLE;
     }
-    gCdDaFadeVolume -= (gCdDaVolume << 16) / gCdDaFadeSteps;
-    gCdDaFadeStep++;
+    s_fadeVolume -= (s_volume << 16) / s_fadeSteps;
+    s_fadeStep++;
   }
-  if (gCdDaState == 13) {
-    SET_CD_VOLUME(gCdDaFadeVolume >> 16);
-    if (!(gCdDaFadeStep < gCdDaFadeSteps)) {
+  if (s_state == STATE_PAUSE_FADE) {
+    SetMixVolume(s_fadeVolume >> 16);
+    if (!(s_fadeStep < s_fadeSteps)) {
       CdControlF(CdlPause, 0);
-      gCdDaState = 14;
+      s_state = STATE_PAUSED;
     }
-    gCdDaFadeVolume -= (gCdDaVolume << 16) / gCdDaFadeSteps;
-    gCdDaFadeStep++;
+    s_fadeVolume -= (s_volume << 16) / s_fadeSteps;
+    s_fadeStep++;
   }
-  if (gCdDaState == 15) {
-    SET_CD_VOLUME(gCdDaVolume);
+  if (s_state == STATE_RESUME) {
+    SetMixVolume(s_volume);
     CdControlF(CdlPlay, 0);
-    gCdDaState = 11;
+    s_state = STATE_PLAYING;
   }
 }
 
 /* The drive's callback: notes errors and, at the end of a track, goes on
  * to the next one (or back to the first when looping). */
-void CdDaReady(int status, u8 *result) {
+void CdAudio::Ready(int status, u8 *result) {
   if (status == CdlDiskError) {
-    gCdDaStatus = 8;
-    if (result[0] & 0x10) {
-      gCdDaShellOpen = 1;
-      if (gCdDaState == 11) {
-        gCdDaState = 9;
+    s_status = CDAUDIO_STATUS_ERROR;
+    if (result[0] & CDAUDIO_STAT_SHELL_OPEN) {
+      s_shellOpen = 1;
+      if (s_state == STATE_PLAYING) {
+        s_state = STATE_START;
       }
     } else {
-      gCdDaShellOpen = 0;
+      s_shellOpen = 0;
     }
   }
-  if (status == 4 && gCdDaState == 11) {
-    gCdDaEndedFlag = 1;
+  if (status == CdlDataEnd && s_state == STATE_PLAYING) {
+    s_ended = 1;
     CdControlF(CdlPause, 0);
-    if (gCdDaTrack < gCdDaTrackCount - 1) {
-      gCdDaTrack++;
-      gCdDaState = 9;
+    if (s_track < s_trackCount - 1) {
+      s_track++;
+      s_state = STATE_START;
     } else {
-      gCdDaTrack = 0;
-      if (gCdDaLoop) {
-        gCdDaState = 9;
+      s_track = 0;
+      if (s_loop) {
+        s_state = STATE_START;
       } else {
-        gCdDaState = 0;
+        s_state = STATE_IDLE;
       }
     }
   }
 }
 
-int CdDaEnded(void) { return gCdDaEndedFlag; }
+int CdAudio::Ended(void) { return s_ended; }
 
 /* The store stays out of the return's delay slot: the variable is
  * volatile. */
-void CdDaSetEnded(int x) { gCdDaEndedFlag = x; }
+void CdAudio::SetEnded(int ended) { s_ended = ended; }
 
 /* Plays count tracks of a list. */
-int CdDaPlay(int *tracks, int count, int mode) {
-  gCdDaTracks = tracks;
-  gCdDaTrackCount = count;
-  gCdDaTrack = 0;
-  gCdDaLoop = mode & CDDA_LOOP_MASK;
+int CdAudio::Play(int *tracks, int count, int mode) {
+  s_tracks = tracks;
+  s_trackCount = count;
+  s_track = 0;
+  s_loop = mode & PLAY_LOOP_MASK;
   EnterCriticalSection();
-  CdReadyCallback(CdDaReady);
-  gCdDaFadeStep = 0;
-  gCdDaFadeVolume = gCdDaVolume << 16;
+  CdReadyCallback(Ready);
+  s_fadeStep = 0;
+  s_fadeVolume = s_volume << 16;
   printf("Play DA\n");
-  gCdDaEndedFlag = 0;
-  if (mode & CDDA_FADE) {
-    if (gCdDaState == 11) {
-      gCdDaState = 10;
+  s_ended = 0;
+  if (mode & PLAY_FADE) {
+    if (s_state == STATE_PLAYING) {
+      s_state = STATE_NEXT_FADE;
     } else {
-      gCdDaState = 9;
+      s_state = STATE_START;
     }
   } else {
-    gCdDaState = 9;
+    s_state = STATE_START;
   }
   ExitCriticalSection();
   return 1;
 }
 
 /* Stops playing, waiting for the drive if wait. */
-int CdDaStop(int wait) {
-  if (gCdDaState == 9 || gCdDaState == 10 || gCdDaState == 11 ||
-      gCdDaState == 12 || gCdDaState == 14 || gCdDaState == 13 ||
-      gCdDaState == 15) {
-    gCdDaFadeStep = 0;
-    gCdDaState = 7;
-    gCdDaFadeVolume = gCdDaVolume << 16;
+int CdAudio::Stop(int wait) {
+  if (s_state == STATE_START || s_state == STATE_NEXT_FADE ||
+      s_state == STATE_PLAYING || s_state == STATE_NEXT_START ||
+      s_state == STATE_PAUSED || s_state == STATE_PAUSE_FADE ||
+      s_state == STATE_RESUME) {
+    s_fadeStep = 0;
+    s_state = STATE_STOP_FADE;
+    s_fadeVolume = s_volume << 16;
     printf("Stop Play\n");
     if (wait) {
-      printf("Stop Play W:%d\n", CdDaWait());
+      printf("Stop Play W:%d\n", Wait());
     }
-    gCdDaEndedFlag = 1;
+    s_ended = 1;
     EnterCriticalSection();
     CdReadyCallback(0);
     ExitCriticalSection();
@@ -231,74 +234,74 @@ extern const char gCdDaPausePlayMessage[] = "Pause Play\n";
 extern const char gCdDaUnpausePlayMessage[] = "UnPause Play\n";
 
 /* Sets the CD volume. */
-void CdDaSetVolume(int vol) {
-  SET_CD_VOLUME(vol);
-  gCdDaVolume = vol;
+void CdAudio::SetVolume(int volume) {
+  SetMixVolume(volume);
+  s_volume = volume;
 }
 
-void CdDaSetFadeSteps(int n) {
-  if (n > 0) {
-    gCdDaFadeSteps = n;
+void CdAudio::SetFadeSteps(int steps) {
+  if (steps > 0) {
+    s_fadeSteps = steps;
   } else {
-    gCdDaFadeSteps = 1;
+    s_fadeSteps = 1;
   }
 }
 
 /* Polls the drive: restarts the track after an error, or once when it
  * reports it stopped. */
-void CdDaPoll(void) {
-  if (gCdDaStatus == 8) {
-    CdDaRecover();
-  } else if (Cd::ShellOpen() && gCdDaShellOpen != 1) {
-    CdDaRecover();
-    gCdDaShellOpen = 1;
+void CdAudio::Poll(void) {
+  if (s_status == CDAUDIO_STATUS_ERROR) {
+    Recover();
+  } else if (Cd::ShellOpen() && s_shellOpen != 1) {
+    Recover();
+    s_shellOpen = 1;
   } else {
-    gCdDaShellOpen = 0;
+    s_shellOpen = 0;
   }
 }
 
 /* Waits, at most 600 frames, for the player to go idle; returns the
  * frames left, or -1 if a track changed meanwhile. */
-int CdDaWait(void) {
-  int a;
-  int b;
-  int n;
+int CdAudio::Wait(void) {
+  int errorsBefore;
+  int unwrittenBefore;
+  int framesLeft;
 
   EnterCriticalSection();
-  a = gCdDaErrors;
-  b = D_800B875C;
+  errorsBefore = s_errors;
+  unwrittenBefore = D_800B875C;
   ExitCriticalSection();
-  n = 600;
-  while (gCdDaState) {
-    n--;
-    CdDaPoll();
-    if (gCdDaWaitCallback) {
-      gCdDaWaitCallback(gCdDaWaitArg);
+  framesLeft = CDAUDIO_WAIT_FRAMES;
+  while (s_state) {
+    framesLeft--;
+    Poll();
+    if (s_waitCallback) {
+      s_waitCallback(s_waitArg);
     }
     VSync(0);
-    if (n <= 0) {
+    if (framesLeft <= 0) {
       break;
     }
   }
-  if (a != gCdDaErrors || b != D_800B875C) {
+  if (errorsBefore != s_errors || unwrittenBefore != D_800B875C) {
     return -1;
   }
-  return n;
+  return framesLeft;
 }
 
 /* Recovers from a drive error: resets it and restarts the track. */
-void CdDaRecover(void) {
+void CdAudio::Recover(void) {
   printf("Error CD\n");
   CdInit();
   EnterCriticalSection();
-  CdDaStart(gCdDaErrorCallback);
+  Start(s_errorCallback);
   ExitCriticalSection();
-  CdDaReadToc();
-  if (gCdDaErrorCallback) {
-    gCdDaErrorCallback(8);
+  ReadToc();
+  if (s_errorCallback) {
+    s_errorCallback(CDAUDIO_STATUS_ERROR);
   }
-  gCdDaStatus = 0;
-  gCdDaErrors++;
+  s_status = 0;
+  s_errors++;
 }
 
 /* Strings nothing in the executable uses (code compiled out, or in
@@ -310,53 +313,53 @@ extern const char gCdDaGetSectorErrorFormat[] = "CdGetSector Error %d/%d\n";
 extern const char gCdDaPauseErrorMessage[] = "CdlPause Error\n";
 
 /* Reads the disc's table of contents. */
-int CdDaReadToc(void) { return gCdDaTocCount = CdGetToc(gCdDaToc); }
+int CdAudio::ReadToc(void) { return s_tocCount = CdGetToc(s_toc); }
 
 /* Sets the function called while waiting. */
-void CdDaSetWaitCallback(void (*f)(int)) { gCdDaWaitCallback = f; }
+void CdAudio::SetWaitCallback(void (*f)(int)) { s_waitCallback = f; }
 
 /* Starts playing, in stereo. */
-void CdDaStart(void (*f)(int)) {
-  CdlATV v;
+void CdAudio::Start(void (*errorCallback)(int)) {
+  CdlATV mix;
 
-  v.val0 = 0x80;
-  v.val1 = 0;
-  v.val2 = 0x80;
-  v.val3 = 0;
-  CdMix(&v);
-  gCdDaErrorCallback = f;
-  gCdDaOn = 1;
-  gCdDaWaitCallback = 0;
+  mix.val0 = CDAUDIO_VOLUME_FULL;
+  mix.val1 = 0;
+  mix.val2 = CDAUDIO_VOLUME_FULL;
+  mix.val3 = 0;
+  CdMix(&mix);
+  s_errorCallback = errorCallback;
+  s_on = 1;
+  s_waitCallback = 0;
 }
 
 /* Stops: pauses the drive and removes the CD interrupt's callback. */
-void CdDaEnd(void) {
-  gCdDaOn = 0;
-  gCdDaErrorCallback = 0;
+void CdAudio::End(void) {
+  s_on = 0;
+  s_errorCallback = 0;
   CdControlB(CdlPause, 0, 0);
   EnterCriticalSection();
-  InterruptCallback(2, 0);
+  InterruptCallback(CDAUDIO_CD_INTERRUPT, 0);
   ExitCriticalSection();
 }
 
 /* CD audio in mono: each channel to both speakers. */
-void CdDaMono(void) {
-  CdlATV v;
+void CdAudio::Mono(void) {
+  CdlATV mix;
 
-  v.val0 = 0x80;
-  v.val1 = 0x80;
-  v.val2 = 0x80;
-  v.val3 = 0x80;
-  CdMix(&v);
+  mix.val0 = CDAUDIO_VOLUME_FULL;
+  mix.val1 = CDAUDIO_VOLUME_FULL;
+  mix.val2 = CDAUDIO_VOLUME_FULL;
+  mix.val3 = CDAUDIO_VOLUME_FULL;
+  CdMix(&mix);
 }
 
 /* CD audio in stereo: each channel to its own speaker. */
-void CdDaStereo(void) {
-  CdlATV v;
+void CdAudio::Stereo(void) {
+  CdlATV mix;
 
-  v.val0 = 0x80;
-  v.val1 = 0;
-  v.val2 = 0x80;
-  v.val3 = 0;
-  CdMix(&v);
+  mix.val0 = CDAUDIO_VOLUME_FULL;
+  mix.val1 = 0;
+  mix.val2 = CDAUDIO_VOLUME_FULL;
+  mix.val3 = 0;
+  CdMix(&mix);
 }

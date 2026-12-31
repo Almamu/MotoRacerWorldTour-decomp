@@ -999,15 +999,15 @@ void Sfx::SetListener(int i, Vector3 *pos, Vector3 *speed, Vector3 *front,
 void Sfx::SetOutput(int mode) {
   switch (mode) {
   case OUTPUT_MONO:
-    CdDaMono();
+    CdAudio::Mono();
     SndSetOutput(OUTPUT_MONO);
     break;
   case OUTPUT_STEREO:
-    CdDaStereo();
+    CdAudio::Stereo();
     SndSetOutput(OUTPUT_STEREO);
     break;
   case 2: // the third mode (the menu's), stereo too
-    CdDaStereo();
+    CdAudio::Stereo();
     SndSetOutput(OUTPUT_STEREO);
     break;
   }
@@ -1031,7 +1031,7 @@ void Sfx::SetVolume(int channel, int vol) {
   if (channel == CHANNEL_MASTER) {
     SpuSetCommonMasterVolume((short)(clamped << 6), (short)(clamped << 6));
   } else if (channel == CHANNEL_CD) {
-    CdDaSetVolume(clamped * 2);
+    CdAudio::SetVolume(clamped * 2);
   } else {
     SndSetGroupVolume(s_volumeGroups[channel], clamped * 2);
   }

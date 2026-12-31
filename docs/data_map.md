@@ -326,7 +326,7 @@ psylink laid it out as two sections, each in link order:
   `gFrustum` 0x15C.
 - **`.bss`, 0x800CC4C8-0x800DE7B0**: the CD audio library's first
   (chunk_01b, linked right after chunk_01: its `.data` starts `.data` too;
-  its first word, `D_800CC4C8`, nothing reads, a global g++ writes as
+  its first word, `CdAudio::s_unread0`, nothing reads, a global g++ writes as
   `.data` and maspsx_plus.py's `--space-to-bss` moves to `.bss`, before its
   statics: psylink's `.bss` starts there, SNMAIN's table says so),
   then the game's (`gParticles`, the rumble's, `gSndWorld`, the CD
@@ -388,7 +388,7 @@ other section is set to 4). `.bss` can't: an input section aligned to 8
 would start ld's whole `.bss` on 8 (which it wasn't, at 0x800CC4CC, before
 the CD audio library's first word, 0x800CC4C8, was in it). Its objects keep 4, so an `.align 3` there counts from the
 object's start (each game object's `.bss` starts on 8 in the original), and
-a word that only pads the end of one (the CD audio library's `D_800CC694`)
+a word that only pads the end of one (the CD audio's `CdAudio::s_unread4`)
 stays a placeholder.
 
 Converted: chunk_42 (0x800CB428-0x800CB478, 20 words the old chunk_41-43 read,
@@ -493,7 +493,7 @@ The rest (the last disassembled runs, once every file was cut):
 
 So the game's `.sbss` is all from C (0x800C9F48-0x800CC4C0), then SNMAIN's
 8 bytes (its startup keeps the return address there, `lib/psyq/src/libsn/snmain.s`).
-The 4 bytes after them (`D_800CC4C8`), where psylink's `.bss` starts
+The 4 bytes after them (`CdAudio::s_unread0`), where psylink's `.bss` starts
 (SNMAIN's table says so), are the CD audio library's first `.bss` word.
 
 **What goes in `.bss`.** Not size alone (the game's `.bss` has 4-byte
@@ -689,7 +689,7 @@ The file ends at 0x801C0A58; the zeros after it up to its 2 KB sector
   `_stacksize`, then the VLC buffers, then the archive's pointer and two
   more words (0, 1) and the tables: uninitialised buffers come at the end
   of a file's data, so a file ends after them, and the WorkBuf's
-  initialiser and finaliser (the last functions before `CdDaReadToc`)
+  initialiser and finaliser (the last functions before `CdAudio::ReadToc`)
   end a file too. `chunk_01` is that file now (0x80135024-0x801354FC: the
   language choice's callbacks, `main`, the WorkBuf's init and fini), with
   `gMr3DatFileName` (the unreferenced `"\\MR3.DAT;1"`, which `chunk_00` had

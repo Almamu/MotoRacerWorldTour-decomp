@@ -428,7 +428,7 @@ void Dxr::Run(const char *name) {
   code = (u8 *)(overlay + 2);
   display = gDisplay;
   Relocate(code, (u32 *)(code + (overlay[0] >> 2 << 2)));
-  CdDaEnd();
+  CdAudio::End();
   Sfx::Quit();
   InputStop();
   display->ClearCallbacks();
@@ -443,7 +443,7 @@ void Dxr::Run(const char *name) {
   }
   InputInit(0, 2);
   CdInit();
-  CdDaStart(0);
+  CdAudio::Start(0);
   SetDispMask(0);
   display->Flip();
   display->Clear(0);
@@ -455,7 +455,8 @@ void Music::Play(int track, int loop) {
   Cd::MusicPrepare(2);
   Cd::MusicStop(0);
   s_tracks[0] = track + 1;
-  Cd::MusicPlay(s_tracks, 1, loop ? CDDA_FADE | CDDA_LOOP : 0);
+  Cd::MusicPlay(s_tracks, 1,
+                loop ? CdAudio::PLAY_FADE | CdAudio::PLAY_LOOP : 0);
 }
 
 void Music::Stop(int wait) {
@@ -464,10 +465,10 @@ void Music::Stop(int wait) {
 }
 
 int Music::Ended(void) {
-  int ended = CdDaEnded();
+  int ended = CdAudio::Ended();
 
   if (ended) {
-    CdDaSetEnded(0);
+    CdAudio::SetEnded(0);
   }
   return ended;
 }

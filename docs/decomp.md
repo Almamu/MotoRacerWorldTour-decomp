@@ -1351,7 +1351,7 @@ delay slots and these prologue/epilogue orders. The checks:
   two C objects' data, in link order, is the one file's). Its barrier went.
   A byte scan of both executables finds no other GCC function of the game
   that leaves a plain store out of a straight-line return's slot
-  (CdDaSetEnded's is a `%lo` store, CrashBody::GetMatrix's the end of a
+  (CdAudio::SetEnded's is a `%lo` store, CrashBody::GetMatrix's the end of a
   block copy).
 - MidVertex's second flag jumps to a `jr ra; nop` at its end; no other GCC
   function of the game has a `j` to its own `jr ra; nop` (by the bytes).

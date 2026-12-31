@@ -50,6 +50,8 @@ enum {
   CdlNoIntr = 0x00,
   CdlDataReady = 0x01,
   CdlComplete = 0x02,
+  CdlAcknowledge = 0x03,
+  CdlDataEnd = 0x04,
   CdlDiskError = 0x05
 };
 
