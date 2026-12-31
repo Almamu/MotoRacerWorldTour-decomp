@@ -357,6 +357,8 @@ langimg.raceclock_CFLAGS := $(langimg_CFLAGS) -G5956
 # (racecamera with -fconserve-space too: its .sbss words commons)
 langimg.racecamera_CFLAGS := $(langimg_CFLAGS) -G5956 -fconserve-space
 langimg.racestep_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.vector3_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.motor_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.bike_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.raceentry_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.motoai_CFLAGS := $(langimg_CFLAGS) -G5956
@@ -844,6 +846,8 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/frustum.o \
 	$(BUILD)/langimg/src/langimg/particle.o \
 	$(BUILD)/langimg/src/langimg/rider.o \
+	$(BUILD)/langimg/src/langimg/vector3.o \
+	$(BUILD)/langimg/src/langimg/motor.o \
 	$(BUILD)/langimg/src/langimg/bike.o \
 	$(BUILD)/langimg/src/langimg/cockpit.o \
 	$(BUILD)/langimg/src/langimg/crashbody.o \
