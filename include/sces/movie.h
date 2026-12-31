@@ -64,30 +64,50 @@ typedef struct {
   int isdone;        /* the whole frame is decoded */
 } DECENV;
 
-extern u_long *gMovieVlcBuf0; /* VLC buffer 0 */
-extern u_long *gMovieVlcBuf1; /* VLC buffer 1 */
-extern u_long *gMovieRing;    /* streaming ring buffer */
-extern int gMovieEnding;
-extern DISPENV gMovieDisp[2];
-extern DRAWENV gMovieDraw[2];
-extern DECENV gMovieDec; /* the decoding environment */
 extern int
     StCdIntrFlag; /* libcd: StCdInterrupt is due (StCdIntrFlag in the sample) */
-extern u_long gMovieMaxFrame;  /* the furthest frame */
-extern u_long gMovieFrame;     /* the current frame */
-extern int gMovieWidth;        /* the movie's width */
-extern int gMovieHeight;       /* and height */
-extern int gMovieVolume;       /* the CD audio volume, 16.16 */
-extern u_long gMovieLastFrame; /* the movie's last frame */
-extern MovieEntry *gMovieTable;
-extern int gMovieId;         /* the movie being played */
+
 extern MovieEntry gMovies[]; /* the movies, the intro first */
-extern int gMovieStopped;
-extern int gMovieShown; /* the buffer being shown during a movie */
-extern int gMovieSkipped;
-extern int gMovieFramesShown;    /* frames shown */
-extern CdlLOC gMovieLoc;         /* where the movie's frames start */
-extern PadHandler gMoviePads[2]; /* the pads' during a movie */
+
+/* The movie player's own side (movie.cpp): a movie of a table played, its
+ * screen, the pads that cut it short, and the player's state, which the
+ * sample's functions (str*) work on too */
+class Movie {
+public:
+  static u_long *s_vlcBuf0; /* VLC buffer 0 */
+  static u_long *s_vlcBuf1; /* VLC buffer 1 */
+  static u_long *s_ring;    /* streaming ring buffer */
+  static int s_ending;
+  static DISPENV s_disp[2];
+  static DRAWENV s_draw[2];
+  static DECENV s_dec;       /* the decoding environment */
+  static u_long s_maxFrame;  /* the furthest frame */
+  static u_long s_frame;     /* the current frame */
+  static int s_width;        /* the movie's width */
+  static int s_height;       /* and height */
+  static int s_volume;       /* the CD audio volume, 16.16 */
+  static u_long s_lastFrame; /* the movie's last frame */
+  static MovieEntry *s_table;
+  static int s_id; /* the movie being played */
+  static int s_stopped;
+  static int s_shown; /* the buffer being shown during a movie */
+  static int s_skipped;
+  static int s_framesShown;    /* frames shown */
+  static CdlLOC s_loc;         /* where the movie's frames start */
+  static PadHandler s_pads[2]; /* the pads' during a movie */
+
+  /* Plays movie id of the table movies (unused: a value never read; unless
+   * keepScreen, the movie screen set up first) */
+  static int Play(int id, MovieEntry *movies, int unused, int keepScreen);
+  static void ScreenInit(int w, int h);
+  static void ShowBuffer(int id);
+  static void KeySkip(int *key);
+  static void KeyStop(int *key);
+
+private:
+  static void StopCallbacks(void);
+  static void FadeOut(void);
+};
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -104,17 +124,10 @@ int strNextVlc(DECENV *dec);
  * (a function pointer type spelled inside extern "C" is a different type). */
 typedef void (*StrCallback)(void);
 
-/* Plays movie id of the table movies (unused: a value never read; unless
- * keepScreen, the movie screen set up first) */
-int MoviePlay(int id, MovieEntry *movies, int unused, int keepScreen);
 void strInit(CdlLOC *loc, int unused, StrCallback callback, int mode);
 void strSetDefDecEnv(DECENV *dec, int x0, int y0, int x1, int y1, int w, int h);
-void MovieShowBuffer(int id);
 u_long *strNext(DECENV *dec);
 void strCallback(void);
-void MovieKeySkip(int *key);
-void MovieScreenInit(int w, int h);
-void MovieKeyStop(int *key);
 #ifdef __cplusplus
 extern "C" {
 #endif

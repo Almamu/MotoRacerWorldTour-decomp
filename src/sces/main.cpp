@@ -25,9 +25,9 @@ MovieEntry gMovies[] = {
  * from these names; the program defines them. */
 unsigned long _ramsize = 0x200000;
 unsigned long _stacksize = 0x1000;
-/* The movies' VLC buffers (gMovieVlcBuf0, gMovieVlcBuf1); before the intro, the
- * pictures' work area together (gPictureBuf). Without an initialiser GCC
- * writes them at the end of the file's data, which is where they are. */
+/* The movies' VLC buffers (Movie::s_vlcBuf0, Movie::s_vlcBuf1); before the
+ * intro, the pictures' work area together (gPictureBuf). Without an initialiser
+ * GCC writes them at the end of the file's data, which is where they are. */
 u8 gWorkBuf0[0x28000];
 u8 gWorkBuf1[0x28000];
 
@@ -104,11 +104,11 @@ int main(void) {
   VSync(250);
   GraphicsFlip();
   GraphicsEnd();
-  gMovieVlcBuf0 = (u_long *)gWorkBuf0;
-  gMovieVlcBuf1 = (u_long *)gWorkBuf1;
-  if (MoviePlay(3, gMovies, 5, 0) == 0) {
+  Movie::s_vlcBuf0 = (u_long *)gWorkBuf0;
+  Movie::s_vlcBuf1 = (u_long *)gWorkBuf1;
+  if (Movie::Play(3, gMovies, 5, 0) == 0) {
     VSync(3);
-    MoviePlay(0, gMovies, 5, 0);
+    Movie::Play(0, gMovies, 5, 0);
     VSync(3);
   }
   GraphicsInit(0, 14, 640, 256, 1, 0x2800, 1, 1);
