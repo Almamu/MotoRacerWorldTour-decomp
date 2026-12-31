@@ -13,7 +13,7 @@
 
 /* The animations' poses and drawing: one file (docs/source_files.md), the old
  * chunk_62, chunk_63 and chunk_64's head, to the deferred inlines
- * MatRotationSV (0x800928CC) and Vector3::ToSVector that end it. Its data,
+ * MatRotationSV (0x800928CC) and SVector::FromVector that end it. Its data,
  * gAnimDrawByKind, names chunk_62's and chunk_63's drawing functions. Built
  * with GCC 2.91.66, -G8, split addresses, -fmove-all-movables
  * (docs/matching/issue-63-langimg-chunk62.md, issue-64-langimg-chunk63.md,
@@ -549,7 +549,7 @@ void Anim::SetPose(Pose *t) {
       Vector3 *dv, *sv;
       long vx, vy, vz;
 
-      v.Set(e->m_x, e->m_y, e->m_z);
+      v.Set(e->vx, e->vy, e->vz);
       dv = PositionOf(&m_chans[i].m_offset);
       sv = &v;
       vx = sv->vx;
@@ -574,9 +574,9 @@ void Anim::SetPoseListed(Pose *t, int on, int *ids) {
     s8 *eidx;
     s8 direct;
 
-    dent.m_x = 0;
-    dent.m_y = 0;
-    dent.m_z = 0;
+    dent.vx = 0;
+    dent.vy = 0;
+    dent.vz = 0;
     def.m_x = 0;
     def.m_y = 0;
     def.m_z = 0;
@@ -623,9 +623,9 @@ void Anim::SetPoseListed(Pose *t, int on, int *ids) {
         c->m_angles.vy = y << 2;
         c->m_angles.vz = z << 2;
         if (c->m_flags & AnimChannel::FLAG_OFFSET) {
-          int x = e->m_x;
-          int y = e->m_y;
-          int z = e->m_z;
+          int x = e->vx;
+          int y = e->vy;
+          int z = e->vz;
 
           c->m_offset.vx = x;
           c->m_offset.vy = y;
@@ -756,7 +756,7 @@ void Anim::EasePoseListed(Pose *t, int on, int *ids) {
 
         if ((c->m_flags & AnimChannel::FLAG_OFFSET) &&
             (k & Pose::FLAG_EASE_POSITION)) {
-          ((AnimChannel *)c)->EaseOffset(e->m_x, e->m_y, e->m_z);
+          ((AnimChannel *)c)->EaseOffset(e->vx, e->vy, e->vz);
         }
         q = *p;
         y = q.m_y;
@@ -2657,13 +2657,13 @@ void Pose::CopyFrom(Pose *s) {
     for (i = 0; i < (s8)s->m_count; i++) {
       PosePosition *e = s->GetPosition(i);
       PosePosition *o = m_positions;
-      int x = e->m_x;
-      int y = e->m_y;
-      int z = e->m_z;
+      int x = e->vx;
+      int y = e->vy;
+      int z = e->vz;
 
-      o[i].m_x = x;
-      o[i].m_y = y;
-      o[i].m_z = z;
+      o[i].vx = x;
+      o[i].vy = y;
+      o[i].vz = z;
     }
   }
   if (s->m_angleCount == -1) {
@@ -2852,9 +2852,9 @@ void Pose::Blend4(int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
     f = m_flags;
     i = 0;
     c = n;
-    e.m_x = 0;
-    e.m_y = 0;
-    e.m_z = 0;
+    e.vx = 0;
+    e.vy = 0;
+    e.vz = 0;
     do {
       PosePosition *sa, *sb, *sc, *se;
       int g;
@@ -2897,24 +2897,24 @@ void Pose::Blend4(int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
       g = *f++;
       if (g & 1) {
         if (g & 4) {
-          ed->m_x = MULSHIFT(MULSHIFT((int)sa->m_x, t, 12) +
-                                 MULSHIFT((int)sb->m_x, ut, 12),
-                             w, 12) +
-                    MULSHIFT(MULSHIFT((int)sc->m_x, ut, 12) +
-                                 MULSHIFT((int)se->m_x, t, 12),
-                             uw, 12);
-          ed->m_y = MULSHIFT(MULSHIFT((int)sa->m_y, t, 12) +
-                                 MULSHIFT((int)sb->m_y, ut, 12),
-                             w, 12) +
-                    MULSHIFT(MULSHIFT((int)sc->m_y, ut, 12) +
-                                 MULSHIFT((int)se->m_y, t, 12),
-                             uw, 12);
-          ed->m_z = MULSHIFT(MULSHIFT((int)sa->m_z, t, 12) +
-                                 MULSHIFT((int)sb->m_z, ut, 12),
-                             w, 12) +
-                    MULSHIFT(MULSHIFT((int)sc->m_z, ut, 12) +
-                                 MULSHIFT((int)se->m_z, t, 12),
-                             uw, 12);
+          ed->vx = MULSHIFT(MULSHIFT((int)sa->vx, t, 12) +
+                                MULSHIFT((int)sb->vx, ut, 12),
+                            w, 12) +
+                   MULSHIFT(MULSHIFT((int)sc->vx, ut, 12) +
+                                MULSHIFT((int)se->vx, t, 12),
+                            uw, 12);
+          ed->vy = MULSHIFT(MULSHIFT((int)sa->vy, t, 12) +
+                                MULSHIFT((int)sb->vy, ut, 12),
+                            w, 12) +
+                   MULSHIFT(MULSHIFT((int)sc->vy, ut, 12) +
+                                MULSHIFT((int)se->vy, t, 12),
+                            uw, 12);
+          ed->vz = MULSHIFT(MULSHIFT((int)sa->vz, t, 12) +
+                                MULSHIFT((int)sb->vz, ut, 12),
+                            w, 12) +
+                   MULSHIFT(MULSHIFT((int)sc->vz, ut, 12) +
+                                MULSHIFT((int)se->vz, t, 12),
+                            uw, 12);
         }
       }
       ed++;
@@ -3046,9 +3046,9 @@ void Pose::Blend(unsigned int t, Pose *a, Pose *b) {
     f = m_flags;
     i = 0;
     c = n;
-    e.m_x = 0;
-    e.m_y = 0;
-    e.m_z = 0;
+    e.vx = 0;
+    e.vy = 0;
+    e.vz = 0;
     do {
       PosePosition *sa, *sb;
       int g;
@@ -3076,12 +3076,12 @@ void Pose::Blend(unsigned int t, Pose *a, Pose *b) {
         if (g & 4) {
           int w, x, y, dx, dy, dw;
 
-          x = sa->m_x;
-          y = sa->m_y;
-          w = sa->m_z;
-          dx = sb->m_x;
-          dy = sb->m_y;
-          dw = sb->m_z;
+          x = sa->vx;
+          y = sa->vy;
+          w = sa->vz;
+          dx = sb->vx;
+          dy = sb->vy;
+          dw = sb->vz;
           dx -= x;
           dy -= y;
           dw -= w;
@@ -3097,13 +3097,13 @@ void Pose::Blend(unsigned int t, Pose *a, Pose *b) {
           GTE_MFC2(x, 9);
           GTE_MFC2(y, 10);
           GTE_MFC2(w, 11);
-          ed->m_x = x;
-          ed->m_y = y;
-          ed->m_z = w;
+          ed->vx = x;
+          ed->vy = y;
+          ed->vz = w;
         } else {
-          ed->m_x = 0;
-          ed->m_y = 0;
-          ed->m_z = 0;
+          ed->vx = 0;
+          ed->vy = 0;
+          ed->vz = 0;
         }
       }
       ed++;
@@ -3242,12 +3242,12 @@ void PoseInitDefaults(void) {
     Vector3 v;
 
     v.Zero();
-    Vector3::ToSVector((SVECTOR *)&gPoseDefaultPosition, &v);
+    gPoseDefaultPosition.FromVector(v);
   }
   if (++gPoseDefaultAnglesRefs == 1) {
-    SVECTOR v;
+    SVector v;
 
-    SVecZero(&v);
+    v.Zero();
     AnglesFromVec(&gPoseDefaultAngles, &v);
   }
 }

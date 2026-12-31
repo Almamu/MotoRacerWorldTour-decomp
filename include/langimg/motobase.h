@@ -6,6 +6,7 @@
 #include "langimg/collision.h"
 #include "langimg/matrix.h"
 #include "langimg/race.h"
+#include "langimg/svector.h"
 #include "langimg/vector.h"
 
 /* A bike's base class (chunk_41, from its constructor to MatRotationSV
@@ -52,7 +53,7 @@ public:
                    // positions placed again before the walls' test; cleared by
                    // MotoBase::PlaceColl
   Vector3 m_pos;
-  SVECTOR m_angles; // its angles (its pad unused)
+  SVector m_angles; // its angles (its pad unused)
   Vector3 m_lastPos;
   Vector3 m_moveVel; // the last frame's move by the frame rate
                      // (MotoBase::UpdateVelocity)

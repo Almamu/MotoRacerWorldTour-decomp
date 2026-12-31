@@ -713,7 +713,7 @@ void CModuleMr3::PlaceOnGrid(RaceEntry *b, int n, int k) {
     }
   }
   s->m_pos.Set(*((Vector3 *)s->m_matp->t));
-  s->m_angles = ((SVECTOR *)m_startAngles)[k];
+  s->m_angles = ((SVector *)m_startAngles)[k];
   ((Cobjet *)s)->SetRotationZYX(&s->m_angles, &s->m_pos);
   s->m_lastPos.Set(s->m_pos);
 }

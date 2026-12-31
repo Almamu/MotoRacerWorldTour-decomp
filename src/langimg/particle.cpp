@@ -18,7 +18,7 @@
 
 /* The particles' and skid marks' file (docs/source_files.md), GCC 2.91.66, -G8,
  * split addresses, -fmove-all-movables: from chunk_06's Particles::Reset to
- * Vector3::ToSVector (0x80021138), its deferred inline
+ * SVector::FromVector (0x80021138), its deferred inline
  * (docs/matching/issue-7-langimg-chunk06.md, issue-8-langimg-chunk07.md). */
 
 void Particles::Reset() {
@@ -1236,7 +1236,7 @@ void SkidMarks::Place(Matrix *m, Vector3 *pos, int w, int slot) {
   e.SetShr(l, 12);
   n.Set(e);
   // Built in e by a placement new of its own: &n is then one pseudo (spilled)
-  // up to Vector3::ToSVector, as the original's (through SetShl's reference
+  // up to SVector::FromVector, as the original's (through SetShl's reference
   // it's rebuilt at each use)
   new (&e) Vector3(n << 12);
   d.Set(e);
@@ -1291,7 +1291,7 @@ void SkidMarks::Place(Matrix *m, Vector3 *pos, int w, int slot) {
     nd->m_y = h.vy;
     nd->m_z = h.vz;
   }
-  Vector3::ToSVector((SVECTOR *)&h, &n);
+  ((SVector *)&h)->FromVector(n);
   m_marks[slot].m_normalAngles = *(SkidAngles *)&h;
   l >>= 5;
   u >>= 5;

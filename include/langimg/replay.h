@@ -13,6 +13,7 @@
 #include "common.h"
 #include "langimg/bitstream.h"
 #include "langimg/gamestate.h"
+#include "langimg/svector.h"
 #include "langimg/vector.h"
 #include <libgte.h>
 
@@ -95,7 +96,7 @@ struct ReplayHist {
 struct ReplayPathFrame {
   int m_stepChange; // the step (ticks since the last frame) less the last one
   Vector3 m_pos;
-  SVECTOR m_angles;
+  SVector m_angles;
 };
 
 // The path's recorder (0x118 bytes): its bit stream, and the positions' and

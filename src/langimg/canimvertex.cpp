@@ -15,7 +15,7 @@
 #include <stdarg.h>
 
 /* The animations' last file (canim.cpp): CanimVertex, a model's points;
- * its data is its vtable, and Vector3::ToSVector's copy (a deferred inline)
+ * its data is its vtable, and SVector::FromVector's copy (a deferred inline)
  * ends it. */
 
 CanimVertexKey::CanimVertexKey() { m_points = 0; }
@@ -38,7 +38,7 @@ CanimVertex::~CanimVertex() {
   }
 }
 
-// The SVECTOR sums and differences below are built into the existing local
+// The SVector sums and differences below are built into the existing local
 // (a placement new: an assignment copies a temporary)
 
 /* The step started: with a key, snapped to it, or its points kept (as
@@ -48,18 +48,18 @@ void CanimVertex::Start(int a, int b, int c, int d) {
     if (c) {
       ApplyKey();
     } else {
-      SVECTOR r;
-      SVECTOR *pr = &r;
+      SVector r;
+      SVector *pr = &r;
       int i = m_count - 1;
       int *idx = &m_points[i];
-      SVECTOR *out = &m_start[i];
-      SVECTOR *pts = gModels->m_items[m_model]->Points();
+      SVector *out = &m_start[i];
+      SVector *pts = gModels->m_items[m_model]->Points();
 
       do {
         int k = *idx--;
 
         out--;
-        new (&r) SVECTOR(pts[k] - m_offset[k]);
+        new (&r) SVector(pts[k] - m_offset[k]);
         {
           short x = r.vx;
           short y = pr->vy;
@@ -80,18 +80,18 @@ void CanimVertex::Start(int a, int b, int c, int d) {
  * step's start. */
 void CanimVertex::ApplyKey() {
   if (m_key) {
-    SVECTOR a;
-    SVECTOR *pa = &a;
+    SVector a;
+    SVector *pa = &a;
     int i = m_count - 1;
-    SVECTOR *from = &((CanimVertexKey *)m_key)->m_points[i];
-    SVECTOR *out = &m_start[i];
+    SVector *from = &((CanimVertexKey *)m_key)->m_points[i];
+    SVector *out = &m_start[i];
     int *idx = &m_points[i];
-    SVECTOR *pts = gModels->m_items[m_model]->Points();
+    SVector *pts = gModels->m_items[m_model]->Points();
 
     do {
       int k = *idx--;
 
-      new (&a) SVECTOR(m_offset[k] + *from--);
+      new (&a) SVector(m_offset[k] + *from--);
       out--;
       {
         short x = a.vx;
@@ -118,18 +118,18 @@ void CanimVertex::ApplyKey() {
 /* Its points kept as the step's start: each, from the last, its model point (by
  * its index) less its offset. */
 void CanimVertex::KeepState() {
-  SVECTOR r;
-  SVECTOR *pr = &r;
+  SVector r;
+  SVector *pr = &r;
   int i = m_count - 1;
   int *idx = &m_points[i];
-  SVECTOR *out = &m_start[i];
-  SVECTOR *pts = gModels->m_items[m_model]->Points();
+  SVector *out = &m_start[i];
+  SVector *pts = gModels->m_items[m_model]->Points();
 
   do {
     int k = *idx--;
 
     out--;
-    new (&r) SVECTOR(pts[k] - m_offset[k]);
+    new (&r) SVector(pts[k] - m_offset[k]);
     {
       short x = r.vx;
       short y = pr->vy;
@@ -155,17 +155,17 @@ int CanimVertex::Update() {
       CanimVertexKey *src = sa ? sa : sb;
 
       if (m_duration <= 0) {
-        SVECTOR a;
-        SVECTOR *pa = &a;
+        SVector a;
+        SVector *pa = &a;
         int i = m_count - 1;
-        SVECTOR *from = &src->m_points[i];
-        SVECTOR *pts = gModels->m_items[m_model]->Points();
+        SVector *from = &src->m_points[i];
+        SVector *pts = gModels->m_items[m_model]->Points();
         int *idx = &m_points[i];
 
         do {
           int k = *idx--;
 
-          new (&a) SVECTOR(m_offset[k] + *from--);
+          new (&a) SVector(m_offset[k] + *from--);
           {
             short x = a.vx;
             short y = pa->vy;
@@ -178,21 +178,21 @@ int CanimVertex::Update() {
         } while (--i >= 0);
         r = 1;
       } else {
-        SVECTOR a;
+        SVector a;
         Vector3 w, v;
-        SVECTOR *pa = &a;
+        SVector *pa = &a;
         Vector3 *pw = &w;
         int i = m_count - 1;
-        SVECTOR *from = &src->m_points[i];
-        SVECTOR *off = &m_start[i];
-        SVECTOR *pts = gModels->m_items[m_model]->Points();
+        SVector *from = &src->m_points[i];
+        SVector *off = &m_start[i];
+        SVector *pts = gModels->m_items[m_model]->Points();
         int *idx = &m_points[i];
 
         do {
           int k = *idx--;
-          SVECTOR *d;
+          SVector *d;
 
-          new (&a) SVECTOR(*(SVECTOR *)from - *(SVECTOR *)off);
+          new (&a) SVector(*from - *off);
           {
             int y = pa->vy;
             int x = a.vx;
@@ -219,7 +219,7 @@ int CanimVertex::Update() {
           }
           *pw >>= 16;
           d = &pts[k];
-          new (pa) SVECTOR(m_offset[k] + *off);
+          new (pa) SVector(m_offset[k] + *off);
           off--;
           {
             short x = a.vx;
@@ -230,8 +230,8 @@ int CanimVertex::Update() {
             d->vy = y;
             d->vz = z;
           }
-          Vector3::ToSVector(pa, (Vector3 *)pw);
-          SVecAdd(d, pa);
+          pa->FromVector(*pw);
+          *d += *pa;
         } while (--i >= 0);
         r = 1;
       }

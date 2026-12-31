@@ -312,7 +312,7 @@ void Race::KeepPoints(int load) {
 MotoBase *Race::MakeBike(const char *name, int kind) {
   MotoBase *o = 0;
   Vector3 v;
-  SVECTOR r;
+  SVector r;
 
   v.Zero();
   r.vx = 0;

@@ -4,6 +4,7 @@
 #include "common.h"
 #include "langimg/camera.h"
 #include "langimg/matrix.h"
+#include "langimg/svector.h"
 #include "langimg/vector.h"
 #include <libgte.h>
 #include <sys/types.h>
@@ -200,16 +201,8 @@ struct AnimSavedMatrices {
   AnimScratchMatrix *m_scratch;
 };
 
-// A pose's position entry: three shorts and a pad
-struct PosePosition { // m_pad never read
-  short m_x, m_y, m_z, m_pad;
-
-  void Zero() {
-    m_x = 0;
-    m_y = 0;
-    m_z = 0;
-  }
-};
+// A pose's position entry: an SVector (its pad never read)
+struct PosePosition : SVector {};
 
 // A pose's angles entry: three angles packed in 10 bits each
 struct PoseAngles {

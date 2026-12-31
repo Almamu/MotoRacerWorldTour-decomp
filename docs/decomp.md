@@ -429,8 +429,8 @@ byte. So a class's functions are written as its methods whatever its name
   written by hand stays only with a reason in "What stays" (#1561).
 
 What stays free functions, each with its reason in its header (#1471):
-the math library's operations on the SDK's `SVECTOR` other than + and -
-(vecmath.h; its "To" functions are Vector3's by-value operators, `a - b`,
+the math library's operations (none on the SDK's `SVECTOR`: they are
+`SVector`'s members, svector.h) (vecmath.h; its "To" functions are Vector3's by-value operators, `a - b`,
 `v * k`, `v >> k`, ..., and `d.SetCrossFix(a, b)`, a function returning its
 destination as CrashBody::Contact needs (#1517). A result built into a vector
 declared earlier was a new vector declared at its use (`Vector3 d = a - b;`,
@@ -875,7 +875,7 @@ side in both: a rotation matrix from an `SVECTOR`'s angles and an
 three shorts from a `Vector3`.
 
 Such a function is defined once, in its header, and GCC writes the copies
-itself (#1517): `MatRotationSV` and `Vector3::ToSVector` are declared `inline` in
+itself (#1517): `MatRotationSV` and `SVector::FromVector` are declared `inline` in
 `vecmath.h` and get their bodies in `vecmath_late.h`, which each file that
 calls them includes after its code. A call made before an inline's body stays
 a call, and GCC then writes the function out once per file, local, after
@@ -906,7 +906,7 @@ a file includes the ones it uses (`#include <libgpu.h>`).
 
 A class, struct, function or global is declared once, in its subsystem's
 header under `include/<target>/` (#99), and the chunks include it:
-`cobjet.h` (chunks 02-03's `Cobjet`, the scene's objects, its subclasses and the lists of them, `CobjetList`), `vector.h` (`Vector3`), `camera.h` (the camera and its lens,
+`cobjet.h` (chunks 02-03's `Cobjet`, the scene's objects, its subclasses and the lists of them, `CobjetList`), `vector.h` (`Vector3`), `svector.h` (`SVector`, libgte's `SVECTOR` with the game's helpers as members, as `Matrix` derives `MATRIX`), `camera.h` (the camera and its lens,
 `gCamera`, `CameraLens::Update`), `anim.h` (the animated models of chunks 62-64:
 their models, channels, poses and tracks, and every function of the
 subsystem), `backdrop.h` (chunks 64-65's backdrop, its models' faces) and
@@ -919,7 +919,7 @@ that makes it, kept in `gDisplayTable`), `script.h` (chunk_67's script evaluator
 23-27: `CModule`, their base, chunk_24's `CModuleKeep` on it and its methods, the game menu's and the menu's modules, `CModuleGameMenu` (with its keys, `GameMenuKeys`) and `CModuleMenu`, their virtual functions as methods named by entry (`CModuleMenu::Frame`), and chunks 25-26's runner, `gMr3ModuleRunner`), `mr3.h` (`CModuleMr3`, the race's module, which `race.h`'s sorting takes, and `gRace`, the one running), `scene.h` (the scene the modules show, the menus' "UI manager" of docs/formats/sdf.md: `Scene`, its pages, their rules, events and named lists, the code bound to it by name, and chunks 20-23's functions on them) and `menu.h` (chunks 18-21's widgets: `Widget` and its actions' subclasses, their controls, lists and groups) and `menupages.h` (chunks 69-71's menus' pages: the tables of code bound to the scene by name, and the card pages' task, `CardTask`) and `vecmath.h`
 (chunks 67-68's math library: division and square roots, matrices,
 quaternions, random numbers and the vectors' operators on `Vector3`,
-`MATRIX` and `SVECTOR`; a matrix's translation is passed as
+`Matrix` and `SVector`; a matrix's translation is passed as
 `(Vector3 *)m->t`) and `strutil.h` (chunk_74's small library: strings
 through a case-folding table, numbers and times as text, CRC-32, the speeds
 in the units chosen) and `keyseq.h` (the cheats' button sequences) and

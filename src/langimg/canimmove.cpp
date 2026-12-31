@@ -26,16 +26,6 @@ CanimMoveKey::CanimMoveKey() {
 
 CanimMove::~CanimMove() {}
 
-// Whether two angles differ
-static inline int AngleChanged(SVECTOR *a, SVECTOR *b) {
-  int r = 0;
-
-  if (a->vx != b->vx || a->vy != b->vy || a->vz != b->vz) {
-    r = 1;
-  }
-  return r;
-}
-
 /* The step started: snapped to its key or its state kept, the base's start,
  * then whether the next key moves and turns it, and the curve's tangents for a
  * key of kind 1. */
@@ -56,7 +46,7 @@ void CanimMove::Start(int dflt, int dir, int e, int sub) {
   if (k) {
     CanimMoveKey *p;
     Vector3 a, b;
-    SVECTOR u, t;
+    SVector u, t;
     int f, g;
 
     t = *k->m_ang;
@@ -77,7 +67,7 @@ void CanimMove::Start(int dflt, int dir, int e, int sub) {
       t = *k->m_ang;
     }
     g = 0;
-    if (e || m_path.m_facePath || AngleChanged(&m_lastAng, &t)) {
+    if (e || m_path.m_facePath || m_lastAng != t) {
       g = 1;
     }
     k->m_bits.m_turns = g;
@@ -124,9 +114,9 @@ int CanimMove::Update() {
   Matrix m;
   Vector3 was, now;
   Vector3 p0, p1;
-  SVECTOR a0, a1;
+  SVector a0, a1;
   Vector3 pos;
-  SVECTOR ang;
+  SVector ang;
   int unused[10] UNUSED; // the frame's 0x28 bytes above the locals
 
   if (CanimBase::Update()) {
@@ -224,16 +214,6 @@ out:
 
 /* Was chunk_50 (docs/matching/issue-51-langimg-chunk50.md) */
 
-static inline void SVecHalve(SVECTOR *v) {
-  int x = v->vx;
-  int y = v->vy;
-  int z = v->vz;
-
-  v->vx = x >> 1;
-  v->vy = y >> 1;
-  v->vz = z >> 1;
-}
-
 CanimKey *CanimMove::NewKey() { return new CanimMoveKey; }
 
 /* A matrix looking from a to b (or along the way it last moved). */
@@ -260,53 +240,9 @@ void CanimMove::FacePath(Matrix *out, Vector3 *a, Vector3 *b) {
   m_dir.Set(d);
 }
 
-// The angles' helpers, written as chunk_68's SVecAdd (each component read into
-// an int first)
-static inline int SVecNotEqual(SVECTOR *a, SVECTOR *b) {
-  return a->vx != b->vx || a->vy != b->vy || a->vz != b->vz;
-}
-static inline SVECTOR *SVecSubInPlace(SVECTOR *v, SVECTOR *a) {
-  int x = v->vx;
-  int y = v->vy;
-  int z = v->vz;
-
-  x -= a->vx;
-  y -= a->vy;
-  z -= a->vz;
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-  return v;
-}
-static inline SVECTOR *SVecAddInPlace(SVECTOR *v, SVECTOR *a) {
-  int x = v->vx;
-  int y = v->vy;
-  int z = v->vz;
-
-  x += a->vx;
-  y += a->vy;
-  z += a->vz;
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-  return v;
-}
-static inline SVECTOR *SVecAddTo(SVECTOR *d, SVECTOR *a, SVECTOR *b) {
-  int x = a->vx;
-  int y = a->vy;
-  int z = a->vz;
-
-  x += b->vx;
-  y += b->vy;
-  z += b->vz;
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-  return d;
-}
 /* Its position m_progress of the way from the step's start to v, and the same
  * for its angles to a (m_path.m_flags and m_turnFlags marked). */
-void CanimMove::Line(Vector3 *v, SVECTOR *a) {
+void CanimMove::Line(Vector3 *v, SVector *a) {
   if (*v != m_lastPos) {
     Vector3 d;
     Vector3 p;
@@ -326,13 +262,13 @@ void CanimMove::Line(Vector3 *v, SVECTOR *a) {
     m_path.m_flags = (m_path.m_flags & 0xFFFF0FFF) | 0x1000;
   }
   if (!m_path.m_facePath) {
-    if (SVecNotEqual(a, &m_lastAng)) {
-      SVECTOR t;
-      SVECTOR r;
-      SVECTOR u;
+    if (*a != m_lastAng) {
+      SVector t;
+      SVector r;
+      SVector u;
 
       t = m_lastAng;
-      SVecSubInPlace(a, &t);
+      *a -= t;
       {
         int k = m_progress;
         short x, y, z;
@@ -344,9 +280,9 @@ void CanimMove::Line(Vector3 *v, SVECTOR *a) {
         z = MULSHIFT(k, (int)a->vz, 16);
         r.vz = z;
       }
-      SVecAddTo(&u, &m_lastAng, &r);
+      u.SetSum(m_lastAng, r);
       m_ang = u;
-      SVecAddInPlace(a, &t);
+      a->Add(t);
       m_turnFlags = (m_turnFlags & 0xFF000000) | 1;
     }
   }
@@ -382,7 +318,7 @@ void CanimMove::AngleTangents() {
   CanimMoveKey *q = (CanimMoveKey *)m_nextKey;
   CanimMoveKey *pp = (CanimMoveKey *)p->m_prev;
   CanimMoveKey *qn = (CanimMoveKey *)q->m_next;
-  SVECTOR a, b, c, d, t;
+  SVector a, b, c, d, t;
 
   a = *pp->m_ang;
   b = *p->m_ang;
@@ -411,21 +347,21 @@ void CanimMove::AngleTangents() {
     t.vz = z2;
     m_angTan1 = t;
   }
-  SVecHalve(&m_angTan0);
-  SVecHalve(&m_angTan1);
+  m_angTan0 >>= 1;
+  m_angTan1 >>= 1;
 }
 
 /* Its position and angles on the curve from p0 to p1 (and a0 to a1), m_progress
  * of the way along: the cubic Hermite blend of the ends and the directions at
  * them (27-bit fractions). */
-void CanimMove::Curve(Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR *a1,
+void CanimMove::Curve(Vector3 *p0, Vector3 *p1, SVector *a0, SVector *a1,
                       CanimMoveKey *k) {
   CanimMoveKey *na = (CanimMoveKey *)m_key->m_prev;
   CanimMoveKey *nb;
   Vector3 pa;
   Vector3 pb;
-  SVECTOR sa;
-  SVECTOR sb;
+  SVector sa;
+  SVector sb;
   int h00, h01, h10, h11;
 
   pa.Set(*na->m_pos);
@@ -485,9 +421,9 @@ void CanimMove::Curve(Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR *a1,
   }
   m_path.m_flags = (m_path.m_flags & 0xFFFF0FFF) | 0x1000;
   if (!m_path.m_facePath) {
-    SVECTOR r;
-    SVECTOR a, b, c, d;
-    SVECTOR s3, s2, s1;
+    SVector r;
+    SVector a, b, c, d;
+    SVector s3, s2, s1;
 
     a.vx = MULSHIFT((int)a0->vx, h00, 27);
     a.vy = MULSHIFT((int)a0->vy, h00, 27);
@@ -501,9 +437,9 @@ void CanimMove::Curve(Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR *a1,
     d.vx = MULSHIFT((int)m_angTan1.vx, h11, 27);
     d.vy = MULSHIFT((int)m_angTan1.vy, h11, 27);
     d.vz = MULSHIFT((int)m_angTan1.vz, h11, 27);
-    SVecAddTo(&s1, &a, &b);
-    SVecAddTo(&s2, &s1, &c);
-    SVecAddTo(&s3, &s2, &d);
+    s1.SetSum(a, b);
+    s2.SetSum(s1, c);
+    s3.SetSum(s2, d);
     r = s3;
     m_ang = r;
     m_turnFlags = (m_turnFlags & 0xFF000000) | 1;

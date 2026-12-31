@@ -342,7 +342,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
         if (r->m_mode != Race::MODE_TRAINING_SHADOW ||
             r->EntryAt(r->m_humanEntries[0])->m_lap >= 0) {
           Vector3 pos;
-          SVECTOR rot;
+          SVector rot;
           Matrix mt;
           int dt = gTimer.m_frameMs;
 
@@ -2363,20 +2363,9 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Camera *eye, Camera *prev,
   }
 }
 
-// A short vector widened, all three loads first
-static inline void SVecWiden(Vector3 *d, PosePosition *s) {
-  int x = s->m_x;
-  int y = s->m_y;
-  int z = s->m_z;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 // The pose's root position, widened (built in the caller's temporary, so the
 // shift's result goes straight into a fresh vector in the first slot)
-inline Vector3 Pose::RootPosition() return d { SVecWiden(&d, &m_positions[2]); }
+inline Vector3 Pose::RootPosition() return d { m_positions[2].ToVector(d); }
 
 /* A bike's crash steps. The crash state is re-read through its byte field (its
  * sign extension), the shape's position copied field by field, the translation
@@ -2437,7 +2426,7 @@ void RaceEntry::CrashStep(CollSurface *surface) {
           ((AnimTrackPlayer *)g)->Start(m_riderTracks[k], gTimer.m_gameTime, 0);
           ((AnimTrackPlayer *)g)->Play(gTimer.m_gameTime);
           m_curPose = sq;
-          SVecWiden(&w, &sq->m_positions[2]);
+          sq->m_positions[2].ToVector(w);
           new (&u) Vector3(w << 12 - m_anim.m_model->m_shift);
           Vector3 y = -u + t;
           m_crash.m_riderMatrix.Rotate(&y, &w);
