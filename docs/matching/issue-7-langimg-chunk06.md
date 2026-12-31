@@ -9,7 +9,7 @@ static racer's reference count, and a pool of 100 particles. One file,
 ## The settings
 
 GCC 2.91.66, `-G8`, addresses unsplit (the game's default), divisions
-without checks, and two small externs (`gRandomFractionNext`, `gFrustumRefs`):
+without checks, and two small externs (`RandomFractions::s_next`, `gFrustumRefs`):
 `langimg.chunk_06_*`.
 
 Unsplit, unlike chunk_03 to chunk_05: `FrustumStaticFini` and
@@ -17,7 +17,7 @@ Unsplit, unlike chunk_03 to chunk_05: `FrustumStaticFini` and
 in the branch's delay slot, where split addresses put the `lui`), and
 match only with `-mno-split-addresses`; every other function matched so
 far matches either way. Their reference count, `gFrustumRefs`, and
-`gRandomFractionNext` are the file's small globals (`$gp`).
+`RandomFractions::s_next` are the file's small globals (`$gp`).
 
 ## The particles' kinds
 
@@ -25,7 +25,7 @@ far matches either way. Their reference count, `gFrustumRefs`, and
 (`m_rate`, 4.12 of the strength), the step, gravity and drag, a speed, two
 spreads (of the direction and of the position), two ramps of three values
 with the life fraction where they turn (`m_mid`), and a life range. A
-random fraction is `gRandomFractions[(u8)gRandomFractionNext++]` (chunk_07 fills the
+random fraction is `gRandomFractions[(u8)RandomFractions::s_next++]` (chunk_07 fills the
 table). Each particle gets its two ramps' steps, 16.16 over each part of
 its life; each step is stored twice (first the difference, then the step),
 as the original does.
@@ -728,7 +728,7 @@ Still parked, 336 instructions, 15 off by position.
 - **The first spread's third value pinned to `$a3`** (a copy of
   `Spread06`, `Spread06A`, for the first spread only: the second's
   registers already match). Free, it took `$t0` and the
-  gRandomFractionNext counter `$a3`; pinned, the counter takes `$t0`,
+  RandomFractions::s_next counter `$a3`; pinned, the counter takes `$t0`,
   and ps's reload and k's `lh` follow the third value as in the
   original (27 to 16).
 - **The slot's address in two steps, the second through a variable
@@ -814,7 +814,7 @@ None kept.
   (`pa = (u8 *)p;`, or `u8 *pb = pa + 0x2584; pa = pb;`) are 36, as in
   D81: alias analysis loses `pa`'s base.
 - **Where the original reads `k`.** Its `lh $s3, 0x4B04($t5)` comes
-  between the first spread's first and second `gRandomFractionNext`
+  between the first spread's first and second `RandomFractions::s_next`
   stores, where ours comes after all three. Written out in the body with
   `k = ps->m_next;` right after the first value, the load is the
   original's (16; 26 with the chain pinned to `$v0`, the rest of the
@@ -977,7 +977,7 @@ Three changes together; each alone leaves it parked. The sched1 dumps
 
 - **`k` read before the spread.** Read after the first value (#1174's
   lead from the original's `lh`, between the first and second
-  `gRandomFractionNext` stores), the load depends on the first store:
+  `RandomFractions::s_next` stores), the load depends on the first store:
   egcs 1.1.2's `true_dependence` keeps a field load through a pointer
   after a plain global's store (`flag_structure_noalias` is off), so the
   load and `k * 96` get priority 2 and 3. Read before the spread, the

@@ -149,30 +149,6 @@ void Cobjet::SetMatrix(Matrix *m, int own) {
   m_matp = m;
 }
 
-static inline void AxisRotX(Matrix *m, SVector *a, int ang) {
-  a->vx = ang;
-  a->vy = 0;
-  a->vz = 0;
-  m->Rotation(a);
-  m->t[0] = m->t[1] = m->t[2] = 0;
-}
-
-static inline void AxisRotY(Matrix *m, SVector *a, int ang) {
-  a->vy = ang;
-  a->vx = 0;
-  a->vz = 0;
-  m->Rotation(a);
-  m->t[0] = m->t[1] = m->t[2] = 0;
-}
-
-static inline void AxisRotZ(Matrix *m, SVector *a, int ang) {
-  a->vz = ang;
-  a->vx = 0;
-  a->vy = 0;
-  m->Rotation(a);
-  m->t[0] = m->t[1] = m->t[2] = 0;
-}
-
 // The rotation, x, then y, then z: its matrices are the inline's locals, so
 // their addresses are computed anew for each call, as the original's
 static inline void RotateXYZ(Cobjet *o, SVector *rot) {
@@ -184,9 +160,12 @@ static inline void RotateXYZ(Cobjet *o, SVector *rot) {
   Matrix tmp;
   Matrix *m;
 
-  AxisRotX(&mx, &a, rot->vx);
-  AxisRotY(&my, &a, rot->vy);
-  AxisRotZ(&mz, &a, rot->vz);
+  a.Set(rot->vx, 0, 0);
+  mx.RotationNoTrans(&a);
+  a.Set(0, rot->vy, 0);
+  my.RotationNoTrans(&a);
+  a.Set(0, 0, rot->vz);
+  mz.RotationNoTrans(&a);
   m = o->m_matp;
   my.Mul(&mx, &tmp);
   ((Vector3 *)mx.t)->RotateGte((Vector3 *)tmp.t);
@@ -228,9 +207,12 @@ static inline void RotateXZY(Cobjet *o, SVector *rot) {
   Matrix tmp;
   Matrix *m;
 
-  AxisRotX(&mx, &a, rot->vx);
-  AxisRotY(&my, &a, rot->vy);
-  AxisRotZ(&mz, &a, rot->vz);
+  a.Set(rot->vx, 0, 0);
+  mx.RotationNoTrans(&a);
+  a.Set(0, rot->vy, 0);
+  my.RotationNoTrans(&a);
+  a.Set(0, 0, rot->vz);
+  mz.RotationNoTrans(&a);
   m = o->m_matp;
   mz.Mul(&mx, &tmp);
   ((Vector3 *)mx.t)->RotateGte((Vector3 *)tmp.t);
@@ -271,9 +253,12 @@ static inline void RotateZYX(Cobjet *o, SVector *rot, Matrix *mx) {
   Matrix tmp;
   Matrix *m;
 
-  AxisRotX(mx, &a, rot->vx);
-  AxisRotY(&my, &a, rot->vy);
-  AxisRotZ(&mz, &a, rot->vz);
+  a.Set(rot->vx, 0, 0);
+  mx->RotationNoTrans(&a);
+  a.Set(0, rot->vy, 0);
+  my.RotationNoTrans(&a);
+  a.Set(0, 0, rot->vz);
+  mz.RotationNoTrans(&a);
   m = o->m_matp;
   my.Mul(&mz, &tmp);
   ((Vector3 *)mz.t)->RotateGte((Vector3 *)tmp.t);
@@ -436,13 +421,12 @@ int Cobjet::CountNext() {
 
 /* The level of detail for a point: its distance to the camera, scaled
  * (0 to 3). */
-static inline int CameraLod(Vector3 *pos) {
-  Camera *c = gCamera;
+inline int Camera::Lod(Vector3 *pos) {
   CameraLens *l;
   int x, y, z, m, lod;
 
-  Vector3 d = *pos - c->m_pos;
-  l = c->m_lens;
+  Vector3 d = *pos - m_pos;
+  l = m_lens;
   x = d.vx;
   y = d.vy;
   z = d.vz;
@@ -478,7 +462,7 @@ void CobjetModel::DrawModel(Matrix *m) {
   int lod;
 
   pos = *(Vector3 *)m_matp->t;
-  d = m_lodCount >= 2 ? CameraLod(&pos) : 0;
+  d = m_lodCount >= 2 ? gCamera->Lod(&pos) : 0;
   lod = d;
   if (lod >= m_lodCount) {
     lod = m_lodCount - 1;
@@ -584,22 +568,23 @@ void CobjetModel::DrawPrim(Matrix *m) {
   }
 }
 
-// out = m0 * m1, translation included, through a local
-static inline void CompMatrixInto(Matrix *m0, Matrix *m1, Matrix *out) {
+// out = this * m1, translation included, through a local
+inline void Matrix::ComposeTo(Matrix *m1, Matrix *out) {
   Matrix tmp;
 
-  m0->Mul(m1, &tmp);
+  Mul(m1, &tmp);
   ((Vector3 *)m1->t)->RotateGte((Vector3 *)tmp.t);
-  *((Vector3 *)tmp.t) += *((Vector3 *)m0->t);
+  *((Vector3 *)tmp.t) += *((Vector3 *)t);
   *out = tmp;
 }
 
-// The object's position seen from the camera, through a vector of its own
-static inline void CameraSpacePos(Vector3 *pos, CobjetModel *o) {
+// m's translation seen from the camera (gCamera, read again for its position as
+// the original's), through a vector of its own
+inline void Camera::ViewToWorld(Vector3 *pos, Matrix *m) {
   Camera *c = gCamera;
   Vector3 v;
 
-  c->m_inverse.Rotate((Vector3 *)o->m_matp->t, &v);
+  c->m_inverse.Rotate((Vector3 *)m->t, &v);
   v += *((Vector3 *)c->m_inverse.t);
   pos->SetSum(gCamera->m_pos, v);
 }
@@ -636,12 +621,12 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
       Matrix *m = m_matp;
 
       mat = &gCobjetMatrixStack[gCobjetMatrixDepth];
-      CompMatrixInto(&c->m_inverse, m, mat);
+      c->m_inverse.ComposeTo(m, mat);
       {
         Vector3 pos;
         Vector3 *pp = &pos;
 
-        CameraSpacePos(pp, this);
+        Camera::ViewToWorld(pp, m_matp);
         {
           long x = pp->vx;
           long y = pp->vy;
@@ -658,7 +643,7 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
 
       if (parent) {
         mat = &gCobjetMatrixStack[gCobjetMatrixDepth];
-        CompMatrixInto(parent, m, mat);
+        parent->ComposeTo(m, mat);
       } else {
         mat = m;
       }

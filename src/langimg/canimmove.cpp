@@ -79,19 +79,10 @@ void CanimMove::Start(int duration, int dir, int snap, int late) {
 }
 
 // The position copied out with its first word read through the object and the
-// other two through the pointer to it. The original's GCSE knew the pointer
-// (pinned to $s2 here, so GCSE no longer tracks it) was &o->m_pos at every
-// later copy, and folded only the word at offset 0 into 0x44($s0).
-inline void Vector3::SetWithX(int x, Vector3 *src) {
-  int y = src->vy;
-  int z = src->vz;
-
-  vx = x;
-  vy = y;
-  vz = z;
-}
-
-// The same into a matrix's translation.
+// other two through the pointer to it (Vector3::SetWithX). The original's GCSE
+// knew the pointer (pinned to $s2 here, so GCSE no longer tracks it) was
+// &o->m_pos at every later copy, and folded only the word at offset 0 into
+// 0x44($s0). The same into a matrix's translation.
 inline void Matrix::SetTransWithX(int x, Vector3 *pos) {
   int y = pos->vy;
   int z = pos->vz;
