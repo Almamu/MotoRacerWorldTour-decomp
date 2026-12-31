@@ -65,7 +65,7 @@ global (`gMr3SetupStaticUsers`).
     address after the first word.
 - **Still asm.** `CModuleMr3::Start` and `CModuleMr3::RaceEntryStep` (614 and 681
   instructions); `CModuleMr3::RaceEntryHitWalls` matched later (see the follow-up below).
-- **`RaceApplyOptions` (fifth pass).** The picks' table is indexed by bytes
+- **`CModuleMr3::ApplyOptions` (fifth pass).** The picks' table is indexed by bytes
   (the index shifted before the table's `lui`), and each struct copy goes
   through a pointer to its destination taken first (`Set38 *d =
   &gP1DigitalHandlers; *d = ...;`); assigned directly, the source's address came
@@ -89,7 +89,7 @@ global (`gMr3SetupStaticUsers`).
 | `CModuleMr3::ReplayCheck` | matches | a bike of kind 1 passed to `ReplayInput::CheckParity` |
 | `CModuleMr3::RaceEntryStep` | matched (wave 6) | a bike's step: the replay's or the physics' |
 | `CModuleMr3::RaceEntryHitWalls` | matches | the bike's contact points against two shapes |
-| `RaceApplyOptions` | matches | the players' picks copied to the globals |
+| `CModuleMr3::ApplyOptions` | matches | the players' picks copied to the globals |
 | `BikeControls::BikeControls` | matches | a bike's controls cleared, returned |
 | `BikeControls::Clear` | matches | a bike's controls cleared |
 

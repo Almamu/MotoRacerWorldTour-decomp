@@ -37,7 +37,7 @@ extern int gSfxRaceKind; // the race's, as SfxLoadRace was given them
 // Set by SfxLoadRace: the reverb found for the race's track or kind (its
 // m_flagEmitters), which SfxBikeUpdate passes on to the bikes' sounds;
 // gSfxHorn, tracks 14 and 15 (SfxBikeUpdate plays the horn, sound 0x67, there
-// when an entry asks: PadHorn, chunk_38)
+// when an entry asks: PadHandlers::Horn, chunk_38)
 extern s8 gSfxFlagEmitters;
 extern s8 gSfxHorn;
 // A two-player race (SfxSetTwoPlayers; CModuleMr3::Start): each player's bike

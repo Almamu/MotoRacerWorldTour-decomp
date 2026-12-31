@@ -238,9 +238,9 @@ struct RaceEntry {
   short m_trickPoints; // the trick's points, added to m_pointsToAdd
   u32 m_landTime;      // the last time it was on the ground
   u32 m_trickTime;     // when the trick was asked for (in the air), or 0
-  s8 m_chains; // the chains to solve (CModuleMr3::BikeDraw's AnimSolveChains):
-               // the track's sound byte, 0xF riding
-  s8 m_trick;  // its trick's rider track (FIRST_TRICK_TRACK + the trick)
+  s8 m_chains;         // the chains to solve (CModuleMr3::BikeDraw's
+               // CModuleMr3::SolveChains): the track's sound byte, 0xF riding
+  s8 m_trick; // its trick's rider track (FIRST_TRICK_TRACK + the trick)
   // how many rider tracks it has (the tricks' are from FIRST_TRICK_TRACK on:
   // a trick asked for must be below it; none, no fall tracks either); nothing
   // writes it by name

@@ -658,6 +658,13 @@ struct CModuleMr3 : CModuleKeep {
   // in gTextWork: the same arguments, only the number read)
   static char *LevelFileName(int i, int mode, int twoPlayers);
   static char *VrmFileName(int i, int mode, int twoPlayers);
+  // The game's options into the players' pad handlers (their configurations)
+  // and vibration, and the ports polled (one or two players); this unread
+  // (racebikes.cpp)
+  void ApplyOptions();
+  // An animation's wheels' and parts' positions kept (f's flags) and its
+  // two-bone chains solved (racebikes.cpp; this unread)
+  void SolveChains(Anim *o, int f);
   // Player i's HUD layout for the race's mode and state (chunk_32)
   struct HudLayout *PlayerHudLayout(int i);
   // Started (chunk_38), given the race's arguments (Mr3RaceArgs)
