@@ -721,7 +721,7 @@ void Particles::Draw() {
       GTE_MTC2(az, 1);
     }
     GTE_CTC2((u16)e->m_scale, 27);
-    GTE_RTPS();
+    gte_rtps();
     d = e->m_def;
     dbl = d->m_double;
     if (last != e->m_sprite) {
@@ -788,7 +788,7 @@ void Particles::Draw() {
       GTE_CTC2(fb, 23);
     }
     GTE_MTC2((u16)e->m_alpha, 8);
-    GTE_DPCS();
+    gte_dpcs();
     GTE_SWC2(22, 4, p0);
     lim = len - 5;
     if (dbl) {
@@ -830,7 +830,7 @@ void Particles::Draw() {
     GTE_MTC2(z, 17);
     GTE_MTC2(z, 18);
     w = (short)w;
-    GTE_AVSZ3();
+    gte_avsz3_b();
     {
       int x0 = (w - h) & 0xFFFF;
       int y0 = (y - scale) << 16;
@@ -948,7 +948,7 @@ void Particles::DrawStreaks() {
       GTE_MTC2(xy, 4);
       GTE_MTC2(bz, 5);
     }
-    GTE_RTPT();
+    gte_rtpt();
     p[0] = tag;
     p[1] = code;
     {
@@ -959,7 +959,7 @@ void Particles::DrawStreaks() {
         continue;
       }
     }
-    GTE_AVSZ3();
+    gte_avsz3_b();
     GTE_SWC2(12, 8, q);
     GTE_SWC2(13, 12, q);
     GTE_MFC2(z, 7);
@@ -1047,7 +1047,7 @@ void Particles::DrawLines() {
       GTE_MTC2(xy, 4);
       GTE_MTC2(bz, 5);
     }
-    GTE_RTPT();
+    gte_rtpt();
     p[0] = tag;
     p[1] = code;
     {
@@ -1058,7 +1058,7 @@ void Particles::DrawLines() {
         continue;
       }
     }
-    GTE_AVSZ3();
+    gte_avsz3_b();
     GTE_SWC2(12, 8, q);
     GTE_SWC2(13, 12, q);
     GTE_MFC2(z, 7);
@@ -1637,7 +1637,7 @@ again:
           int lim;
           int oz;
 
-          GTE_AVSZ3();
+          gte_avsz3_b();
           lim = len - 5;
           // Each arm's stores in the original's order (D62; D57's search had
           // found the node sums' order above): the spill register's reloads

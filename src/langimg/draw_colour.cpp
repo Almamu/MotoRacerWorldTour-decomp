@@ -34,7 +34,7 @@ void Model::ApplyColour(u8 *prim, u32 colour) {
 
     GTE_LWC2(6, 4, packet);
     GTE_MTC2(irgb, 28);
-    GTE_DPCL();
+    gte_dpcl();
     GTE_SWC2(22, 4, packet);
     packet += words * 4 + 4;
   }

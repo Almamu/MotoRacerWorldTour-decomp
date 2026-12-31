@@ -101,7 +101,7 @@ void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
   }
   xy0 = a->m_screenWord;
   xy1 = b->m_screenWord;
-  GTE_AVSZ4();
+  gte_avsz4_b();
   uv0 = a->m_uv;
   uv1 = b->m_uv;
   uv3 = c->m_uv;
@@ -313,7 +313,7 @@ void World::DrawObjects() {
           any = (s8)(any | t3);
         }
       }
-      GTE_NCLIP();
+      gte_nclip_b();
       if (all) {
         goto next;
       }
@@ -575,7 +575,7 @@ int RenderState::FaceIsFront(SVector *a, SVector *b, SVector *c) {
   GTE_MTC2(t, 10);
   t = e2.vz;
   GTE_MTC2(t, 11);
-  GTE_OP(1);
+  gte_op12();
   GTE_CFC2(f, 31);
   GTE_MFC2(t, 25);
   n.vx = t;

@@ -1222,7 +1222,7 @@ MapMarker *MapMarker::Sort(MapMarker *marker, Camera *camera, MotoBase **bodies,
 
         GTE_SET_IR(scaledX, dy >> 4, dz >> 4);
       }
-      GTE_SQR0();
+      gte_sqr0();
       {
         int squareX;
         register int squareY asm("$4");
@@ -1270,13 +1270,13 @@ MapMarker *MapMarker::Sort(MapMarker *marker, Camera *camera, MotoBase **bodies,
             GTE_SET_V0(pointXY, turnedZ);
           }
         }
-        GTE_RTPS();
+        gte_rtps();
         GTE_MFC2(screenXY, 14);
         GTE_CFC2(flag, 31);
         if (flag < 0) {
           if (flag & 0x40000) {
             GTE_SET_ROT_MEM(viewBehindPtr);
-            GTE_RTPS();
+            gte_rtps();
             GTE_MFC2(screenXY, 14);
           }
           {

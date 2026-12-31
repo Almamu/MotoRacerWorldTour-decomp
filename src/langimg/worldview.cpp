@@ -875,7 +875,7 @@ void WorldView::Project(SVector *points, short *indices, int count) {
     GTE_MTC2(vz, 1);
   start:
     point = &points[i];
-    GTE_RTPS_B();
+    gte_rtps_b();
     i = *indices++;
     count--;
     vxy = *(int *)&point->vx; // vx and vy as one word, the GTE's VXY0
@@ -887,7 +887,7 @@ void WorldView::Project(SVector *points, short *indices, int count) {
   GTE_SWC2(14, 0, out);
   GTE_SWC2(19, 0, out + 1);
   out += 2;
-  GTE_RTPS_B();
+  gte_rtps_b();
   GTE_SWC2(14, 0, out);
   GTE_SWC2(19, 0, out + 1);
 }

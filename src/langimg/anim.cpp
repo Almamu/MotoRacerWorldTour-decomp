@@ -70,7 +70,7 @@ int SquaredLength3(int x, int y, int z) {
   GTE_MTC2(x, 9);
   GTE_MTC2(y, 10);
   GTE_MTC2(z, 11);
-  GTE_SQR0();
+  gte_sqr0();
   GTE_MFC2(squareX, 25);
   GTE_MFC2(squareY, 26);
   squareX += squareY;
@@ -360,7 +360,7 @@ void AnimChannel::IkTurnTwoBones(int fracBits) {
       GTE_MTC2(cy, 10);
       GTE_MTC2(cz, 11);
       xy = (cx * cy) >> 12;
-      GTE_SQR_B(1);
+      gte_sqr12_b();
       wz = (cosine * cz) >> 12;
       GTE_MFC2(xx, 9);
       GTE_MFC2(yy, 10);
@@ -1035,7 +1035,7 @@ void Anim::DrawKind0(Matrix *view) {
   GTE_SET_RT_V(firstMat);
   GTE_MTC2(0, 0);
   GTE_MTC2(0, 1);
-  GTE_RTPS();
+  gte_rtps();
   GTE_MFC2(rootZ, 19);
   GTE_MTC2(rootZ, 17);
   GTE_MTC2(rootZ, 18);
@@ -1149,7 +1149,7 @@ void Anim::DrawKind0(Matrix *view) {
           if (gteFlag & 0x7E038000) {
             continue;
           }
-          GTE_NCLIP();
+          gte_nclip_b();
           // D91: prim copied before the mfc2, as the original's (in the
           // lw's delay, not the branch's)
           packet[1] = colorWord | GPU_POLY_FT3 << GPU_CODE_SHIFT;
@@ -1162,7 +1162,7 @@ void Anim::DrawKind0(Matrix *view) {
           GTE_SWC2(13, 16, prim);
           GTE_SWC2(14, 24, prim);
           packet[0] = 7 << GPU_TAG_LEN_SHIFT;
-          GTE_AVSZ3();
+          gte_avsz3_b();
           // D91: the three words loaded before the stores, and the depth's
           // bias after its mfc2, as the model's faces below
           {
@@ -1203,7 +1203,7 @@ void Anim::DrawKind0(Matrix *view) {
           int winding, depth, rawDepth;
           u_long *prim;
 
-          GTE_NCLIP();
+          gte_nclip_b();
           packet[1] = colorWord | GPU_POLY_FT4 << GPU_CODE_SHIFT;
           prim = packet;
           GTE_MFC2(winding, 24);
@@ -1215,7 +1215,7 @@ void Anim::DrawKind0(Matrix *view) {
           GTE_SWC2(14, 32, prim);
           GTE_LWC2(0, 0, points + point3);
           GTE_LWC2(1, 4, points + point3);
-          GTE_RTPS();
+          gte_rtps();
           packet[0] = 9 << GPU_TAG_LEN_SHIFT;
           // D93: the two words loaded before their stores and the last
           // swc2 after them, as the original's: prim then lives over the
@@ -1241,7 +1241,7 @@ void Anim::DrawKind0(Matrix *view) {
           if (winding <= 0) {
             continue;
           }
-          GTE_AVSZ4();
+          gte_avsz4_b();
           {
             u32 uv = face->m_uv23;
 
@@ -1304,7 +1304,7 @@ void Anim::DrawKind0(Matrix *view) {
               GTE_MTC2(zWord1, 3);
               GTE_LWC2(4, 16, point);
               GTE_LWC2(5, 20, point);
-              GTE_RTPT();
+              gte_rtpt();
               point += 3;
               triples--;
               xyWord0 = point[0].m_x;
@@ -1334,7 +1334,7 @@ void Anim::DrawKind0(Matrix *view) {
           while (faceCount) {
             GTE_MTC2(xyWord0, 0);
             GTE_MTC2(zWord0, 1);
-            GTE_RTPS();
+            gte_rtps();
             // D97: point stepped (D71c had dropped it): the original's 791
             // instructions
             point++;
@@ -1375,7 +1375,7 @@ void Anim::DrawKind0(Matrix *view) {
         int winding, depth, faceBias, slot;
         u_long *prim;
 
-        GTE_NCLIP();
+        gte_nclip_b();
         packet[1] = colorWord | GPU_POLY_FT3 << GPU_CODE_SHIFT;
         prim = packet;
         GTE_MFC2(winding, 24);
@@ -1390,7 +1390,7 @@ void Anim::DrawKind0(Matrix *view) {
         // 0x24000000, 0x09000000 and 0x07000000 in the original's $t5-$t7, $s0,
         // $s1
         packet[0] = 7 << GPU_TAG_LEN_SHIFT;
-        GTE_AVSZ3();
+        gte_avsz3_b();
         {
           int uvClut = face->m_uv0Clut;
           int uvPage = face->m_uv1Page;
@@ -1425,7 +1425,7 @@ void Anim::DrawKind0(Matrix *view) {
         u_long *prim;
         u8 *proj3;
 
-        GTE_NCLIP();
+        gte_nclip_b();
         prim = packet;
         GTE_SWC2(12, 8, prim);
         GTE_SWC2(13, 16, prim);
@@ -1454,7 +1454,7 @@ void Anim::DrawKind0(Matrix *view) {
           packet[5] = uvPage;
         }
         GTE_SWC2(14, 24, prim);
-        GTE_AVSZ4();
+        gte_avsz4_b();
         // D97: the uv words read into slot and shifted in place: as the global
         // slot it takes the original's $v1 (a block-local took $v0)
         slot = face->m_uv23;
@@ -1606,7 +1606,7 @@ void Anim::DrawKind1(Matrix *view) {
   GTE_SET_RT_V(view);
   GTE_MTC2(0, 0);
   GTE_MTC2(0, 1);
-  GTE_RTPS();
+  gte_rtps();
   GTE_MFC2(rootZ, 19);
   GTE_MTC2(rootZ, 17);
   GTE_MTC2(rootZ, 18);
@@ -1699,7 +1699,7 @@ void Anim::DrawKind1(Matrix *view) {
               GTE_LWC2(5, 20, point);
               point += 3;
               triples--;
-              GTE_RTPT_B();
+              gte_rtpt_b();
               xyWord0 = *(int *)&point[0];
               zWord0 = point[0].vz;
               xyWord1 = *(int *)&point[1];
@@ -1771,7 +1771,7 @@ void Anim::DrawKind1(Matrix *view) {
           GTE_LWC2(14, 0, proj2);
         }
         if (offset3 < 0) {
-          GTE_NCLIP();
+          gte_nclip_b();
           prim = packet;
           packet[1] = spad->m_triCode;
           GTE_MFC2(winding, 24);
@@ -1800,7 +1800,7 @@ void Anim::DrawKind1(Matrix *view) {
         } else {
           u8 *proj3;
 
-          GTE_NCLIP();
+          gte_nclip_b();
           prim = packet;
           GTE_SWC2(12, 8, prim);
           GTE_SWC2(13, 16, prim);
@@ -1832,7 +1832,7 @@ void Anim::DrawKind1(Matrix *view) {
             packet[5] = uvPage;
           }
           GTE_SWC2(13, 24, prim);
-          GTE_AVSZ4();
+          gte_avsz4_b();
           {
             u32 uv = face->m_uv23;
 
@@ -1991,7 +1991,7 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
   GTE_SET_RT_V(view);
   GTE_MTC2(0, 0);
   GTE_MTC2(0, 1);
-  GTE_RTPS();
+  gte_rtps();
   GTE_MFC2(rootZ, 19);
   GTE_MTC2(rootZ, 17);
   GTE_MTC2(rootZ, 18);
@@ -2126,7 +2126,7 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
             int x, y, z;
             int rgb;
 
-            GTE_RTPS_B();
+            gte_rtps_b();
             count--;
             normalWord = *normal++;
             x = normalWord << 24;
@@ -2140,7 +2140,7 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
             GTE_MTC2(z, 11);
             point++;
             dest++;
-            GTE_CC_B();
+            gte_cc_b();
             GTE_LWC2(0, 0, point);
             GTE_LWC2(1, 4, point);
             GTE_SWC2(14, 0, dest);
@@ -2206,7 +2206,7 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
         if (offset3 < 0) {
           int winding;
 
-          GTE_NCLIP();
+          gte_nclip_b();
           texPrim = packet;
           // The triangle's own copy of packet, a block-local (group D62):
           // through the function's envPrim, shared with the quad, it took $a3
@@ -2230,7 +2230,7 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
           GTE_SWC2(12, 8, texPrim);
           GTE_SWC2(13, 16, texPrim);
           GTE_SWC2(14, 24, texPrim);
-          GTE_AVSZ3();
+          gte_avsz3_b();
           packet[0] = triTag;
           texPrim[0] = triTag;
           {
@@ -2264,7 +2264,7 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
           SVector *proj3;
           int winding;
 
-          GTE_NCLIP();
+          gte_nclip_b();
           texPrim = packet;
           envPrim = packet;
           if (twice) {
@@ -2298,7 +2298,7 @@ void Anim::DrawKind1Lit(Matrix *viewArg) {
           // D47)
           packet[0] = 9 << GPU_TAG_LEN_SHIFT;
           texPrim[0] = 9 << GPU_TAG_LEN_SHIFT;
-          GTE_AVSZ4();
+          gte_avsz4_b();
           {
             int color0 = proj0->pad;
             int color1 = proj1->pad;
@@ -2832,7 +2832,7 @@ void Pose::Blend4(int blendArg, int weightArg, Pose *poseA, Pose *poseB,
         GTE_MTC2(pairX - x, 9);
         GTE_MTC2(pairY - y, 10);
         GTE_MTC2(pairZ - z, 11);
-        GTE_GPL(1);
+        gte_gpl12();
       }
       {
         // A pin (group D96): local alloc puts the third word in $a0, the
@@ -2857,7 +2857,7 @@ void Pose::Blend4(int blendArg, int weightArg, Pose *poseA, Pose *poseB,
         GTE_MTC2(xD - pairX, 9);
         GTE_MTC2(yD - pairY, 10);
         GTE_MTC2(zD - pairZ, 11);
-        GTE_GPL(1);
+        gte_gpl12();
       }
       GTE_MFC2(pairX, 9);
       GTE_MFC2(pairY, 10);
@@ -2869,7 +2869,7 @@ void Pose::Blend4(int blendArg, int weightArg, Pose *poseA, Pose *poseB,
       GTE_MTC2(x - pairX, 9);
       GTE_MTC2(y - pairY, 10);
       GTE_MTC2(z - pairZ, 11);
-      GTE_GPL(1);
+      gte_gpl12();
       GTE_MFC2(x, 9);
       GTE_MFC2(y, 10);
       GTE_MFC2(z, 11);
@@ -3068,7 +3068,7 @@ void Pose::Blend(unsigned int blend, Pose *from, Pose *to) {
       GTE_MTC2(x, 9);
       GTE_MTC2(y, 10);
       GTE_MTC2(z, 11);
-      GTE_GPL(1);
+      gte_gpl12();
       GTE_MFC2(x, 9);
       GTE_MFC2(y, 10);
       GTE_MFC2(z, 11);
@@ -3136,7 +3136,7 @@ void Pose::Blend(unsigned int blend, Pose *from, Pose *to) {
           GTE_MTC2(deltaX, 9);
           GTE_MTC2(deltaY, 10);
           GTE_MTC2(deltaZ, 11);
-          GTE_GPL(1);
+          gte_gpl12();
           GTE_MFC2(x, 9);
           GTE_MFC2(y, 10);
           GTE_MFC2(z, 11);

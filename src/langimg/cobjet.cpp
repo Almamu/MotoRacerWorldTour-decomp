@@ -553,14 +553,14 @@ void CobjetModel::DrawPrim(Matrix *matrix) {
   GTE_MTC2(0, 3);
   GTE_MTC2(0x100, 4);
   GTE_MTC2(0, 5);
-  GTE_RTPT();
+  gte_rtpt();
   GTE_CFC2(gteFlags, 31);
-  GTE_NCLIP();
+  gte_nclip_b();
   GTE_MFC2(facing, 24);
   if (facing > 0) {
     GTE_MTC2(0, 0);
     GTE_MTC2(0, 1);
-    GTE_RTPS();
+    gte_rtps();
     GTE_MFC2(screenXY, 14);
     if ((m_prim->m_flags & CobjetText::KIND_MASK) == CobjetText::KIND_LETTERS) {
       m_prim->DrawLetters(page, (short)screenXY, screenXY >> 16);

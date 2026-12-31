@@ -17,7 +17,7 @@ void RenderVertex::ProjectVertex(SVector *p) {
 
   GTE_LWC2(0, 0, this);
   GTE_LWC2(1, 4, this);
-  GTE_RTPS();
+  gte_rtps();
   {
     int t = *(int *)&p->vx;
     u16 h = p->vz;
