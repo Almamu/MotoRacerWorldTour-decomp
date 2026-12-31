@@ -16,6 +16,13 @@
 // than grey at gSpriteLevel: the bits of the text's mode (Font::MODE_*)
 extern u8 gSpriteMode;
 extern u8 gSpriteLevel; // the grey level (0x80 the texture's own colours)
+// gSpriteMode's bits
+enum {
+  SPRITE_RATE_MASK = 3,  // the semi-transparency mode (or the channel lit)
+  SPRITE_SEMI_TRANS = 4, // semi-transparent
+  SPRITE_COLOURED = 8    // coloured by gSpriteColour
+};
+#define SPRITE_LEVEL_NEUTRAL 0x80 // gSpriteLevel: the texture's own colours
 // The colour the sprites are drawn in: its three channels, or the three as
 // one word (0xBBGGRR), as most callers set them
 union SpriteColour {

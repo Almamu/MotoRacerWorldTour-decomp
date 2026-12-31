@@ -22,6 +22,9 @@
 #define WORLD_WIDE_FACE_SIZE 12
 
 // A cell of the grid (12 bytes): its objects and its sector
+// WorldCell::m_count's bit 15 (Frustum::ScanSpan)
+#define WORLD_CELL_FLAG_VISITED 0x8000
+
 struct WorldCell {
   short m_x, m_z;     // its place on the grid (x, z)
   Cobjet **m_objects; // the objects in it

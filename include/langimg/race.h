@@ -836,6 +836,8 @@ struct Race {
 // gates"): its gate lists (the lap's, then the branches), and the race's
 // places on it. Its AI entries (kind 0x44) are grouped by their m_group
 // (motobase.h), 5 a group. Track is a placeholder name.
+#define TRACK_GROUP_COUNT 7 // the AI's groups, at most (Track::m_groups)
+
 struct Track {
   int m_unused00; // only written (Track::GroupAi clears it), never read
   u8 m_pad04[0xC];
@@ -859,8 +861,8 @@ struct Track {
   int m_finalStretch;     // the player is past 9/10 of the last lap: the AI's
                           // m_behaviour 4
   int m_groupCount;       // 0x8C
-  int m_groupSize[7];     // 0x90
-  MotoAi *m_groups[7][5]; // 0xAC
+  int m_groupSize[TRACK_GROUP_COUNT];                    // 0x90
+  MotoAi *m_groups[TRACK_GROUP_COUNT][RACE_MAX_ENTRIES]; // 0xAC
   // 0x138: the AI's settings, which MotoAi::Setup copies into its static
   // members (the s_ ones, of the same names; those marked scaled times
   // m_aiSkill, m_aiBreakGap by 2 less it). Gaps are Track::Gap's, speeds and

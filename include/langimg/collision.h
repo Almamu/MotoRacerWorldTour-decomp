@@ -28,6 +28,12 @@ struct CollEdge {
 
 // A face (0x38 bytes). Its edges and split are `distance << 16 | angle`
 // (CollEdge): a position is inside when it's in front of all of them
+#define COLL_FACE_EDGE_COUNT 4      // a face's edges (m_nb, m_edges)
+#define COLL_FACE_NB_NONE (-0x7FFF) // m_nb: no neighbour, a wall
+#define COLL_FACE_EDGE_NONE 0x8000  // m_edges[3]'s, m_split's bit 15: none
+#define COLL_FACE_ANGLE_MASK 0xFFF  // an edge's angle (rcossin_tbl's index)
+#define COLL_FACE_LOCAL_SHIFT 5 // a local position: a position's offset >> 5
+
 struct CollFace {
   int m_x;
   union {
@@ -35,12 +41,14 @@ struct CollFace {
     s8 m_surface; // that byte (chunk_41)
   };
   int m_z;
-  short m_nb[4]; // 0x0C: the neighbours behind each edge, as offsets (-0x7FFF:
-                 // none, a wall)
+  short m_nb[COLL_FACE_EDGE_COUNT]; // 0x0C: the neighbours behind each edge, as
+                                    // offsets
+                                    // (-0x7FFF: none, a wall)
   short m_plane[4]; // 0x14: the plane (its normal, x, y and z, and its offset)
   union {
-    int m_edges[4]; // 0x1C: the edges (the fourth's bit 15: none, a triangle)
-    CollEdge m_edgeParts[4]; // the same, by halves
+    int m_edges[COLL_FACE_EDGE_COUNT]; // 0x1C: the edges (the fourth's bit 15:
+                                       // none, a triangle)
+    CollEdge m_edgeParts[COLL_FACE_EDGE_COUNT]; // the same, by halves
   };
   int m_split;       // 0x2C: the split edge (bit 15: none, one plane)
   short m_plane2[4]; // 0x30: the second plane
@@ -84,6 +92,8 @@ struct CollSurface {
 
 // Where a position is (0x20 bytes): its face, and the last position found
 // inside it. The bike keeps one for its body and each wheel (bike.h)
+#define COLL_POS_MOVE_STEPS 10 // the faces CollPos::Move walks through at most
+
 struct CollPos {
   CollFace *m_face;
   CollFace *m_lastFace; // the face before: set to m_face before it changes

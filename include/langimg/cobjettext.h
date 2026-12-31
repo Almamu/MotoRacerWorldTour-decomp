@@ -23,6 +23,11 @@ struct UiList;
 #define COBJET_TEXT_SEMI_TRANS_MASK 0x380000
 #define COBJET_TEXT_STYLE_SHIFT 25
 #define COBJET_TEXT_STYLE_MASK 0x1E000000
+// CobjetText::m_flags' fields' places: its font (3 bits), its alignment (4)
+// and its lines' (3)
+#define COBJET_TEXT_FONT_SHIFT 8
+#define COBJET_TEXT_ALIGN_SHIFT 11
+#define COBJET_TEXT_LINES_SHIFT 15
 
 struct CobjetText {
   // m_flags: its kind (KIND_*), bits 3-7 its screen (COBJET_TEXT_SCREEN_ANY:
@@ -71,19 +76,27 @@ struct CobjetText {
   // (kind 1: plain, shadowed, boxed, blinking, or typed out) or as its item (a
   // sprite, framed for its kind 6, or a list of 2D items, ui.h's); its
   // alignment (UiList::Draw's) from its bits 11-14 (frustum.cpp)
-  void DrawLetters(int page, int x, int y);
-  void DrawItem(int page, int x, int y);
+  void DrawLetters(int colour, int x, int y);
+  void DrawItem(int colour, int x, int y);
   int Align();
 };
 
 // A flat object (Cobjet2dVFonts' base, a name for it by Cobjet2dVFonts'): a
 // name and flags as CNamed, its own root class (its vtable pointer at 0x08,
 // after them). Its destructor clears its flags' low bits (the kind)
+// Cobjet2d::m_flags: the low bits its destructor clears, then its position
+// (bits 11-21 x, 22-31 y)
+#define COBJET_2D_KIND_MASK 0x7FF
+#define COBJET_2D_X_SHIFT 11
+#define COBJET_2D_X_MASK 0x7FF
+#define COBJET_2D_Y_SHIFT 22
+
 class Cobjet2d : public CName {
 public:
-  int m_flags; // as CNamed's (bit 0: flat)
+  // m_flags: the low bits as CNamed's (bit 0: flat), then its position
+  int m_flags;
 
-  virtual ~Cobjet2d() { m_flags &= ~0x7FF; }
+  virtual ~Cobjet2d() { m_flags &= ~COBJET_2D_KIND_MASK; }
 };
 
 // A flat object's vtable, as Cobjet's (cobjet.h): the word after its data

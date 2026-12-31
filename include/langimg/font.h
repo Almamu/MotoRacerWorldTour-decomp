@@ -41,6 +41,9 @@ struct FontPair {
 #define FONT_MODE_RATE_MASK 3
 
 // A font (a .Vrm's FNTS chunk)
+// Font::s_grey: the level that leaves the texture's colours as they are
+#define FONT_GREY_NEUTRAL 0x80
+
 struct Font {
   // s_flags: how a text is placed
   enum {
