@@ -281,7 +281,7 @@ void MeshFace::SetPoints(u16 x, u16 y, u16 w, u16 h) {
 }
 
 // x and y copied as one word
-void PosePositionsCopy(PosePosition *d, PosePosition *s, int n) {
+void Pose::CopyPositions(PosePosition *d, PosePosition *s, int n) {
   for (; n != 0; n--) {
     int w = *(int *)&s->m_x;
     u16 h = s->m_z;
@@ -293,7 +293,7 @@ void PosePositionsCopy(PosePosition *d, PosePosition *s, int n) {
   }
 }
 
-void PosePositionsClear(PosePosition *d, int n) {
+void Pose::ClearPositions(PosePosition *d, int n) {
   for (; n != 0; n--) {
     *(int *)&d->m_x = 0;
     d->m_z = 0;
@@ -301,13 +301,13 @@ void PosePositionsClear(PosePosition *d, int n) {
   }
 }
 
-void PoseAnglesCopy(PoseAngles *d, PoseAngles *s, int n) {
+void Pose::CopyAngles(PoseAngles *d, PoseAngles *s, int n) {
   for (; n != 0; n--) {
     *d++ = *s++;
   }
 }
 
-void PoseAnglesClear(PoseAngles *d, int n) {
+void Pose::ClearAngles(PoseAngles *d, int n) {
   for (; n != 0; n--) {
     *(int *)d++ = 0;
   }

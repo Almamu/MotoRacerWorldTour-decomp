@@ -2652,7 +2652,7 @@ void Pose::CopyFrom(Pose *s) {
   int i;
 
   if (s->m_posCount == -1) {
-    PosePositionsCopy(m_positions, s->m_positions, (s8)s->m_count);
+    CopyPositions(m_positions, s->m_positions, (s8)s->m_count);
   } else {
     for (i = 0; i < (s8)s->m_count; i++) {
       PosePosition *e = s->GetPosition(i);
@@ -2667,16 +2667,15 @@ void Pose::CopyFrom(Pose *s) {
     }
   }
   if (s->m_angleCount == -1) {
-    PoseAnglesCopy(m_angles, s->m_angles, (s8)s->m_count);
+    CopyAngles(m_angles, s->m_angles, (s8)s->m_count);
   } else {
     for (i = 0; i < (s8)s->m_count; i++) {
       m_angles[i] = *s->GetAngles(i);
     }
   }
   if ((s8)m_count != (s8)s->m_count) {
-    PosePositionsClear(m_positions + (s8)s->m_count,
-                       (s8)m_count - (s8)s->m_count);
-    PoseAnglesClear(m_angles + (s8)s->m_count, (s8)m_count - (s8)s->m_count);
+    ClearPositions(m_positions + (s8)s->m_count, (s8)m_count - (s8)s->m_count);
+    ClearAngles(m_angles + (s8)s->m_count, (s8)m_count - (s8)s->m_count);
   }
 }
 
