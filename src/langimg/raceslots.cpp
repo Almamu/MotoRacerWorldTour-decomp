@@ -136,7 +136,7 @@ int RaceSlots::Load() {
   CModuleGameMenu *b = (CModuleGameMenu *)m_modules[1];
 
   Vrm::Load(CModuleMr3::VrmFileName(gGameState.m_track, gGameState.m_mode,
-                                  gGameState.m_twoPlayers));
+                                    gGameState.m_twoPlayers));
   Particles::OnTexturesLoaded();
   Race::LoadSounds();
   CModuleMr3::LevelFileName(gGameState.m_track, gGameState.m_mode,
