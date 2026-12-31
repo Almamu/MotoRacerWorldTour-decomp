@@ -488,7 +488,7 @@ void HudList::Draw(int id) {
         Screen *v;
 
         if (!set) {
-          GteSetViewMatrix(0, 0x80000);
+          Camera::SetGteMatrix(0, 0x80000);
           set = 1;
         }
         if (cam != id) {

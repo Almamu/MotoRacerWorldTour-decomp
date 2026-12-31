@@ -35,7 +35,7 @@ globals.
 - **A result variable.** `Display::Clear` returns 1 through a variable set
   at the top (`int ok = 1; ... return ok;`); a plain `return 1` changed
   its registers. The permuter found it.
-- **The GTE's matrix.** `GteSetViewMatrix` uses chunk_56's `GTE_SET_ROT_V`
+- **The GTE's matrix.** `Camera::SetGteMatrix` uses chunk_56's `GTE_SET_ROT_V`
   (the matrix through `$v0` and `$v1`), `GTE_SET_TRANS`, and `MULSHIFT`
   with a shift of 24 for the scaled translation. It stays parked on two
   saved registers.
@@ -56,11 +56,11 @@ globals.
 | `Display::Flip` | matches | the frame swapped |
 | `Display::DrawAreas` | matches | the entries drawn |
 | `Display::DrawArea` | matches | the drawing area's two packets (group D82) |
-| `GteSetViewMatrix` | matches | the GTE's matrix (group 4u: the camera's product as an inline) |
+| `Camera::SetGteMatrix` | matches | the GTE's matrix (group 4u: the camera's product as an inline) |
 | `MeshQuad::Draw` | matches | a textured quad (`POLY_FT4`) |
 | `Model::DrawSprite` | matches | a sprite in 3D (wave 4m: an `OPAQUE` between the scaling and the rotation) |
 | `Model::DrawCopies` | matches | a mesh with lighting (chunk_52b) |
-| `ModelDrawF3`, `ModelDrawF3Semi`, `ModelDrawG3`, `ModelDrawG3Semi`, `ModelDrawG4`, `ModelDrawF4` | match | chunk_52b |
+| `Model::DrawF3`, `Model::DrawF3Semi`, `Model::DrawG3`, `Model::DrawG3Semi`, `Model::DrawG4`, `Model::DrawF4` | match | chunk_52b |
 
 ## Second pass
 
@@ -125,10 +125,10 @@ from bits 11-12, kept below the table's last five entries.
   chunk_52's matched `Display::DrawAreas`. The chunk is cut at `Model::DrawCopies`:
   **chunk_52b** (0x8007A198-0x8007B3C0, `src/langimg/chunk_52b.cpp`) has the
   flag. Its functions are this issue's.
-- `ModelDrawF3` (flat triangles, `POLY_F3`), `ModelDrawF3Semi` (the same
-  with a draw mode packet before each, semi-transparent), `ModelDrawG3`
-  (Gouraud triangles, `POLY_G3`), `ModelDrawG3Semi` (the same with a draw
-  mode), `ModelDrawG4` (Gouraud quads, `POLY_G4`) and `ModelDrawF4`
+- `Model::DrawF3` (flat triangles, `POLY_F3`), `Model::DrawF3Semi` (the same
+  with a draw mode packet before each, semi-transparent), `Model::DrawG3`
+  (Gouraud triangles, `POLY_G3`), `Model::DrawG3Semi` (the same with a draw
+  mode), `Model::DrawG4` (Gouraud quads, `POLY_G4`) and `Model::DrawF4`
   (flat quads, `POLY_F4`) match. The buffer is checked first
   (`int used = gPacketNext - gPacketStart + 4; if (used + n * 4 < gPacketSize)`);
   each iteration loads the face's points, steps to the next face (`t =
@@ -141,11 +141,11 @@ from bits 11-12, kept below the table's last five entries.
     ordering table took the depth limit's register: GCC counts the `do` as
     a loop, which weighs the operands' references. `ADD_PRIM_E`, the same
     `asm` as a statement expression, matched five of them;
-    `ModelDrawG4` wants the `do`, with the entry in a local
+    `Model::DrawG4` wants the `do`, with the entry in a local
     (`e = ot + z; ADD_PRIM(e, p);`). The permuter found both.
   - **`(flags >> 30 & 1) != 1`** for the face drawn from behind gives the
     original's `sra`/`andi`/`beqz`.
-  - **`swc2` after `mfc2 $12`.** `ModelDrawG4`'s `mfc2 $t4, $24` is
+  - **`swc2` after `mfc2 $12`.** `Model::DrawG4`'s `mfc2 $t4, $24` is
     followed by `swc2 $12, ...` (GTE register 12); maspsx took that for a
     read of `$t4` and put in a `nop`. `tools/maspsx_plus.py` now reads only
     `swc2`'s base register.
@@ -188,24 +188,24 @@ from bits 11-12, kept below the table's last five entries.
 
 - `Model::DrawSprite` from 38 to 16 off. `GTE_SET_ROT_V` is now wrapped in
   `do { } while (0)` (it was a bare `asm`), which put the camera in `$a1`,
-  as in the original (`GteSetViewMatrix`, its other user, stays at 9). The
+  as in the original (`Camera::SetGteMatrix`, its other user, stays at 9). The
   lens's numerator is read into a local before the first shifted
   denominator (`num = l->m_1C << 16; h = l->m_14 << 11; z3 = num /
   ((l->m_14 << 12) + h);`). The screen x is sign-extended in a statement
   of its own (`sxy = (short)sxy;`). Left: the angle and the GTE's MAC
   registers (the original `$a1` and `$v1`/`$a0`/`$v0`, ours `$v0` and
   `$a1`/`$a0`/`$v1`) and one `MULSHIFT`'s shift count.
-- `GteSetViewMatrix`: reading the camera after `s = &t`, a pointer to the
+- `Camera::SetGteMatrix`: reading the camera after `s = &t`, a pointer to the
   translation, and `&t.t` in place of `&s->t` leave it at 9.
 
-`GteSetViewMatrix` (9 off) in group 4's wave 4: the translation written
+`Camera::SetGteMatrix` (9 off) in group 4's wave 4: the translation written
 through `t` directly, a pointer to it in a local, `&c->t` in a local, the
 camera in a block of its own or read at each use (46 off) don't move
 the camera into `$s0`.
 
 ## Group 4, wave 4g
 
-- `GteSetViewMatrix` from 9 to 5 off. The camera `c` and the translation's
+- `Camera::SetGteMatrix` from 9 to 5 off. The camera `c` and the translation's
   address (`&s->t`) are both local to the first branch's block, so local
   alloc orders them, by the same `floor_log2(refs) * refs / length`:
   3 references over 8 insns for the camera, 3 over 4 for the address,
@@ -292,7 +292,7 @@ the camera into `$s0`.
 
 ## Group 4, wave 4n (tries, nothing kept)
 
-- `GteSetViewMatrix` (5 off): `s = &t` before the camera's read (7 off), the
+- `Camera::SetGteMatrix` (5 off): `s = &t` before the camera's read (7 off), the
   first call in a `do { } while (0)` (9), `&m->t` in a local (in the
   block or before the read), `m`'s translation as a byte offset, or the
   matrix written as `t` with `s = &t` after the calls (89, the copies
@@ -415,7 +415,7 @@ the camera into `$s0`.
 
 ## Group 4u
 
-- **`GteSetViewMatrix` matches.** The three calls (the translation through
+- **`Camera::SetGteMatrix` matches.** The three calls (the translation through
   the camera, the camera's added, the product) as an inline taking the
   camera, the matrix and the result, `Comp52(gViewMatrix, m, &t); s =
   &t;`: the camera is the inline's parameter, so its copy to `$a0` is the

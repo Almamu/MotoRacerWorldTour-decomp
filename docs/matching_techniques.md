@@ -179,7 +179,7 @@ The sound engine (`lib/sound`) has it for its whole library:
 int mask = ~1;`) had matched it first (group D1c).
 So does chunk_53: its drawing loops compute the depth limit (`len - 5`,
 written in the loop's test) in the preheader, after the branch on the
-count, which only the flag's hoisting gives (`ModelDrawFT3`).
+count, which only the flag's hoisting gives (`Model::DrawFT3`).
 So does chunk_38 (was chunk_39): `BikeControls::Combos`'s loop over the button sequences keeps
 five strength-reduced addresses and its counters in saved and `$t`
 registers, which only the flag gives (285 off without it, 3 with).
@@ -209,11 +209,11 @@ matched), but the flag breaks chunk_52's matched `Display::DrawAreas`, whose
 `%hi` it hoists. The chunk was cut at `Model::DrawCopies`, the first of them,
 into chunk_52b with the flag (`config/langimg.yaml`, the Makefile), as
 chunk_02 was cut for its compiler.
-chunk_54 was cut the same way at `EnvMapSetMatrix` into chunk_54b: its drawing
+chunk_54 was cut the same way at `EnvMap::SetMatrix` into chunk_54b: its drawing
 loops need split addresses and the flag (without the flag a mask the original
 keeps in a register is folded away; without split addresses a scratchpad
-constant is folded into an address), and `EnvMapSetMatrix` needs unsplit
-addresses. So does `ModelEnvMapUVs` before it (the same sprite matrix, made
+constant is folded into an address), and `EnvMap::SetMatrix` needs unsplit
+addresses. So does `Model::EnvMapUVs` before it (the same sprite matrix, made
 the light colour matrix): its matrices' pointers only match with
 `-mno-split-addresses`, so chunk_54b started there. (They were one original
 file; it is two objects now, chunk_52a and chunk_54c, for these flags:
@@ -592,8 +592,8 @@ loop body's branches, and the next step `p = r + 13` comes out from `p`
 copied (`addiu $a3, $t3, 0x34`), and no placement of the copies changes the
 end (statement swaps, `do { } while (0)`, identity inlines, linking through
 another copy all leave it), try `--cflags=-fno-gcse`. **Case:** chunk_54's
-double-drawn loops: `ModelDrawGT4Env` and `ModelDrawG4Env` matched with no change
-to their C (16 and 74 off), `ModelDrawFT4Env` from 169 to 4, and the others to a
+double-drawn loops: `Model::DrawGT4Env` and `Model::DrawG4Env` matched with no change
+to their C (16 and 74 off), `Model::DrawFT4Env` from 169 to 4, and the others to a
 few registers, which statement order then gave. chunk_12's `CobjetMotoHumain::GroundDrag` reads the motor's
 flags twice, in two tests on paths that join (`if (f & 1 && x) ... else
 if (~f & 1 ...)`), where GCSE keeps the first load's register for the
@@ -601,8 +601,8 @@ second: with the flag 290 to 130 off, its size right; cut into chunk_12b
 (only `CobjetMotoHumain::Move` after it changed, so chunk_12c goes on without it). It
 matched later with the flag and then with the bike file's GCSE on (now in
 chunk_09): see "Reloads PRE would share" below. Their matched neighbours
-`ModelDrawGT4Cell` and `ModelDrawF4Cell` change with the flag, so the chunk was cut
-at `ModelDrawF3Env` into chunk_54c (`-fmove-all-movables -fno-gcse`). chunk_36
+`Model::DrawGT4Cell` and `Model::DrawF4Cell` change with the flag, so the chunk was cut
+at `Model::DrawF3Env` into chunk_54c (`-fmove-all-movables -fno-gcse`). chunk_36
 was cut the same way at `CModuleMr3::EndUpdate` into chunk_36b (`-fno-gcse`): its
 search of a list reads the list's address again after the search's join
 (`lw $v0, 0x1E3C($t0)`), where GCSE keeps it in a register from before the
@@ -954,7 +954,7 @@ pointers whose address the loop pass hoists: chunk_53's code loops keep
 it in a saved register built as `lui $s5` / `addiu $s5, $s5` (one `la`);
 as an array GCC split it with the high half in `$v0`. `extern int
 gModelDrawByKind;` and `((FaceDrawFn *)&gModelDrawByKind)[n & 0x3F]` matched
-`Model::DrawFaces` (and fixed the table in the parked `ModelDrawCells`).
+`Model::DrawFaces` (and fixed the table in the parked `Model::DrawCells`).
 That was the files' -G8: since draw.cpp and motobase.cpp give cc1 -G1024,
 their sized tables are small data to it too, one `la` each, and
 `gModelDrawByKind` and `gRevsSpeedTables` are declared as the tables they
@@ -1591,7 +1591,7 @@ hazard`). Group 3u's readings:
   first after a call ends up right above the next store in sched2. To
   place it first, the store would need a dependent among those insns,
   or a block boundary right before them.
-- chunk_53's `ModelDrawCells` (group D7): the original fills the first
+- chunk_53's `Model::DrawCells` (group D7): the original fills the first
   call's delay slot with `p = o->m_10`'s `addiu`, ours with the `-1`
   argument. reorg takes the nearest insn before the call it may move
   (loads may not go in a slot), so `p`'s set has to come after the
@@ -4046,7 +4046,7 @@ shows what was rolled.
   each in a `do`: 34 to 31 aligned).
   When the original's last argument of the first call is a global's copy
   (`addu $a0, $s0, $zero` in the delay slot) and ours sets it first, pass
-  the global as the inline's parameter: chunk_52's `GteSetViewMatrix`
+  the global as the inline's parameter: chunk_52's `Camera::SetGteMatrix`
   matched with the three calls as `CompView(gViewMatrix, m, &t); s = &t;`
   (5 off to 0), where a local read of the camera before them, in a
   `do { } while (0)` or not, scheduled `$a0` ahead of the other arguments.
@@ -5298,7 +5298,7 @@ pointer to the array (`long *pa = e->t;`) and read every element through
 it, each into a local. CSE folds `pa[0]` into `e + 20`, and when that
 load comes before `pa`'s `addiu` in sched1's order, e dies at the `addiu`
 and local alloc gives `pa` e's register. Whether it does depends on the
-order of the loads: chunk_53's `ModelSetMatrix` got it for e with `ax, by,
+order of the loads: chunk_53's `Model::SetMatrix` got it for e with `ax, by,
 ay, az, bx` (30 to 22 off, and two `do`s dropped), but not for the
 camera's pointer. A random sample of the orders that respect the
 dependencies (a short script over the loads and subtractions, about 160
@@ -7989,8 +7989,8 @@ compiled with the chunks' own cc1plus flags:
   that way weigh more than the same code in a statement expression. In
   chunk_52b's mesh loops `ADD_PRIM(ot + z, p)` gave the ordering table the
   register of the depth limit; `ADD_PRIM_E` (`include/langimg/ui.h`, the
-  same `asm` in `({ })`) matched `ModelDrawF3`, `ModelDrawF3Semi`,
-  `ModelDrawG3`, `ModelDrawG3Semi` and `ModelDrawF4`. `ModelDrawG4` is
+  same `asm` in `({ })`) matched `Model::DrawF3`, `Model::DrawF3Semi`,
+  `Model::DrawG3`, `Model::DrawG3Semi` and `Model::DrawF4`. `Model::DrawG4` is
   the other way round: it wants the `do` (its packet pointer weighing
   more), with the entry in a local (`e = ot + z; ADD_PRIM(e, p);`). The
   permuter found both, as a `do { } while (0)` around a statement.
@@ -8007,7 +8007,7 @@ compiled with the chunks' own cc1plus flags:
   had six or fewer, 15 functions and 53 `do`s in all, made none of them
   better aligned. `Pose::Blend4`'s fourth `do` costs nothing either way (271);
   every other removal cost 1 to 102.
-  It isn't only for `asm` macros: chunk_54's `ModelApplyColour` converts a
+  It isn't only for `asm` macros: chunk_54's `Model::ApplyColour` converts a
   colour to 15 bits with its last steps (`c >>= 8; c &= 0x7C00; k = r |
   g; k |= c;`) in a `do { } while (0)`, presumably a macro of the game's;
   without it the result and the blue took each other's registers.
@@ -8051,7 +8051,7 @@ compiled with the chunks' own cc1plus flags:
   pointers) counts each pointer once; six `asm`s, one per `lwc2`, count
   each twice. In chunk_53's triangle loops that was the difference
   between the vertex pointers rotated and the original's registers
-  (`ModelDrawFT3`, `ModelDrawGT3`). This is also the way to work such a
+  (`Model::DrawFT3`, `Model::DrawGT3`). This is also the way to work such a
   rotation out rather than permute it: `tools/try_func.py NAME
   --cflags=-dlg` from a scratch directory writes `gccdump.lreg` (each
   pseudo's "used N times across L insns") and `gccdump.greg` (the
@@ -8085,7 +8085,7 @@ compiled with the chunks' own cc1plus flags:
 - **Local alloc uses the same priority.** Two values that live within one
   basic block are local alloc's, not global's, and it orders them by the
   same `floor_log2(refs) * refs / length` (the `-dl` dump's "in block N"
-  pseudos). chunk_52's `GteSetViewMatrix` had the camera (3 references over
+  pseudos). chunk_52's `Camera::SetGteMatrix` had the camera (3 references over
   8 insns) behind the translation's address (3 over 4), which took `$s0`;
   the camera read in a `do { } while (0)` counts its set twice (4 over 9)
   and takes `$s0` (9 off to 5).
@@ -8104,7 +8104,7 @@ compiled with the chunks' own cc1plus flags:
 - **Where the `- 1` goes in a pointer sum.** `ot + m * 4 - 1` is
   `(ot + m * 4) - 1`, and GCC reuses `ot + m * 4` from an earlier
   statement; `ot + (m * 4 - 1)` steps the count back and adds it again,
-  as chunk_53's `ModelDrawCells` does (34 off to 4: the count and the
+  as chunk_53's `Model::DrawCells` does (34 off to 4: the count and the
   pointer had swapped registers).
 - **An array's address as its own instruction, in a test's delay slot.**
   When the original forms `m + 0x6C` with an `addiu` (in the delay slot of
@@ -8282,7 +8282,7 @@ two (or two merged into one).
   when every insn has the same priority (luid order). Through an inline
   that takes the statement's value as an argument and returns it, the
   call's moves come out before the value's insn. chunk_53's
-  `ModelDrawCells` (group D18): `p = gFrustumSmall.CullBegin(-1,
+  `Model::DrawCells` (group D18): `p = gFrustumSmall.CullBegin(-1,
   o->m_10);`, plus register variables for the returned pointer and the
   object's copy, which the inline's extra pseudo otherwise moves (2
   aligned to a match).
@@ -9350,7 +9350,7 @@ it, as the original's (found by the permuter; issue #1589).
 - **A `nop` between a load and a GTE command: a macro with one `nop`.**
   maspsx adds a load-delay `nop` only when the next instruction names the
   loaded register, and a command written as `.word` names none. ASPSX
-  didn't add one for a command either: chunk_54's `ModelDrawGT4Cell` has
+  didn't add one for a command either: chunk_54's `Model::DrawGT4Cell` has
   `lw $a2, 0($sp)` right before an `rtpt` and chunk_65's `RenderVertex::DrawQuad` an
   `lw` before an `avsz4` (a maspsx rule putting a `nop` before every
   command after a load breaks both). So where the original has a load,
@@ -9368,20 +9368,20 @@ it, as the original's (found by the permuter; issue #1589).
   $zero`): `q = p;` written after the `nclip`, `GTE_STSXY3(q, ...)`. With
   `p` itself GCC makes no copy; with `q = p` at the top of the loop the
   loop pass gives `q` a register of its own, stepped with `p`
-  (`ModelDrawFT3`; issue-54-langimg-chunk53.md). The vertices are loaded
+  (`Model::DrawFT3`; issue-54-langimg-chunk53.md). The vertices are loaded
   one `lwc2` per `asm` (chunk_53's `GTE_LDV3`, six `GTE_LWC2`s) and the
   screen coordinates stored one `swc2` per `asm` (`GTE_STSXY3`, three
-  `GTE_SWC2`s: `ModelDrawFT4`'s store pointer needs it), the
+  `GTE_SWC2`s: `Model::DrawFT4`'s store pointer needs it), the
   packet linked with a statement-expression `ADD_PRIM`, the depth limit
   written in its test (`z >= len - 5`) for `-fmove-all-movables` to
-  hoist: with those `ModelDrawFT3` and `ModelDrawGT3` matched. A bit
+  hoist: with those `Model::DrawFT3` and `Model::DrawGT3` matched. A bit
   tested as `if (!((k >> 30) & 1)) continue;` gives `srl`, `xori`,
   `andi` and a branch on non-zero; where the original has `sra`, `andi`,
   `beqz` (chunk_53's quads, signed flags) it's the bit tested for the
   other branch: `if ((k >> 30) & 1) { ... } else { continue; }`.
 - **A constant's two halves around another insn: the high half, `OPAQUE`,
-  then the low half.** chunk_53's four quad loops (`ModelDrawG4Semi`,
-  `ModelDrawGT4`, `ModelDrawFT4`, `ModelDrawF4Semi`) set the flags mask
+  then the low half.** chunk_53's four quad loops (`Model::DrawG4Semi`,
+  `Model::DrawGT4`, `Model::DrawFT4`, `Model::DrawF4Semi`) set the flags mask
   with `lui $s2, 0x7FC7`, then copy the face pointer (`addu $t5, $a3,
   $zero`), then `ori $s2, $s2, 0xE000`. GCC splits `int mask =
   0x7FC7E000;` into the same two insns, but both scheduling passes break
@@ -9403,7 +9403,7 @@ it, as the original's (found by the permuter; issue #1589).
   have been folded into the asm and rebuilt by reload
   (issue-54-langimg-chunk53.md).
 - **A constant rebuilt in the loop: read it through a pointer set at the
-  top.** chunk_53's code-table loops (`ModelDrawFT3Cell`, `ModelDrawGT3Cell`)
+  top.** chunk_53's code-table loops (`Model::DrawFT3Cell`, `Model::DrawGT3Cell`)
   hoist all their constants into saved registers but load the scratchpad's
   shift with `lui $v0, 0x1F80; lw $v0, 0($v0)` inside the loop. Read as
   `*(int *)0x1F800000` there, `0x1F800000` is a loop movable, hoisted after
@@ -9416,12 +9416,12 @@ it, as the original's (found by the permuter; issue #1589).
   1;` then loads through `g`, CSE names the pair by the register that lives
   longer: with `g` a loop-local that's `f`, the loads become `f - 0x1C +
   off` and the loop makes induction pointers of them (two extra registers,
-  `ModelDrawFT3Cell` 162 off). Declared at the top (`Face53 *g = f;`, still
+  `Model::DrawFT3Cell` 162 off). Declared at the top (`Face53 *g = f;`, still
   reassigned in the loop), `g` is mentioned before the CSE block and is
   kept, and the loads stay `off($a1)` as the original's. `gccdump.loop`
   (`--cflags=-dL`) shows it as "dest address src reg" givs of `f`.
 - **A copy made after the test it would overlap.** chunk_53's
-  `ModelDrawGT3Cell` copies the packet pointer for its `swc2`s in the flags
+  `Model::DrawGT3Cell` copies the packet pointer for its `swc2`s in the flags
   test's delay slot. Written before the `if (fl & mask) continue;`, the
   copy's register conflicts with the flags', and the register it gets
   instead pushes three other values out (the table spilled to the stack);
@@ -9448,7 +9448,7 @@ it, as the original's (found by the permuter; issue #1589).
 - **GTE loads and stores from memory.** `lwc2` and `swc2` with an offset
   from a pointer are `GTE_LWC2(r, off, p)` and `GTE_SWC2(r, off, p)` (the
   store clobbers memory), and depth cueing is `GTE_DPCL()` with its two
-  `nop`s; chunk_54's `ModelApplyColour`, marked hand-written by splat, comes
+  `nop`s; chunk_54's `Model::ApplyColour`, marked hand-written by splat, comes
   out as the original's loop with them (parked on registers only).
 - **Fixed sequences** where the original's registers never change:
   `GTE_SET_ROT` loads the matrix through `$a1` and `$a2` in pairs;
@@ -9679,7 +9679,7 @@ it, as the original's (found by the permuter; issue #1589).
   number, so after `mfc2 $12, $24` (into `$t4`) a `swc2 $12, 8($4)`
   (GTE register 12) looked to maspsx like a read of `$12`, and it put a
   `nop` between them that the original doesn't have (chunk_52b's
-  `ModelDrawG4`). `tools/maspsx_plus.py` now looks only at `swc2`'s base
+  `Model::DrawG4`). `tools/maspsx_plus.py` now looks only at `swc2`'s base
   register.
 - **The mesh drawers** (chunk_52's `MeshQuad::Draw`, chunk_52b's six: flat,
   Gouraud, semi-transparent triangles and quads) are C around single GTE
@@ -9794,7 +9794,7 @@ reload register for each asm and reuses that register while it still
 holds the constant, so the `lui`/`ori` turn up between the asms. In C the
 loads fold the address (`lui $v0, 0x1F80; lw $v0, 0x3E0($v0)`), and one
 asm with the address as its operand keeps it in one register (chunk_53's
-`ModelSetMatrix`, 69 to 41 aligned; which reload register each load gets
+`Model::SetMatrix`, 69 to 41 aligned; which reload register each load gets
 isn't the original's yet).
 
 **The big drawing functions, written from scratch (chunk_63's
@@ -10146,7 +10146,7 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   `--data-as-sdata`) and comparing each function with the normal object
   (relocations and branch targets ignored) shows the `-G0` runs exactly:
   chunk_52's `Display::ApplySettings` to `Display::DrawArea` and not
-  `GteSetViewMatrix` after them; chunk_71 from `MemCopyBack` and chunk_72 up
+  `Camera::SetGteMatrix` after them; chunk_71 from `MemCopyBack` and chunk_72 up
   to `GameStateInit`. The data then confirms it (docs/data_map.md,
   ".bss").
   docs/data_map.md, ".bss".
@@ -10318,7 +10318,7 @@ A matched sibling's inline (chunk_38's and chunk_64's `VecSub`, taking the
 destination's address) can fix the order and the registers and still leave
 the destination's stack address in a register of its own: the inline's
 parameter is a pseudo that lives until the last store. chunk_53's
-`ModelSetMatrix` took the sibling's shape (pointer locals to the two
+`Model::SetMatrix` took the sibling's shape (pointer locals to the two
 vectors, six loads, three differences, three stores) written out in a
 block, storing to `d.x` directly: 22 aligned through the inline, 2 written
 out.
@@ -10361,7 +10361,7 @@ tail or block rather than a whole twin.
 How high a real twin scores: chunk_20's `WidgetList::FocusPrev` against chunk_19's
 `WidgetList::FocusNext` (the mirror that matched it) is 0.95. The siblings that
 lent a part score low as wholes: chunk_22's `Scene::DrawButtons` against
-chunk_44's packet tail is 0.32, chunk_53's `ModelSetMatrix` against chunk_38's
+chunk_44's packet tail is 0.32, chunk_53's `Model::SetMatrix` against chunk_38's
 `VecSub` is 0.22. Group 3aj ranked every parked function of chunks 15 to 56
 (40 instructions or more) against every matched one of both executables,
 and against each other. The best whole-function score is 0.58 (chunk_38's
@@ -10442,7 +10442,7 @@ With each `lw` from the scratchpad an asm of its own taking the address as
 an `"r"` operand, reload loads the constant afresh for each asm and
 alternates between two registers (`$t2`, `$t1`, `$t2`, ...). Two loads in
 one asm share one register, so the grouping sets the pattern: chunk_53's
-`ModelSetMatrix` has `$t2, $t1, $t2, $t2, $t1` for the rotation's five words,
+`Model::SetMatrix` has `$t2, $t1, $t2, $t2, $t1` for the rotation's five words,
 the words at 8 and 12 in one asm.
 
 ### Sony's GNU toolchain: a volatile field, an array's base, a module's .bss

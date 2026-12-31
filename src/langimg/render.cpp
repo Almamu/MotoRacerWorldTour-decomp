@@ -382,7 +382,7 @@ void Backdrop::Draw(int i, int half) {
     ADD_PRIM(gOt + 0x8BB, gPacketNext);
     gPacketNext += 0xC;
     GetMatrix(&mat);
-    GteSetViewMatrix(&mat, m_scale);
+    Camera::SetGteMatrix(&mat, m_scale);
     {
       CModuleMr3 *g = gRace;
       Race *hd;

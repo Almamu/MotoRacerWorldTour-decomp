@@ -342,8 +342,8 @@ void Display::DrawArea(int x, int y, int w, int h) {
 }
 
 /* The display's frame is a -G0 file, as the original was (no $gp in its
- * code; GteSetViewMatrix on, chunk_52a, isn't), so its initialized globals are
- * .data before the libraries' (0x800B8868), not the per-file small data
+ * code; Camera::SetGteMatrix on, chunk_52a, isn't), so its initialized globals
+ * are .data before the libraries' (0x800B8868), not the per-file small data
  * (docs/data_map.md, ".bss"). Its vtable is GCC's (_vt.7Display, .rodata,
  * after them): display.h has no #pragma interface. */
 s8 gDrawBuffer = 0;       // frame.h's: the buffer drawn into, 0 or 1

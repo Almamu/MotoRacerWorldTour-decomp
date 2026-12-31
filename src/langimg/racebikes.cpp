@@ -2261,7 +2261,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Camera *eye, Camera *prev,
         spr = &gEnvMap;
         if (m_replaying) {
           gEnvMap.m_model = b->BikeObject()->m_matp;
-          EnvMapSetMatrix(spr);
+          spr->SetMatrix();
         }
         if (a->m_twoPass) {
           a->m_mask = 1;
@@ -2286,7 +2286,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Camera *eye, Camera *prev,
             ((Vector3 *)po->t)->MulFix(0x100);
             if (m_replaying) {
               spr->m_model = &r1;
-              EnvMapSetMatrix(spr);
+              spr->SetMatrix();
             }
             a->m_mask = 2;
             (a->*a->m_draw)(po);
