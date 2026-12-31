@@ -147,8 +147,8 @@ All run from the repo root in the devshell, on a build:
 ## One command line
 
 The original was most likely built from a makefile with one command line for
-the game's code, and few exceptions. Every source of the game (and the sound
-engine's, `lib/sound`) was built under candidate project-wide flag sets with
+the game's code, and few exceptions. Every source of the game (the sound
+engine's among them) was built under candidate project-wide flag sets with
 `tools/flagtest.py` (GCC 2.91.66, `-O2`, the file's `-G`, split addresses but
 where the set says otherwise), and compared with the normal build: "yes" is
 the same object (code and data), a number the functions whose code differs
@@ -171,10 +171,10 @@ The result, the Makefile's defaults (`langimg_CFLAGS`, `langimg_G0_CFLAGS`):
   state's, the CD reader's, the memory card's, the timer's), a second command
   line. All but two match it, and W changes the strings of four of them
   (chunk_71b, 72b, 72d, 73): their literals are `.rodata`, not data.
-- The sound engine (`lib/sound`), a library of its own: the game's flags and
-  `-G1024` to cc1 (maspsx keeps `-G8`, its handles' file `-G0`), with which
-  both its sources match split. The CD audio library (`lib/cdaudio`) keeps
-  its own (none).
+- The sound engine (sndengine.cpp, sndlistener.cpp, sndworld.cpp): the game's
+  flags and `-G1024` to cc1 (maspsx keeps `-G8`, its handles' file `-G0`),
+  with which both its sources match split ("The sound engine", below). The
+  CD audio (cdaudio.cpp) keeps its own (none: "The CD audio", below).
 
 What's left, each a `<chunk>_CFLAGS` line on top of the default:
 
@@ -204,8 +204,8 @@ The survey (`tools/flagtest.py` on every source, before chunk_71 joined chunk_70
 
 | File | none | M | W | M W | +`-fno-gcse` | +`-mno-split-addresses` | +`-fno-expensive-optimizations` | +`-fno-cse-follow-jumps` | +`-G1024` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| lib/sound chunk_00 | 30 | 30 | 30 | 30 | 27 | 30 | 31 | 30 | yes |
-| lib/sound chunk_01 (-G0) | 5 + data | 5 + data | 5 | 5 | 31 | yes | 31 | 5 | yes |
+| the sound engine's chunk_00 | 30 | 30 | 30 | 30 | 27 | 30 | 31 | 30 | yes |
+| the sound engine's chunk_01 (-G0) | 5 + data | 5 + data | 5 | 5 | 31 | yes | 31 | 5 | yes |
 | chunk_02 | 3 | yes | 3 | yes | 2 | 1 | 1 | yes | yes |
 | chunk_02a | 1 | 1 | 1 | 1 | 7 | yes | 1 | 1 | yes |
 | chunk_02c | yes | yes | yes | yes | yes | 1 | yes | yes | yes |
@@ -288,9 +288,9 @@ two chunks' functions joins them.
 
 | Code | What | Data, .sbss | Evidence | Source |
 | --- | --- | --- | --- | --- |
-| 0x80011820-0x80013764 | the sound engine | 0x800C46F0-0x800C48D0; .sbss 0x800C9F48-0x800CA350 (the three old chunks' words interleave: one file's, defined after the old chunk_00c's code) | chunk_01's colours start the next file; 00d (the listener) reads none of this data, so its place is a guess | lib/sound sndengine.cpp (was chunk_00, 00b and 00c, built with split addresses: `SndSetOutput` takes its two tables small, so each address is one `la`), sndlistener.cpp (was chunk_00d) |
-| 0x80013764-0x80014CB8 | the sound's handles | 0x800C48D0-0x800C4900 (the colours, `"Null handle"`) | colours | lib/sound sndworld.cpp (`-G0`) |
-| 0x80014CB8-0x80015798 | the CD audio library | `.data`, `.bss` | a library (docs/libraries.md) | lib/cdaudio cdaudio.cpp |
+| 0x80011820-0x80013764 | the sound engine | 0x800C46F0-0x800C48D0; .sbss 0x800C9F48-0x800CA350 (the three old chunks' words interleave: one file's, defined after the old chunk_00c's code) | chunk_01's colours start the next file; 00d (the listener) reads none of this data, so its place is a guess | the sound engine sndengine.cpp (was chunk_00, 00b and 00c, built with split addresses: `SndSetOutput` takes its two tables small, so each address is one `la`), sndlistener.cpp (was chunk_00d) |
+| 0x80013764-0x80014CB8 | the sound's handles | 0x800C48D0-0x800C4900 (the colours, `"Null handle"`) | colours | sndworld.cpp (`-G0`) |
+| 0x80014CB8-0x80015798 | the CD audio | `.data`, `.bss` | its own build settings ("The CD audio", below) | cdaudio.cpp |
 | 0x80015798-0x80015EAC | UiList | 0x800C4900-0x800C493C (`gFaceTextures`, then `gFarScaledObjects`) | before the Cobjet file's data, without colours: its own file or that file's head | uilist |
 | 0x80015EAC-0x800188CC | CName, Cobjet and the matrix stack | 0x800C493C-0x800C4988 (the angles, the vtables of CobjetInterface, CobjetCameraMotion, CobjetLightMotion and Cobjet); .sbss 0x800CA350-0x800CA7D0 | the vtables; GCC's static initializer (`_GLOBAL_.I.__5CName`, -fconserve-space: the angles under their sentry, then the static matrix stack), the two synthesized destructors they point at, then `MatRotationSV`, a deferred inline (called only from 0x800162CC-0x800166A8, the old chunk_02b; the classes defined after its body, cobjetmotion.h, give that order) | cobjet (was chunk_02a, GCC 2.95.2 before, chunk_02b, chunk_02c, chunk_02d and chunk_03's head) |
 | 0x800188CC-0x8001F10C | the texts, sequences, dashboard, collisions, track, frustum | `.rodata` 0x800B7298-0x800B72D8 (chunk_03's jump tables); 0x800C4988 (03), 0x800C498C (04); .sbss 0x800CA7D0-0x800CA960 | its static initializer and finalizer (GCC's, `-fconserve-space`, for `gFrustum`) end the file; nothing before it marks a file's end or start (no static initializer, inline copy or colours, and none of chunk_03 to 05 has `.sbss` of its own), and each family runs across the old 8 KB cuts: `Seq::Start` ends chunk_03 and `Seq::Step` starts chunk_04, `Track::HasGates` ends chunk_04 and `Track::Reset` starts chunk_05, `Frustum::SetView` ends chunk_05 and `Frustum::Setup` starts chunk_06. All four build with `-fmove-all-movables -fwritable-strings` (chunk_05 and 06 had only the first: the second changes nothing there). One file, as the old chunk_58 to 60 are | frustum (was chunk_03's tail, from `CobjetText::Align`, chunk_04, chunk_05 and chunk_06's head) |
@@ -401,6 +401,195 @@ The boot executable is GCC 2.91.66 throughout, with one set of flags (`-O2 -G0 -
 | 0x801365F8-0x80136B4C | the VLC decoder (GTE leading-zero counts) | `.data` 0x8019DB74-0x8019DC88 (the run/level table and its state) | hand-written and assembled: an object of its own | src/sces/vlc.s |
 | none | the language choice's sound bank and three pictures | `.data` 0x8019DC88-0x801BD884 | data only, after the decoder's | src/sces/resources.c |
 
+## Built apart
+
+Three parts of the game's code were built with other compilers or flags
+than the rest, and two are linked away from it: the sound engine, the first
+code of `LANGIMG.DAT`, and the CD audio after it, both C++ in `src/langimg/`
+(sndengine.cpp, sndlistener.cpp, sndworld.cpp; cdaudio.cpp) with their own
+settings in the Makefile (`SOUND_CFLAGS`, `langimg.cdaudio_*`), and the
+developers' pad and memory card layer, C in `src/<target>/input/`, which the
+original links among Sony's libraries (docs/libraries.md). None of it is
+Sony's.
+
+### The sound engine
+
+The first chunk of the game, 43 functions: voices (24), sound slots (30,
+20 bytes each, handles of slot number and serial), the VAB tone table,
+reverb, CD audio volume, the volume curve by distance and 3D placement.
+35 match and 8 are parked
+(docs/matching/issue-1-langimg-sound.md).
+
+**Compiler: GCC 2.91.66**, the boot executable's, not the game's 2.95.2:
+
+- `SndSlotOf` (a handle to its slot) compiles to the original only
+  with 2.91.66; with 2.95.2 the registers come out differently throughout.
+  `SndNoteRate` (a VAB tone's field) too: 2.95.2 gets within two
+  instructions in every form tried.
+- Every other function of the chunk matched so far matches with either.
+- Loops in it (`SndVoicesReset`, `SndSlotsFree`) keep their counter and
+  walk the fields with separate pointers, the way 2.91.66 compiles them;
+  2.95.2 reduces them to one count-down pointer.
+
+**Divisions without checks.** The game's own code divides with ASPSX
+2.79's divide-by-zero and overflow checks (`--expand-div`); the sound
+engine's divisions (`SndVolumeAt`, `SndNoteChainLength`) are a bare `div`
+and `mflo`, with a `nop` before the next instruction that reads the
+result. `tools/maspsx_plus.py --div-no-checks` assembles them that way.
+So its assembler was another one, or ASPSX with other options.
+
+**Addresses unsplit** (`-mno-split-addresses`), as in the rest of the game
+(docs/matching_techniques.md, "Unsplit addresses"): with split ones,
+`SndSetOutput` gets a `lui` in a branch delay slot the original doesn't
+have. But `SndVolumeAt` only matches with split addresses, and
+`SndSlotsFree` only with `-fno-rerun-cse-after-loop`, which breaks
+`SndDirFind`, `SndVoicesStop`, `SndVoicesUpdate` and `SndEmitter::FacingVolume`: the
+engine may be several files built with different flags
+(matching_techniques.md, "When a flag fixes one function and breaks
+another"). Compiling every function both ways puts the conflicts in
+ranges: the voice code (to `SndSetOutput`) needs unsplit addresses and
+the second CSE pass, the note code from `SndNoteFindVoice` wants split
+addresses, the slot code around `SndSlotsFree` no second pass, the 3D
+code the second pass (the table is in issue-1-langimg-sound.md, "The
+flags, function by function"). So chunk_00 is cut into one chunk per
+supposed file (group D1), each with its own flags:
+
+| Chunk | From | What | Flags (besides the engine's) |
+|---|---|---|---|
+| chunk_00 | 0x80011820 | voices, banks | the engine's |
+| chunk_00b | 0x800121F4 | notes: voices found and started, the volume by distance | split addresses |
+| chunk_00c | 0x80012F40 | sound slots | the engine's (was `-fno-rerun-cse-after-loop`, below) |
+| chunk_00d | 0x80013440 | the listener (3D) | the engine's |
+
+Today's files: chunk_00 (with 00b and 00c) is `sndengine.cpp`, chunk_00d `sndlistener.cpp`, chunk_01 `sndworld.cpp`, and the CD audio's chunk_01b `cdaudio.cpp` (#100). The tables here keep the old chunk names as history.
+
+(chunk_00, 00b and 00c are one object now, chunk_00, built with split
+addresses (`langimg.chunk_00_CFLAGS`): their `.sbss` words interleave, so they
+are one file ("langimg, from chunk_00 to chunk_36c" above). The one function of chunk_00 that
+changed with split addresses, `SndSetOutput`, takes its two tables through
+small aliases (`extern int D_800C4750s asm("gSndPanMono")`), so each address
+is one `la` again. chunk_00d still builds with the engine's flags.)
+
+With that `SndVolumeAt` and `SndSlotsFree` match as they were parked,
+and every matched function still matches. The cuts are at the first
+function that needs a flag and the last before one that can't have it,
+except chunk_00b/chunk_00c: `SndSlotKeyOff` and `SndStop` match
+either way, and the cut is put before `SndStop`, the first that
+takes a slot's handle. chunk_00c ends before the empty `SndWorld::PreInit`,
+where the listener's code starts (`SndEmitter::FacingVolume` needs the second CSE
+pass).
+
+**The arrays are small data to cc1** (group D1b): the sound engine's
+loops load each field's address with its own `la` (`la D_800CA0FE` for
+`&gSndSlots[0].unk6`), where CSE derives them from one (`addiu $a0, $v0,
+6`). It does that only when the `addiu` is cheaper, and mips.h costs an
+`la` one instruction when the symbol is small data to cc1 (its size up to
+cc1's `-G`), two otherwise. With `-G1024` given to cc1 only (maspsx keeps
+`-G8`, so the arrays are still reached with `lui`/`addiu`; `-G600`, the
+slot array's size, is the least that works) `SndFreeAll` matches, and
+no function of the engine changes. chunk_00c's `-fno-rerun-cse-after-loop`
+was doing the same for `SndSlotsFree` (CSE's second pass is the one that
+merged its `la`s) and is gone: with the `-G`, everything in chunk_00c
+matches with the engine's flags. So chunk_00c may well be one file with
+chunk_00 or chunk_00d; it stays cut until something says where.
+
+**Every loop invariant hoisted** (group D1c): `SndVoicesCollect` compares
+its slots' voices with -1 and clears the kept flag with an `and` of -2,
+both loaded into `$a3` where they're used: loop.c hoisted them out of the
+slot loop, the pseudos got no saved register (all nine are taken through
+the call in the loop) and reload rematerialised them. GCC judges a
+one-insn constant in that loop not worth moving; with
+`-fmove-all-movables` (as many of the game's chunks have it) it matches,
+and no matched function of the engine changes, so the engine has it.
+
+That it was built apart, with the compiler the boot executable uses,
+suggests a library Delphine kept and reused rather than code written for
+this game.
+
+**Its 3D part belongs to it.** `SndPlaceFrom`, `SndListener::Place` and
+`SndEmitter::FacingVolume` place sounds around a listener with the game's vector
+functions and libgte's `ratan2`; their divisions have no checks either,
+so they were assembled with the rest of the engine, not with the game.
+
+**chunk_01 belongs to it**, built with `-G0`: the 3D sounds' emitters and
+listeners (a `SndWorld`), the note map and the emitters' frame. It only
+matches with 2.91.66, reaches the engine's small globals with `lui`, and
+ends at 0x80014CB8, where the CD audio starts (docs/matching/issue-2-langimg-chunk01.md).
+
+### The CD audio
+
+The second part of the old chunk_01 (now chunk_01b): playing the music
+tracks from the disc through libcd, fading them, and the drive's ready
+callback. GCC 2.91.66 as the sound engine, but with split addresses (`lui`
+in branch delay slots, `CdDaSetFadeSteps`), no `$gp`, and ASPSX's checks on
+its divisions (`CdDaUpdate`): the boot executable's settings.
+`CdDaEnded`, `CdDaSetVolume`, `CdDaSetFadeSteps` and `CdDaSetWaitCallback` only
+match with split addresses. It declares the sound engine's `SndSetCdVolume`
+with `short` parameters where the engine has `s8` ones, so it had its own
+headers.
+
+### The pad layer
+
+What the tables above counted as libgte's `PATCHGTE` and libcard's `END`
+"and what follows" isn't Sony's: it's the developers' own pad and memory
+card layer, which the game's code calls (`InputReleaseAll`, `InputPoll`,
+`InputRumble`, ...), linked after libgte and libcard and
+before libpad, as if it were one of Sony's libraries. It starts the pads (`PadInitDirect`, `PadSetAct`) and, in
+the game, the memory cards (`InitCARD`, `StartCARD`, `_bu_init`); reads
+each port's buffer (`PadBuf`, 34 bytes) and type; scales the analog sticks
+(a centre, a dead zone and a divisor per axis and port); hands every
+button's press and release to a handler's table of callbacks; and drives
+the vibration motors. In the game it's two objects (9 functions after
+`PATCHGTE`, 19 after libcard), in the boot executable one (25 functions,
+an older version without the memory cards).
+
+The game's copy is C built with **GCC 2.91.66, `-G0`, signed char and
+maspsx**, the boot executable's settings: the game's `InputSetMainMode` and `InputPortBuf` come
+out as written with it, 2.95.2 and Sony's GNU toolchain are tens of
+instructions off. The modules are in `src/<target>/input/`, and the
+Makefile builds them (`INPUT_MODULES`) by Sony's modules' rule, with `MODULE_GCC` (the compiler, `tools/gcc-<this>`)
+and `MODULE_CFLAGS` instead of the GNU toolchain. Two modules are the
+exception, with Sony's GNU toolchain: the wrappers of `PadStartCom` and
+`PadStopCom` in both executables (`padcom.c`: 2.91.66 and 2.8.1 put
+their `addiu $sp` in the `jr`'s delay slot, that `as` before the `jr`).
+
+The boot executable's copy is an older build, with **GCC 2.8.1, `-G0`,
+signed char and maspsx** (`INPUT_281` in the Makefile: `MODULE_GCC :=
+2.8.1-psx`, the compiler the heap's modules use the cc1 of). Its functions
+are the game's C, with the boot executable's symbols, and 2.91.66 gets
+most of them wrong in the same few ways: the registers it allocates
+(`InputPortBuf` keeps its flag in `$v1`, as if it scheduled after
+reload, which changes 2.91.66's local allocation), a field's offset folded
+into the symbol (`la t+4; addu i` where the original has `addu t, i; sb
+4(...)`), a pointer per field in its loops (`InputSetAnalogScale`), a load moved
+above a store to another global (`InputCheckPort`). 2.8.1 gets them as the
+game's C has them. Sony's binutils `as` after 2.8.1's cc1 is right but for
+`InputAnalogEvents`, where it puts a load's `nop` before a loop's label and the
+original (maspsx) after it. A few differ from the game's: the event
+functions `InputDigitalEvents` and `InputAnalogEvents` take no test flag (their
+callers leave `$a3` as it is), set the event's value before updating the
+port's buttons, and read the handler's table into a local first;
+`InputStart` has its loop's bound 2 in a variable. The last two,
+`InputBothButtons` (both ports' buttons, in `paddig.c`; the game has none)
+and `InputInit` (the game's `InputInit`, in `padquit.c`), each
+copy a constant from a register that already holds it: 2.91.66 never did,
+2.8.1 does as written.
+
+| | Game | Boot |
+|---|---|---|
+| Matching | 28 of 28: `pad.c` (9), `padact.c` (3), `padana.c` (2), `padrel.c` (2), `padsel.c` (4), `padpoll.c`, `padtypes.c` (2), `padvib.c` (3), `padcom.c` (2) | 25 of 25: `padinfo.c`, `padmode.c`, `padinit.c`, `padstop.c` (2), `padport.c` (3), `paddig.c` (2), `padact.c` (3), `padana.c`, `padquit.c` (2), `paddev.c`, `padrel.c`, `padaev.c`, `padarel.c`, `padmask.c`, `padsel.c`, `padpoll.c`, `padcom.c` (2) |
+| Left | none | none |
+
+How they matched: [docs/matching/issue-97-psyq-input.md](matching/issue-97-psyq-input.md).
+
+None of it is Sony's (#1896): compared instruction by instruction with every
+function of the 4.3, 4.4 and 4.7 releases' LIBPAD, LIBETC, LIBCARD, LIBAPI,
+LIBGTE, LIBMCRD, LIBTAP and LIBGUN, no function comes close (the
+`PadStartCom`/`PadStopCom` wrappers only share the shape of any call
+wrapper). It calls libpad and libcard by their SDK declarations
+(`lib/psyq/include/libpad.h`, `libcard.h`), its states and terms by libpad's
+names (`PadStateStable`, `InfoModeCurExID`, ...).
+
 ## What's left disassembled
 
 The game's code and data are source: C and C++, and the hand-written assembly
@@ -413,9 +602,9 @@ object of its own, the executables' lists have them in the original's
 order, in C (adapted from psy-q-decomp and dcb_decomp, or written here:
 libpress, libcard, pieces of libcd, libsn's `_NEW_HAN` with its
 `__new_handler`, `.sdata`) or in Sony's hand-written assembly (the BIOS
-call stubs, libgte's, SNMAIN: `lib/psyq/src/libsn/snmain.s`); the two
-parts that aren't Sony's, the developers' pad layer and the heap
-(docs/libraries.md, "Modules in C"), are C in both executables. Nothing is
+call stubs, libgte's, SNMAIN: `lib/psyq/src/libsn/snmain.s`); the heap,
+which isn't Sony's (docs/libraries.md, "Modules in C"), and the developers'
+pad layer ("The pad layer" above) are C in both executables. Nothing is
 disassembly any more.
 
 The game's last strings that were included from the disassembly

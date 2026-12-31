@@ -14,10 +14,11 @@ can pick something up. This is the short version;
   source files, data and code style across the whole tree. The per-chunk
   issues (`decomp-chunk`) and their follow-ups are closed.
 - `langimg` is the game, `sces` the boot executable (both C++, GCC
-  2.91.66). `lib/` is the code built apart: Sony's PsyQ libraries (adapted
-  from open-source decompilations or Sony's own objects; don't rewrite
-  them by hand, docs/libraries.md) and the game's sound and CD audio
-  libraries.
+  2.91.66). `lib/` is Sony's PsyQ libraries (adapted from open-source
+  decompilations or Sony's own objects; don't rewrite them by hand,
+  docs/libraries.md). The game's parts built apart (the sound engine, the
+  CD audio, the pad layer) are game code in `src/` like the rest
+  (docs/source_files.md, "Built apart").
 - Comment on the issue before you start, saying what you're taking, and
   if you stop partway, what's done and what's left. Two people picking the
   same thing is a minor, self-correcting race: whoever's PR lands first
@@ -43,7 +44,7 @@ can pick something up. This is the short version;
   technique goes in docs/matching_techniques.md, library findings in
   docs/libraries.md, and a pass that found something gets a file in
   [docs/matching/](docs/matching/README.md).
-- **Libraries** (`lib/`) have their own build settings (docs/libraries.md).
+- **Libraries** (`lib/psyq/`) have their own build settings (docs/libraries.md).
 - **Hand-written assembly** isn't C: it's a source of its own,
   `src/<target>/<name>.s` (docs/decomp.md, "Hand-written assembly"), and
   Sony's in `lib/psyq/src/<library>/*.s`.
@@ -55,8 +56,8 @@ can pick something up. This is the short version;
   `D_800C4A10`, `m_04`) is better than a wrong name.
 - **Headers:** classes and declarations shared by several files go in
   `include/<target>/`, one header per class or subsystem (e.g.
-  `include/langimg/cobjet.h`), not in a source file; a library's in
-  `lib/<library>/include/`.
+  `include/langimg/cobjet.h`), not in a source file; Sony's in
+  `lib/psyq/include/`.
 
 ### Verification
 

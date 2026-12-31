@@ -35,7 +35,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
 
 ## Layout
 
-- **0x800B8734-0x800BCF5C**: lib/cdaudio's chunk_01b (its first 16 bytes
+- **0x800B8734-0x800BCF5C**: the CD audio's chunk_01b (its first 16 bytes
   four words nothing reads, `D_800B8734` to `D_800B8740`) and, from 0x800B8788, the `.data` of the game's
   `-G0` files in link order (".bss", below): the rumble's patterns
   (chunk_44b), the display's frame (chunk_52), `Cd::s_reading`, the math
@@ -273,9 +273,9 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
 | PR | Chunks |
 | --- | --- |
 | #1207 | chunk_27 |
-| #1218 | lib/sound chunk_01, chunk_04, 11, 14, 19, 22, 22b, 33, 37, 39, 45c (literals), 56 (and its table), 57 (literals), 59, 68 |
+| #1218 | the sound engine's chunk_01, chunk_04, 11, 14, 19, 22, 22b, 33, 37, 39, 45c (literals), 56 (and its table), 57 (literals), 59, 68 |
 | #1220 | chunk_26 (5 strings), 29 (2), 31 (2), 35 (2 strings, 2 tables), 69 (10), 70 (15), 74 (1) |
-| #1221 | globals.c and lib/cdaudio's chunk_01b (0x800B8744-0x800BCF5C) |
+| #1221 | globals.c and the CD audio's chunk_01b (0x800B8744-0x800BCF5C) |
 | #1248 | globals.c split by file: chunk_44b, 52, 71b, 73, 74b (0x800B8788-0x800BCF5C) |
 | #1224 | chunk_00, 02, 02d, 06, 46, 48, 53, 55, 58 (0x800C8B58 tables), 65, 67 (tables and initialized globals) |
 | #1223 | chunk_70 (the menu bindings: 0x800C94D0-0x800C9BF8), chunk_45c (sound names, banks, reverbs and its globals: 0x800C7764-0x800C7F90), chunk_60 (packet globals, vtables, settings: 0x800C8C6C-0x800C8D34), chunk_47 (0x800C8388-0x800C8454) |
@@ -297,7 +297,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
   (their data is defined as named arrays meanwhile).
 - The PsyQ libraries' data (0x800BCF5C-0x800C46F0) and `.bss` are their
   modules' C too (#1419-#1432; docs/libraries.md, "Modules in C"), the
-  developers' pad layer's (`lib/psyq/langimg/input/`), libpad's, libcard's,
+  developers' pad layer's (`src/langimg/input/`), libpad's, libcard's,
   the libraries' commons (docs/libraries.md, "Commons") and the heap's
   `.bss` (`lib/psyq/src/heap/heap.h`) among them.
 - The vtables are GCC's, in each file's data after its other data (docs/decomp.md, "Vtables").
@@ -647,7 +647,7 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801BF058-0x801BFBE8 | libgpu FONT's data (lib_02): the streams, the CLUT, the bitmap, the digits' pointer | `lib/psyq/src/libgpu/font.c` |
 | 0x801BFBE8-0x801BFD88 | libgpu SYS's data (lib_03): the functions' table, the environment (`GEnv`), the commands, the display ranges, the registers' pointers, the queue's state | `lib/psyq/src/libgpu/sys.c` |
 | 0x801BFD88-0x801BFD98 | libgte MSC00's (lib_03): InitGeom's saved return address | `lib/psyq/src/libgte/msc00.s` |
-| 0x801BFD98-0x801BFE54 | the developers' pad layer's data (lib_04) | `lib/psyq/sces/input/padinfo.c` |
+| 0x801BFD98-0x801BFE54 | the developers' pad layer's data (lib_04) | `src/sces/input/padinfo.c` |
 | 0x801BFE54-0x801BFED4 | libpad PADMAIN's data (lib_04): the functions' pointers, the ports' records' pointer, the communication's state | `lib/psyq/src/libpad/padmain.c` |
 | 0x801BFED4-0x801BFF14 | libpad PADIF's (`padIntFunc`) and PADPORTD's data (lib_05) | `lib/psyq/src/libpad/padif.c`, `padportd.c` |
 | 0x801BFF14-0x801C0484 | libspu SPU's, S_INI's, S_M's, ZEROBUF's, S_RMP0's, libsnd SSINIT's and SSSTART's (lib_06) | `lib/psyq/src/libspu/`, `lib/psyq/src/libsnd/` |
@@ -663,7 +663,7 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801C8908-0x801CCD18 | `.bss`: libgpu FONT's (lib_02): FntOpen's text and sprites, FntLoad's texture page and CLUT | `lib/psyq/src/libgpu/font.c` |
 | 0x801CCD18-0x801CE668 | `.bss`: libgpu SYS's (lib_03): `ctlbuf`, the queue `_que` | `lib/psyq/src/libgpu/sys.c` |
 | 0x801CE668-0x801CE678 | `.bss`: libgte PATCHGTE's (lib_04): `_patch_gte`'s saved return address | `lib/psyq/src/libgte/patchgte.s` |
-| 0x801CE678-0x801CE780 | `.bss`: the pad layer's | `lib/psyq/sces/input/padinfo.c` |
+| 0x801CE678-0x801CE780 | `.bss`: the pad layer's | `src/sces/input/padinfo.c` |
 | 0x801CE780-0x801CE7A0 | `.bss`: libpad PADMAIN's (lib_04: the interrupt handler's record) | `lib/psyq/src/libpad/padmain.c` |
 | 0x801CE7A0-0x801CEA20 | `.bss`: libpad PADCMD's and PADPORTD's (lib_05: the ports' records and buffers) | `lib/psyq/src/libpad/padcmd.c`, `padportd.c` |
 | 0x801CEA20-0x801CF370 | `.bss`: the libraries' commons (lib_06): libpad WAITRC2's, libspu's (`_spu_RQ`, `SpuCommonError`), libsnd SSINIT's | `lib/psyq/src/libpad/waitrc2.c`, `libspu/spu.c`, `libsnd/ssinit.c` |

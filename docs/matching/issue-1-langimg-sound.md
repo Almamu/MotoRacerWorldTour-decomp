@@ -4,7 +4,8 @@ The first pass at the game's own code (`LANGIMG.DAT`). Before it, the only
 matched game functions were eight small `Cobjet`/`CName` methods in
 chunk_02, none of which touches a global; this chunk showed what the
 rest of the game's build needs, and that chunk_00 itself was built
-apart from the game. It now lives in `lib/sound/` ([libraries.md](../libraries.md)).
+apart from the game. It now lives in `src/langimg/` (sndengine.cpp, sndlistener.cpp, sndworld.cpp;
+[source_files.md](../source_files.md), "The sound engine").
 
 ## What the build needed
 
@@ -339,7 +340,7 @@ matches.
 
 Re-splitting a library chunk: splat writes a chunk's `.s` files only
 where its source is in `src/`, so the new sources go there for `make
-split` and then back to `lib/sound/langimg/`, `tools/chunks.py relink
+split` and then back to `src/langimg/`, `tools/chunks.py relink
 langimg` after (libraries.md, "Moving a chunk into a library").
 
 ## Group D1b: the arrays are small data to cc1

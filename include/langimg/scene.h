@@ -305,7 +305,7 @@ struct ScenePlayer {
 // and the player's context
 typedef void (*SceneKeyFn)(Ev *ev, CModule *module, ScenePlayer *p);
 // A player's key handlers (0x98 bytes, Scene::m_keys): the game's pad layer's
-// table of handlers for a port (lib/psyq/langimg/input/pad2.h's H), which it
+// table of handlers for a port (src/langimg/input/pad2.h's H), which it
 // calls with the module (CModule::m_padHandlers is the module's
 // two)
 struct SceneKeys {

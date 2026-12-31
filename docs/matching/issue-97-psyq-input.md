@@ -2,7 +2,7 @@
 
 What `make sdk` couldn't place after libgte's `PATCHGTE` (game 9, boot 25
 functions) and libcard's `END` (game 19) turned out not to be Sony's code
-but the developers' pad and memory card layer (docs/libraries.md, "input").
+but the developers' pad and memory card layer (docs/source_files.md, "The pad layer").
 No SDK object is close because there is none: the game's code calls it.
 
 ## Compiler
@@ -19,7 +19,7 @@ with Sony's GNU toolchain: the one-line wrappers of `PadStartCom` and
 (the same C with 2.91.66 saves `$s0`-`$s3` in another order).
 
 `make sdk` only links C that's a module (its own object, `tools/psyq_link.py`),
-so the code is in modules under `lib/psyq/<target>/input/`, built with
+so the code is in modules under `src/<target>/input/`, built with
 `MODULE_GCC` (new in the Makefile).
 
 ## What made them match

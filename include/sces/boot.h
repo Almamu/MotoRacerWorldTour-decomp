@@ -96,13 +96,13 @@ public:
   static void *ReadSectors(int mode, CdlLOC *loc, u32 size, void *dest);
   /* The CD started: CdInit, then steps that are empty in this build: the
    * game's CdStart (chunk_72d) calls its CD audio's CdDaStart and CdDaReadToc
-   * (lib/cdaudio) there, and its CdReadVolume. The boot's empty ones are
+   * (cdaudio.cpp) there, and its CdReadVolume. The boot's empty ones are
    * named for the game's, at the same places */
   static int Start(int arg);
   static int ReadVolume(void); /* empty */
 };
 
-/* A handler of the pad layer (lib/psyq/sces/input/pad2.h's H, 0x98 bytes):
+/* A handler of the pad layer (src/sces/input/pad2.h's H, 0x98 bytes):
  * its callbacks for the controller's type, each digital and analog button,
  * the axes and any analog change, called with the event (its value first),
  * the poll's argument and the handler's id. InputPoll takes one per
@@ -193,7 +193,7 @@ char *StrUpper(char *s);
 enum { LZSS_MAGIC = 0x53535A4C }; /* "LZSS" */
 #define LZSS_HEADER_SIZE 8        /* the magic and the size */
 void LzssDecompress(u8 *src, u8 *dest);
-/* The game's CD audio's (lib/cdaudio), empty here: Cd::Start calls them */
+/* The game's CD audio's (cdaudio.cpp), empty here: Cd::Start calls them */
 int CdDaReadToc(void);   /* empty */
 void CdDaStart(int arg); /* empty */
 
@@ -248,7 +248,7 @@ extern void *D_8019DA70; /* placeholder: a copy of s_otBuf nothing reads */
 extern "C" {
 #endif
 
-/* The input layer's (lib/psyq/sces/input), as the code calls it */
+/* The input layer's (src/sces/input), as the code calls it */
 int InputPoll(PadHandler *h,
               void *arg);     /* returns a value (the movie loop ignores it) */
 void InputInit(int a, int b); /* libpad */

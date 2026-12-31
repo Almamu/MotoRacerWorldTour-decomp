@@ -601,7 +601,7 @@ extern CModule *gModuleAdding; // the module being added or run
 
 extern "C" {
 
-// The pad layer's poll as the modules call it (lib/psyq/langimg/input/,
+// The pad layer's poll as the modules call it (src/langimg/input/,
 // pad2.h): the module's pad handlers (m_padHandlers) and the module, which the
 // callbacks are passed; its events, nothing held, and every button released
 // when the handlers change

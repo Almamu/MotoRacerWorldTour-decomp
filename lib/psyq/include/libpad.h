@@ -1,6 +1,6 @@
 /* libpad: the controllers read directly (PadInitDirect's buffers), their
  * modes and their actuators, as the developers' pad layer
- * (lib/psyq/<target>/input/) calls it. Written from its use and the SDK's
+ * (src/<target>/input/) calls it. Written from its use and the SDK's
  * documentation: lib/psyq/include/ holds no Sony header. */
 #ifndef _LIBPAD_H_
 #define _LIBPAD_H_

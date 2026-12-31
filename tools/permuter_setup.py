@@ -519,7 +519,7 @@ def flatten(t, name, macros):
                 continue
             # The compiler gets every definition before the target: GCC's
             # code for one function can depend on those before it
-            # (lib/sound's func_80011FCC).
+            # (the sound engine's func_80011FCC).
             proto = plain(head) + ";"
             if "::" not in fname and "operator" not in head and not p.check(proto):
                 lines.append(perm("PRETEND", proto))

@@ -7,8 +7,8 @@ at 0x80014CB8 (docs/libraries.md):
 
 | Chunk | What | Where | Settings |
 |---|---|---|---|
-| `lib/sound/langimg/chunk_01.cpp` | 3D sounds: a world of 64 emitters and 2 listeners, a note map, the emitters' frame | 0x80013764-0x80014CB8 | `lib/sound`'s, with `-G0` (`langimg.chunk_01_G`) |
-| `lib/cdaudio/langimg/chunk_01b.cpp` | CD audio: music tracks played from the disc, fades, the drive's callback | 0x80014CB8-0x80015798 | GCC 2.91.66, `-G0`, split addresses, checked divisions (`LIB_cdaudio_*`) |
+| `src/langimg/chunk_01.cpp` | 3D sounds: a world of 64 emitters and 2 listeners, a note map, the emitters' frame | 0x80013764-0x80014CB8 | the sound engine's, with `-G0` (`langimg.chunk_01_G`) |
+| `src/langimg/chunk_01b.cpp` | CD audio: music tracks played from the disc, fades, the drive's callback | 0x80014CB8-0x80015798 | GCC 2.91.66, `-G0`, split addresses, checked divisions (`LIB_cdaudio_*`) |
 
 36 + 17 functions: all 53 match.
 
@@ -33,7 +33,7 @@ The build then needed `-G` per library (`LIB_<name>_G`) and settings per
 chunk (`<target>.<chunk>_GCC`, `_CFLAGS`, `_G`, `_MASPSXFLAGS`), see
 libraries.md.
 
-## lib/sound: chunk_01
+## The sound engine: chunk_01
 
 `SndWorld` (0x1D00 bytes) starts with the note map (`notes`, 256 note
 numbers at 0x6), then 64 `SndEmitter`s at 0x20C, 2 `SndListener`s at
@@ -93,7 +93,7 @@ number (18).
   `!pass ? flags & 0x10000 : !(flags & 0x10000)`, and the emitter's
   address taken once.
 
-## lib/cdaudio: chunk_01b
+## The CD audio: chunk_01b
 
 A small CD player: a state (`gCdDaState`: 9 start, 11 playing, 10/13 fade,
 7 stop, 12/15 go on) run once a frame by `CdDaUpdate`, a ready callback

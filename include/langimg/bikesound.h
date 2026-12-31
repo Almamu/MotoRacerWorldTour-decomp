@@ -9,7 +9,7 @@
 // The base declares the four as virtual: Setup sets the sound up, Reset
 // resets it, Stop stops its voices, Update updates it for a bike. The class
 // names are placeholders. The file
-// is built with -G1024 for cc1 (as the sound library, lib/sound: the Makefile),
+// is built with -G1024 for cc1 (as the sound engine: the Makefile),
 // so its tables and the vtables are small data to GCC, each address one la.
 
 #include "common.h"
