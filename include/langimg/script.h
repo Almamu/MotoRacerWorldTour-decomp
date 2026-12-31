@@ -2,6 +2,7 @@
 #define LANGIMG_SCRIPT_H
 
 #include "common.h"
+#include "langimg/strutil.h"
 
 // The scripts' expressions (chunk_67's evaluator, Script::Eval): a list of
 // values and operations run on a stack, with their variables. The scenes
@@ -80,7 +81,18 @@ struct ScriptVars {
   int m_fnCount; // 0x18: how many functions
 
   // The value of the variable named name, or 0
-  int *Find(const char *name);
+  int *Find(const char *name) {
+    int *r = 0;
+    int i;
+
+    for (i = 0; i < m_count; i++) {
+      if (m_slots[i].m_name && !stricmp(name, m_slots[i].m_name)) {
+        r = &m_values[i];
+        break;
+      }
+    }
+    return r;
+  }
   // The function named so (the name starting with its), or 0 (scene_module.cpp)
   ScriptFn *FindFn(const char *name);
 
