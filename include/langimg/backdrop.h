@@ -5,7 +5,9 @@
 #include "langimg/matrix.h"
 #include "langimg/svector.h"
 #include "langimg/vector.h"
+#include <libetc.h>
 #include <libgte.h>
+#include <sys/types.h>
 
 // The backdrop (chunks 64-65): the scenery behind everything, the race's
 // object at 0xC60. Drawn per player into the ordering table's entries past
@@ -104,11 +106,23 @@ struct Screen;
 #define BACKDROP_OT_OFFSET_BACK 0x8BB
 #define BACKDROP_OT_FACES 0x8BE
 #define BACKDROP_OT_SCREEN 0x8BF
-// The scratchpad's (SCRATCHPAD) layout while it's drawn: a face's points'
-// addresses, the four clip planes' words, each point's clip flags
-#define BACKDROP_SPAD_POINTS 0
-#define BACKDROP_SPAD_PLANES 0x10
-#define BACKDROP_SPAD_CLIP 0x30
+// A clip plane as the GTE's control words take it: its x and y (16 bits
+// each, x low) and its z
+struct BackdropClipPlane {
+  int m_xy;
+  int m_z;
+};
+
+#define BACKDROP_CLIP_PLANE_COUNT 4
+
+// The scratchpad (getScratchAddr(0)) while a backdrop is drawn
+struct BackdropScratch {
+  SVector *m_points[4]; // a face's points
+  BackdropClipPlane m_planes[BACKDROP_CLIP_PLANE_COUNT];
+  u8 m_clip[0x3D0]; // each point's clip flags
+};
+// (a constant: its fields' addresses fold)
+BackdropScratch *const gBackdropScratch = (BackdropScratch *)getScratchAddr(0);
 
 struct Backdrop {
   Cobjet *m_object; // the scene's object whose models it draws (by its LODs)
