@@ -137,8 +137,8 @@ struct SjisRange {
   u16 m_char;
 };
 
-#define CARD_SECTOR_SIZE                                                       \
-  0x800 // read and written at a time: its data, then a sum
+// read and written at a time: its data, then a sum
+#define CARD_SECTOR_SIZE 0x800
 #define CARD_SECTOR_DATA 0x7FC // before the sum (CardSector::m_sum)
 #define CARD_FRAME_SIZE 0x80   // the card's frame: a hardware event each
 #define CARD_BLOCK_SIZE 0x2000 // a file's sizes are in 8 KB blocks
