@@ -5,8 +5,8 @@
 
 struct Motor;
 
-#define MOTOR_MAX_GEARS                                                        \
-  6 // the gearbox's gears (MotorParts::m_gearbox, the setups')
+// The gearbox's gears (MotorParts::m_gearbox, the setups')
+#define MOTOR_PARTS_MAX_GEARS 6
 
 // Two scales of the motor's values, in 4096ths
 struct MotorScale {
@@ -15,24 +15,25 @@ struct MotorScale {
 // The power curve's points (MotorParts::m_curve: CURVE_*)
 #define MOTOR_CURVE_POINTS 3
 
+#define MOTOR_PARTS_PART_COUNT 8 // the parts (MotorParts::m_choices)
+
 // The parts' table: how many choices each part has, and per choice the factors
 // of the gears' ratios (a fraction: [0] / [1]) and the scales of the engine's
 // power curve
 struct MotorParts {
   enum {
     PART_FINAL_DRIVE = 6, // m_choices' entries after the gears'
-    PART_WHEEL,
-    PART_COUNT
+    PART_WHEEL
   };
   // m_curve's points
   enum { CURVE_IDLE, CURVE_PEAK, CURVE_REDLINE };
 
-  int m_choices[PART_COUNT]; // per part: the gearbox's per gear, the final
-                             // drive, the wheel
-  u8 m_gearbox[6][6][2];     // 0x20: per gear, per gearbox choice
-  u8 m_finalDrive[4][2];     // 0x68: per final drive choice
-  u8 m_wheel[40][2];         // 0x70: per wheel choice
-  int m_engines;             // 0xC0: how many engine choices (the CURVE page's)
+  int m_choices[MOTOR_PARTS_PART_COUNT]; // per part: the gearbox's per gear,
+                                         // the final drive, the wheel
+  u8 m_gearbox[6][6][2];                 // 0x20: per gear, per gearbox choice
+  u8 m_finalDrive[4][2];                 // 0x68: per final drive choice
+  u8 m_wheel[40][2];                     // 0x70: per wheel choice
+  int m_engines; // 0xC0: how many engine choices (the CURVE page's)
   // 0xC4: the engine's power curve's scales, per point and engine choice:
   // [0] at idle (m_power0's, m_idle's), [1] at the peak (m_peakPower's,
   // m_peakRpm's), [2] at the redline (m_powerRedline's)

@@ -61,7 +61,7 @@ struct CModuleFlags {
 // The sub-kinds order the runner's list (m_sub, 0 to 4): the last
 // (ModuleRunner::Add puts MODULE_SUB_ANY here)
 #define MODULE_SUB_LAST 4
-#define MODULE_SUB_ANY 5 // ModuleRunner::Find: every sub-kind
+#define MODULE_SUB_ANY 5         // ModuleRunner::Find: every sub-kind
 #define MODULE_LIFE_FOREVER (-1) // CModule::m_life: it lasts until removed
 #define MODULE_NO_DISPLAY (-1)   // CModule::m_display: on none
 #define MODULE_NAME_LENGTH 0x40  // CModule::m_name's size

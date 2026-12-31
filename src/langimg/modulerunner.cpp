@@ -290,10 +290,9 @@ int ModuleRunner::RunMessages() {
                   if (m_slots.m_passes[i] == pass) {
                     CModule *module = m_slots.m_modules[i];
 
-                    if (adding &&
-                        gMr3ModuleRunner.Add(module, m_slots.m_passes[i],
-                                             MODULE_LIFE_FOREVER,
-                                             m_slots.m_args[i])) {
+                    if (adding && gMr3ModuleRunner.Add(
+                                      module, m_slots.m_passes[i],
+                                      MODULE_LIFE_FOREVER, m_slots.m_args[i])) {
                       added++;
                       if (module->SetDisplay(*m_slots.m_args[i])) {
                         module->m_flags =

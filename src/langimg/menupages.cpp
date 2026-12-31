@@ -49,7 +49,7 @@ void StandPage::UpdateGearing(Scene *scene) {
 
   if (m_recompute && !stricmp(page->m_name, gMenuBdVitesseName)) {
     int i, k, bestSpeed, peakPassed, choice;
-    int topSpeeds[MOTOR_MAX_GEARS];
+    int topSpeeds[MOTOR_PARTS_MAX_GEARS];
 
     k = 0;
     for (i = 0; i < m_motor->m_config.m_gearCount; i++) {
@@ -139,7 +139,7 @@ void StandPage::BdVitesseOpen(Scene *scene, int) {
     ((WidgetWord *)stand->m_gear6Stepper)->m_state = WIDGET_STATE_PRESSABLE;
     stand->m_gear6Object->m_flags |= Cobjet::FLAG_SHOWN;
   }
-  for (i = 0; i < MOTOR_MAX_GEARS; i++) {
+  for (i = 0; i < MOTOR_PARTS_MAX_GEARS; i++) {
     stand->m_steppers[k]->m_max = motor->m_config.m_parts->m_choices[i] - 1;
     *stand->m_steppers[k]->m_var =
         (u8)motor->m_config.m_setups[MotorConfig::SETUP_PLAYER].m_gearbox[i];
