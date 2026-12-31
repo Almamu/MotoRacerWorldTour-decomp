@@ -669,9 +669,11 @@ the `.bss` `ADDR(.bss)` and `SIZEOF(.bss)` (the game's starts with the CD
 audio library's first word, as psylink's did), the constructors'
 `(__DTOR_LIST__ - __CTOR_LIST__) / 4`, and the code from `__psyq_text_start`
 to `__CTOR_LIST__`. psylink's code started after the game's exception
-regions (8 words at the start of `.text`, `src/langimg/text_table.s`), which
-it kept apart: that file defines `__psyq_text_start` after them; the boot
-executable has none, and its link sets it to `_ftext`.
+regions (8 words at the start of `.text`, display.cpp's `.gcc_except_table`
+linked there as `.text.startup`), which it kept apart: the game's link sets
+`__psyq_text_start` to the first function after them (the sound engine's
+`SndSetCdVolume`); the boot executable has none, and its link sets it to
+`_ftext`.
 
 ### input: the developers' pad layer
 
