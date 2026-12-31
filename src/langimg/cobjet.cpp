@@ -49,8 +49,8 @@ void CName::Set(const char *str) {
 
 char *CName::Get() { return m_str; }
 
-int CName::Equals(const char *str, int n, int x) {
-  return strnicmp(str, m_str, n) == 0;
+int CName::Equals(const char *str, int len, int unused) {
+  return strnicmp(str, m_str, len) == 0;
 }
 
 CNamed::CNamed() { m_flags = 0; }
@@ -68,14 +68,14 @@ Cobjet::~Cobjet() {
   }
 }
 
-static inline void ClearParts(Cobjet *o) {
-  o->m_lods = 0;
-  o->m_lodCount = 0;
+static inline void ClearParts(Cobjet *object) {
+  object->m_lods = 0;
+  object->m_lodCount = 0;
 }
 
 /* The object reset: position, its own identity matrix (row by row: the
  * diagonal, the translation, then the other two, the later first), its
- * parts and links cleared, colour 0x808080. */
+ * parts and links cleared, colour Model::COLOUR_NEUTRAL. */
 void Cobjet::Init() {
   m_pos.Zero();
   m_matp = 0;
@@ -84,129 +84,108 @@ void Cobjet::Init() {
   // both twice)
   m_lods = 0;
   m_lodCount = 0;
-  m_lod = -1;
-  m_sound = -1;
-  m_startSound = -1;
+  m_lod = COBJET_LOD_NONE;
+  m_sound = COBJET_SOUND_NONE;
+  m_startSound = COBJET_SOUND_NONE;
   m_links = 0;
   m_unused = 0;
   m_drawn = 0;
-  m_top = 0;
+  m_top = TOP_CHILD;
   ClearParts(this);
   m_palette = 0;
-  m_color = 0x808080;
+  m_color = Model::COLOUR_NEUTRAL;
   m_tree = 0;
 }
 
 /* Functions on Cobjet with C linkage, built with GCC 2.91.66 like the
  * game's other plain functions (docs/matching/issue-3-langimg-chunk02.md). */
 
-/* Sets up the object's parts (Cobjet::AllocLods) and the n part numbers that
- * follow; m_3D is the first that isn't -1. The position and rotation given
- * aren't read. */
-int Cobjet::SetLods(Vector3 *pos, SVector *rot, int n, ...) {
-  int r = 0;
+/* Sets up the object's parts (Cobjet::AllocLods) and the count part numbers
+ * that follow; m_lod is the first that isn't COBJET_LOD_NONE. The position and
+ * rotation given aren't read. */
+int Cobjet::SetLods(Vector3 *pos, SVector *rot, int count, ...) {
+  int ok = 0;
   int i;
   int j;
-  int k;
+  int end;
 
   m_matp = 0;
-  if (AllocLods(n)) {
+  if (AllocLods(count)) {
     if (m_lods) {
       va_list ap;
 
-      va_start(ap, n);
-      for (i = 0; i < n; i++) {
+      va_start(ap, count);
+      for (i = 0; i < count; i++) {
         m_lods[i] = va_arg(ap, int);
       }
       va_end(ap);
     }
     j = 0;
-    k = n;
-    m_lod = -1;
-  /* the test of j at the top, of m_3D at the bottom: a goto */
+    end = count;
+    m_lod = COBJET_LOD_NONE;
+  /* the test of j at the top, of m_lod at the bottom: a goto */
   top:
-    if (j < k) {
-      if (m_lods[j] != -1) {
+    if (j < end) {
+      if (m_lods[j] != COBJET_LOD_NONE) {
         m_lod = j;
       }
       j++;
-      if (m_lod == -1) {
+      if (m_lod == COBJET_LOD_NONE) {
         goto top;
       }
     }
-    r = 1;
+    ok = 1;
   }
-  return r;
+  return ok;
 }
 
 /* Points the object at a matrix; FLAG_SHARED_MATRIX when it isn't its own. */
-void Cobjet::SetMatrix(Matrix *m, int own) {
+void Cobjet::SetMatrix(Matrix *matrix, int own) {
   if (own) {
     m_flags &= ~FLAG_SHARED_MATRIX;
   } else {
     m_flags |= FLAG_SHARED_MATRIX;
   }
-  m_matp = m;
-}
-
-static inline void AxisRotX(Matrix *m, SVector *a, int ang) {
-  a->vx = ang;
-  a->vy = 0;
-  a->vz = 0;
-  m->Rotation(a);
-  m->t[0] = m->t[1] = m->t[2] = 0;
-}
-
-static inline void AxisRotY(Matrix *m, SVector *a, int ang) {
-  a->vy = ang;
-  a->vx = 0;
-  a->vz = 0;
-  m->Rotation(a);
-  m->t[0] = m->t[1] = m->t[2] = 0;
-}
-
-static inline void AxisRotZ(Matrix *m, SVector *a, int ang) {
-  a->vz = ang;
-  a->vx = 0;
-  a->vy = 0;
-  m->Rotation(a);
-  m->t[0] = m->t[1] = m->t[2] = 0;
+  m_matp = matrix;
 }
 
 // The rotation, x, then y, then z: its matrices are the inline's locals, so
 // their addresses are computed anew for each call, as the original's
-static inline void RotateXYZ(Cobjet *o, SVector *rot) {
-  Matrix mx;
-  SVector a;
-  Matrix my;
-  Matrix mz;
-  Matrix res;
-  Matrix tmp;
-  Matrix *m;
+static inline void RotateXYZ(Cobjet *object, SVector *rot) {
+  Matrix rotX;
+  SVector angles;
+  Matrix rotY;
+  Matrix rotZ;
+  Matrix result;
+  Matrix partial;
+  Matrix *dest;
 
-  AxisRotX(&mx, &a, rot->vx);
-  AxisRotY(&my, &a, rot->vy);
-  AxisRotZ(&mz, &a, rot->vz);
-  m = o->m_matp;
-  my.Mul(&mx, &tmp);
-  ((Vector3 *)mx.t)->RotateGte((Vector3 *)tmp.t);
-  *tmp.Trans() += *((Vector3 *)my.t);
-  tmp.Mul(&mz, &res);
-  ((Vector3 *)mz.t)->RotateGte((Vector3 *)res.t);
-  *((Vector3 *)res.t) += *tmp.Trans();
-  *m = res;
+  angles.Set(rot->vx, 0, 0);
+  rotX.RotationNoTrans(&angles);
+  angles.Set(0, rot->vy, 0);
+  rotY.RotationNoTrans(&angles);
+  angles.Set(0, 0, rot->vz);
+  rotZ.RotationNoTrans(&angles);
+  dest = object->m_matp;
+  rotY.Mul(&rotX, &partial);
+  ((Vector3 *)rotX.t)->RotateGte((Vector3 *)partial.t);
+  *partial.Trans() += *((Vector3 *)rotY.t);
+  partial.Mul(&rotZ, &result);
+  ((Vector3 *)rotZ.t)->RotateGte((Vector3 *)result.t);
+  *((Vector3 *)result.t) += *partial.Trans();
+  *dest = result;
 }
 
 /* Sets the object's rotation (x, then y, then z) and position; with no
  * position it keeps its own. */
 void Cobjet::SetRotationXYZ(SVector *rot, Vector3 *pos) {
-  Vector3 cur;
+  Vector3 position;
 
   if (!m_matp) {
     UseOwnMatrix();
   }
   if (!pos) {
-    GetPosition(&cur);
+    GetPosition(&position);
   }
   if (rot) {
     RotateXYZ(this, rot);
@@ -214,42 +193,45 @@ void Cobjet::SetRotationXYZ(SVector *rot, Vector3 *pos) {
   if (pos) {
     m_matp->SetTrans(*pos);
   } else if (rot) {
-    m_matp->SetTrans(cur);
+    m_matp->SetTrans(position);
   }
 }
 
 // The rotation, x, then z, then y
-static inline void RotateXZY(Cobjet *o, SVector *rot) {
-  Matrix mx;
-  SVector a;
-  Matrix my;
-  Matrix mz;
-  Matrix res;
-  Matrix tmp;
-  Matrix *m;
+static inline void RotateXZY(Cobjet *object, SVector *rot) {
+  Matrix rotX;
+  SVector angles;
+  Matrix rotY;
+  Matrix rotZ;
+  Matrix result;
+  Matrix partial;
+  Matrix *dest;
 
-  AxisRotX(&mx, &a, rot->vx);
-  AxisRotY(&my, &a, rot->vy);
-  AxisRotZ(&mz, &a, rot->vz);
-  m = o->m_matp;
-  mz.Mul(&mx, &tmp);
-  ((Vector3 *)mx.t)->RotateGte((Vector3 *)tmp.t);
-  *tmp.Trans() += *((Vector3 *)mz.t);
-  tmp.Mul(&my, &res);
-  ((Vector3 *)my.t)->RotateGte((Vector3 *)res.t);
-  *((Vector3 *)res.t) += *tmp.Trans();
-  *m = res;
+  angles.Set(rot->vx, 0, 0);
+  rotX.RotationNoTrans(&angles);
+  angles.Set(0, rot->vy, 0);
+  rotY.RotationNoTrans(&angles);
+  angles.Set(0, 0, rot->vz);
+  rotZ.RotationNoTrans(&angles);
+  dest = object->m_matp;
+  rotZ.Mul(&rotX, &partial);
+  ((Vector3 *)rotX.t)->RotateGte((Vector3 *)partial.t);
+  *partial.Trans() += *((Vector3 *)rotZ.t);
+  partial.Mul(&rotY, &result);
+  ((Vector3 *)rotY.t)->RotateGte((Vector3 *)result.t);
+  *((Vector3 *)result.t) += *partial.Trans();
+  *dest = result;
 }
 
 /* As Cobjet::SetRotationXYZ, the rotation in the order x, z, y. */
 void Cobjet::SetRotationXZY(SVector *rot, Vector3 *pos) {
-  Vector3 cur;
+  Vector3 position;
 
   if (!m_matp) {
     UseOwnMatrix();
   }
   if (!pos) {
-    GetPosition(&cur);
+    GetPosition(&position);
   }
   if (rot) {
     RotateXZY(this, rot);
@@ -257,43 +239,46 @@ void Cobjet::SetRotationXZY(SVector *rot, Vector3 *pos) {
   if (pos) {
     m_matp->SetTrans(*pos);
   } else if (rot) {
-    m_matp->SetTrans(cur);
+    m_matp->SetTrans(position);
   }
 }
 
-// The rotation, z then y then x, into the caller's mx: a parameter, so its
+// The rotation, z then y then x, into the caller's rotX: a parameter, so its
 // address stays in a saved register as the original's
-static inline void RotateZYX(Cobjet *o, SVector *rot, Matrix *mx) {
-  SVector a;
-  Matrix my;
-  Matrix mz;
-  Matrix res;
-  Matrix tmp;
-  Matrix *m;
+static inline void RotateZYX(Cobjet *object, SVector *rot, Matrix *rotX) {
+  SVector angles;
+  Matrix rotY;
+  Matrix rotZ;
+  Matrix result;
+  Matrix partial;
+  Matrix *dest;
 
-  AxisRotX(mx, &a, rot->vx);
-  AxisRotY(&my, &a, rot->vy);
-  AxisRotZ(&mz, &a, rot->vz);
-  m = o->m_matp;
-  my.Mul(&mz, &tmp);
-  ((Vector3 *)mz.t)->RotateGte((Vector3 *)tmp.t);
-  *tmp.Trans() += *((Vector3 *)my.t);
-  tmp.Mul(mx, &res);
-  ((Vector3 *)mx->t)->RotateGte((Vector3 *)res.t);
-  *((Vector3 *)res.t) += *tmp.Trans();
-  *m = res;
+  angles.Set(rot->vx, 0, 0);
+  rotX->RotationNoTrans(&angles);
+  angles.Set(0, rot->vy, 0);
+  rotY.RotationNoTrans(&angles);
+  angles.Set(0, 0, rot->vz);
+  rotZ.RotationNoTrans(&angles);
+  dest = object->m_matp;
+  rotY.Mul(&rotZ, &partial);
+  ((Vector3 *)rotZ.t)->RotateGte((Vector3 *)partial.t);
+  *partial.Trans() += *((Vector3 *)rotY.t);
+  partial.Mul(rotX, &result);
+  ((Vector3 *)rotX->t)->RotateGte((Vector3 *)result.t);
+  *((Vector3 *)result.t) += *partial.Trans();
+  *dest = result;
 }
 
 /* Sets the object's rotation (in the order z, y, x) and, if given, its
  * position. */
 void Cobjet::SetRotationZYX(SVector *rot, Vector3 *pos) {
-  Matrix mx;
+  Matrix rotX;
 
   if (!m_matp) {
     UseOwnMatrix();
   }
   if (rot) {
-    RotateZYX(this, rot, &mx);
+    RotateZYX(this, rot, &rotX);
   }
   if (pos) {
     m_matp->SetTrans(*pos);
@@ -315,8 +300,8 @@ void Cobjet::UseOwnMatrix() {
 }
 
 /* The object's position (its matrix's translation). The two identical
- * arms (merged again by the jump pass) put `o` in a register of its own,
- * as the original's copy to $a2 shows; written once, `o` stays in $a0. */
+ * arms (merged again by the jump pass) put `this` in a register of its own,
+ * as the original's copy to $a2 shows; written once, `this` stays in $a0. */
 void Cobjet::GetPosition(Vector3 *out) {
   if (m_matp) {
     out->vx = m_matp->t[0];
@@ -332,12 +317,12 @@ void Cobjet::GetPosition(Vector3 *out) {
 /* The object's angles, from the cache or its matrix. */
 void Cobjet::GetAngles(SVector *out) {
   if (!CobjetAngles::Cached(this, out)) {
-    SVector b;
-    SVector a;
+    SVector copy;
+    SVector angles;
 
-    m_matp->AnglesYXZ(&a);
-    b = a;
-    *out = b;
+    m_matp->AnglesYXZ(&angles);
+    copy = angles;
+    *out = copy;
   }
 }
 
@@ -346,31 +331,31 @@ void Cobjet::GetAngles(SVector *out) {
  * element types' empty constructors are GCC's static initializer, the file's
  * last function before the synthesized destructors: the cache's angles, a
  * common symbol under -fconserve-space (Makefile), counted by their sentry
- * (__sngCobjetAngles), then the stack's 32. */
-CobjetAngles gCobjetAngles[10];
-static CobjetStackMatrix gCobjetMatrixStack[32];
-Cobjet *gCobjetAngleObjectList[10];
+ * (__sngCobjetAngles), then the stack's. */
+CobjetAngles gCobjetAngles[COBJET_ANGLE_CACHE_SIZE];
+static CobjetStackMatrix gCobjetMatrixStack[COBJET_MATRIX_STACK_DEPTH];
+Cobjet *gCobjetAngleObjectList[COBJET_ANGLE_CACHE_SIZE];
 
 /* Empties the angle cache. */
 void CobjetAngles::Clear() {
   int i;
 
-  for (i = 9; i >= 0; i--) {
+  for (i = COBJET_ANGLE_CACHE_SIZE - 1; i >= 0; i--) {
     gCobjetAngleObjectList[i] = 0;
   }
   gCobjetAngleLast = -1;
 }
 
 /* Caches an object's angles, over the oldest entry. */
-void CobjetAngles::Cache(Cobjet *o, SVector *v) {
-  Cobjet **p;
+void CobjetAngles::Cache(Cobjet *object, SVector *angles) {
+  Cobjet **slot;
 
-  if (++gCobjetAngleLast >= 10) {
+  if (++gCobjetAngleLast >= COBJET_ANGLE_CACHE_SIZE) {
     gCobjetAngleLast = 0;
   }
-  p = &gCobjetAngleObjectList[gCobjetAngleLast];
-  gCobjetAngles[gCobjetAngleLast] = *v;
-  *p = o;
+  slot = &gCobjetAngleObjectList[gCobjetAngleLast];
+  gCobjetAngles[gCobjetAngleLast] = *angles;
+  *slot = object;
 }
 
 /* The angle cache's last entry and the matrix stack's depth, the file's .data
@@ -381,25 +366,25 @@ int gCobjetUnusedWord = 0x5F6D;
 int gCobjetMatrixDepth = -1;
 
 /* An object's angles from the cache, newest first; 0 if not there. */
-int CobjetAngles::Cached(Cobjet *o, SVector *out) {
+int CobjetAngles::Cached(Cobjet *object, SVector *out) {
   int i = gCobjetAngleLast;
   int start = i;
 
   if (i >= 0) {
     do {
-      if (gCobjetAngleObjectList[i] == o) {
+      if (gCobjetAngleObjectList[i] == object) {
         *out = gCobjetAngles[i];
         return 1;
       }
       if (--i < 0) {
-        i = 9;
+        i = COBJET_ANGLE_CACHE_SIZE - 1;
       }
     } while (i != start);
   }
   return 0;
 }
 
-void Cobjet::SetAngles(SVector *v) {}
+void Cobjet::SetAngles(SVector *angles) {}
 
 void Cobjet::RotateX(int angle) {}
 
@@ -407,45 +392,44 @@ void Cobjet::RotateY(int angle) {}
 
 void Cobjet::RotateZ(int angle) {}
 
-/* Sets m_44 on the object and, unless already set, its subtree. */
-void Cobjet::SetTop(int v, int force) {
-  if (force || m_top == -1) {
-    m_top = v;
+/* Sets m_top on the object and, unless already set, its subtree. */
+void Cobjet::SetTop(int top, int force) {
+  if (force || m_top == TOP_UNKNOWN) {
+    m_top = top;
     if (m_tree) {
       if (m_tree->m_first) {
-        m_tree->m_first->SetTop(0, 1);
+        m_tree->m_first->SetTop(TOP_CHILD, 1);
       }
       if (m_tree->m_next) {
-        m_tree->m_next->SetTop(0, 1);
+        m_tree->m_next->SetTop(TOP_CHILD, 1);
       }
     }
   }
 }
 
-/* How many objects follow this one along m_40->m_next. */
+/* How many objects follow this one along m_tree->m_next. */
 int Cobjet::CountNext() {
-  int n = 0;
-  Cobjet *p = m_tree ? m_tree->m_next : 0;
+  int count = 0;
+  Cobjet *next = m_tree ? m_tree->m_next : 0;
 
-  while (p) {
-    n++;
-    p = p->m_tree ? p->m_tree->m_next : 0;
+  while (next) {
+    count++;
+    next = next->m_tree ? next->m_tree->m_next : 0;
   }
-  return n;
+  return count;
 }
 
 /* The level of detail for a point: its distance to the camera, scaled
  * (0 to 3). */
-static inline int CameraLod(Vector3 *pos) {
-  Camera *c = gCamera;
-  CameraLens *l;
-  int x, y, z, m, lod;
+inline int Camera::Lod(Vector3 *pos) {
+  CameraLens *lens;
+  int x, y, z, largest, lod;
 
-  Vector3 d = *pos - c->m_pos;
-  l = c->m_lens;
-  x = d.vx;
-  y = d.vy;
-  z = d.vz;
+  Vector3 offset = *pos - m_pos;
+  lens = m_lens;
+  x = offset.vx;
+  y = offset.vy;
+  z = offset.vz;
   if (x < 0) {
     x = -x;
   }
@@ -455,15 +439,15 @@ static inline int CameraLod(Vector3 *pos) {
   if (z < 0) {
     z = -z;
   }
-  m = x;
-  if (m < y) {
-    m = y;
+  largest = x;
+  if (largest < y) {
+    largest = y;
   }
-  if (m < z) {
-    m = z;
+  if (largest < z) {
+    largest = z;
   }
-  lod = (((m * 2 + x + y + z) * l->m_lodScale) >> 8) * 4 /
-        ((l->m_curFar << 12) * 3);
+  lod = (((largest * 2 + x + y + z) * lens->m_lodScale) >> 8) * 4 /
+        ((lens->m_curFar << 12) * 3);
   if ((u32)lod > 3) {
     lod = 3;
   }
@@ -472,14 +456,14 @@ static inline int CameraLod(Vector3 *pos) {
 
 /* Draws the object's model, its level of detail chosen by its distance to
  * the camera. */
-void CobjetModel::DrawModel(Matrix *m) {
+void CobjetModel::DrawModel(Matrix *matrix) {
   Vector3 pos;
-  int d;
+  int distanceLod;
   int lod;
 
   pos = *(Vector3 *)m_matp->t;
-  d = m_lodCount >= 2 ? CameraLod(&pos) : 0;
-  lod = d;
+  distanceLod = m_lodCount >= 2 ? gCamera->Lod(&pos) : 0;
+  lod = distanceLod;
   if (lod >= m_lodCount) {
     lod = m_lodCount - 1;
   }
@@ -490,9 +474,9 @@ void CobjetModel::DrawModel(Matrix *m) {
 
     if (m_flags & FLAG_ENV_MAPPED) {
       gEnvMap.m_texture = (VrmTexture *)m_texture;
-      gEnvMap.m_index = -1;
+      gEnvMap.m_index = -1; // not one of Vrm::s_table's
     }
-    model->Draw(m);
+    model->Draw(matrix);
   }
 }
 
@@ -504,55 +488,55 @@ void CobjetModel::DrawModel(Matrix *m) {
  * a variable of its own puts the lens in $v0. */
 /* Projects the point at the matrix's position and, if the triangle
  * around it faces the camera, draws the object's prim there. */
-void CobjetModel::DrawPrim(Matrix *m) {
-  Camera *c = gCamera;
-  Matrix rot;
-  Matrix *rp = &rot;
-  long d[3];
-  long *a;
-  long *b;
-  CameraLens *l;
+void CobjetModel::DrawPrim(Matrix *matrix) {
+  Camera *camera = gCamera;
+  Matrix toView;
+  Matrix *toViewRef = &toView;
+  long offset[3];
+  long *objectPos;
+  long *cameraPos;
+  CameraLens *lens;
   CobjetText *prim;
   int page;
   int zsf3, zsf4;
   int tx, ty, tz;
-  int flag;
-  int opz;
-  int sxy;
+  int gteFlags;
+  int facing;
+  int screenXY;
 
-  c->m_view.Mul(m, rp);
+  camera->m_view.Mul(matrix, toViewRef);
   {
-    long x = m->t[0];
+    long x = matrix->t[0];
 
-    a = m->t;
-    x -= c->m_view.t[0];
-    b = c->m_view.t;
+    objectPos = matrix->t;
+    x -= camera->m_view.t[0];
+    cameraPos = camera->m_view.t;
     {
-      long y = a[1];
-      long z = a[2];
+      long y = objectPos[1];
+      long z = objectPos[2];
 
-      y -= b[1];
-      z -= b[2];
-      d[0] = x;
-      d[1] = y;
-      d[2] = z;
+      y -= cameraPos[1];
+      z -= cameraPos[2];
+      offset[0] = x;
+      offset[1] = y;
+      offset[2] = z;
     }
   }
-  ((Vector3 *)d)->RotateGte((Vector3 *)rot.t);
-  l = gCamera->m_lens;
+  ((Vector3 *)offset)->RotateGte((Vector3 *)toView.t);
+  lens = gCamera->m_lens;
   {
-    int num = l->m_otLength << 16;
-    int h = l->m_curFar << 14;
+    int numerator = lens->m_otLength << 16;
+    int halfFar = lens->m_curFar << 14;
 
-    zsf3 = num / ((l->m_curFar << 15) + h);
-    zsf4 = num / (l->m_curFar << 16);
+    zsf3 = numerator / ((lens->m_curFar << 15) + halfFar);
+    zsf4 = numerator / (lens->m_curFar << 16);
   }
   GTE_CTC2(zsf3, 29);
   GTE_CTC2(zsf4, 30);
-  tx = rot.t[0] >> 2;
-  ty = rot.t[1] >> 2;
-  tz = rot.t[2] >> 2;
-  GTE_SET_ROT(rp);
+  tx = toView.t[0] >> 2;
+  ty = toView.t[1] >> 2;
+  tz = toView.t[2] >> 2;
+  GTE_SET_ROT(toViewRef);
   GTE_CTC2(tx, 5);
   GTE_CTC2(ty, 6);
   GTE_CTC2(tz, 7);
@@ -561,6 +545,8 @@ void CobjetModel::DrawPrim(Matrix *m) {
   if (m_texture) {
     page = m_texture ? m_texture : prim->m_colour;
   }
+  // a triangle about the origin, (-256, -256), (0, 256), (256, 0), its
+  // facing (NCLIP) the prim's
   GTE_MTC2(0xFF00FF00, 0);
   GTE_MTC2(0, 1);
   GTE_MTC2(0x1000000, 2);
@@ -568,56 +554,58 @@ void CobjetModel::DrawPrim(Matrix *m) {
   GTE_MTC2(0x100, 4);
   GTE_MTC2(0, 5);
   GTE_RTPT();
-  GTE_CFC2(flag, 31);
+  GTE_CFC2(gteFlags, 31);
   GTE_NCLIP();
-  GTE_MFC2(opz, 24);
-  if (opz > 0) {
+  GTE_MFC2(facing, 24);
+  if (facing > 0) {
     GTE_MTC2(0, 0);
     GTE_MTC2(0, 1);
     GTE_RTPS();
-    GTE_MFC2(sxy, 14);
+    GTE_MFC2(screenXY, 14);
     if ((m_prim->m_flags & CobjetText::KIND_MASK) == CobjetText::KIND_LETTERS) {
-      m_prim->DrawLetters(page, (short)sxy, sxy >> 16);
+      m_prim->DrawLetters(page, (short)screenXY, screenXY >> 16);
     } else {
-      m_prim->DrawItem(page, (short)sxy, sxy >> 16);
+      m_prim->DrawItem(page, (short)screenXY, screenXY >> 16);
     }
   }
 }
 
-// out = m0 * m1, translation included, through a local
-static inline void CompMatrixInto(Matrix *m0, Matrix *m1, Matrix *out) {
-  Matrix tmp;
+// out = this * right, translation included, through a local
+inline void Matrix::ComposeTo(Matrix *right, Matrix *out) {
+  Matrix result;
 
-  m0->Mul(m1, &tmp);
-  ((Vector3 *)m1->t)->RotateGte((Vector3 *)tmp.t);
-  *((Vector3 *)tmp.t) += *((Vector3 *)m0->t);
-  *out = tmp;
+  Mul(right, &result);
+  ((Vector3 *)right->t)->RotateGte((Vector3 *)result.t);
+  *((Vector3 *)result.t) += *((Vector3 *)t);
+  *out = result;
 }
 
-// The object's position seen from the camera, through a vector of its own
-static inline void CameraSpacePos(Vector3 *pos, CobjetModel *o) {
-  Camera *c = gCamera;
-  Vector3 v;
+// matrix's translation seen from the camera (gCamera, read again for its
+// position as the original's), through a vector of its own
+inline void Camera::ViewToWorld(Vector3 *pos, Matrix *matrix) {
+  Camera *camera = gCamera;
+  Vector3 fromCamera;
 
-  c->m_inverse.Rotate((Vector3 *)o->m_matp->t, &v);
-  v += *((Vector3 *)c->m_inverse.t);
-  pos->SetSum(gCamera->m_pos, v);
+  camera->m_inverse.Rotate((Vector3 *)matrix->t, &fromCamera);
+  fromCamera += *((Vector3 *)camera->m_inverse.t);
+  pos->SetSum(gCamera->m_pos, fromCamera);
 }
 
 /* The translation copies field by field through locals (Matrix::SetTrans,
- * Vector3::Set), and the vectors of the draw (tpos at 0x10, v at 0x20) declared
- * once after the matrix, so that the child block's saved matrix and position go
- * above them at 0x30 and 0x50 (docs/matching/issue-3-langimg-chunk02.md) */
+ * Vector3::Set), and the vectors of the draw (translation at 0x10, childPos at
+ * 0x20) declared once after the matrix, so that the child block's saved matrix
+ * and position go above them at 0x30 and 0x50
+ * (docs/matching/issue-3-langimg-chunk02.md) */
 /* Draws an object and its tree: its matrix put on the matrix stack
  * (composed with its parent's, or the camera's for a camera-attached
  * one), the object drawn as its flags say, then its next sibling and its
  * first child. Returns whether it was drawn. */
 int CobjetModel::DrawTree(Matrix *parent, int hidden) {
-  int r = 0;
+  int drawn = 0;
   int flags;
-  Matrix *mat;
-  int draw;
-  int vis;
+  Matrix *matrix;
+  int shown;
+  int hasModel;
 
   gCobjetMatrixDepth++;
   flags = m_flags;
@@ -625,81 +613,83 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
     if (!(flags & FLAG_SHOWN) &&
         (!m_tree || (!m_tree->m_first && !m_tree->m_next))) {
       m_drawn = 1;
-    } else if ((flags & 0x300) == 0x100 || (flags & 0x100000)) {
+    } else if ((flags & (0x100 | FLAG_MOVED)) == 0x100 || (flags & 0x100000)) {
+      // bits 0x100 (unless moved) and 0x100000: their meaning isn't known
       m_drawn = 1;
     }
   }
   if (!m_drawn) {
-    Camera *c;
+    Camera *camera;
 
-    if ((flags & FLAG_ON_CAMERA) && (c = gCamera)) {
-      Matrix *m = m_matp;
+    if ((flags & FLAG_ON_CAMERA) && (camera = gCamera)) {
+      Matrix *own = m_matp;
 
-      mat = &gCobjetMatrixStack[gCobjetMatrixDepth];
-      CompMatrixInto(&c->m_inverse, m, mat);
+      matrix = &gCobjetMatrixStack[gCobjetMatrixDepth];
+      camera->m_inverse.ComposeTo(own, matrix);
       {
         Vector3 pos;
-        Vector3 *pp = &pos;
+        Vector3 *positionRef = &pos;
 
-        CameraSpacePos(pp, this);
+        Camera::ViewToWorld(positionRef, m_matp);
         {
-          long x = pp->vx;
-          long y = pp->vy;
-          long z = pp->vz;
+          long x = positionRef->vx;
+          long y = positionRef->vy;
+          long z = positionRef->vz;
 
-          mat->t[0] = x;
-          mat->t[1] = y;
-          mat->t[2] = z;
+          matrix->t[0] = x;
+          matrix->t[1] = y;
+          matrix->t[2] = z;
         }
       }
-      flags |= 0x12;
+      flags |= FLAG_VISIBLE | FLAG_SHOWN;
     } else {
-      Matrix *m = m_matp;
+      Matrix *own = m_matp;
 
       if (parent) {
-        mat = &gCobjetMatrixStack[gCobjetMatrixDepth];
-        CompMatrixInto(parent, m, mat);
+        matrix = &gCobjetMatrixStack[gCobjetMatrixDepth];
+        parent->ComposeTo(own, matrix);
       } else {
-        mat = m;
+        matrix = own;
       }
     }
-    Vector3 tpos;
-    Vector3 v;
+    Vector3 translation;
+    Vector3 childPos;
 
-    draw = 0;
+    shown = 0;
     if (((flags & (FLAG_VISIBLE | FLAG_SHOWN)) == (FLAG_VISIBLE | FLAG_SHOWN) ||
          (flags & FLAG_ALWAYS_DRAWN)) &&
         !hidden) {
-      draw = 1;
+      shown = 1;
     }
-    vis = 0;
-    if (m_lods && m_lod != -1 && m_lods[m_lod] != -1) {
+    hasModel = 0;
+    if (m_lods && m_lod != COBJET_LOD_NONE &&
+        m_lods[m_lod] != COBJET_LOD_NONE) {
       if (!(flags & FLAG_NO_MODEL)) {
-        vis = 1;
+        hasModel = 1;
       }
     }
-    if (draw) {
-      r = 1;
+    if (shown) {
+      drawn = 1;
       if (flags & FLAG_PRIM) {
-        DrawPrim(mat);
-      } else if (vis) {
+        DrawPrim(matrix);
+      } else if (hasModel) {
         if (flags & FLAG_BILLBOARD) {
           if (flags & FLAG_SPRITE) {
             int lod = m_lodCount > 0 ? 0 : m_lodCount - 1;
 
             m_lod = lod;
-            gModels->m_items[m_lods[lod]]->DrawSprite(mat);
+            gModels->m_items[m_lods[lod]]->DrawSprite(matrix);
           } else if (flags & FLAG_BILLBOARD_UPRIGHT) {
             {
-              long x = mat->t[0];
-              long y = mat->t[1];
-              long z = mat->t[2];
+              long x = matrix->t[0];
+              long y = matrix->t[1];
+              long z = matrix->t[2];
 
-              tpos.vx = x;
-              tpos.vy = y;
-              tpos.vz = z;
+              translation.vx = x;
+              translation.vy = y;
+              translation.vz = z;
             }
-            gCamera->m_billboardY.SetTrans(tpos);
+            gCamera->m_billboardY.SetTrans(translation);
             DrawModel(&gCamera->m_billboardY);
           } else if (flags & FLAG_COPIES) {
             int lod = m_lodCount > 0 ? 0 : m_lodCount - 1;
@@ -708,33 +698,33 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
             gModels->m_items[m_lods[lod]]->DrawCopies(&gCamera->m_billboardY);
           } else {
             {
-              long x = mat->t[0];
-              long y = mat->t[1];
-              long z = mat->t[2];
+              long x = matrix->t[0];
+              long y = matrix->t[1];
+              long z = matrix->t[2];
 
-              tpos.vx = x;
-              tpos.vy = y;
-              tpos.vz = z;
+              translation.vx = x;
+              translation.vy = y;
+              translation.vz = z;
             }
-            gCamera->m_billboard.SetTrans(tpos);
+            gCamera->m_billboard.SetTrans(translation);
             DrawModel(&gCamera->m_billboard);
           }
         } else {
           gModelPalette = m_palette << 24;
-          DrawModel(mat);
+          DrawModel(matrix);
         }
       }
     }
     {
-      long x = mat->t[0];
-      long y = mat->t[1];
-      long z = mat->t[2];
+      long x = matrix->t[0];
+      long y = matrix->t[1];
+      long z = matrix->t[2];
 
-      tpos.vx = x;
-      tpos.vy = y;
-      tpos.vz = z;
+      translation.vx = x;
+      translation.vy = y;
+      translation.vz = z;
     }
-    m_pos.Set(tpos);
+    m_pos.Set(translation);
     if (m_tree) {
       CobjetModel *child;
 
@@ -744,28 +734,29 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
       child = (CobjetModel *)m_tree->m_first;
       if (child) {
         if (flags & FLAG_CHILD_OFFSET) {
-          Matrix save = *child->m_matp;
+          Matrix saved = *child->m_matp;
           Vector3 pos;
-          Cobjet *g;
+          Cobjet *follower;
 
-          if (child->m_tree && (g = child->m_tree->m_next) && g->m_matp) {
+          if (child->m_tree && (follower = child->m_tree->m_next) &&
+              follower->m_matp) {
             pos = child->m_pos;
-            v.SetSum(*(&((CobjetInterface *)this)->m_offset), pos);
-            g->m_matp->SetTrans(v);
+            childPos.SetSum(*(&((CobjetInterface *)this)->m_offset), pos);
+            follower->m_matp->SetTrans(childPos);
           }
           pos = *(Vector3 *)child->m_matp->t;
           *child->m_matp = *m_matp;
           child->m_matp->t[0] = pos.vx;
           child->m_matp->t[1] = pos.vy;
           child->m_matp->t[2] = pos.vz;
-          child->DrawTree(mat, hidden);
+          child->DrawTree(matrix, hidden);
           pos.Set(*((Vector3 *)child->m_matp->t));
-          *child->m_matp = save;
+          *child->m_matp = saved;
           child->m_matp->t[0] = pos.vx;
           child->m_matp->t[1] = pos.vy;
           child->m_matp->t[2] = pos.vz;
         } else {
-          child->DrawTree(mat, hidden);
+          child->DrawTree(matrix, hidden);
         }
       }
     }
@@ -773,70 +764,75 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
     m_flags &= ~FLAG_VISIBLE;
   }
   gCobjetMatrixDepth--;
-  return r;
+  return drawn;
 }
 
 /* Scales the parts that the list's objects of a kind use. */
-void CobjetList::ScaleModels(ModelTable *models, int a, int b, int kind) {
-  s8 used[256];
-  int n;
+void CobjetList::ScaleModels(ModelTable *models, int far, int otLength,
+                             int kind) {
+  s8 used[256]; // by model (memset over the table's count of them)
+  int modelCount;
   int i;
 
   if (!models) {
     return;
   }
-  n = models->m_count;
-  memset(used, 0, n);
+  modelCount = models->m_count;
+  memset(used, 0, modelCount);
   for (i = 0; i < m_count; i++) {
-    Cobjet *o = m_items[i];
+    Cobjet *object = m_items[i];
 
-    // 0x2800D841: FLAG_FLAT, FLAG_PRIM, FLAG_CHILD_OFFSET and bits whose
-    // meaning isn't known
-    if (o && !(o->m_flags & 0x2800D841) &&
-        (o->m_flags & 0xC0000000) == (u32)(kind << Cobjet::KIND_SHIFT) &&
-        o->m_lods) {
+    // and bits 0x800, 0x4000 and 0x20000000, whose meaning isn't known
+    if (object &&
+        !(object->m_flags &
+          (Cobjet::FLAG_FLAT | Cobjet::FLAG_PRIM | 0x800 |
+           Cobjet::FLAG_CHILD_OFFSET | 0x4000 | Cobjet::FLAG_SCENE_CAMERA |
+           Cobjet::FLAG_COPIES | 0x20000000)) &&
+        (object->m_flags & COBJET_KIND_MASK) ==
+            (u32)(kind << Cobjet::KIND_SHIFT) &&
+        object->m_lods) {
       int k;
 
-      for (k = 0; k < o->m_lodCount; k++) {
-        used[o->m_lods[k]] = 1;
+      for (k = 0; k < object->m_lodCount; k++) {
+        used[object->m_lods[k]] = 1;
       }
     }
   }
-  for (i = 0; i < n; i++) {
+  for (i = 0; i < modelCount; i++) {
     if (used[i]) {
-      int v = (models->m_items[i]->m_scale >> 8) * a;
+      int depth = (models->m_items[i]->m_scale >> 8) * far;
 
-      models->m_items[i]->m_zsf3 = (b << 16) / (v * 3);
-      models->m_items[i]->m_zsf4 = (b << 16) / (v * 4);
+      models->m_items[i]->m_zsf3 = (otLength << 16) / (depth * 3);
+      models->m_items[i]->m_zsf4 = (otLength << 16) / (depth * 4);
     }
   }
 }
 
-/* Resets m_44 on the list's objects, then sets it again down their trees
- * (objects with flag 1 left alone). */
+/* Resets m_top on the list's objects, then sets it again down their trees
+ * (FLAG_FLAT objects left alone). */
 void CobjetList::FindTops() {
-  int n;
-  Cobjet **p;
-  Cobjet *o;
+  int left;
+  Cobjet **slot;
+  Cobjet *object;
 
-  n = m_count;
-  p = m_items;
+  left = m_count;
+  slot = m_items;
   do {
-    o = *p;
-    if (o && !(o->m_flags & Cobjet::FLAG_FLAT)) {
-      o->m_top = -1;
+    object = *slot;
+    if (object && !(object->m_flags & Cobjet::FLAG_FLAT)) {
+      object->m_top = Cobjet::TOP_UNKNOWN;
     }
-    p++;
-  } while (--n);
-  n = m_count;
-  p = m_items;
+    slot++;
+  } while (--left);
+  left = m_count;
+  slot = m_items;
   do {
-    o = *p;
-    if (o && !(o->m_flags & Cobjet::FLAG_FLAT)) {
-      o->SetTop(1, 0);
+    object = *slot;
+    if (object && !(object->m_flags & Cobjet::FLAG_FLAT)) {
+      object->SetTop(Cobjet::TOP_ROOT, 0);
     }
-    p++;
-  } while (--n);
+    slot++;
+  } while (--left);
 }
 
 /* chunk_03's head (docs/matching/issue-4-langimg-chunk03.md) */
@@ -844,152 +840,155 @@ void CobjetList::FindTops() {
 /* The subclasses' constructors set the vtable pointer (Cobjet + 0x50)
  * themselves (cobjet.h). */
 
-static inline Cobjet *Next(Cobjet *o) {
-  return o->m_tree ? o->m_tree->m_next : 0;
+static inline Cobjet *Next(Cobjet *object) {
+  return object->m_tree ? object->m_tree->m_next : 0;
 }
 
-static inline Cobjet *First(Cobjet *o) {
-  return o->m_tree ? o->m_tree->m_first : 0;
+static inline Cobjet *First(Cobjet *object) {
+  return object->m_tree ? object->m_tree->m_first : 0;
 }
 
-/* Draws the list's objects from start on, n of them: their drawn flags
+/* Draws the list's objects from start on, count of them: their drawn flags
  * cleared first, then each top object's tree. */
-void CobjetList::Draw(int start, int n) {
-  Cobjet **p;
-  Cobjet *o;
+void CobjetList::Draw(int start, int count) {
+  Cobjet **slot;
+  Cobjet *object;
   int i;
 
   gModelInScratch = 0;
-  if (n > 0) {
-    i = n;
-    p = m_items + start;
+  if (count > 0) {
+    i = count;
+    slot = m_items + start;
     do {
-      o = *p;
-      if (o && !(o->m_flags & Cobjet::FLAG_FLAT)) {
-        o->m_drawn = 0;
+      object = *slot;
+      if (object && !(object->m_flags & Cobjet::FLAG_FLAT)) {
+        object->m_drawn = 0;
       }
-      p++;
+      slot++;
     } while (--i);
-    i = n;
-    p = m_items + start;
+    i = count;
+    slot = m_items + start;
     do {
-      o = *p;
-      if (o && o->m_top && !(o->m_flags & Cobjet::FLAG_FLAT)) {
-        if (((CobjetModel *)o)->DrawTree(0, 0)) {
+      object = *slot;
+      if (object && object->m_top && !(object->m_flags & Cobjet::FLAG_FLAT)) {
+        if (((CobjetModel *)object)->DrawTree(0, 0)) {
           m_drawn++;
         }
       }
-      p++;
+      slot++;
     } while (--i);
   }
 }
 
-/* Makes room for n part numbers. */
-int Cobjet::AllocLods(int n) {
-  int r = 0;
+/* Makes room for count part numbers. */
+int Cobjet::AllocLods(int count) {
+  int ok = 0;
 
-  if (n > 0) {
+  if (count > 0) {
     if (m_lods) {
       delete[] m_lods;
       m_lods = 0;
     }
-    r = (m_lods = new short[n]) != 0;
-    m_lodCount = n;
+    ok = (m_lods = new short[count]) != 0;
+    m_lodCount = count;
     m_lod = 0;
   }
-  return r;
+  return ok;
 }
 
 /* The model of the object's current part, or 0. */
 Model *Cobjet::GetModel() {
-  Model *r = 0;
+  Model *model = 0;
 
   if (m_lodCount > 0) {
-    r = gModels->m_items[m_lods[m_lod]];
+    model = gModels->m_items[m_lods[m_lod]];
   }
-  return r;
+  return model;
 }
 
-/* Sets m_3F, through SceneSounds::StopFor and SceneSounds::StartFor; -1 clears
- * it. */
-void Cobjet::SetSound(int v) {
-  if (v == -1) {
-    if (m_sound != v) {
+/* Sets m_sound, through SceneSounds::StopFor and SceneSounds::StartFor;
+ * COBJET_SOUND_NONE clears it. */
+void Cobjet::SetSound(int sound) {
+  if (sound == COBJET_SOUND_NONE) {
+    if (m_sound != sound) {
       SceneSounds::StopFor(this);
     }
-  } else if (m_sound != v) {
-    if (m_sound != -1) {
+  } else if (m_sound != sound) {
+    if (m_sound != COBJET_SOUND_NONE) {
       SceneSounds::StopFor(this);
     }
-    m_sound = v;
+    m_sound = sound;
     SceneSounds::StartFor(this);
   }
 }
 
 void Cobjet::StartSound() { SetSound(m_startSound); }
 
-/* Clears m_2C on the object's linked entries with that id (-1: all). */
-void Cobjet::StopAnims(int id) {
-  CobjetLink *l;
+/* Stops the object's animations of that kind (CanimBase::KIND_ANY: all), their
+ * m_nextKey cleared. */
+void Cobjet::StopAnims(int kind) {
+  CobjetLink *link;
 
-  for (l = m_links; l; l = l->m_next) {
-    CanimBase *e = gCobjetAnims->m_items[l->m_index];
+  for (link = m_links; link; link = link->m_next) {
+    CanimBase *anim = gCobjetAnims->m_items[link->m_index];
 
-    if (e && (id == -1 || e->m_id == id)) {
-      e->m_nextKey = 0;
+    if (anim && (kind == CanimBase::KIND_ANY || anim->m_id == kind)) {
+      anim->m_nextKey = 0;
     }
   }
 }
 
-/* Restarts the object's linked entries with that id (-1: all). */
-void Cobjet::RestartAnims(int id) {
-  CobjetLink *l;
+/* Restarts the object's animations of that kind (CanimBase::KIND_ANY: all). */
+void Cobjet::RestartAnims(int kind) {
+  CobjetLink *link;
 
-  for (l = m_links; l; l = l->m_next) {
-    CanimBase *e = gCobjetAnims->m_items[l->m_index];
+  for (link = m_links; link; link = link->m_next) {
+    CanimBase *anim = gCobjetAnims->m_items[link->m_index];
 
-    if (e && (id == -1 || e->m_id == id)) {
-      e->Seek(0, 0, 0);
-      e->ApplyKey();
-      e->Start(0, 0, 1, -1);
+    if (anim && (kind == CanimBase::KIND_ANY || anim->m_id == kind)) {
+      anim->Seek(0, 0, 0);
+      anim->ApplyKey();
+      anim->Start(0, 0, 1, -1); // its key's time and direction, snapped, now
     }
   }
 }
 
-/* Applies a linked entry to the object once (flags 0xF000 force it, 0xF00
- * holds it back): for types 3 to 5, on an object without a matrix, its
- * position and Cobjet::SetAngles. */
-int Cobjet::ApplyAnim(CanimMove *e) {
-  int r = 0;
-  int ok;
+/* Applies an animation to the object once (SNAP_MASK's bits force it,
+ * HOLD_MASK's hold it back): for CanimMove's kinds, on an object without a
+ * matrix, its position and Cobjet::SetAngles. */
+int Cobjet::ApplyAnim(CanimMove *anim) {
+  int applied = 0;
+  int moved;
   /* A workaround: the frame's 0x20 bytes of locals (docs/decomp.md,
    * "Steering that stays") */
   int unused[8] UNUSED;
 
-  if (!(e->m_flags & 0xF00)) {
+  if (!(anim->m_flags & CanimBase::HOLD_MASK)) {
     gCobjetAnimated = this;
-    if (e->m_flags & 0xF000) {
+    if (anim->m_flags & CanimBase::SNAP_MASK) {
       m_flags |= FLAG_MOVED;
-      ok = 1;
+      moved = 1;
     } else {
-      ok = e->Update();
+      moved = anim->Update();
     }
-    if (ok) {
-      switch (e->m_id) {
+    if (moved) {
+      switch (anim->m_id) {
       case CanimBase::KIND_MOVE:
       case CanimBase::KIND_MOVE_CAMERA:
-      case 5: // another CanimMove kind, none set in this game
+      case CanimBase::KIND_MOVE_UNUSED:
         if (!m_matp) {
-          Vector3 *p = &e->m_pos;
+          Vector3 *pos = &anim->m_pos;
 
-          if ((e->m_path.m_flags << 16) >> 28) { /* bits 12-15, signed */
+          // m_path.m_bits.m_moved (CanimMovePath::MOVED_MASK), signed
+          if ((anim->m_path.m_flags << 16) >> 28) {
             m_flags |= FLAG_MOVED;
-            m_matp->t[0] = p->vx;
-            m_matp->t[1] = p->vy;
-            m_matp->t[2] = p->vz;
+            m_matp->t[0] = pos->vx;
+            m_matp->t[1] = pos->vy;
+            m_matp->t[2] = pos->vz;
           }
-          if (e->m_turnFlags << 8) { /* bits 0-23 */
-            SetAngles(&e->m_ang);
+          // m_turnBits.m_turned (CanimMove::TURNED_MASK)
+          if (anim->m_turnFlags << 8) {
+            SetAngles(&anim->m_ang);
             m_flags |= FLAG_MOVED;
           }
         }
@@ -998,23 +997,23 @@ int Cobjet::ApplyAnim(CanimMove *e) {
         m_flags |= FLAG_MOVED;
         break;
       }
-      e->m_flags &= ~0xF000;
-      r = 1;
+      anim->m_flags &= ~CanimBase::SNAP_MASK;
+      applied = 1;
     }
   }
-  return r;
+  return applied;
 }
 
 /* Puts an object in the list's slot i, the one there removed first. */
-int CobjetList::Set(int i, Cobjet *o) {
-  int r = 0;
+int CobjetList::Set(int i, Cobjet *object) {
+  int ok = 0;
 
   if (m_items && i >= 0 && i < m_count) {
     DeleteAt(i);
-    r = 1;
-    m_items[i] = o;
+    ok = 1;
+    m_items[i] = object;
   }
-  return r;
+  return ok;
 }
 
 /* Deletes the object in the list's slot i. */
@@ -1027,87 +1026,87 @@ void CobjetList::DeleteAt(int i) {
 
 /* The list's object of that name, or 0. */
 Cobjet *CobjetList::Find(const char *name, int len) {
-  Cobjet *r = 0;
+  Cobjet *object = 0;
   int i = FindIndex(name, len);
 
-  if (i != -1) {
-    r = m_items[i];
+  if (i != COBJET_NO_SLOT) {
+    object = m_items[i];
   }
-  return r;
+  return object;
 }
 
 /* The slot of the list's last object of that name (lower-cased, at most
- * len characters; -1: whole), or -1. */
+ * len characters; COBJET_NAME_WHOLE: whole), or COBJET_NO_SLOT. */
 int CobjetList::FindIndex(const char *name, int len) {
-  char buf[32];
-  int r = -1;
+  char lower[32];
+  int found = COBJET_NO_SLOT;
   int count = m_count;
-  int n;
+  int left;
   int i;
-  char *p;
-  u8 c;
-  Cobjet **o;
-  const char *q;
+  char *out;
+  u8 ch;
+  Cobjet **slot;
+  const char *in;
 
   if (name && count > 0) {
-    p = buf;
-    q = name;
-    n = 31;
-    if (len > 0 && n < len) {
-      n = len;
+    out = lower;
+    in = name;
+    left = sizeof(lower) - 1;
+    if (len > 0 && left < len) {
+      left = len;
     }
-    c = *name;
-    *p = c;
+    ch = *name;
+    *out = ch;
     goto lower;
   next:
-    q++;
-    c = *q;
-    if (!*(s8 *)q) {
+    in++;
+    ch = *in;
+    if (!*(s8 *)in) {
       goto end;
     }
-    *p = c;
+    *out = ch;
   lower:
-    if (c >= 'A' && c <= 'Z') {
-      *p = c + 0x20;
+    if (ch >= 'A' && ch <= 'Z') {
+      *out = ch + ('a' - 'A');
     }
-    p++;
-    if (--n > 0) {
+    out++;
+    if (--left > 0) {
       goto next;
     }
   end:
     i = count - 1;
-    *p = 0;
-    o = &m_items[i];
-    if (o) {
-      if (len != -1) {
+    *out = 0;
+    slot = &m_items[i];
+    if (slot) {
+      if (len != COBJET_NAME_WHOLE) {
         do {
-          if (*o && (*o)->Equals(buf, len, 1)) {
-            r = i;
+          if (*slot && (*slot)->Equals(lower, len, 1)) {
+            found = i;
             break;
           }
           i--;
-          o--;
+          slot--;
         } while (i >= 0);
       } else {
         do {
-          if (*o && (*o)->Equals(buf, 0x20, 1)) {
-            r = i;
+          if (*slot && (*slot)->Equals(lower, sizeof(lower), 1)) {
+            found = i;
             break;
           }
           i--;
-          o--;
+          slot--;
         } while (i >= 0);
       }
     }
   }
-  return r;
+  return found;
 }
 
 /* The list's first free slot, or -1: a for (;;) whose test and continue
  * loop.c leaves unrotated (a while (i < m_count) is rotated, the original
  * isn't), the -1 hoisted into a register of its own. */
 int CobjetList::FreeSlot() {
-  int r = -1;
+  int slot = COBJET_NO_SLOT;
 
   if (m_items) {
     int i = 0;
@@ -1115,35 +1114,35 @@ int CobjetList::FreeSlot() {
     for (;;) {
       if (i < m_count) {
         if (!m_items[i]) {
-          r = i;
+          slot = i;
         }
         i++;
-        if (r == -1) {
+        if (slot == COBJET_NO_SLOT) {
           continue;
         }
       }
       break;
     }
   }
-  return r;
+  return slot;
 }
 
 /* The list's object whose tree has child first or next
  * (CobjetList::FindParentIndex). */
 Cobjet *CobjetList::FindParent(Cobjet *child, int *first) {
   int i = FindParentIndex(child, first);
-  Cobjet *r = 0;
+  Cobjet *parent = 0;
 
   if (i >= 0) {
-    r = m_items[i];
+    parent = m_items[i];
   }
-  return r;
+  return parent;
 }
 
 /* The slot of the list's object whose tree has child as its first child
  * (*first = 1) or next sibling (*first = 0), or -1. */
 int CobjetList::FindParentIndex(Cobjet *child, int *first) {
-  int r = -1;
+  int slot = COBJET_NO_SLOT;
   int i;
 
   *first = 1;
@@ -1153,27 +1152,27 @@ int CobjetList::FindParentIndex(Cobjet *child, int *first) {
 
     i = 0;
     one = 1;
-    none = -1;
+    none = COBJET_NO_SLOT;
   top:
     if (i < m_count) {
-      Cobjet *o = m_items[i];
+      Cobjet *object = m_items[i];
 
-      if (o && o->m_tree) {
-        if (o->m_tree->m_first == child) {
-          r = i;
+      if (object && object->m_tree) {
+        if (object->m_tree->m_first == child) {
+          slot = i;
           *first = one;
-        } else if (o->m_tree->m_next == child) {
-          r = i;
+        } else if (object->m_tree->m_next == child) {
+          slot = i;
           *first = 0;
         }
       }
       i++;
-      if (r == none) {
+      if (slot == none) {
         goto top;
       }
     }
   }
-  return r;
+  return slot;
 }
 
 /* CobjetCameraMotion's constructor: no target. */
@@ -1184,14 +1183,14 @@ CobjetLightMotion::CobjetLightMotion() { m_unused54 = -1; }
 
 /* CobjetInterface's constructor: a tree of its own. */
 CobjetInterface::CobjetInterface() {
-  CobjetTree *t;
+  CobjetTree *tree;
 
   m_ownTree.m_first = 0;
   m_ownTree.m_next = 0;
-  t = new CobjetTree;
-  t->m_first = 0;
-  t->m_next = 0;
-  m_tree = t;
+  tree = new CobjetTree;
+  tree->m_first = 0;
+  tree->m_next = 0;
+  m_tree = tree;
   m_following = 0;
   m_after = 0;
   m_isFirst = 0;
@@ -1205,18 +1204,18 @@ CobjetInterface::~CobjetInterface() {
   }
 }
 
-/* Puts g in the list's tree in front of c: g takes c's place and c
- * becomes g's first child. */
-void CobjetList::InsertInterface(CobjetInterface *g, Cobjet *c) {
+/* Puts iface in the list's tree in front of object: iface takes object's
+ * place and object becomes its first child. */
+void CobjetList::InsertInterface(CobjetInterface *iface, Cobjet *object) {
   int first;
   Cobjet *parent;
   Cobjet *last;
   Cobjet *prev;
-  int n;
+  int followers;
 
-  if (g && c) {
-    parent = FindParent(c, &first);
-    last = c;
+  if (iface && object) {
+    parent = FindParent(object, &first);
+    last = object;
     prev = parent;
     if (first) {
       prev = 0;
@@ -1226,99 +1225,100 @@ void CobjetList::InsertInterface(CobjetInterface *g, Cobjet *c) {
       last = Next(last);
     }
     if (!last->m_tree) {
-      last->m_tree = &g->m_ownTree;
+      last->m_tree = &iface->m_ownTree;
     }
     if (first) {
-      n = c->CountNext();
-      if (n >= 2) {
+      followers = object->CountNext();
+      if (followers >= 2) {
         if (parent) {
           parent->m_tree->m_first = last;
         }
-        last->m_tree->m_next = Next(c);
-        prev->m_tree->m_next = g;
-        c->m_tree->m_next = First(g);
-        g->m_tree->m_first = c;
-        g->m_after = prev;
-        g->m_isFirst = 0;
-      } else if (n == 1) {
+        last->m_tree->m_next = Next(object);
+        prev->m_tree->m_next = iface;
+        object->m_tree->m_next = First(iface);
+        iface->m_tree->m_first = object;
+        iface->m_after = prev;
+        iface->m_isFirst = 0;
+      } else if (followers == 1) {
         if (parent) {
           parent->m_tree->m_first = last;
         }
-        last->m_tree->m_next = g;
-        c->m_tree->m_next = First(g);
-        g->m_tree->m_first = c;
-        g->m_after = last;
-        g->m_isFirst = 0;
+        last->m_tree->m_next = iface;
+        object->m_tree->m_next = First(iface);
+        iface->m_tree->m_first = object;
+        iface->m_after = last;
+        iface->m_isFirst = 0;
       } else {
         if (parent) {
-          parent->m_tree->m_first = g;
+          parent->m_tree->m_first = iface;
         }
-        c->m_tree->m_next = g->m_following;
-        g->m_tree->m_first = c;
-        g->m_after = parent;
-        g->m_isFirst = 1;
+        object->m_tree->m_next = iface->m_following;
+        iface->m_tree->m_first = object;
+        iface->m_after = parent;
+        iface->m_isFirst = 1;
       }
     } else {
-      g->m_isFirst = 0;
+      iface->m_isFirst = 0;
       if (parent) {
         parent->m_tree->m_next = last;
       }
-      if (c == prev) {
-        last->m_tree->m_next = g;
-        g->m_after = last;
+      if (object == prev) {
+        last->m_tree->m_next = iface;
+        iface->m_after = last;
       } else {
-        last->m_tree->m_next = Next(c);
-        prev->m_tree->m_next = g;
-        g->m_after = prev;
+        last->m_tree->m_next = Next(object);
+        prev->m_tree->m_next = iface;
+        iface->m_after = prev;
       }
-      g->m_tree->m_first = c;
-      c->m_tree->m_next = g->m_following;
+      iface->m_tree->m_first = object;
+      object->m_tree->m_next = iface->m_following;
     }
   }
   FindTops();
 }
 
 /* Next, computed into a local first */
-static inline Cobjet *NextOf(Cobjet *o) {
-  Cobjet *n = 0;
+static inline Cobjet *NextOf(Cobjet *object) {
+  Cobjet *next = 0;
 
-  if (o->m_tree) {
-    n = o->m_tree->m_next;
+  if (object->m_tree) {
+    next = object->m_tree->m_next;
   }
-  return n;
+  return next;
 }
 
-/* Takes g out of the list's tree again (CobjetList::InsertInterface's undo). */
-void CobjetList::RemoveInterface(CobjetInterface *g) {
-  Cobjet *o;
+/* Takes iface out of the list's tree again (CobjetList::InsertInterface's
+ * undo). */
+void CobjetList::RemoveInterface(CobjetInterface *iface) {
+  Cobjet *object;
   Cobjet *next;
   int found;
 
-  if (g) {
-    if (g->m_after) {
-      if (g->m_isFirst) {
-        Cobjet *c = g->m_tree->m_first;
+  if (iface) {
+    if (iface->m_after) {
+      if (iface->m_isFirst) {
+        Cobjet *first = iface->m_tree->m_first;
 
-        c->m_tree->m_next = 0;
-        g->m_after->m_tree->m_first = c;
+        first->m_tree->m_next = 0;
+        iface->m_after->m_tree->m_first = first;
       } else {
-        g->m_after->m_tree->m_next = g->m_tree->m_first;
+        iface->m_after->m_tree->m_next = iface->m_tree->m_first;
       }
     }
-    o = g->m_tree->m_first;
-    if (o) {
-      next = NextOf(o);
+    object = iface->m_tree->m_first;
+    if (object) {
+      next = NextOf(object);
       found = 0;
-      if (g->m_following && next) {
+      if (iface->m_following && next) {
       loop:
-        if (!o) {
+        if (!object) {
           goto out;
         }
-        if (next == g->m_following) {
+        if (next == iface->m_following) {
           found = 1;
-          o->m_tree->m_next = 0;
+          object->m_tree->m_next = 0;
         } else {
-          o = next;
+          object = next;
           if (next) {
             next = NextOf(next);
           }
@@ -1332,28 +1332,28 @@ void CobjetList::RemoveInterface(CobjetInterface *g) {
       }
     }
   out:
-    g->m_tree->m_first = g->m_following;
-    g->m_after = 0;
+    iface->m_tree->m_first = iface->m_following;
+    iface->m_after = 0;
   }
   FindTops();
 }
 
 /* Sets and clears flags on the list's objects from..to. */
 void CobjetList::SetFlags(int set, int clear, int from, int to) {
-  Cobjet **p = m_items + from;
-  int n;
+  Cobjet **slot = m_items + from;
+  int count;
 
   if (to >= m_count) {
     to = m_count - 1;
   }
-  n = to - from + 1;
-  if (n > 0) {
+  count = to - from + 1;
+  if (count > 0) {
     do {
-      if (*p) {
-        (*p)->m_flags = ((*p)->m_flags | set) & ~clear;
+      if (*slot) {
+        (*slot)->m_flags = ((*slot)->m_flags | set) & ~clear;
       }
-      p++;
-    } while (--n);
+      slot++;
+    } while (--count);
   }
 }
 
@@ -1363,44 +1363,45 @@ void CobjetList::ResolveTextures() {
   int i;
 
   for (i = 0; i < m_count; i++) {
-    int done = 0x20000000;
-    int magic = 0x534B4C42;
+    int resolvedFlag = CobjetText::FLAG_RESOLVED;
+    int blocksTag = VRM_TAG_BLKS;
 
-    Cobjet *o = m_items[i];
+    Cobjet *object = m_items[i];
     CobjetText *prim;
 
-    if (!o) {
+    if (!object) {
       continue;
     }
     /* A workaround: a do { } while (0) around the rest (its continues the
      * for's), for its loop weight on the registers (found by the permuter;
      * docs/decomp.md, "Steering that stays") */
     do {
-      if (o->m_flags & Cobjet::FLAG_FLAT) {
-        if (!(o->m_flags & Cobjet::FLAG_PRIM)) {
+      if (object->m_flags & Cobjet::FLAG_FLAT) {
+        if (!(object->m_flags & Cobjet::FLAG_PRIM)) {
           continue;
         }
-        prim = ((Cobjet2dVFonts *)o)->m_text;
-      } else if (o->m_flags & Cobjet::FLAG_ENV_MAPPED) {
-        VrmChunk *b = Vrm::FindChunk(((CobjetModel *)o)->m_texture);
+        prim = ((Cobjet2dVFonts *)object)->m_text;
+      } else if (object->m_flags & Cobjet::FLAG_ENV_MAPPED) {
+        VrmChunk *chunk = Vrm::FindChunk(((CobjetModel *)object)->m_texture);
 
-        if (b && b->m_tag == magic) {
-          ((CobjetModel *)o)->m_texture = (int)(gVrmData + b->m_offset);
+        if (chunk && chunk->m_tag == blocksTag) {
+          ((CobjetModel *)object)->m_texture =
+              (int)(gVrmData + chunk->m_offset);
         }
         continue;
-      } else if (o->m_flags & Cobjet::FLAG_PRIM) {
-        prim = ((CobjetModel *)o)->m_prim;
+      } else if (object->m_flags & Cobjet::FLAG_PRIM) {
+        prim = ((CobjetModel *)object)->m_prim;
       } else {
         continue;
       }
       if ((prim->m_flags & CobjetText::KIND_MASK) == CobjetText::KIND_SPRITE) {
-        if (gVrmChunks && !(prim->m_flags & done)) {
-          VrmChunk *b = Vrm::FindChunk(prim->m_sprite);
+        if (gVrmChunks && !(prim->m_flags & resolvedFlag)) {
+          VrmChunk *chunk = Vrm::FindChunk(prim->m_sprite);
 
-          if (b && b->m_tag == magic) {
-            prim->m_sprite = (int)(gVrmData + b->m_offset);
+          if (chunk && chunk->m_tag == blocksTag) {
+            prim->m_sprite = (int)(gVrmData + chunk->m_offset);
           }
-          prim->m_flags |= done;
+          prim->m_flags |= resolvedFlag;
         }
       } else if ((prim->m_flags & CobjetText::KIND_MASK) ==
                  CobjetText::KIND_LIST) {

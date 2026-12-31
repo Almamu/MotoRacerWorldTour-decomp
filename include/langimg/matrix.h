@@ -6,6 +6,7 @@
 #include <libgte.h>
 
 struct CameraLens; // camera.h
+struct CrashPoint; // crashbody.h
 
 // A rotation and translation: libgte's MATRIX (passed to libgte as one), with
 // the game's small helpers as inline members. The math library's operations
@@ -42,6 +43,14 @@ struct Matrix : MATRIX {
 
   // The identity, each row from its diagonal out (the row's other two and
   // its translation in one chained assignment)
+  void ClearTrans() {
+    t[0] = 0;
+    t[1] = 0;
+    t[2] = 0;
+  }
+  // The same, each store through a pointer of its own (crashbody.cpp's)
+  inline void ClearTransEach();
+
   void Identity() {
     m[0][0] = 0x1000;
     m[0][1] = m[0][2] = t[0] = 0;
@@ -153,10 +162,22 @@ struct Matrix : MATRIX {
   inline void RotateInto(Vector3 *v, Vector3 *out);
   // The translation set to x, and v's y and z (canimmove.cpp's)
   inline void SetTransWithX(int x, Vector3 *v);
+  // Its z column into v (bike.cpp's)
+  inline void GetColumnZ(Vector3 *v);
+  // This times right into out through a local, the translation included
+  // (cobjet.cpp's)
+  inline void ComposeTo(Matrix *right, Matrix *out);
+  // crashbody.cpp's pivots: c (or p[0]'s placed point) turned and moved,
+  // into rc, c - rc into dv, then the translation set to d (cleared first,
+  // or already); the translation's address returned
+  inline Vector3 *PivotAbout(Vector3 *c, Vector3 *d, Vector3 *rc, Vector3 *dv);
+  inline Vector3 *PivotStart(CrashPoint **p, Vector3 *d, Vector3 *rc,
+                             Vector3 *dv);
 
   // The math library's operations (chunks 67-68)
   Matrix *LookAt(Vector3 *a, Vector3 *b);   // from a to b, y up
   void RotationXYZ(int ax, int ay, int az); // Rx Ry Rz from three angles
+  inline void RotationXYZ(SVector *r);      // from r's (crashbody.cpp's)
   void RotationYXZ(SVector *r);             // Ry Rx Rz from r's angles
   void Transpose(Matrix *s);                // s's transpose
   void Invert();

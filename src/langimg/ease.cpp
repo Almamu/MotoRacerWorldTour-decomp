@@ -15,10 +15,10 @@
 Ease::Ease() { Reset(0); }
 
 /* The value and its target at a, with the default rate and lead. */
-void Ease::Reset(int a) {
-  m_value = a;
-  m_target = a;
-  m_lastTarget = a;
+void Ease::Reset(int value) {
+  m_value = value;
+  m_target = value;
+  m_lastTarget = value;
   m_from = 0;
   m_to = 0;
   m_rate = DEFAULT_RATE;
@@ -26,58 +26,61 @@ void Ease::Reset(int a) {
 }
 
 // The chunk's -fno-gcse keeps the last test's sums apart from the one after it;
-// the target's copy into t2 (the original's $t2) is what the last test reads.
+// the target's copy into endCopy (the original's $t2) is what the last test
+// reads.
 /* The value eased towards its target for dt; the new value. */
 int Ease::Step(int dt) {
-  int cur = m_value;
-  int tgt = m_target;
-  int back;
+  int value = m_value;
+  int target = m_target;
+  int lead;
   int step;
 
-  if (tgt != cur) {
+  if (target != value) {
     if (dt <= 0) {
-      return cur;
+      return value;
     }
-    if (tgt != m_lastTarget) {
-      m_from = cur;
-      m_to = tgt;
-      m_lastTarget = tgt;
-      back = (tgt - cur) * m_lead / ONE;
-      if ((back > 0 && !(cur < cur - back)) ||
-          (back < 0 && !(cur - back < cur))) {
-        m_from = m_value - back;
+    if (target != m_lastTarget) {
+      m_from = value;
+      m_to = target;
+      m_lastTarget = target;
+      lead = (target - value) * m_lead / ONE;
+      if ((lead > 0 && !(value < value - lead)) ||
+          (lead < 0 && !(value - lead < value))) {
+        m_from = m_value - lead;
       }
-      cur = m_value;
+      value = m_value;
     }
-    int tg = m_to;
-    int t2 = tg;
-    if (m_from != tg) {
-      step = MULSHIFT(m_rate * (tg - cur), dt * (m_from - cur), 12);
-      step /= (m_from - tg) * 38;
+    int end = m_to;
+    int endCopy = end;
+    if (m_from != end) {
+      step = MULSHIFT(m_rate * (end - value), dt * (m_from - value), 12);
+      // 38: a tuning divisor (the rate's scale), meaning unknown
+      step /= (m_from - end) * 38;
       if (step == 0) {
-        if (cur < tg) {
+        if (value < end) {
           step = 1;
-        } else if (tg < cur) {
+        } else if (end < value) {
           step = -1;
         }
       }
 
-      if ((cur < tg && t2 < cur + step) || (t2 < cur && cur + step < t2)) {
-        step = tg - cur;
+      if ((value < end && endCopy < value + step) ||
+          (endCopy < value && value + step < endCopy)) {
+        step = end - value;
       }
       {
-        int v = cur + step;
+        int newValue = value + step;
 
-        m_value = v;
-        cur = v;
+        m_value = newValue;
+        value = newValue;
       }
     }
     {
-      int v = cur < -ONE ? -ONE : cur > ONE ? ONE : cur;
+      int newValue = value < -ONE ? -ONE : value > ONE ? ONE : value;
 
-      m_value = v;
-      cur = v;
+      m_value = newValue;
+      value = newValue;
     }
   }
-  return cur;
+  return value;
 }

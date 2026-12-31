@@ -55,6 +55,8 @@ struct CModuleFlags {
       : 1; // set when made and started, cleared after its first Frame
 };
 
+#define CMODULE_FIRST_FRAME_SHIFT 7 // CModule::FLAG_FIRST_FRAME's bit
+
 // The base (0x6C bytes: its data, then the vtable pointer GCC puts after it)
 struct CModule {
   // The kinds the runner makes (m_kind, ModuleMsg::WHAT_CREATE's)
@@ -65,7 +67,12 @@ struct CModule {
     KIND_ANY         // ModuleRunner::Find and RemoveKind: every kind
   };
   // The flags' bits (m_flags, CModuleFlags; ModuleMsg::m_moduleFlags)
-  enum { FLAG_ACTIVE = 1, FLAG_VISIBLE = 2, FLAG_INPUT = 4 };
+  enum {
+    FLAG_ACTIVE = 1,
+    FLAG_VISIBLE = 2,
+    FLAG_INPUT = 4,
+    FLAG_FIRST_FRAME = 0x80 // m_firstFrame
+  };
   // The sub-kinds order the runner's list (m_sub, 0 to 4)
   enum {
     SUB_LAST = 4, // the last (ModuleRunner::Add puts SUB_ANY here)
@@ -184,8 +191,21 @@ struct GameMenuKeyBits {
   int m_key : 20;
 };
 
+// GameMenuKey::m_word's key number (m_bits.m_key): its bits and shift
+#define GAME_MENU_KEY_MASK (~0xFFF)
+#define GAME_MENU_KEY_SHIFT 12
+
 // What a key starts (GameMenuKeys' m_keys, by m_found)
 struct GameMenuKey {
+  // m_word's 2-bit fields (GameMenuKeyBits), as masks
+  enum {
+    FLAG_MUSIC = 3,          // m_a: m_sound played as its page opens (-1: the
+                             // music stopped)
+    FLAG_UNTIL_MUSIC = 0x30, // m_c: over when the music ends
+    FLAG_TIMED = 0xC0,       // m_d: over after m_length
+    FLAG_ON = 0x300,         // m_e
+    FLAG_SOUNDS_OFF = 0xC00  // m_f: the race's sounds stopped as it opens
+  };
   ScenePage *m_page; // the page it opens, or 0
   int m_length;      // how long it lasts (m_timeLeft starts at it), or -1
   int m_timeLeft;    // the time left
@@ -219,7 +239,8 @@ struct GameMenuKeys {
 
   // The game menu's keys (chunk_24)
   void Init();
-  int Add(int key, ScenePage *a, int f, int b, int c, int x, int y, int z);
+  int Add(int number, ScenePage *page, int soundsOff, int length, int sound,
+          int untilMusic, int music, int bitsB);
   int FindFrom(int i);
   int FindNext();
   int FindCurrent();
@@ -254,6 +275,12 @@ struct GameMenuVarBuf {
   GameMenuVars m_menu;
   SoundSettings m_sound; // 0x40
 };
+
+#define GAME_MENU_SCREEN 9       // the display's screen its scene is drawn on
+#define GAME_MENU_RESULT_LINES 5 // the results pages' lines (f_name1-f_name5)
+#define GAME_MENU_RESUME_WAIT 10 // m_resumeWait's frames after a resume
+#define GAME_MENU_KEYS_DELAY 10  // m_keysDelay's frames
+#define GAME_MENU_MAX_RETRIES 3  // QA_ELIMINATED's RETRY off from these
 
 // The game menu's module (CModuleGameMenu, 0x174 bytes, kind 0x12: chunks
 // 23-25)
@@ -295,54 +322,62 @@ struct CModuleGameMenu : CModuleKeep {
   int m_resumeWait; // frames after a resume (10, counted down by the race)
 
   int DisplayOff();
-  void HideEntry(struct ScenePage *h, const char *name);
-  void ShowEntry(struct ScenePage *h, const char *name);
+  void HideEntry(struct ScenePage *page, const char *name);
+  void ShowEntry(struct ScenePage *page, const char *name);
   void Stop();
-  void ClearKeys(int a);
-  void SetMr3TextNamed(struct ScenePage *h, const char *name, int x);
-  MenuEntry *SetTextNamed(struct ScenePage *h, const char *name,
+  void ClearKeys(int count);
+  void SetMr3TextNamed(struct ScenePage *page, const char *name, int text);
+  MenuEntry *SetTextNamed(struct ScenePage *page, const char *name,
                           const char *fmt, ...);
   int DisplayOn();
-  MenuEntry *SetMr3Text(struct ScenePage *h, MenuEntry *e, int x);
+  MenuEntry *SetMr3Text(struct ScenePage *page, MenuEntry *entry, int text);
   void Destroy();
-  MenuEntry *SetListText(struct ScenePage *h, const char *name, unsigned int k);
+  MenuEntry *SetListText(struct ScenePage *page, const char *name,
+                         unsigned int team);
   // Its own virtual function (after CModule's): the scene set up for its
   // display (Start calls it)
   virtual int InitScene(int *args);
   int Start(int *args);
   void SetupScene();
   void LoadFonts();
-  MenuEntry *SetText(struct ScenePage *d, MenuEntry *e, const char *fmt, ...);
-  MenuEntry *EntryFormatV(struct ScenePage *d, MenuEntry *e, const char *fmt,
-                          va_list ap);
+  MenuEntry *SetText(struct ScenePage *page, MenuEntry *entry, const char *fmt,
+                     ...);
+  MenuEntry *EntryFormatV(struct ScenePage *page, MenuEntry *entry,
+                          const char *fmt, va_list ap);
   void FreeScene();
   int Create(int *args);
-  int IsGameMenu();  // 1
-  int Attach(int f); // 1
-  int Detach();      // 1
+  int IsGameMenu();          // 1
+  int Attach(int newLayout); // 1
+  int Detach();              // 1
   int Draw();
   int Frame();
-  void ShowResults(struct Race *r);
-  void FillScore(struct Race *r);
-  void FillResults(struct Race *r, struct ScenePage *d);
-  void FillEndRace(struct Race *r, struct ScenePage *d);
-  void FillTop5(struct Race *r, struct ScenePage *d);
-  void FillChamp(struct Race *r, struct ScenePage *d);
-  void OpenPage(const char *name, int idx);
+  void ShowResults(struct Race *race);
+  void FillScore(struct Race *race);
+  void FillResults(struct Race *race, struct ScenePage *page);
+  void FillEndRace(struct Race *race, struct ScenePage *page);
+  void FillTop5(struct Race *race, struct ScenePage *page);
+  void FillChamp(struct Race *race, struct ScenePage *page);
+  void OpenPage(const char *name, int title);
   // CModuleGameMenu::OpenPage, then the race's sounds stopped; its callers
   // (chunks 36c, 38) pass a fourth argument, 0, it doesn't read
-  void OpenMenu(const char *name, int idx, int unused);
-  void ShowCaption(const char *name, int x, int y, int e, int force, int g);
-  void FillResultPages(struct Race *r);
+  void OpenMenu(const char *name, int title, int unused);
+  void ShowCaption(const char *name, int time, int fillOnce, int arg, int force,
+                   int sprite);
+  void FillResultPages(struct Race *race);
   // The in-game options' scene bindings (gOptionBindings, menupages.cpp)
   // made, and freed
   static void BindingsInit(void);
   static void BindingsFree(void);
   // Its key 12 handler (a SceneKeyFn: scene.h), and qsort's comparison of two
   // riders' total times (FillResultPages)
-  static void OptionKey(Ev *ev, CModule *module, ScenePlayer *p);
-  static int CompareTotals(const void *a, const void *b);
+  static void OptionKey(Ev *ev, CModule *module, ScenePlayer *player);
+  static int CompareTotals(const void *first, const void *second);
 };
+
+// Attach: the heap left over once the packets' buffers have half the rest
+#define MENU_HEAP_KEPT 0x8000
+// The demos (gDemoTracks, gDemoTimes; gGameState.m_demoIndex)
+#define MENU_DEMO_COUNT 3
 
 // The menu's module (CModuleMenu, 0xD4 bytes, kind 0x11: chunks 26-27)
 struct CModuleMenu : CModuleKeep {
@@ -361,15 +396,20 @@ struct CModuleMenu : CModuleKeep {
   int m_endCineCheat;  // the START page's cheat key 9: the menus quit to the
                        // end cinematic once faded (m_endCine)
   CardIcon m_cardIcon; // 0xC0: the save files' icon (Card::Setup)
+  // What Load loads (its flags: Start asks for both, one after the other)
+  enum {
+    LOAD_VRM = 1,  // the textures' bank (the menus' or the end's)
+    LOAD_SCENE = 2 // the scene set up: its fonts, colours and light
+  };
 
-  // CModuleMenu's methods (chunk_27): its script and scene loaded (f: 1 at its
-  // start, 2 back from a race) and set up; m_fresh set: 0 when the menus come
+  // CModuleMenu's methods (chunk_27): its script and scene loaded (LOAD_*) and
+  // set up; m_fresh set: 0 when the menus come
   // back from a race (the mode's results to show), 1 when they start afresh
   // (the memory card set up); back from a race (m_fresh clear): the settings
   // given to the scene, its page for what was raced opened. Then its virtual
   // functions (Start, DisplayOn/Off, Destroy, Draw, Frame, Attach, Detach) and
   // its quit
-  void Load(int f);
+  void Load(int what);
   void SetupScene();
   void CheckRaceReturn();
   void ShowRaceResult();
@@ -380,7 +420,7 @@ struct CModuleMenu : CModuleKeep {
   int Draw();
   int Frame();
   void Quit();
-  int Attach(int f);
+  int Attach(int newLayout);
   int Detach();
   // The main menus' scene bindings (gMenuBindings, menupages.cpp) made, and
   // freed
@@ -427,6 +467,8 @@ struct MenuEntry {
 
 // The runner's classes are outside extern "C" (their destructors' member
 // calls need it: docs/decomp.md, "C++ names")
+#define MODULEMSG_NO_DELAY -1 // m_delay: run in the next pass
+
 // A message (0x50 bytes; ModuleRunner::Post): free (m_free 1), or run in pass
 // m_pass once its delay has passed
 struct ModuleMsg {
@@ -444,7 +486,7 @@ struct ModuleMsg {
   };
 
   int m_free;        // 1: free
-  int m_delay;       // its delay, or -1
+  int m_delay;       // its delay, or MODULEMSG_NO_DELAY
   int m_postTime;    // when it was posted
   int m_what;        // what it does (WHAT_*)
   int m_pass;        // the pass it runs in
@@ -515,6 +557,9 @@ struct ModuleSlots {
   ~ModuleSlots(); // its arrays freed
 };
 
+#define MODULERUNNER_TIME_UNSET                                                \
+  -1 // m_time and m_startTime before the first tick
+
 struct ModuleRunner {
   enum {
     MSG_COUNT = 8, // the messages (m_msgs)
@@ -534,14 +579,14 @@ struct ModuleRunner {
   void Tick(int start);
   int RunMessages();
   int Frame();
-  int Add(CModule *x, int sub, int life, int *args);
+  int Add(CModule *module, int sub, int life, int *args);
   CModule *Find(int kind, int sub);
   ModuleNode *Last();
-  int Remove(CModule *x);
+  int Remove(CModule *module);
   int RemoveKind(int kind);
-  int Start(CModule *x, int life, int *args);
+  int Start(CModule *module, int life, int *args);
   void SetSlots(ModuleSlotsOwner *owner, ...);
-  void SetSlotsV(ModuleSlotsOwner *owner, int n, int *kinds);
+  void SetSlotsV(ModuleSlotsOwner *owner, int count, int *kinds);
   // The first free message of the eight, set up to run in the pass after the
   // delay (or -1): what's after what is what it does takes (ModuleMsg::WHAT_*)
   ModuleMsg *Post(int pass, int delay, int what, ...);

@@ -32,7 +32,9 @@ struct CobjetText {
     FLAG_TYPED = 0x400000,  // letters typed into (Font::DrawEditing)
     FLAG_TYPING = 0x800000, // being typed (the letter blinks)
     STYLE_SHIFT = 25,
-    STYLE_MASK = 0x1E000000
+    STYLE_MASK = 0x1E000000,
+    FLAG_RESOLVED = 0x20000000 // a sprite's texture resolved
+                               // (CobjetList::ResolveTextures)
   };
   // How it's drawn (m_flags from STYLE_SHIFT)
   enum {

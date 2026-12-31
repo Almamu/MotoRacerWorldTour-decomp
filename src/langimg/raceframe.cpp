@@ -434,7 +434,7 @@ void CModuleMr3::DrawShadows() {
   }
   // the players' screens whose flags' b0 is set
   for (j = 0, screen = m_viewScreen, flags = m_playerFlagWords;
-       j < Race::MAX_PLAYERS; screen++, j++, flags++) {
+       j < RACE_MAX_PLAYERS; screen++, j++, flags++) {
     if (*flags & 1) {
       Display *display = gDisplay;
       display->SelectScreen(*screen);
@@ -477,7 +477,7 @@ int CModuleMr3::Message(const char *text, int ms, u32 i, int kind, int colour,
                         int d) {
   int line = -1;
 
-  if (i < Race::MAX_PLAYERS && m_feeds[i]) { // the players'
+  if (i < RACE_MAX_PLAYERS && m_feeds[i]) { // the players'
     if (kind >= 0) {
       if (kind < 5) { // s_messageLines'
         line = kind;

@@ -75,7 +75,7 @@ int CModuleMr3::EntryFollowTrack(int index, RaceEntry *entry) {
     }
     WrongWay(index, entry, section);
   }
-  if (entry->m_pointsRun == RaceEntry::POINTS_RUN_UNKNOWN &&
+  if (entry->m_pointsRun == RACE_ENTRY_POINTS_RUN_UNKNOWN &&
       entry->m_sec != -1 && entry->m_pt != -1) {
     int gateSec, gatePt;
     TrackSection *gateSection, *section, *firstCounted;

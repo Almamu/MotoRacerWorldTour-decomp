@@ -61,6 +61,9 @@ extern char *gVrmData;       // its descriptors
 extern int gVrmChunkCount;   // the entries
 extern int gUnreadVrmWord5;  // after them in chunk_65's .sbss; nothing reads it
 
+#define VRM_TABLE_SIZE 292   // s_table's entries
+#define VRM_TABLE_HASHES 163 // the ones FillTable fills (s_tableHashes')
+
 // The texture bank (gVrm, its chunks and descriptors; render_world.cpp)
 struct Vrm {
   static VrmChunk *FindChunk(int hash); // the chunk with this hash, or 0
@@ -74,12 +77,9 @@ struct Vrm {
   // list, s_tableHashes (SDF root 14), or 0 where the bank has none. FillTable
   // fills the first 163 of 292; the fonts are 16-20. Its users read an entry
   // as the type it is, so it's declared untyped.
-  enum {
-    TABLE_SIZE = 292,  // s_table's entries
-    TABLE_HASHES = 163 // the ones FillTable fills (s_tableHashes')
-  };
   static void *s_table[];
-  static int *s_tableHashes; // the hashes of s_table's chunks (TABLE_HASHES)
+  static int
+      *s_tableHashes; // the hashes of s_table's chunks (VRM_TABLE_HASHES)
   // The chunks found by their hashes (s_tableHashes) into s_table, 0 for those
   // not in the bank
   static void FillTable(void);

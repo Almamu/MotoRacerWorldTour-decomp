@@ -494,7 +494,7 @@ int CModuleMr3::Draw() {
     void **grp = (void **)m_feeds;
     int *d4 = m_feedScreen;
 
-    for (j = 0; j < Race::MAX_PLAYERS; j++, grp++, d4++) {
+    for (j = 0; j < RACE_MAX_PLAYERS; j++, grp++, d4++) {
       Mr3Flags fl = m_playerFlags[j];
 
       // the flags' bits pick what's drawn: b0 the view, b7 the particles and
@@ -663,7 +663,7 @@ void CModuleMr3::DrawBikes(Display *s) {
   int j;
   int views = m_playerFlags[0].b0 + m_playerFlags[1].b0;
 
-  for (j = 0; j < Race::MAX_PLAYERS; j++) {
+  for (j = 0; j < RACE_MAX_PLAYERS; j++) {
     Camera *p;
 
     if (m_playerFlags[j].b0 && (p = m_cameras[j])) {
@@ -759,7 +759,7 @@ void CModuleMr3::DrawBikes(Display *s) {
       if (((u32)b->m_flags >> 6) & 1) {
         Camera *prev = 0;
 
-        for (j = 0; j < Race::MAX_PLAYERS; j++) {
+        for (j = 0; j < RACE_MAX_PLAYERS; j++) {
           if (m_playerFlags[j].b0) {
             Camera *mdl;
 

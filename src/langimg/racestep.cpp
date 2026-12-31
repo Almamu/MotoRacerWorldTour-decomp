@@ -37,12 +37,12 @@ inline void CModuleMr3::RestartRacer(RaceEntry *entry, TrackSections *sections,
   }
   entry->m_lap = 0;
   entry->m_time = 0;
-  for (j = 0; j < Race::MAX_LAPS; j++) {
+  for (j = 0; j < RACE_MAX_LAPS; j++) {
     u32 *lapTimes = m_race->m_lapTimes[timesRow];
 
     lapTimes[j] = (u32)-1;
   }
-  for (j = 0; j < TrackSections::MAX_GATES; j++) {
+  for (j = 0; j < TRACK_MAX_GATES; j++) {
     // The race's address moved j splits along, then row timesRow of that: the
     // original adds j * 8 (a RaceSplit's size) to the race and then the row's
     // base (0x1E8 / 0x1A8). Through m_splits[timesRow][j] GCC adds the base
@@ -225,10 +225,10 @@ int CModuleMr3::RaceStart() {
           (m_race->m_mode & Race::MODES_STUNTS)) {
         entry->m_lap = 0;
       }
-      for (j = 0; j < Race::MAX_LAPS; j++) {
+      for (j = 0; j < RACE_MAX_LAPS; j++) {
         m_race->m_lapTimes[i][j] = (u32)-1;
       }
-      for (j = 0; j < TrackSections::MAX_GATES; j++) {
+      for (j = 0; j < TRACK_MAX_GATES; j++) {
         m_race->m_splits[i][j].Clear();
       }
     }
