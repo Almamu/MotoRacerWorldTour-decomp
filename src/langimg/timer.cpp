@@ -3,6 +3,7 @@
 #include "langimg/archive.h"
 #include "langimg/display.h"
 #include "langimg/strutil.h"
+#include "langimg/units.h"
 #include "match.h"
 #include <memory.h>
 
@@ -26,7 +27,7 @@ Timer::Timer() {
   m_avgFps = 0;
   m_nowWord &= ~TIME_MASK;
   m_histPos = 0;
-  m_nowWord |= 0x40000000;
+  m_nowWord |= TIMER_NOW_FLAG;
   memset(m_hist, 0, sizeof(m_hist));
   m_first = 1;
   m_restart = 1;
@@ -38,10 +39,10 @@ Timer::Timer() {
 Timer::~Timer() {}
 
 int Timer::UpdateClock(void) {
-  int t = gDisplay->m_frameLen;
+  int lines = gDisplay->m_frameLen;
 
-  if (t) {
-    s_clockMs[0] += t * 64 / 1000;
+  if (lines) {
+    s_clockMs[0] += lines * TIMER_LINE_US / 1000;
   }
   return s_clockMs[0];
 }
@@ -62,26 +63,26 @@ void Timer::Reset() {
 }
 
 void Timer::Start() {
-  int e;
-  int r;
+  int elapsed;
+  int clamped;
 
   m_nowWord = (m_nowWord & ~TIME_MASK) | (UpdateClock() & TIME_MASK);
   m_last = m_now.m_t - RESTART_FRAME_MS;
-  e = m_now.m_t - m_last;
-  if (e > 0) {
-    r = e > 0x7FFFFFFF ? 0x7FFFFFFF : e;
+  elapsed = m_now.m_t - m_last;
+  if (elapsed > 0) {
+    clamped = elapsed > TIMER_MAX_ELAPSED ? TIMER_MAX_ELAPSED : elapsed;
   } else {
-    r = 1;
+    clamped = 1;
   }
-  m_elapsed = r;
+  m_elapsed = clamped;
   m_runTime = 0;
 }
 
 void Timer::Update() {
-  int e;
-  int r;
+  int elapsed;
+  int clamped;
   int i;
-  int *q;
+  int *history;
 
   m_paused = m_pause;
   if (m_togglePause) {
@@ -95,41 +96,42 @@ void Timer::Update() {
     m_last = m_now.m_t;
     m_nowWord = (m_nowWord & ~TIME_MASK) | (UpdateClock() & TIME_MASK);
   }
-  e = m_now.m_t - m_last;
-  if (e > 0) {
-    r = e > 0x7FFFFFFF ? 0x7FFFFFFF : e;
+  elapsed = m_now.m_t - m_last;
+  if (elapsed > 0) {
+    clamped = elapsed > TIMER_MAX_ELAPSED ? TIMER_MAX_ELAPSED : elapsed;
   } else {
-    r = 1;
+    clamped = 1;
   }
-  m_elapsed = r;
+  m_elapsed = clamped;
   if (!m_paused) {
-    m_runTime += r;
+    m_runTime += clamped;
   }
   m_frameMs = m_elapsed;
   if (m_gameTime && !m_first) {
     m_unused08 = 0;
     m_unused0C = 0;
   }
-  q = m_hist;
+  history = m_hist;
   m_hist[m_histPos] = m_elapsed;
   if (++m_histPos >= HISTORY) {
     m_histPos = 0;
   }
   m_avgFps = 0;
   for (i = 0; i < HISTORY; i++) {
-    m_avgFps += q[i];
+    m_avgFps += history[i];
   }
   if (m_avgFps) {
-    m_avgFps = 0xFA00000 / m_avgFps;
+    m_avgFps = FIXED16(HISTORY * SECONDS(1)) / m_avgFps;
   } else {
-    m_avgFps = 999;
+    m_avgFps = TIMER_NO_FPS;
   }
   m_first = 0;
-  m_fps = 0x3E80000 / m_elapsed;
+  m_fps = FIXED16(SECONDS(1)) / m_elapsed;
 }
 
-/* The frame's time: its length (20 to 66, or n), and the running total. */
-void Timer::EndFrame(int n) {
+/* The frame's time: its length (20 to 66, or frameMs), and the running
+ * total. */
+void Timer::EndFrame(int frameMs) {
   if (!m_paused) {
     m_frames++;
     if (m_restart) {
@@ -139,9 +141,9 @@ void Timer::EndFrame(int n) {
       m_frameMs = m_elapsed;
       m_rawMs = m_now.m_t - m_last;
     }
-    if (n >= 0) {
-      m_frameMs = n;
-      m_rawMs = n;
+    if (frameMs >= 0) {
+      m_frameMs = frameMs;
+      m_rawMs = frameMs;
     }
     if (m_frameMs > MAX_FRAME_MS) {
       m_frameMs = MAX_FRAME_MS;
@@ -149,7 +151,7 @@ void Timer::EndFrame(int n) {
     if (m_frameMs < MIN_FRAME_MS) {
       m_frameMs = MIN_FRAME_MS;
     }
-    m_frameRate = 0x3E8000 / m_frameMs;
+    m_frameRate = FIXED(SECONDS(1)) / m_frameMs;
   } else {
     m_frameMs = 0;
     m_rawMs = 0;
@@ -170,21 +172,21 @@ void Timer::EndFrame(int n) {
 void Timer::TogglePause() { m_pause = !m_paused; }
 
 /* Milliseconds as minutes, seconds and hundredths; 0 for -1. */
-int TimeSplit(u32 ms, int *m, int *sec, int *cs) {
-  u32 k;
+int TimeSplit(u32 ms, int *minutes, int *seconds, int *hundredths) {
+  u32 quotient;
 
   if (ms != (u32)-1) {
-    u32 r;
+    u32 remainder;
 
-    DIVU_START(ms, 60000);
-    QUOTIENT_TO(k);
-    *m = k;
+    DIVU_START(ms, SECONDS(60));
+    QUOTIENT_TO(quotient);
+    *minutes = quotient;
     REMAINDER_TO(ms);
-    DIVU_START(ms, 1000);
-    QUOTIENT_TO(k);
-    *sec = k;
-    REMAINDER_TO(r);
-    *cs = r / 10;
+    DIVU_START(ms, SECONDS(1));
+    QUOTIENT_TO(quotient);
+    *seconds = quotient;
+    REMAINDER_TO(remainder);
+    *hundredths = remainder / (SECONDS(1) / 100);
     return 1;
   }
   return 0;

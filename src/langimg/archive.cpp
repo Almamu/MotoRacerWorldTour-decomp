@@ -20,21 +20,21 @@ void Cd::ReadingEnd(void) { s_reading[0] = 0; }
 
 /* The archive's entries' size, ENTRY_SIZE_DEFAULT when it gives none. */
 int Archive::EntrySize() {
-  int r = 0;
+  int size = 0;
 
   if (this) {
-    r = m_entrySize;
-    if (!r) {
-      r = ENTRY_SIZE_DEFAULT;
+    size = m_entrySize;
+    if (!size) {
+      size = ENTRY_SIZE_DEFAULT;
     }
   }
-  return r;
+  return size;
 }
 
-int Cd::Start(int a) {
+int Cd::Start(int errorCallback) {
   CdInit();
   CdSetDebug(0);
-  CdDaStart((void (*)(int))a);
+  CdDaStart((void (*)(int))errorCallback);
   if (!ReadVolume()) {
     return -1;
   }
@@ -47,17 +47,17 @@ int Cd::Start(int a) {
 /* A file looked for on the CD, twice. */
 CdlFILE *Cd::FindFile(CdlFILE *fp, char *name) {
   int tries;
-  CdlFILE *r;
+  CdlFILE *found;
 
   ReadingBegin();
   VSync(0);
-  tries = 2;
+  tries = CD_FIND_TRIES;
   do {
-    r = CdSearchFile(fp, name);
-  } while (!r && --tries);
+    found = CdSearchFile(fp, name);
+  } while (!found && --tries);
   ReadingEnd();
   VSync(0);
-  return r;
+  return found;
 }
 
 /* size bytes read from loc into buf (allocated if none is given), the sector
@@ -69,30 +69,30 @@ void *Cd::ReadSectors(int mode, CdlLOC *loc, int size, void *buf) {
   int ours = 0;
   int sectors;
   int tries;
-  int n;
-  int r;
-  u8 *p;
+  int sectorsLeft;
+  int status;
+  u8 *dest;
 
   ReadingBegin();
   VSync(0);
-  sectors = (u32)(size + 0x7FF) >> 11;
+  sectors = (u32)(size + CD_SECTOR_SIZE - 1) >> CD_SECTOR_SHIFT;
   if (!buf) {
-    buf = malloc(sectors << 11);
+    buf = malloc(sectors << CD_SECTOR_SHIFT);
     ours = 1;
     if (!buf) {
       goto out;
     }
   }
-  tries = 2;
+  tries = CD_SECTOR_RETRIES;
 retry:
-  n = sectors;
-  p = (u8 *)buf;
+  sectorsLeft = sectors;
+  dest = (u8 *)buf;
   param[0] = CdlModeSpeed;
   CdControlB(CdlSetmode, param, 0);
   CdControl(CdlReadN, (u_char *)&pos, 0);
-  for (n--; n != -1; n--) {
-    r = CdReady(0, 0);
-    if (r == CdlDiskError) {
+  for (sectorsLeft--; sectorsLeft != -1; sectorsLeft--) {
+    status = CdReady(0, 0);
+    if (status == CdlDiskError) {
     fail:
       if (!tries) {
         break;
@@ -101,22 +101,23 @@ retry:
       tries--;
       goto retry;
     }
-    if (r == CdlDataReady) {
-      if (CdGetSector(p, 0x200) != r) {
+    if (status == CdlDataReady) {
+      if (CdGetSector(dest, CD_SECTOR_WORDS) != status) {
         goto fail;
       }
-      if (mode == READ_ARCHIVE && p == buf) {
+      if (mode == READ_ARCHIVE && dest == buf) {
         int len = ((Archive *)buf)->m_count * ((Archive *)buf)->EntrySize();
 
-        size = len + 0x10;
-        sectors = (u32)(len + 0x80F) >> 11;
+        size = len + ARCHIVE_HEADER_SIZE;
+        sectors = (u32)(len + (ARCHIVE_HEADER_SIZE + CD_SECTOR_SIZE - 1)) >>
+                  CD_SECTOR_SHIFT;
         if (ours) {
-          realloc(buf, sectors << 11);
+          realloc(buf, sectors << CD_SECTOR_SHIFT);
         }
-        p = (u8 *)buf;
-        n = sectors - 1;
+        dest = (u8 *)buf;
+        sectorsLeft = sectors - 1;
       }
-      p += 0x800;
+      dest += CD_SECTOR_SIZE;
     }
   }
   CdControlB(CdlPause, 0, 0);
@@ -132,140 +133,144 @@ out:
   return buf;
 }
 
-/* The result is set where each search finds it (inside the binary search's
- * loop, its first probe's else and the linear search's loop): set there, its
- * references count at the loops' depth and global alloc gives it $s3 ahead
- * of h and the step. The last entry's address is taken before the first
- * test (last), as the original multiplies it first. Each probe's hash is
- * read into a variable of its own and copied into x (y = p->m_hash; x = y;
- * if (hash == y) ...), the original's copy in the loop's delay slot: the exit
- * test uses y after the copy, so y lives past it and combine can't merge the
- * load into it. The first probe goes straight into x and the loop is an if
+/* The result (found) is set where each search finds it (inside the binary
+ * search's loop, its first probe's else and the linear search's loop): set
+ * there, its references count at the loops' depth and global alloc gives it
+ * $s3 ahead of high and the step. The last entry's address is taken before
+ * the first test (last), as the original multiplies it first. Each probe's
+ * hash is read into a variable of its own and copied into probeHash
+ * (nextHash = probe->m_hash; probeHash = nextHash; if (hash == nextHash) ...),
+ * the original's copy in the loop's delay slot: the exit test uses nextHash
+ * after the copy, so it lives past it and combine can't merge the load into
+ * it. The first probe goes straight into probeHash and the loop is an if
  * around a for (;;). */
 /* The entry with this name (any case), by its hash. */
 ArchiveEntry *Archive::FindEntry(const char *name) {
-  char buf[0x200];
-  ArchiveEntry *r = 0;
+  char upperName[0x200];
+  ArchiveEntry *found = 0;
 
   if (this) {
-    u8 *e = (u8 *)m_entries;
+    u8 *entryBytes = (u8 *)m_entries;
     int step = EntrySize();
-    u32 n = m_count;
+    u32 left = m_count;
     u32 hash;
 
     if (*(const s8 *)name == '\\') {
       name++;
     }
-    if (n) {
-      strcpy(buf, name);
-      strupr(buf);
-      hash = Crc32(buf, strlen(name), 0);
+    if (left) {
+      strcpy(upperName, name);
+      strupr(upperName);
+      hash = Crc32(upperName, strlen(name), 0);
       if (m_flags & FLAG_SORTED) {
-        u32 hi = n - 1;
-        u32 lo = 0;
-        u32 mid;
-        u32 x;
-        ArchiveEntry *p;
+        u32 high = left - 1;
+        u32 low = 0;
+        u32 middle;
+        u32 probeHash;
+        ArchiveEntry *probe;
 
         {
-          ArchiveEntry *last = (ArchiveEntry *)(e + hi * step);
+          ArchiveEntry *last = (ArchiveEntry *)(entryBytes + high * step);
 
-          if (hash < ((ArchiveEntry *)e)->m_hash) {
+          if (hash < ((ArchiveEntry *)entryBytes)->m_hash) {
             goto out;
           }
           if (last->m_hash < hash) {
             goto out;
           }
         }
-        mid = hi >> 1;
-        p = (ArchiveEntry *)(e + mid * step);
-        x = p->m_hash;
-        if (hash != x) {
+        middle = high >> 1;
+        probe = (ArchiveEntry *)(entryBytes + middle * step);
+        probeHash = probe->m_hash;
+        if (hash != probeHash) {
           for (;;) {
-            u32 y;
+            u32 nextHash;
 
-            if (x < hash) {
-              lo = mid + 1;
+            if (probeHash < hash) {
+              low = middle + 1;
             } else {
-              hi = mid - 1;
+              high = middle - 1;
             }
-            if (hi < lo) {
+            if (high < low) {
               goto out;
             }
-            mid = lo + ((hi - lo) >> 1);
-            p = (ArchiveEntry *)(e + mid * step);
-            y = p->m_hash;
-            x = y;
-            if (hash == y) {
-              r = p;
+            middle = low + ((high - low) >> 1);
+            probe = (ArchiveEntry *)(entryBytes + middle * step);
+            nextHash = probe->m_hash;
+            probeHash = nextHash;
+            if (hash == nextHash) {
+              found = probe;
               break;
             }
           }
         } else {
-          r = p;
+          found = probe;
         }
       } else {
         for (;;) {
-          if (hash == ((ArchiveEntry *)e)->m_hash) {
-            r = (ArchiveEntry *)e;
+          if (hash == ((ArchiveEntry *)entryBytes)->m_hash) {
+            found = (ArchiveEntry *)entryBytes;
             break;
           }
-          if (!--n) {
+          if (!--left) {
             goto out;
           }
-          e += step;
+          entryBytes += step;
         }
       }
     }
   }
 out:
-  return r;
+  return found;
 }
 
 /* A file's header read; its entries' sectors made positions on the CD. */
 Archive *Archive::Open(char *name, void *buf) {
-  CdlFILE fp;
-  Archive *h = 0;
+  CdlFILE file;
+  Archive *archive = 0;
   u32 i;
 
-  if (Cd::FindFile(&fp, name)) {
+  if (Cd::FindFile(&file, name)) {
     int step;
-    u8 *e;
+    u8 *entryBytes;
 
-    h = (Archive *)Cd::ReadSectors(Cd::READ_ARCHIVE, &fp.pos, 0x800, buf);
-    step = h->EntrySize();
+    archive = (Archive *)Cd::ReadSectors(Cd::READ_ARCHIVE, &file.pos,
+                                         CD_SECTOR_SIZE, buf);
+    step = archive->EntrySize();
     i = 0;
-    if (h->m_count) {
-      e = (u8 *)h->m_entries;
+    if (archive->m_count) {
+      entryBytes = (u8 *)archive->m_entries;
       do {
-        ArchiveEntry *p = (ArchiveEntry *)e;
+        ArchiveEntry *entry = (ArchiveEntry *)entryBytes;
 
-        CdIntToPos(CdPosToInt(&fp.pos) + ((p->m_offset + 0x7FF) >> 11),
-                   &p->m_loc);
-        e += step;
+        CdIntToPos(
+            CdPosToInt(&file.pos) +
+                ((entry->m_offset + CD_SECTOR_SIZE - 1) >> CD_SECTOR_SHIFT),
+            &entry->m_loc);
+        entryBytes += step;
         i++;
-      } while (i < h->m_count);
+      } while (i < archive->m_count);
     }
   }
-  if (h) {
-    h->m_reserved[0] = 0;
+  if (archive) {
+    archive->m_reserved[0] = 0;
   }
-  return h;
+  return archive;
 }
 
 /* An entry read into buf (allocated if none is given), read again once if its
- * CRC is wrong; its size to *out. */
-void *Archive::LoadEntryData(ArchiveEntry *b, void *buf, int *out) {
+ * CRC is wrong; its size to *size. */
+void *Archive::LoadEntryData(ArchiveEntry *entry, void *buf, int *size) {
   int tries = 1;
   int ours = buf == 0;
   u32 crc;
 
 again:
-  buf = Cd::ReadSectors(Cd::READ_DATA, &b->m_loc, b->m_size, buf);
+  buf = Cd::ReadSectors(Cd::READ_DATA, &entry->m_loc, entry->m_size, buf);
   CrcTableToScratchpad();
-  crc = Crc32(buf, b->m_size, 0);
+  crc = Crc32(buf, entry->m_size, 0);
   CrcTableReset();
-  if (b->m_crc != crc) {
+  if (entry->m_crc != crc) {
     if (tries) {
       if (ours) {
         free(buf);
@@ -276,17 +281,17 @@ again:
     }
     printf("Unrecoverable CRC error on block load.\n");
   }
-  if (out) {
-    *out = b->m_size;
+  if (size) {
+    *size = entry->m_size;
   }
   return buf;
 }
 
-void *Archive::LoadEntry(const char *name, void *buf, int *out) {
-  ArchiveEntry *b = FindEntry(name);
+void *Archive::LoadEntry(const char *name, void *buf, int *size) {
+  ArchiveEntry *entry = FindEntry(name);
 
-  if (b) {
-    buf = LoadEntryData(b, buf, out);
+  if (entry) {
+    buf = LoadEntryData(entry, buf, size);
   }
   return buf;
 }
@@ -297,7 +302,7 @@ int Cd::MusicPlay(int *tracks, int count, int mode) {
 
 int Cd::MusicStop(int wait) { return CdDaStop(wait); }
 
-int Cd::MusicPrepare(int a) { return 1; }
+int Cd::MusicPrepare(int unused) { return 1; }
 
 void Cd::MusicUpdate(void) { CdDaUpdate(); }
 

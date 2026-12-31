@@ -15,6 +15,11 @@ struct TimerTime {
   u32 m_f : 2;
 };
 
+#define TIMER_NOW_FLAG 0x40000000    // m_now's m_f set to 1 (nothing reads it)
+#define TIMER_MAX_ELAPSED 0x7FFFFFFF // m_elapsed's clamp: the largest int
+#define TIMER_NO_FPS 999             // m_avgFps with no frames counted yet
+#define TIMER_LINE_US 64             // a display line's length, in microseconds
+
 // 0x60 bytes
 struct Timer {
   enum {
@@ -59,7 +64,7 @@ struct Timer {
   // Each frame: the clock read, the real length and the rates
   void Update();
   // The frame's length for the game (n, if not negative), and its time
-  void EndFrame(int n);
+  void EndFrame(int frameMs);
   void TogglePause();
 
   // The clock advanced by the display's last frame (its lines, 64 us each)

@@ -12,49 +12,50 @@
 /* A view's strips drawn, with the Z averages' scales set from the far plane. */
 void WorldView::DrawSectors() {
   int zsf3, zsf4;
-  int far, a, b;
+  int far, triScale, quadScale;
   int odd;
-  WorldViewSector *p;
+  WorldViewSector *sector;
 
   GTE_GET_ZSF(zsf3, zsf4);
   far = gFrustum.m_far >> 12;
-  a = 0x8000000 / (far * 3 << 11);
-  b = 0x8000000 / (far << 13);
-  GTE_CTC2(a, 29);
-  GTE_CTC2(b, 30);
+  triScale = 0x8000000 / (far * 3 << 11);
+  quadScale = 0x8000000 / (far << 13);
+  GTE_CTC2(triScale, 29);  // ZSF3
+  GTE_CTC2(quadScale, 30); // ZSF4
   odd = m_frame & 1;
-  for (p = m_sectors.m_used; p != 0; p = p->m_next) {
-    if (p->m_frame == m_frame && p->m_done[odd]) {
-      WorldViewBlock *s = p->m_block;
-      GTE_CTC2(s->m_view.vx, 5);
-      GTE_CTC2(s->m_view.vy, 6);
-      GTE_CTC2(s->m_view.vz, 7);
-      WorldView::Project(s->m_points, p->m_indices, p->m_pointCount);
-      if (p->m_ft3[odd]) {
-        DrawFT3(p->m_ft3[odd]);
+  for (sector = m_sectors.m_used; sector != 0; sector = sector->m_next) {
+    if (sector->m_frame == m_frame && sector->m_done[odd]) {
+      WorldViewBlock *block = sector->m_block;
+      GTE_CTC2(block->m_view.vx, 5); // TRX, TRY, TRZ
+      GTE_CTC2(block->m_view.vy, 6);
+      GTE_CTC2(block->m_view.vz, 7);
+      WorldView::Project(block->m_points, sector->m_indices,
+                         sector->m_pointCount);
+      if (sector->m_ft3[odd]) {
+        DrawFT3(sector->m_ft3[odd]);
       }
-      if (p->m_ft4[odd]) {
-        DrawFT4(p->m_ft4[odd]);
+      if (sector->m_ft4[odd]) {
+        DrawFT4(sector->m_ft4[odd]);
       }
-      if (p->m_gt3[odd]) {
-        DrawGT3(p->m_gt3[odd]);
+      if (sector->m_gt3[odd]) {
+        DrawGT3(sector->m_gt3[odd]);
       }
-      if (p->m_gt4[odd]) {
-        DrawGT4(p->m_gt4[odd]);
+      if (sector->m_gt4[odd]) {
+        DrawGT4(sector->m_gt4[odd]);
       }
     }
   }
   GTE_SET_ZSF(zsf3, zsf4);
 }
 
-/* Whether v is in front of both planes, or of either. */
-int TrackCam::InZone(Vector3 *v) {
+/* Whether pos is in front of both planes, or of either. */
+int TrackCam::InZone(Vector3 *pos) {
   if (m_either == 0) {
-    if (m_n0.Dot(*v) + m_n0Offset < 0 || m_n1.Dot(*v) + m_n1Offset < 0) {
+    if (m_n0.Dot(*pos) + m_n0Offset < 0 || m_n1.Dot(*pos) + m_n1Offset < 0) {
       return 0;
     }
   } else {
-    if (m_n0.Dot(*v) + m_n0Offset < 0 && m_n1.Dot(*v) + m_n1Offset < 0) {
+    if (m_n0.Dot(*pos) + m_n0Offset < 0 && m_n1.Dot(*pos) + m_n1Offset < 0) {
       return 0;
     }
   }
@@ -62,10 +63,10 @@ int TrackCam::InZone(Vector3 *v) {
 }
 
 // Where the camera looks from, set
-inline void TrackCam::SetEye(Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
+inline void TrackCam::SetEye(Vector3 *eye) {
+  int x = eye->vx;
+  int y = eye->vy;
+  int z = eye->vz;
 
   s_viewPosition.vx = x;
   s_viewPosition.vy = y;
@@ -74,110 +75,110 @@ inline void TrackCam::SetEye(Vector3 *s) {
 
 /* A plane entered: its easing in set up from the camera's move and where it
  * looks from, or the camera put there at once. The cubic and quadratic terms
- * are each one nested expression; the second built in place in r. */
+ * are each one nested expression; the second built in place in ease. */
 void TrackCam::Enter() {
   s_sinceChange = 0;
   s_prevLens = s_lensAngle;
   if (m_flags & FLAG_EASE_IN) {
-    int n = m_easeTime;
-    int n2 = n * n;
-    int n3 = n2 * n;
+    int easeTime = m_easeTime;
+    int easeTimeSq = easeTime * easeTime;
+    int easeTimeCube = easeTimeSq * easeTime;
 
     m_flags |= FLAG_EASING;
-    Vector3 r = s_eyeMove * n + (s_viewPosition << 1) - (m_pos << 1);
-    s_eyeEaseA.Set(r);
-    s_eyeEaseA /= n3 >> 8;
-    new (&r)
+    Vector3 ease = s_eyeMove * easeTime + (s_viewPosition << 1) - (m_pos << 1);
+    s_eyeEaseA.Set(ease);
+    s_eyeEaseA /= easeTimeCube >> 8;
+    new (&ease)
         Vector3(m_pos * 3 - (s_eyeMove * m_easeTime << 1) - s_viewPosition * 3);
-    s_eyeEaseB.Set(r);
-    s_eyeEaseB /= n2;
+    s_eyeEaseB.Set(ease);
+    s_eyeEaseB /= easeTimeSq;
     s_eyeEaseC.Set(s_eyeMove);
     s_eyeEaseD.Set(s_viewPosition);
   } else {
-    Vector3 r;
+    Vector3 ease;
 
-    r.Set(0, 0, 0);
+    ease.Set(0, 0, 0);
     s_lensAngle = m_lensMax;
     m_flags &= ~FLAG_EASING;
-    s_eyeMove.Set(r);
+    s_eyeMove.Set(ease);
     s_viewPosition.Set(m_pos);
   }
 }
 
 // And read
-inline void TrackCam::GetEye(Vector3 *d) {
+inline void TrackCam::GetEye(Vector3 *eye) {
   int x = s_viewPosition.vx;
   int y = s_viewPosition.vy;
   int z = s_viewPosition.vz;
 
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
+  eye->vx = x;
+  eye->vy = y;
+  eye->vz = z;
 }
 
-inline void Matrix::SetRotationX(int c, int s) {
-  m[0][0] = 0x1000;
+inline void Matrix::SetRotationX(int cosine, int sine) {
+  m[0][0] = ONE;
   m[1][0] = 0;
   m[0][1] = 0;
   m[2][0] = 0;
   m[0][2] = 0;
-  m[2][2] = c;
-  m[1][1] = c;
-  m[1][2] = -s;
-  m[2][1] = s;
+  m[2][2] = cosine;
+  m[1][1] = cosine;
+  m[1][2] = -sine;
+  m[2][1] = sine;
 }
 
-// The camera turned by r: its matrix and translation
-inline void Camera::Turn(Matrix *r) {
-  Matrix t;
+// The camera turned by rot: its matrix and translation
+inline void Camera::Turn(Matrix *rot) {
+  Matrix turned;
 
-  r->Mul(&m_matrix, &t);
-  ((Vector3 *)m_matrix.t)->RotateGte((Vector3 *)t.t);
-  *((Vector3 *)t.t) += *((Vector3 *)r->t);
-  m_matrix = t;
+  rot->Mul(&m_matrix, &turned);
+  ((Vector3 *)m_matrix.t)->RotateGte((Vector3 *)turned.t);
+  *((Vector3 *)turned.t) += *((Vector3 *)rot->t);
+  m_matrix = turned;
 }
 
-// For TrackCam::Update: the lean d of the way through the zone's turn, the
-// turn's span, and the turn at a sine along it. As inlines GCC gives the
+// For TrackCam::Update: the lean yawOffset of the way through the zone's turn,
+// the turn's span, and the turn at a sine along it. As inlines GCC gives the
 // original's registers; written in place, 19 off.
-inline int TrackCam::LeanAt(int d, int span) {
-  return (m_rollMax - m_rollMin) * d / span;
+inline int TrackCam::LeanAt(int yawOffset, int span) {
+  return (m_rollMax - m_rollMin) * yawOffset / span;
 }
 
 inline int TrackCam::YawSpan() { return m_yawMax - m_yawMin; }
 
-inline int TrackCam::YawAt(int span, int s) {
-  return m_yawMin + (span * (s + 0x1000) >> 13);
+inline int TrackCam::YawAt(int span, int swingSine) {
+  return m_yawMin + (span * (swingSine + ONE) >> 13);
 }
 
 // The camera along its path (Group 5, wave 6;
 // docs/matching/issue-62-langimg-chunk61.md)
-void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
-                      CModuleMr3 *g) {
+void TrackCam::Update(Camera *camera, void *body, RaceEntry *entry,
+                      Vector3 *target, CModuleMr3 *module) {
   Vector3 old = s_viewPosition;
-  int f;
+  int farDist;
 
   SetEye(&m_pos);
   if (m_flags & FLAG_EASE_IN) {
     if (s_sinceChange < m_easeTime) {
-      Vector3 a;
-      int n2 = s_sinceChange * s_sinceChange;
+      Vector3 eye;
+      int sinceSq = s_sinceChange * s_sinceChange;
 
-      a.vx = s_eyeEaseA.vx;
-      a.vy = s_eyeEaseA.vy;
-      a.vz = s_eyeEaseA.vz;
-      a *= n2 * s_sinceChange >> 8;
-      a += s_eyeEaseB * n2;
-      a += s_eyeEaseC * s_sinceChange;
-      a += s_eyeEaseD;
-      s_viewPosition.vx = a.vx;
-      s_viewPosition.vy = a.vy;
-      s_viewPosition.vz = a.vz;
+      eye.vx = s_eyeEaseA.vx;
+      eye.vy = s_eyeEaseA.vy;
+      eye.vz = s_eyeEaseA.vz;
+      eye *= sinceSq * s_sinceChange >> 8;
+      eye += s_eyeEaseB * sinceSq;
+      eye += s_eyeEaseC * s_sinceChange;
+      eye += s_eyeEaseD;
+      s_viewPosition.vx = eye.vx;
+      s_viewPosition.vy = eye.vy;
+      s_viewPosition.vz = eye.vz;
     } else {
       m_flags &= ~FLAG_EASING;
     }
   }
-  GetEye(&c->m_pos);
+  GetEye(&camera->m_pos);
   s_eyeMove.vx = s_viewPosition.vx;
   s_eyeMove.vy = s_viewPosition.vy;
   s_eyeMove.vz = s_viewPosition.vz;
@@ -186,26 +187,26 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
   s_previousEye.vy = s_viewPosition.vy;
   s_previousEye.vz = s_viewPosition.vz;
   if (m_mode == MODE_FOLLOW_LENS || m_mode == MODE_LAG_LENS) {
-    Vector3 d = *v;
-    int ang;
+    Vector3 toTarget = *target;
+    int lens;
 
-    d -= s_viewPosition;
-    ang = ratan2(0x5000, d.Length());
+    toTarget -= s_viewPosition;
+    lens = ratan2(5 * ONE, toTarget.Length());
     if (m_flags & FLAG_EASE_IN) {
       if (s_sinceChange < m_easeTime) {
-        ang =
-            (ang * s_sinceChange + s_lensAngle * (m_easeTime - s_sinceChange)) /
-            m_easeTime;
+        lens = (lens * s_sinceChange +
+                s_lensAngle * (m_easeTime - s_sinceChange)) /
+               m_easeTime;
       } else {
-        ang = s_lensAngle;
+        lens = s_lensAngle;
       }
     } else if (m_mode == MODE_LAG_LENS) {
-      ang = s_lensAngle + (ang - s_lensAngle) / m_lensLag;
+      lens = s_lensAngle + (lens - s_lensAngle) / m_lensLag;
     }
-    if (m_lensMax < ang) {
+    if (m_lensMax < lens) {
       s_lensAngle = m_lensMax;
     } else {
-      s_lensAngle = ang;
+      s_lensAngle = lens;
     }
   } else if (m_flags & FLAG_EASE_IN) {
     if (s_lensAngle > m_lensMax || m_easeTime < s_sinceChange) {
@@ -218,82 +219,83 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
   } else {
     s_lensAngle = m_lensMax;
   }
-  if (s_lensAngle < 100) {
+  if (s_lensAngle < 100) { // the narrowest lens
     s_lensAngle = 100;
   }
   switch (m_mode) {
   case MODE_FOLLOW_LENS:
   case MODE_FIXED_LENS:
   case MODE_LAG_LENS: {
-    Vector3 d = *v;
-    Vector3 x, up, one;
+    Vector3 toTarget = *target;
+    Vector3 side, up, rounding;
 
-    d.vy += 0x1000;
-    d -= c->m_pos;
-    up.Set(0, 0x1000, 0);
-    x.SetCrossFix(up, d);
-    up.SetCrossFix(d, x);
-    x.SetLength(13);
+    toTarget.vy += ONE;
+    toTarget -= camera->m_pos;
+    up.Set(0, ONE, 0);
+    side.SetCrossFix(up, toTarget);
+    up.SetCrossFix(toTarget, side);
+    side.SetLength(13);
     up.SetLength(13);
-    d.SetLength(13);
-    one.Set(1, 1, 1);
-    x += one;
-    one.Set(1, 1, 1);
-    up += one;
-    one.Set(1, 1, 1);
-    d += one;
-    x >>= 1;
+    toTarget.SetLength(13);
+    rounding.Set(1, 1, 1);
+    side += rounding;
+    rounding.Set(1, 1, 1);
+    up += rounding;
+    rounding.Set(1, 1, 1);
+    toTarget += rounding;
+    side >>= 1;
     up >>= 1;
-    d >>= 1;
-    c->m_matrix.m[0][0] = x.vx;
-    c->m_matrix.m[1][0] = x.vy;
-    c->m_matrix.m[2][0] = x.vz;
-    c->m_matrix.m[0][1] = up.vx;
-    c->m_matrix.m[1][1] = up.vy;
-    c->m_matrix.m[2][1] = up.vz;
-    c->m_matrix.m[0][2] = d.vx;
-    c->m_matrix.m[1][2] = d.vy;
-    c->m_matrix.m[2][2] = d.vz;
-    c->m_matrix.Invert();
+    toTarget >>= 1;
+    camera->m_matrix.m[0][0] = side.vx;
+    camera->m_matrix.m[1][0] = side.vy;
+    camera->m_matrix.m[2][0] = side.vz;
+    camera->m_matrix.m[0][1] = up.vx;
+    camera->m_matrix.m[1][1] = up.vy;
+    camera->m_matrix.m[2][1] = up.vz;
+    camera->m_matrix.m[0][2] = toTarget.vx;
+    camera->m_matrix.m[1][2] = toTarget.vy;
+    camera->m_matrix.m[2][2] = toTarget.vz;
+    camera->m_matrix.Invert();
     break;
   }
   case MODE_SWING: {
-    Vector3 d = *v;
-    Matrix r;
-    int span, len;
+    Vector3 toTarget = *target;
+    Matrix rot;
+    int span, flatLength;
 
-    d.vy += 0x1000;
-    d -= c->m_pos;
-    d.Normalize();
+    toTarget.vy += ONE;
+    toTarget -= camera->m_pos;
+    toTarget.Normalize();
     span = YawSpan();
-    len = MathSqrt(d.vx * d.vx + d.vz * d.vz);
-    if (len) {
-      int ang, y;
+    flatLength =
+        MathSqrt(toTarget.vx * toTarget.vx + toTarget.vz * toTarget.vz);
+    if (flatLength) {
+      int yaw, roll;
 
-      ang = YawAt(span, rcossin_tbl[(s_sinceChange * m_swing) & 0xFFF][0]);
-      m_yaw = ang & 0xFFF;
-      c->m_matrix.SetRotationY(ang & 0xFFF);
-      r.SetRotationX(len, d.vy);
-      c->Turn(&r);
+      yaw = YawAt(span, rcossin_tbl[(s_sinceChange * m_swing) & 0xFFF][0]);
+      m_yaw = yaw & 0xFFF;
+      camera->m_matrix.SetRotationY(yaw & 0xFFF);
+      rot.SetRotationX(flatLength, toTarget.vy);
+      camera->Turn(&rot);
       if (!span) {
-        y = m_rollMax;
+        roll = m_rollMax;
       } else {
-        y = LeanAt(ang - m_yawMin, span) + m_rollMin;
+        roll = LeanAt(yaw - m_yawMin, span) + m_rollMin;
       }
-      r.SetRotationZ(y);
-      c->Turn(&r);
+      rot.SetRotationZ(roll);
+      camera->Turn(&rot);
     }
     break;
   }
   }
-  c->m_matrix.t[0] = c->m_matrix.t[1] = c->m_matrix.t[2] = 0;
-  f = gFrustum.m_farMax + gFrustum.m_farMax / 2;
-  gFrustum.SetView(f, s_lensAngle, 0x800, 0);
-  gRace->m_frustums->SetView(f, s_lensAngle, 0x800, 0);
+  camera->m_matrix.t[0] = camera->m_matrix.t[1] = camera->m_matrix.t[2] = 0;
+  farDist = gFrustum.m_farMax + gFrustum.m_farMax / 2;
+  gFrustum.SetView(farDist, s_lensAngle, 0x800, 0); // 0x800, 0: ScaleModels's
+  gRace->m_frustums->SetView(farDist, s_lensAngle, 0x800, 0);
   s_sinceChange++;
   if (m_flags & FLAG_HIDE_BIKE) {
-    b->m_hidden = 1;
+    entry->m_hidden = 1;
   } else {
-    b->m_hidden = 0;
+    entry->m_hidden = 0;
   }
 }

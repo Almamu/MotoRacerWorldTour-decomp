@@ -58,7 +58,7 @@ struct WidgetControl {
   Script *m_init;     // 0x34: its index, at the start
 
   // chunk_18: the list selector stepped by dir
-  void ListStep(ScenePage *s, int dir, Widget *it);
+  void ListStep(ScenePage *page, int dir, Widget *widget);
 };
 
 // A widget (0x48 bytes, more by its action: WidgetPage, WidgetSet, WidgetBack,
@@ -77,6 +77,18 @@ struct Widget {
 
   // m_flags' state (WidgetWord::m_state): 0 it can't be focused
   enum { STATE_BITS = 0xF, STATE_PRESSABLE = 1 };
+  // m_sounds' events (Scene::PlaySound's)
+  enum {
+    SOUND_FOCUS,      // focused, or a stepper stepped
+    SOUND_LIST,       // a list control stepped
+    SOUND_PRESS,      // pressed (a text: the next letter)
+    SOUND_BACK,       // ACTION_BACK (a text: the previous letter)
+    SOUND_PAGE,       // a page opened (the scene's m_pageSound)
+    SOUND_SET,        // ACTION_SET, or a value control stepped
+    SOUND_BACK_PAGE,  // back a page (the scene's m_backSound)
+    SOUND_FOCUS_MOVE, // the focus moved to it
+    SOUND_COUNT
+  };
 
   short m_action;    // ACTION_*
   u16 m_flags;       // & STATE_BITS: its state (0 can't be focused)
@@ -88,19 +100,19 @@ struct Widget {
   WidgetControl *m_controls; // 0x2C
   Script *m_scripts;         // 0x30: run when it's pressed
   int m_scriptCount;
-  int m_grey;     // 0x38: its colour when greyed out
-  s8 m_sounds[8]; // 0x3C: by the event (Scene::PlaySound's i), or -1 for the
-                  // scene's
-  u8 m_pad44[4];  // nothing reads them
+  int m_grey;               // 0x38: its colour when greyed out
+  s8 m_sounds[SOUND_COUNT]; // 0x3C: by the event (SOUND_*), or -1 for the
+                            // scene's
+  u8 m_pad44[4];            // nothing reads them
 
   // chunk_19: the widgets' controls, values and focus
-  void ControlsPress(ScenePage *p, WidgetList *l, int a);
-  int ControlsFocus(ScenePage *p, WidgetList *l, int a, int b);
+  void ControlsPress(ScenePage *page, WidgetList *list, int dir);
+  int ControlsFocus(ScenePage *page, WidgetList *list, int dir, int probe);
   int Selected();
   int Unselected();
-  int SetSelected(int v);
+  int SetSelected(int index);
   char *SelectedName(ScenePage *p);
-  void ControlsLeave(ScenePage *p, WidgetList *l, int a);
+  void ControlsLeave(ScenePage *page, WidgetList *list, int dir);
   void SelectInit(int k);
   void LetterUp();
   void LetterDown();
@@ -175,6 +187,13 @@ struct WidgetList {
     WRAP_STOP,       // held at the end, and the step dropped
     WRAP_HOLD        // held at the end
   };
+  // Show's modes: the focused widget selected, the others unselected, or both
+  enum { SHOW_FOCUSED, SHOW_UNFOCUSED, SHOW_ALL = 3 };
+  // m_flags' bits
+  enum {
+    FLAG_INIT_FOCUS = 0x400, // its focus set from m_init
+    FLAG_SHOWN = 0x800       // set up (Show)
+  };
 
   int m_wrap;       // how the focus moves: WRAP_*
   short m_forFocus; // shown while list m_forValue of another group has this
@@ -185,7 +204,7 @@ struct WidgetList {
   Widget **m_widgets;
   Script m_init; // 0x10: its focus, at the start
   union {
-    u32 m_flags; // 0x400 its focus set from m_init, 0x800 set up
+    u32 m_flags; // FLAG_INIT_FOCUS, FLAG_SHOWN
     WidgetListKey m_key;
   };
 
@@ -198,7 +217,8 @@ struct WidgetList {
   void FocusNext(Scene *s);
   // chunk_20
   void FocusPrev(Scene *s);
-  void Show(ScenePage *p, int a, int b, int c, int d, int e);
+  void Show(ScenePage *page, int mode, int keepFocused, int initFocus,
+            int focus, int force);
 };
 
 // A page's group of widget lists (12 bytes, ScenePage::m_groups): one shown at

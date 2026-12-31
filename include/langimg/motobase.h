@@ -32,11 +32,18 @@ public:
     OFF_ROAD_LOOSE = 0x2     // loose ground: the grip cut to 0x333
   };
   // m_motorKind (its motor's Motor::m_kind; MotoAi::Reset's from the race's
-  // RaceInfo::m_category). 3 is a motor with no gears to change
-  // (CobjetMotoHumain: its gear's top speed is the bike's), 2 unknown
+  // RaceInfo::m_category). The data's motors have them: the menus' three
+  // classes of 16 (CModuleMenu's TrackClassTable) are the speed class's
+  // (kind 0, 6 gears), the supercross class's (kind 2, 5 gears, 101 km/h at
+  // the top) and the motocross class's (kind 1, 5 gears); the race data's
+  // trial bikes (4 gears, 72 km/h) are kind 3
   enum {
-    MOTOR_ROAD, // the road bikes' (categories 5 and 6)
-    MOTOR_DIRT  // the dirt bikes' (categories 1 to 4)
+    MOTOR_ROAD,       // the road bikes' (categories 5 and 6)
+    MOTOR_DIRT,       // the dirt bikes' (categories 1 to 4): motocross
+    MOTOR_SUPERCROSS, // the supercross bikes'
+    MOTOR_TRIAL       // the trial bikes': no gears to change (CobjetMotoHumain:
+                // its gear's top speed is the bike's, its engine speed the
+                // wheel's)
   };
   // How far ahead and behind PlaceColl places m_aheadColl and m_behindColl
   // (and the wheels' positions)
@@ -236,6 +243,10 @@ public:
   enum { JUMP_ENDED = -2, JUMP_NONE = 0, JUMP_FLYING = 1 };
   // m_groundEvent
   enum { GROUND_NONE, GROUND_LANDED, GROUND_JUMPED };
+  // m_velHistory's entries
+  enum { VEL_HISTORY = 8 };
+  // m_hitFrames' start: the frames of a hit's slow pitch
+  enum { HIT_FRAMES = 25 };
 
   Vector3
       m_rearPt; // its wheels' points, 0xCF5 behind and ahead (MotoAi::Ground)
@@ -278,7 +289,7 @@ public:
   int m_unused354;    // only written, never read
   int m_justLanded;   // it landed this frame
   short m_landFrames; // frames left blending m_landDir into its aim
-  short m_hitFrames;  // frames left of a hit's slow pitch (25)
+  short m_hitFrames;  // frames left of a hit's slow pitch (HIT_FRAMES)
   Vector3 m_landDir;  // its direction when it landed
   int m_unused36C;    // set at a jump's end, cleared on the floor; never read
   int m_launchVy;     // the flight's vertical speed at takeoff (not 0)
@@ -287,19 +298,20 @@ public:
   int m_easeAirPitch; // set at a jump: the pitch eased in the air
   int m_easeAirYaw;   // and the yaw, until it's reached
   int m_starting; // at the start: BEHAVIOUR_START until it has run m_startDist
-  Vector3 m_velHistory[8]; // its velocity in the last frames on the floor (a
-                           // ring): the takeoff's is the highest
-  int m_velNext;           // the ring's next entry
-  int m_velCount;          // and how many it has had
-  int m_raceState; // the race's discipline (RaceSettings::DISCIPLINE_*, at
-                   // its setup)
-  int m_pitchMove; // eased from its pitch's change (MotoAi::Wheels): its
-                   // model's channel's z position
-  int m_pitchTurn; // its channel's x angle
-  int m_jump;      // JUMP_*: at the line's gates with bit 7 (MotoAi::Steer)
-  int m_jumpGate;  // the gate it jumped at (-1 none)
-  Vector3 m_aim;   // the point it steers to (MotoAi::Steer)
-  int m_playerGap; // how far it is ahead of the player's bike; never read
+  Vector3
+      m_velHistory[VEL_HISTORY]; // its velocity in the last frames on the floor
+                                 // (a ring): the takeoff's is the highest
+  int m_velNext;                 // the ring's next entry
+  int m_velCount;                // and how many it has had
+  int m_discipline; // the race's discipline (RaceSettings::DISCIPLINE_*, at
+                    // its setup)
+  int m_pitchMove;  // eased from its pitch's change (MotoAi::Wheels): its
+                    // model's channel's z position
+  int m_pitchTurn;  // its channel's x angle
+  int m_jump;       // JUMP_*: at the line's gates with bit 7 (MotoAi::Steer)
+  int m_jumpGate;   // the gate it jumped at (-1 none)
+  Vector3 m_aim;    // the point it steers to (MotoAi::Steer)
+  int m_playerGap;  // how far it is ahead of the player's bike; never read
   u8 m_pad414[0xC];
   int m_pitchDrop; // the model's drop by its pitch's change
   int m_driftYaw;  // the model turned by a sharp turn (MotoAi::Lean, when
@@ -311,7 +323,7 @@ public:
   int m_targetSpeed;    // the speed it aims for (MotoAi::Speeds)
   int m_breakTime;      // ms left of its break away ahead of the player
   int m_pressTime;      // ms left pressing the player
-  int m_groundLevel;    // 0x1000 on the floor, 0 in the air, by m_groundEvent
+  int m_groundLevel;    // ONE on the floor, 0 in the air, by m_groundEvent
   int m_groundRate;     // its change (4.12 a s); only kept in m_lastGroundRate
   int m_lastGroundRate; // never read
   int m_groundEvent;    // GROUND_*
@@ -351,30 +363,30 @@ public:
   MotoAi();
   virtual ~MotoAi();
   void UpdateMatrix();
-  void Reset(CModuleMr3 *g);
-  void Setup(CModuleMr3 *g, RaceEntry *b, int k);
-  int LineSpeed(int i, int j, int k, int s, int max, Track *t);
-  void Slope(int *out, Track *t);
-  static void Speeds(MotoAi *m, int mask, Track *t);
-  static void Steer(MotoAi *m, CModuleMr3 *g);
-  static void Turn(MotoAi *m, CModuleMr3 *g);
+  void Reset(CModuleMr3 *module);
+  void Setup(CModuleMr3 *module, RaceEntry *entry, int tuning);
+  int LineSpeed(int sec, int gate, int lane, int scale, int max, Track *track);
+  void Slope(int *out, Track *track);
+  static void Speeds(MotoAi *bike, int mask, Track *track);
+  static void Steer(MotoAi *bike, CModuleMr3 *module);
+  static void Turn(MotoAi *bike, CModuleMr3 *module);
   void ClearPoints();
-  void SetHitVelocity(Vector3 *v, int f);
+  void SetHitVelocity(Vector3 *vel, int crash);
   void ResetMotion();
   void Crash();
   void PutBack();
-  virtual void Bounce(Vector3 n, int k);
-  void Copy(MotoAi *s, CModuleMr3 *g);
+  virtual void Bounce(Vector3 normal, int k);
+  void Copy(MotoAi *source, CModuleMr3 *module);
   // Each AI bike from this one round the ring of racers: its behaviour by the
-  // race's state (h's m_state) and the bikes around it
-  static void Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
-                     Track *c);
-  static void Lean(MotoAi *m, Track *c);
+  // race's settings and the bikes around it
+  static void Behave(MotoAi *bike, RaceEntry *entry, CModuleMr3 *module,
+                     RaceSettings *settings, Track *track);
+  static void Lean(MotoAi *bike, Track *track);
   void Accel(int max);
-  static void PickLane(MotoAi *m, Track *c);
-  static void Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o);
-  int AtStop(Track *t);
-  static void Wheels(MotoAi *b);
+  static void PickLane(MotoAi *bike, Track *track);
+  static void Ground(MotoAi *bike, CollSurface *surface, CModuleMr3 *module);
+  int AtStop(Track *track);
+  static void Wheels(MotoAi *bike);
 
   // The AI's state (motoai.cpp's .sbss, 0x800CB428-0x800CB478). Declared
   // from the last word to the first: GCC 2.91 writes a class's static members

@@ -136,6 +136,8 @@ struct SVector : SVECTOR {
   // (0, 0, -0x1000) turned by these angles into d, through a matrix of its own
   // (racestep.cpp's; Matrix::ForwardOf with the matrix the caller's)
   inline void Forward(Vector3 *d);
+  // The angles of m relative to n, through a and b (crashbody.cpp's)
+  inline void FromRelative(Matrix *a, Matrix *b, Matrix *m, Matrix *n);
 
   // The math library's (chunk_68): a added in place, returning *this; the sum
   // and difference returned by value

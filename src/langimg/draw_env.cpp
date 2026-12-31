@@ -50,10 +50,10 @@ void Model::DrawF3Env(FaceTri *face, SVector *points, int count) {
       PacketF3 *facePacket;
       PacketF3 *faceOut;
 
-      GTE_LDV3(point0, point1, point2);
+      gte_ldv3(point0, point1, point2);
       face = next;
       next = face + 1;
-      GTE_RTPT_B();
+      gte_rtpt_b();
       facePacket = (PacketF3 *)(packet + 1);
       {
         u16 envUv0 = point0->pad;
@@ -75,7 +75,7 @@ void Model::DrawF3Env(FaceTri *face, SVector *points, int count) {
       if (gteFlags & errorMask) {
         continue;
       }
-      GTE_NCLIP();
+      gte_nclip_b();
       colour = face->m_colour;
       facePacket->tag = 4 << GPU_TAG_LEN_SHIFT;
       GTE_MFC2(area, 24);
@@ -91,7 +91,7 @@ void Model::DrawF3Env(FaceTri *face, SVector *points, int count) {
       faceOut->rgbc = colour;
       GTE_STSXY3(faceOut, 8, 12, 16);
       GTE_STSXY3(envPacket, 8, 16, 24);
-      GTE_AVSZ3();
+      gte_avsz3_b();
       {
         int averageZ;
         int depthBias;
@@ -161,11 +161,11 @@ void Model::DrawF4Env(FaceQuad *face, SVector *points, int count) {
       PacketF4 *faceCorners;
       SVector *thisPoint2;
 
-      GTE_LDV3(point0, point1, point3);
+      gte_ldv3(point0, point1, point3);
       face = next;
       next = face + 1;
       thisPoint2 = point2;
-      GTE_RTPT_B();
+      gte_rtpt_b();
       {
         u16 envUv0 = point0->pad;
         u16 envUv1 = point1->pad;
@@ -192,7 +192,7 @@ void Model::DrawF4Env(FaceQuad *face, SVector *points, int count) {
       if (gteFlags & errorMask) {
         continue;
       }
-      GTE_NCLIP();
+      gte_nclip_b();
       facePacket->tag = 5 << GPU_TAG_LEN_SHIFT;
       GTE_MFC2(area, 24);
       GTE_SWC2(12, 8, faceCorners);
@@ -201,7 +201,7 @@ void Model::DrawF4Env(FaceQuad *face, SVector *points, int count) {
       GTE_STSXY3(envPacket, 8, 16, 24);
       GTE_LWC2(0, 0, thisPoint2);
       GTE_LWC2(1, 4, thisPoint2);
-      GTE_RTPS();
+      gte_rtps();
       colour = face->m_colour;
       facePacket->rgbc = colour;
       GTE_CFC2(secondHalf, 31);
@@ -211,7 +211,7 @@ void Model::DrawF4Env(FaceQuad *face, SVector *points, int count) {
       GTE_SWC2(14, 20, faceCorners);
       GTE_SWC2(14, 32, envPacket);
       if (area < 0) {
-        GTE_NCLIP();
+        gte_nclip_b();
         GTE_MFC2(secondHalf, 24);
         if (secondHalf >= -12) {
           if ((flags >> FaceTri::TWO_SIDED_BIT) & 1) {
@@ -224,7 +224,7 @@ void Model::DrawF4Env(FaceQuad *face, SVector *points, int count) {
           }
         }
       }
-      GTE_AVSZ4();
+      gte_avsz4_b();
       {
         int averageZ;
 
@@ -292,10 +292,10 @@ void Model::DrawG3Env(FaceTriG *face, SVector *points, int count) {
       PacketG3 *facePacket;
       PacketG3 *faceOut;
 
-      GTE_LDV3(point0, point1, point2);
+      gte_ldv3(point0, point1, point2);
       face = next;
       next = face + 1;
-      GTE_RTPT_B();
+      gte_rtpt_b();
       envPacket = packet;
       {
         u16 envUv0 = point0->pad;
@@ -316,7 +316,7 @@ void Model::DrawG3Env(FaceTriG *face, SVector *points, int count) {
       if (gteFlags & errorMask) {
         continue;
       }
-      GTE_NCLIP();
+      gte_nclip_b();
       colours = face->m_colours;
       flags = face->m_flags;
       colour0 = colours[0];
@@ -341,7 +341,7 @@ void Model::DrawG3Env(FaceTriG *face, SVector *points, int count) {
       }
       GTE_STSXY3(faceOut, 8, 16, 24);
       GTE_STSXY3(envPacket, 8, 16, 24);
-      GTE_AVSZ3();
+      gte_avsz3_b();
       {
         int averageZ;
 
@@ -409,11 +409,11 @@ void Model::DrawG4Env(FaceQuadG *face, SVector *points, int count) {
       PacketG4 *faceOut;
       SVector *thisPoint2;
 
-      GTE_LDV3(point0, point1, point3);
+      gte_ldv3(point0, point1, point3);
       face = next;
       next = face + 1;
       thisPoint2 = point2;
-      GTE_RTPT_B();
+      gte_rtpt_b();
       facePacket = (PacketG4 *)(packet + 1);
       {
         u16 envUv0 = point0->pad;
@@ -438,7 +438,7 @@ void Model::DrawG4Env(FaceQuadG *face, SVector *points, int count) {
       if (gteFlags & errorMask) {
         continue;
       }
-      GTE_NCLIP();
+      gte_nclip_b();
       flags = face->m_flags;
       facePacket->tag = 8 << GPU_TAG_LEN_SHIFT;
       GTE_MFC2(area, 24);
@@ -446,7 +446,7 @@ void Model::DrawG4Env(FaceQuadG *face, SVector *points, int count) {
       GTE_STSXY3(envPacket, 8, 16, 24);
       GTE_LWC2(0, 0, thisPoint2);
       GTE_LWC2(1, 4, thisPoint2);
-      GTE_RTPS();
+      gte_rtps();
       colours = face->m_colours;
       colour0 = colours[0];
       colour1 = colours[1];
@@ -459,7 +459,7 @@ void Model::DrawG4Env(FaceQuadG *face, SVector *points, int count) {
       GTE_SWC2(14, 32, faceOut);
       GTE_SWC2(14, 32, envPacket);
       if (area < 0) {
-        GTE_NCLIP();
+        gte_nclip_b();
         GTE_MFC2(secondHalf, 24);
         if (secondHalf >= -12) {
           if ((flags >> FaceTri::TWO_SIDED_BIT) & 1) {
@@ -474,7 +474,7 @@ void Model::DrawG4Env(FaceQuadG *face, SVector *points, int count) {
           }
         }
       }
-      GTE_AVSZ4();
+      gte_avsz4_b();
       {
         int averageZ;
 
@@ -543,10 +543,10 @@ void Model::DrawFT3Env(FaceTri *face, SVector *points, int count) {
       PacketFT3 *envPacket;
       PacketFT3 *facePacket;
 
-      GTE_LDV3(point0, point1, point2);
+      gte_ldv3(point0, point1, point2);
       face = next;
       next = face + 1;
-      GTE_RTPT_B();
+      gte_rtpt_b();
       {
         u16 envUv0 = point0->pad;
         u16 envUv1 = point1->pad;
@@ -566,7 +566,7 @@ void Model::DrawFT3Env(FaceTri *face, SVector *points, int count) {
       if (gteFlags & errorMask) {
         continue;
       }
-      GTE_NCLIP();
+      gte_nclip_b();
       flags = face->m_flags;
       colour = face->m_colour;
       facePacket->tag = 7 << GPU_TAG_LEN_SHIFT;
@@ -588,7 +588,7 @@ void Model::DrawFT3Env(FaceTri *face, SVector *points, int count) {
       }
       GTE_STSXY3(facePacket, 8, 16, 24);
       GTE_STSXY3(envPacket, 8, 16, 24);
-      GTE_AVSZ3();
+      gte_avsz3_b();
       {
         int averageZ;
 
@@ -656,11 +656,11 @@ void Model::DrawFT4Env(FaceQuad *face, SVector *points, int count) {
       PacketFT4 *faceCorners;
       SVector *thisPoint2;
 
-      GTE_LDV3(point0, point1, point3);
+      gte_ldv3(point0, point1, point3);
       face = next;
       next = face + 1;
       thisPoint2 = point2;
-      GTE_RTPT_B();
+      gte_rtpt_b();
       {
         u16 envUv0 = point0->pad;
         u16 envUv1 = point1->pad;
@@ -686,7 +686,7 @@ void Model::DrawFT4Env(FaceQuad *face, SVector *points, int count) {
       if (gteFlags & errorMask) {
         continue;
       }
-      GTE_NCLIP();
+      gte_nclip_b();
       flags = face->m_flags;
       facePacket->tag = 9 << GPU_TAG_LEN_SHIFT;
       facePacket->rgbc = face->m_colour;
@@ -695,7 +695,7 @@ void Model::DrawFT4Env(FaceQuad *face, SVector *points, int count) {
       GTE_STSXY3(envPacket, 8, 16, 24);
       GTE_LWC2(0, 0, thisPoint2);
       GTE_LWC2(1, 4, thisPoint2);
-      GTE_RTPS();
+      gte_rtps();
       {
         int uv0 = gModelPalette + face->m_uv0;
         int uv1 = face->m_uv1;
@@ -715,14 +715,14 @@ void Model::DrawFT4Env(FaceQuad *face, SVector *points, int count) {
       GTE_SWC2(14, 32, envPacket);
       if (!((flags >> FaceTri::TWO_SIDED_BIT) & 1)) {
         if (area < 0) {
-          GTE_NCLIP();
+          gte_nclip_b();
           GTE_MFC2(secondHalf, 24);
           if (secondHalf >= -12) {
             continue;
           }
         }
       }
-      GTE_AVSZ4();
+      gte_avsz4_b();
       {
         int averageZ;
 
@@ -787,10 +787,10 @@ void Model::DrawGT3Env(FaceTriG *face, SVector *points, int count) {
       PacketFT3 *envPacket;
       PacketGT3 *facePacket;
 
-      GTE_LDV3(point0, point1, point2);
+      gte_ldv3(point0, point1, point2);
       face = next;
       next = face + 1;
-      GTE_RTPT_B();
+      gte_rtpt_b();
       {
         u16 envUv0 = point0->pad;
         u16 envUv1 = point1->pad;
@@ -815,7 +815,7 @@ void Model::DrawGT3Env(FaceTriG *face, SVector *points, int count) {
       if (gteFlags & errorMask) {
         continue;
       }
-      GTE_NCLIP();
+      gte_nclip_b();
       facePacket->tag = 9 << GPU_TAG_LEN_SHIFT;
       facePacket->rgbc0 = colour0;
       facePacket->rgb1 = colour1;
@@ -830,7 +830,7 @@ void Model::DrawGT3Env(FaceTriG *face, SVector *points, int count) {
       GTE_SWC2(13, 20, facePacket);
       GTE_SWC2(14, 32, facePacket);
       GTE_STSXY3(envPacket, 8, 16, 24);
-      GTE_AVSZ3();
+      gte_avsz3_b();
       {
         int averageZ;
 
@@ -908,11 +908,11 @@ void Model::DrawGT4Env(FaceQuadG *face, SVector *points, int count) {
       PacketGT4 *faceOut;
       SVector *thisPoint2;
 
-      GTE_LDV3(point0, point1, point3);
+      gte_ldv3(point0, point1, point3);
       face = next;
       next = face + 1;
       thisPoint2 = point2;
-      GTE_RTPT_B();
+      gte_rtpt_b();
       envPacket = packet;
       facePacket = (PacketGT4 *)(packet + 1);
       {
@@ -937,7 +937,7 @@ void Model::DrawGT4Env(FaceQuadG *face, SVector *points, int count) {
       if (gteFlags & errorMask) {
         continue;
       }
-      GTE_NCLIP();
+      gte_nclip_b();
       flags = face->m_flags;
       facePacket->tag = 12 << GPU_TAG_LEN_SHIFT;
       {
@@ -958,7 +958,7 @@ void Model::DrawGT4Env(FaceQuadG *face, SVector *points, int count) {
       GTE_STSXY3(envPacket, 8, 16, 24);
       GTE_LWC2(0, 0, thisPoint2);
       GTE_LWC2(1, 4, thisPoint2);
-      GTE_RTPS();
+      gte_rtps();
       colours = face->m_colours;
       colour0 = colours[0];
       colour1 = colours[1];
@@ -972,14 +972,14 @@ void Model::DrawGT4Env(FaceQuadG *face, SVector *points, int count) {
       GTE_SWC2(14, 32, envPacket);
       if (!((flags >> FaceTri::TWO_SIDED_BIT) & 1)) {
         if (area < 0) {
-          GTE_NCLIP();
+          gte_nclip_b();
           GTE_MFC2(secondHalf, 24);
           if (secondHalf >= -12) {
             continue;
           }
         }
       }
-      GTE_AVSZ4();
+      gte_avsz4_b();
       {
         int averageZ;
 

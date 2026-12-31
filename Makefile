@@ -397,11 +397,12 @@ langimg.modulekeep_CFLAGS := $(langimg_CFLAGS) -G1024
 #   the exceptions add to .data dropped;
 langimg.display_CFLAGS := -fexceptions
 langimg.display_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --no-frame-info
-# Its exception table (.gcc_except_table) isn't linked: the original's copy is
-# the 8 words at the start of .text (src/langimg/text_table.s). It goes from
-# the object (OBJ_REMOVE: objcopy options), as ld's own script would put it
-# between .rodata and .data.
-build/langimg/src/langimg/display.o: OBJ_REMOVE := --remove-section=.gcc_except_table
+# Its exception table (.gcc_except_table: the two regions' start, end and
+# handler, then -1, -1) is the 8 words at the start of the game's .text, where
+# psylink put it. Renamed .text.startup (OBJ_OBJCOPY: objcopy options), ld's
+# own script puts it first in .text, before every object's .text (as
+# .gcc_except_table it would go between .rodata and .data).
+build/langimg/src/langimg/display.o: OBJ_OBJCOPY := --rename-section=.gcc_except_table=.text.startup,alloc,load,readonly,code,contents
 # - the memory card's file (memcard_sjis, memcard, memcard_requests; -G0): its divisions with
 #   ASPSX's checks; its first part (memcard_sjis, a character's glyph) without
 #   -fcse-follow-jumps and -fcse-skip-blocks, which the rest changes with;
@@ -420,7 +421,7 @@ langimg.raceframe_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$
 # A file not listed reaches none.
 langimg.cobjet_SMALL := gCobjetAngleLast,gCobjetMatrixDepth,__sngCobjetAngles
 langimg.frustum_SMALL := gBlinkTime,__sngFrustum
-langimg.particle_SMALL := gRandomFractionNext,__sngRandomFractions
+langimg.particle_SMALL := _15RandomFractions.s_next,__sngRandomFractions
 # The particles' file with -fconserve-space: the random table a common symbol,
 # built by GCC's static initializer under its sentry (__sngRandomFractions),
 # and -G1024 to cc1 (maspsx keeps -G8): its address one la (Particles::Emit's)
@@ -816,17 +817,15 @@ sces_MARKER  := Sony Computer Entertainment Inc. for Europe area
 # LANGIMG.DAT: the objects in .text order, each object with only data after
 # the one whose data comes before it in its section (tools/chunks.py check
 # checks the chunks are all there, in config/langimg.yaml's order). The
-# per-file data (from 0x800C46F0, $gp) is .sdata, the rest .data: text_table's
-# data, cdaudio's, the -G0 files' and the PsyQ libraries'
-# (from libsn SNMAIN's), before every .sdata.
-# libsn SNMAIN's table of the program's sections (PSYQ_LDSYMS, below), its
-# code from after the exception regions (src/langimg/text_table.s defines
-# __psyq_text_start there).
-langimg_LDSYMS := $(PSYQ_LDSYMS)
+# per-file data (from 0x800C46F0, $gp) is .sdata, the rest .data: cdaudio's,
+# the -G0 files' and the PsyQ libraries' (from libsn SNMAIN's), before every
+# .sdata. display's exception table is first in .text (.text.startup, above);
+# libsn SNMAIN's table of the program's sections (PSYQ_LDSYMS, below) has the
+# code from after it: the sound engine's first function.
+langimg_LDSYMS := $(PSYQ_LDSYMS) --defsym=__psyq_text_start=SndSetCdVolume__FiScSc
 langimg_LOAD    := 0x80011800
 langimg_ENTRY   := __SN_ENTRY_POINT
 langimg_OBJECTS := \
-	$(BUILD)/langimg/src/langimg/text_table.o \
 	$(BUILD)/langimg/lib/sound/langimg/sndengine.o \
 	$(BUILD)/langimg/lib/sound/langimg/sndlistener.o \
 	$(BUILD)/langimg/lib/sound/langimg/sndworld.o \
@@ -1215,7 +1214,7 @@ $(BUILD)/$(1)/%.o: %.cpp $(call gcc_dir,$($(1)_GCC))/cc1 $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
 	$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(OBJ_GCC)) -MD $$(@:.o=.d) -lang-c++ -D__cplusplus -D__GNUG__=2 -D_LANGUAGE_C_PLUS_PLUS $$< | $$(call gcc_dir,$$(OBJ_GCC))/cc1plus $(CC1FLAGS) -G$$(OBJ_G) $(CXXFLAGS) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) $$($(1)_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) $$(call AS_MD,$$@) -o $$@
 	@$$(call as_deps,$$@)
-	$(ALIGN_CC) $$(OBJ_REMOVE) $$@
+	$(ALIGN_CC) $$(OBJ_OBJCOPY) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
 
 $(BUILD)/$(1)/%.o: %.c $(call gcc_dir,$($(1)_GCC))/cc1 $(FLAGS_STAMP)

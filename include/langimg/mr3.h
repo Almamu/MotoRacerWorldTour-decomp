@@ -205,7 +205,8 @@ struct Mr3ScriptStep {
     KIND_SEQ,       // the steps' sequence 8 run to its end
     KIND_WAIT_OVER, // m_length ms, then until the race is over
     KIND_WAIT_SEQS, // until the sequences have ended
-    KIND_WAIT_HUD   // until the HUD's texts 3 and 4 are gone
+    KIND_WAIT_HUD   // until the HUD's end texts are gone
+                    // (MR3_HUD_END_TEXT)
   };
 
   int m_kind; // KIND_*
@@ -285,9 +286,16 @@ struct Mr3Restarts {
   RacePath *m_paths;
 };
 
+// The HUD's id of the first player's end text (CModuleMr3::ShowFinish's
+// message; each player's this plus the player)
+#define MR3_HUD_END_TEXT 3
+
 struct CModuleMr3 : CModuleKeep {
   // How many players a race has (the per-player arrays: m_cameras, m_camMode)
   enum { PLAYER_COUNT = 2 };
+  // A player's row of screens (ScreenList): its panel's, feed's, HUD's, an
+  // unused one's and its view's, from the row's first (Attach)
+  enum { ROW_PANEL, ROW_FEED = 2, ROW_HUD, ROW_UNUSED = 6, ROW_VIEW };
   // The players' cameras' modes (m_camMode; CModuleMr3::CameraUpdate)
 
   enum {
@@ -450,7 +458,7 @@ struct CModuleMr3 : CModuleKeep {
   // destructs them
   int DisplayOn();
   int DisplayOff();
-  int Attach(int f);
+  int Attach(int chooseLayout);
   int Detach();
   void Stop();
   void Destroy();
@@ -527,6 +535,20 @@ struct CModuleMr3 : CModuleKeep {
   void HidePlace(u32 i);
   void HidePlaces();
   void ClearPlace(int i);
+  // Its texts (Text's i), as the results pages show them
+  enum {
+    TEXT_TEAM_RIDERS = 4,     // after a team's count of riders
+    TEXT_FIRST_COUNTRY = 0xE, // the teams' countries from it (Team::m_text)
+    TEXT_PLACE = 0x23,
+    TEXT_TIME = 0x24,
+    TEXT_OUT = 0x29,       // an eliminated entry's time
+    TEXT_SCORE = 0x2B,     // a freestyle's
+    TEXT_FINAL_LAP = 0x2D, // one lap left
+    TEXT_BEST_LAP = 0x2E,
+    TEXT_POINTS = 0x31, // after the points
+    TEXT_LAP = 0x4B,    // after one lap
+    TEXT_LAPS = 0x4C    // after a count of laps
+  };
   char *Text(int i); // its text i (gTexts, by the module's table at m_textIds)
   char *TrackName(int track); // the track's name (its text)
   void ResetBike(int k);
@@ -650,11 +672,11 @@ struct CModuleMr3 : CModuleKeep {
   void RaceReset();
   int StartIdle(); // the players still at the start given their idle pose
   // An entry along the track's sections (its section, point and lap; chunk_36),
-  // the wrong way's sign, and sign i (gSignImages) shown on player s's screen
-  // for ms
-  int EntryFollowTrack(int k, RaceEntry *b);
-  void WrongWay(int k, RaceEntry *b, TrackSection *s);
-  void ShowSign(int i, int s, int ms);
+  // the wrong way's sign, and a sign (gSignImages) shown on the player's
+  // screen for ms
+  int EntryFollowTrack(int index, RaceEntry *entry);
+  void WrongWay(int index, RaceEntry *entry, TrackSection *section);
+  void ShowSign(int sign, int player, int ms);
   void SetBikeLods(int i);
   void SetObjectLods(Cobjet *c);
   // The cheats' debug bits drawn (racedraw.cpp; this unread)
@@ -664,7 +686,7 @@ struct CModuleMr3 : CModuleKeep {
   // unread) and its VRM file's (modulemr3.cpp; Data\Final\<name><suffix>.Vrm,
   // in gTextWork: the same arguments, only the number read)
   static char *LevelFileName(int i, int mode, int twoPlayers);
-  static char *VrmFileName(int i, int mode, int twoPlayers);
+  static char *VrmFileName(int track, int mode, int twoPlayers);
   // The game's options into the players' pad handlers (their configurations)
   // and vibration, and the ports polled (one or two players); this unread
   // (racebikes.cpp)

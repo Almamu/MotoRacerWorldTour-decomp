@@ -51,6 +51,18 @@ extern "C" {
  * used (padsel.c), which controllers vibrate, whether a port's can, and its
  * motors' levels, the first in the low byte (padvib.c). The handlers' poll is
  * module.h's, as the modules call it. */
+// InputSetModes' flags: the controllers taken, by type
+enum {
+  INPUT_MODE_DIGITAL = 0x04,  // type 4, the digital pad
+  INPUT_MODE_JOYSTICK = 0x08, // type 5, the analog joystick
+  INPUT_MODE_ANALOG = 0x10    // type 7, the analog pad
+};
+// InputSetRumbleModes' flags: the controllers that vibrate
+enum {
+  INPUT_RUMBLE_ACTUATORS = 0x01, // a pad with actuators (PadInfoMode)
+  INPUT_RUMBLE_ANALOG = 0x02     // a type 7 analog pad without them
+};
+
 int InputInit(int a, int n);
 int InputStop(void);
 PadTypes *InputFindPads(void);

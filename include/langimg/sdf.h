@@ -23,15 +23,19 @@ struct SdfExport {
   int *m_size;
 };
 
+#define SDF_MAGIC_LENGTH 4 // "SDF0"
+#define SDF_HEADER_WORDS 2 // the magic, then the code's size
+
 // The SDF loader
 class Sdf {
 public:
   // Each offset's word in base gets base added
-  static int Relocate(u8 *base, int *offs, int n);
-  // name loaded and linked, its n roots to *out[i]; 0 when any of it fails
-  // (the last argument is unused)
-  static int Load(const char *name, void **out, int n, SdfClass *classes,
-                  int nclasses, SdfExport *exps, int unused);
+  static int Relocate(u8 *base, int *offsets, int count);
+  // name loaded and linked, its rootCount roots to *out[i]; 0 when any of it
+  // fails (the last argument is unused)
+  static int Load(const char *name, void **out, int rootCount,
+                  SdfClass *classes, int classCount, SdfExport *exports,
+                  int unused);
 };
 
 // The DXR loader

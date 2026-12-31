@@ -125,9 +125,9 @@ with a real base class whose destructor has GCC's mangled name (an asm
 label on the destructor loses the cleanup): `Display` on `DisplayBase`,
 both real classes since #1471; `__throw` and `terminate` are the game's
 own empty functions (strutil.cpp). The regions' table (three words each, ended by -1, -1)
-is the 8 words at the start of the game's `.text` (`src/langimg/text_table.s`,
-hand-written relative to `Display::Display`; the object's `.gcc_except_table` is
-removed from the object, the Makefile's `OBJ_REMOVE`).
+is the 8 words at the start of the game's `.text`: the object's own
+`.gcc_except_table`, renamed `.text.startup` (the Makefile's `OBJ_OBJCOPY`),
+which `ld`'s script puts before every object's `.text`.
 GCC also writes DWARF frame info for every function at the end of `.data`,
 which the game doesn't have: `maspsx_plus.py --no-frame-info` drops it.
 With `-fexceptions` no other function of chunk_51 changed, so the whole
@@ -1288,7 +1288,7 @@ the top block took the original's place.
   `insn_list` to the store), and written before it it is free of it. When
   the original's load sits between the stores, or far from them, read it
   before them. chunk_06's `Particles::Emit` (group D102): `k = ps->m_next;`
-  before the spread's three `gRandomFractionNext++`, where read after the
+  before the spread's three `RandomFractions::s_next++`, where read after the
   first value it was tied to that store, which raised `k * 96`'s priority
   above the store it must follow in sched1; sched2 then put the `lh`
   between the stores, as the original.
@@ -9369,7 +9369,7 @@ it, as the original's (found by the permuter; issue #1589).
   `p` itself GCC makes no copy; with `q = p` at the top of the loop the
   loop pass gives `q` a register of its own, stepped with `p`
   (`Model::DrawFT3`; issue-54-langimg-chunk53.md). The vertices are loaded
-  one `lwc2` per `asm` (chunk_53's `GTE_LDV3`, six `GTE_LWC2`s) and the
+  one `lwc2` per `asm` (chunk_53's `gte_ldv3`, six `GTE_LWC2`s) and the
   screen coordinates stored one `swc2` per `asm` (`GTE_STSXY3`, three
   `GTE_SWC2`s: `Model::DrawFT4`'s store pointer needs it), the
   packet linked with a statement-expression `ADD_PRIM`, the depth limit
@@ -9447,7 +9447,7 @@ it, as the original's (found by the permuter; issue #1589).
   statement's, so try both.
 - **GTE loads and stores from memory.** `lwc2` and `swc2` with an offset
   from a pointer are `GTE_LWC2(r, off, p)` and `GTE_SWC2(r, off, p)` (the
-  store clobbers memory), and depth cueing is `GTE_DPCL()` with its two
+  store clobbers memory), and depth cueing is `gte_dpcl()` with its two
   `nop`s; chunk_54's `Model::ApplyColour`, marked hand-written by splat, comes
   out as the original's loop with them (parked on registers only).
 - **Fixed sequences** where the original's registers never change:
@@ -9470,7 +9470,7 @@ it, as the original's (found by the permuter; issue #1589).
 - **Short GTE functions are often C.** splat marks any function with a
   `mtc2`/`mfc2` hand-written. chunk_62's `SquaredLength3` (three `mtc2`s,
   `sqr`, three `mfc2`s and two adds) matched with `GTE_MTC2`,
-  `GTE_SQR0()` and `GTE_MFC2`, the first add written between the second
+  `gte_sqr0()` and `GTE_MFC2`, the first add written between the second
   and third `mfc2` (`a += b;`) where the original has it. One that ends
   with a `nop` in the `jr`'s delay slot GCC could have filled (chunk_65's
   `RenderVertex::ProjectVertex`) isn't.
@@ -9683,12 +9683,12 @@ it, as the original's (found by the permuter; issue #1589).
   register.
 - **The mesh drawers** (chunk_52's `MeshQuad::Draw`, chunk_52b's six: flat,
   Gouraud, semi-transparent triangles and quads) are C around single GTE
-  instructions: `GTE_LWC2` for the points, `GTE_RTPT` or `GTE_RTPT_B`
+  instructions: `GTE_LWC2` for the points, `gte_rtpt` or `GTE_RTPT_B`
   (without the two `nop`s, where the loop's own pointer steps fill the
   delay: `t = c++;` between the loads and the `rtpt`), `GTE_CFC2` of the
   flags tested against a mask kept in a local (`int mask = 0x7FC7E000;`,
-  loaded once at the top), `GTE_NCLIP`, `GTE_SWC2` through a copy of the
-  packet pointer (`s = p;`), `GTE_AVSZ3`/`GTE_AVSZ4` and `GTE_MFC2` of OTZ.
+  loaded once at the top), `gte_nclip_b`, `GTE_SWC2` through a copy of the
+  packet pointer (`s = p;`), `gte_avsz3_b`/`gte_avsz4_b` and `GTE_MFC2` of OTZ.
   The depth's bias is computed step by step into its own variable before
   the `mfc2` (`b = flags << 19; b &= 0xC0000000; b >>= 25;`, then `z = b +
   otz`): one expression, or the steps in `z`, gave other registers. The

@@ -37,12 +37,12 @@ inline void CModuleMr3::RestartRacer(RaceEntry *entry, TrackSections *sections,
   }
   entry->m_lap = 0;
   entry->m_time = 0;
-  for (j = 0; j < Race::MAX_LAPS; j++) {
+  for (j = 0; j < RACE_MAX_LAPS; j++) {
     u32 *lapTimes = m_race->m_lapTimes[timesRow];
 
     lapTimes[j] = (u32)-1;
   }
-  for (j = 0; j < TrackSections::MAX_GATES; j++) {
+  for (j = 0; j < TRACK_MAX_GATES; j++) {
     // The race's address moved j splits along, then row timesRow of that: the
     // original adds j * 8 (a RaceSplit's size) to the race and then the row's
     // base (0x1E8 / 0x1A8). Through m_splits[timesRow][j] GCC adds the base
@@ -216,7 +216,7 @@ int CModuleMr3::RaceStart() {
   int i, j;
   RaceEntry *entry = m_race->m_entries;
 
-  for (i = 0; i < Race::MAX_ENTRIES; entry++, i++) {
+  for (i = 0; i < RACE_MAX_ENTRIES; entry++, i++) {
     if (entry->Racing()) {
       entry->SetMode(RaceEntry::MODE_RUNNING);
       entry->m_time = 0;
@@ -225,10 +225,10 @@ int CModuleMr3::RaceStart() {
           (m_race->m_mode & Race::MODES_STUNTS)) {
         entry->m_lap = 0;
       }
-      for (j = 0; j < Race::MAX_LAPS; j++) {
+      for (j = 0; j < RACE_MAX_LAPS; j++) {
         m_race->m_lapTimes[i][j] = (u32)-1;
       }
-      for (j = 0; j < TrackSections::MAX_GATES; j++) {
+      for (j = 0; j < TRACK_MAX_GATES; j++) {
         m_race->m_splits[i][j].Clear();
       }
     }
@@ -293,7 +293,7 @@ void CModuleMr3::SoundsUpdate(int all) {
       int j;
       RaceEntry *entry = m_race->m_entries;
 
-      for (j = 0; j < Race::MAX_ENTRIES; j++, entry++) {
+      for (j = 0; j < RACE_MAX_ENTRIES; j++, entry++) {
         if (entry->Racing()) {
           int distance;
 
@@ -350,7 +350,7 @@ void CModuleMr3::Collide() {
   RaceEntry *entry, *other;
 
   entry = m_race->m_entries;
-  for (i = 0; i < Race::MAX_ENTRIES; i++, entry++) {
+  for (i = 0; i < RACE_MAX_ENTRIES; i++, entry++) {
     if (entry->Racing()) {
       entry->ClearHits();
       if (entry->m_bike->m_human) {
@@ -359,9 +359,9 @@ void CModuleMr3::Collide() {
     }
   }
   other = m_race->m_entries;
-  for (k = 0; k < Race::MAX_ENTRIES - 1; k++, other++) {
+  for (k = 0; k < RACE_MAX_ENTRIES - 1; k++, other++) {
     if (other->Racing() && other->Kind() != RaceEntry::KIND_GHOST) {
-      for (i = k + 1, entry = &m_race->m_entries[i]; i < Race::MAX_ENTRIES;
+      for (i = k + 1, entry = &m_race->m_entries[i]; i < RACE_MAX_ENTRIES;
            i++, entry++) {
         if (entry->Racing() && entry->Kind() != RaceEntry::KIND_GHOST) {
           MotoBase *otherBike = other->m_bike;
@@ -385,13 +385,13 @@ void CModuleMr3::Collide() {
     }
   }
   entry = m_race->m_entries;
-  for (i = 0; i < Race::MAX_ENTRIES; i++, entry++) {
+  for (i = 0; i < RACE_MAX_ENTRIES; i++, entry++) {
     if (entry->Racing()) {
       ((Traffic *)m_traffic)->Collide(entry);
     }
   }
   entry = m_race->m_entries;
-  for (i = 0; i < Race::MAX_ENTRIES; i++, entry++) {
+  for (i = 0; i < RACE_MAX_ENTRIES; i++, entry++) {
     if (entry->Racing() && entry->HasHits()) {
       int hit = entry->TakeHit();
 
@@ -458,7 +458,7 @@ void CModuleMr3::BikeEffects() {
   int i;
   RaceEntry *entry;
 
-  for (i = 0, entry = m_race->m_entries; i < Race::MAX_ENTRIES; entry++, i++) {
+  for (i = 0, entry = m_race->m_entries; i < RACE_MAX_ENTRIES; entry++, i++) {
     MotoBase *bike;
     Matrix *matrix;
     int surface;
@@ -672,8 +672,7 @@ int CModuleMr3::BikesFrame() {
     int i;
     RaceEntry *entry;
 
-    for (i = 0, entry = m_race->m_entries; i < Race::MAX_ENTRIES;
-         entry++, i++) {
+    for (i = 0, entry = m_race->m_entries; i < RACE_MAX_ENTRIES; entry++, i++) {
       if (entry->Racing()) {
         entry->m_crashStart = 0;
         entry->m_putBack = 0;
@@ -695,8 +694,7 @@ int CModuleMr3::BikesFrame() {
     int i;
     RaceEntry *entry;
 
-    for (i = 0, entry = m_race->m_entries; i < Race::MAX_ENTRIES;
-         entry++, i++) {
+    for (i = 0, entry = m_race->m_entries; i < RACE_MAX_ENTRIES; entry++, i++) {
       if (entry->Racing() && !entry->m_crashing) {
         SPAD_STACK(0x1F8003F8);
         RaceEntryStep(entry);
@@ -712,7 +710,7 @@ int CModuleMr3::BikesFrame() {
         int i;
         RaceEntry *entry;
 
-        for (i = 0, entry = race->m_entries; i < Race::MAX_ENTRIES;
+        for (i = 0, entry = race->m_entries; i < RACE_MAX_ENTRIES;
              entry++, i++) {
           if (entry->Racing()) {
             EntryFollowTrack(i, entry);
@@ -725,8 +723,7 @@ int CModuleMr3::BikesFrame() {
     int i;
     RaceEntry *entry;
 
-    for (i = 0, entry = m_race->m_entries; i < Race::MAX_ENTRIES;
-         entry++, i++) {
+    for (i = 0, entry = m_race->m_entries; i < RACE_MAX_ENTRIES; entry++, i++) {
       if (entry->Racing()) {
         int speed = entry->m_bike->Speed();
 
@@ -749,7 +746,7 @@ int CModuleMr3::BikesFrame() {
         int i;
         RaceEntry *entry;
 
-        for (i = 0, entry = race->m_entries; i < Race::MAX_ENTRIES;
+        for (i = 0, entry = race->m_entries; i < RACE_MAX_ENTRIES;
              entry++, i++) {
           if (entry->Racing() &&
               (entry->m_flagBytes[1] < RaceEntry::MODE_ARRIVED ||
@@ -764,8 +761,7 @@ int CModuleMr3::BikesFrame() {
     int i;
     RaceEntry *entry;
 
-    for (i = 0, entry = m_race->m_entries; i < Race::MAX_ENTRIES;
-         entry++, i++) {
+    for (i = 0, entry = m_race->m_entries; i < RACE_MAX_ENTRIES; entry++, i++) {
       if (entry->Racing()) {
         SPAD_STACK(0x1F8003F8);
         entry->Animate(m_lods->m_poses);
@@ -803,8 +799,7 @@ int CModuleMr3::BikesFrame() {
     int i;
     RaceEntry *entry;
 
-    for (i = 0, entry = m_race->m_entries; i < Race::MAX_ENTRIES;
-         entry++, i++) {
+    for (i = 0, entry = m_race->m_entries; i < RACE_MAX_ENTRIES; entry++, i++) {
       if (entry->Racing()) {
         if (i == player && gForcePlayerCrash) {
           gForcePlayerCrash = 0;
@@ -829,8 +824,7 @@ int CModuleMr3::BikesFrame() {
     int i;
     RaceEntry *entry;
 
-    for (i = 0, entry = m_race->m_entries; i < Race::MAX_ENTRIES;
-         entry++, i++) {
+    for (i = 0, entry = m_race->m_entries; i < RACE_MAX_ENTRIES; entry++, i++) {
       if (entry->Racing()) {
         SPAD_STACK(0x1F8003F8);
         entry->UpdateCockpit();
@@ -848,7 +842,7 @@ int CModuleMr3::BikesFrame() {
       int i;
       RaceEntry *entry;
 
-      for (i = 0, entry = m_race->m_entries; i < Race::MAX_ENTRIES;
+      for (i = 0, entry = m_race->m_entries; i < RACE_MAX_ENTRIES;
            entry++, i++) {
         if (entry->m_bits.m_racing &&
             entry->m_bits.m_kind == RaceEntry::KIND_PLAYER) {
@@ -878,7 +872,7 @@ int CModuleMr3::AiFrame() {
         int i;
         RaceEntry *other = m_race->m_entries;
 
-        for (i = 0; i < Race::MAX_ENTRIES; i++, other++) {
+        for (i = 0; i < RACE_MAX_ENTRIES; i++, other++) {
           if (other->m_bits.m_racing &&
               other->m_bits.m_kind == RaceEntry::KIND_AI) {
             ((Traffic *)m_traffic)->Avoid(other->m_bike, track);

@@ -49,6 +49,8 @@ struct SkidNode {
 // Three angles
 struct SkidAngles {
   short x, y, z;
+
+  inline void ToVector(Vector3 *d); // particle.cpp's
 };
 
 // A mark (0x18 bytes): its position, its size and its newest node

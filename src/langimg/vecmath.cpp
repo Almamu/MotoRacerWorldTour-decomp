@@ -435,7 +435,7 @@ void Matrix::RotationXYZ(int ax, int ay, int az) {
   GTE_MTC2(cz, 9);
   GTE_MTC2(-sz, 10);
   GTE_MTC2(-sx, 11);
-  GTE_GPF(1);
+  gte_gpf12();
   this->m[0][2] = sy;
   GTE_MFC2(r4, 9);
   GTE_MFC2(r5, 10);
@@ -449,7 +449,7 @@ void Matrix::RotationXYZ(int ax, int ay, int az) {
   GTE_CTC2(v, 0);
   GTE_CTC2(cx, 2);
   GTE_CTC2(cz, 4);
-  GTE_OP(1);
+  gte_op12();
   this->m[0][0] = r4;
   this->m[0][1] = r5;
   this->m[1][2] = w;
@@ -463,7 +463,7 @@ void Matrix::RotationXYZ(int ax, int ay, int az) {
   GTE_MTC2(sz, 11);
   GTE_CTC2(-v, 0);
   GTE_CTC2(sx, 2);
-  GTE_OP(1);
+  gte_op12();
   this->m[1][0] = r4;
   this->m[1][1] = r5;
   GTE_MFC2(r4, 9);
@@ -503,7 +503,7 @@ void Matrix::RotationYXZ(SVector *r) {
   GTE_MTC2(sy, 9);
   GTE_MTC2(sz, 10);
   GTE_MTC2(cz, 11);
-  GTE_GPF(1);
+  gte_gpf12();
   this->m[1][2] = -sx;
   GTE_MFC2(r4, 9);
   GTE_MFC2(r5, 10);
@@ -517,7 +517,7 @@ void Matrix::RotationYXZ(SVector *r) {
   GTE_CTC2(sz, 0);
   GTE_CTC2(cz, 2);
   GTE_CTC2(v, 4);
-  GTE_OP(1);
+  gte_op12();
   this->m[0][2] = r4;
   this->m[1][0] = r5;
   this->m[1][1] = w;
@@ -532,7 +532,7 @@ void Matrix::RotationYXZ(SVector *r) {
   GTE_CTC2(-sy, 0);
   GTE_CTC2(v, 2);
   GTE_CTC2(cz, 4);
-  GTE_OP(1);
+  gte_op12();
   this->m[0][0] = r4;
   this->m[0][1] = r5;
   GTE_MFC2(r4, 9);

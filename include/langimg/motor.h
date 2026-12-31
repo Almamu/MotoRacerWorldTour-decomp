@@ -9,6 +9,9 @@ struct Motor;
 struct MotorScale {
   u16 a, b;
 };
+// The power curve's points (MotorParts::m_curve: CURVE_*)
+#define MOTOR_CURVE_POINTS 3
+
 // The parts' table: how many choices each part has, and per choice the factors
 // of the gears' ratios (a fraction: [0] / [1]) and the scales of the engine's
 // power curve
@@ -19,6 +22,8 @@ struct MotorParts {
     PART_WHEEL,
     PART_COUNT
   };
+  // m_curve's points
+  enum { CURVE_IDLE, CURVE_PEAK, CURVE_REDLINE };
 
   int m_choices[PART_COUNT]; // per part: the gearbox's per gear, the final
                              // drive, the wheel
@@ -29,7 +34,7 @@ struct MotorParts {
   // 0xC4: the engine's power curve's scales, per point and engine choice:
   // [0] at idle (m_power0's, m_idle's), [1] at the peak (m_peakPower's,
   // m_peakRpm's), [2] at the redline (m_powerRedline's)
-  MotorScale m_curve[3][5];
+  MotorScale m_curve[MOTOR_CURVE_POINTS][5];
 };
 // A setup: each part's choice in the parts' table (11 bytes, copied as a block)
 struct MotorSetup {
@@ -51,10 +56,10 @@ struct MotorConfig {
   MotorSetup m_setups[2]; // 0x08: the default, and the player's
   MotorParts *m_parts;    // 0x20
 
-  // The gears' ratios, the gear count and the power curve of m from setup i's
-  // parts, then its Init (this is m's m_config: a method of the config, as
+  // The gears' ratios, the gear count and the power curve of motor from setup's
+  // parts, then its Init (this is motor's m_config: a method of the config, as
   // the code passes it first)
-  void ApplySetup(int i, Motor *m);
+  void ApplySetup(int setup, Motor *motor);
 };
 
 // A run's measures (0x3C bytes; Motor::RunStats): the times to two speeds and
@@ -105,7 +110,7 @@ struct Motor {
   };
 
   int m_flags;         // 0x20: FLAG_*
-  s8 m_kind;           // 0x24: its kind
+  s8 m_kind;           // 0x24: its kind (MotoBase::MOTOR_*)
   s8 m_gears;          // 0x25
   short m_idle;        // 0x26: the idle engine speed (the torque's lowest)
   int m_topSpeed;      // 0x28: the top road speed
@@ -133,10 +138,11 @@ struct Motor {
   short m_wheelRadius; // the forces at the wheel divide by it
   int m_frontRadius;   // the wheels' radii (their turns from the speed)
   int m_rearRadius;
-  int m_ratio[6];   // 0x6C: the gears' ratios
-  int m_upshift[6]; // 0x84: the road speed to shift up at, per gear
-  int m_gravityG;   // the gravity in g
-  int m_gravity;    // and in m/s/s (x 9.8)
+  // 0x6C: the gears' ratios; 0x84: the road speed to shift up at, per gear
+  int m_ratio[MotorParts::MAX_GEARS];
+  int m_upshift[MotorParts::MAX_GEARS];
+  int m_gravityG;                          // the gravity in g
+  int m_gravity;                           // and in m/s/s (x 9.8)
   int m_frontRestTravel, m_rearRestTravel; // the suspension's travel at rest
   // The suspension: each wheel's travel range, its half (the travel's zero is
   // the wheel at half of it: CobjetMotoHumain::SuspensionTravel), and how far
@@ -221,24 +227,24 @@ struct Motor {
   // SetUpshifts
   void Init();
   // The force at the wheel of a torque in a gear (90% of it through the drive)
-  int WheelForce(int x, int gear);
+  int WheelForce(int torque, int gear);
   // The torque at an engine speed: the power curve's over the angular speed
-  u32 Torque(int x);
+  u32 Torque(int revs);
   // The engine speed of a road speed in a gear (0 when stopped), and back
-  int SpeedToRpm(int x, int gear);
-  int RpmToSpeed(int x, int gear);
-  // Each of the 6 gears' road speed at the redline, 0 for those it doesn't
-  // have
+  int SpeedToRpm(int speed, int gear);
+  int RpmToSpeed(int revs, int gear);
+  // Each of the MotorParts::MAX_GEARS gears' road speed at the redline, 0 for
+  // those it doesn't have
   void GearTopSpeeds(int *out);
   // The road speeds to shift up at: the gear's redline, or where the next
   // pulls harder
   void SetUpshifts();
-  // The speed after each of n steps of dt ms from a standstill, full throttle
-  // and shifting up at m_upshift; returns the last
-  int SimAccel(int *out, int dt, int n);
-  // The run of n speeds dt ms apart measured into s (the targets in s set
-  // first)
-  int RunStats(int *spd, int dt, int n, MotorStats *s);
+  // The speed after each of count steps of dt ms from a standstill, full
+  // throttle and shifting up at m_upshift; returns the last
+  int SimAccel(int *speeds, int dt, int count);
+  // The run of count speeds dt ms apart measured into stats (the targets in
+  // stats set first)
+  int RunStats(int *speeds, int dt, int count, MotorStats *stats);
 };
 
 #endif

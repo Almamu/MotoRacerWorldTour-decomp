@@ -359,7 +359,7 @@ int ReplayPath::Play(int dt, Vector3 *pos, SVector *ang) {
       GTE_MTC2(x, 9);
       GTE_MTC2(y, 10);
       GTE_MTC2(z, 11);
-      GTE_GPL(1);
+      gte_gpl12();
       GTE_MFC2(x, 9);
       GTE_MFC2(y, 10);
       GTE_MFC2(z, 11);

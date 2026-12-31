@@ -10,14 +10,14 @@
 /* Small helpers: strings, relocations, a global object
  * (docs/matching/issue-75-langimg-chunk74.md) */
 
-void Game::FrameEndHook(int a) {}
+void Game::FrameEndHook(int unused) {}
 
 /* Relocates: each offset's word gets the base added. */
-int Sdf::Relocate(u8 *base, int *offs, int n) {
+int Sdf::Relocate(u8 *base, int *offsets, int count) {
   int i;
 
-  for (i = 0; i < n; i++) {
-    *(int *)(base + *offs++) += (int)base;
+  for (i = 0; i < count; i++) {
+    *(int *)(base + *offsets++) += (int)base;
   }
   return 1;
 }
@@ -25,73 +25,74 @@ int Sdf::Relocate(u8 *base, int *offs, int n) {
 /* A module loaded and linked: its exports given out, its relocations done,
  * its imports looked up by name, and its entry points given out; 0 when any
  * of it fails. */
-int Sdf::Load(const char *name, void **out, int n, SdfClass *syms, int nsyms,
-              SdfExport *exps, int unused) {
-  int ok = 0;
+int Sdf::Load(const char *name, void **out, int rootCount, SdfClass *classes,
+              int classCount, SdfExport *exports, int unused) {
+  int loaded = 0;
   u8 *base = 0;
-  int *p;
-  int cnt, i;
-  int nrel, nimp, nstr;
+  int *cursor;
+  int exportCount, i;
+  int relocCount, importCount, nameCount;
   int size;
-  int *buf;
-  int *rel, *imp;
-  char *strs;
-  int *ents;
+  int *file;
+  int *relocs, *imports;
+  char *names;
+  int *roots;
 
-  buf = (int *)Archive::LoadFile(name, 0, 0);
-  if (buf && !bcmp(buf, "SDF0", 4)) {
-    int e;
+  file = (int *)Archive::LoadFile(name, 0, 0);
+  if (file && !bcmp(file, "SDF0", SDF_MAGIC_LENGTH)) {
+    int exportIndex;
 
-    base = (u8 *)(buf + 2);
-    size = buf[1];
-    p = (int *)(base + size);
-    cnt = *p++;
-    for (e = 0; e < cnt; e++) {
-      *exps[e].m_ptr = base + *p++;
+    base = (u8 *)(file + SDF_HEADER_WORDS);
+    size = file[1];
+    cursor = (int *)(base + size);
+    exportCount = *cursor++;
+    for (exportIndex = 0; exportIndex < exportCount; exportIndex++) {
+      *exports[exportIndex].m_ptr = base + *cursor++;
     }
-    for (e = 0; e < cnt; e++) {
-      *exps[e].m_size = *p++;
+    for (exportIndex = 0; exportIndex < exportCount; exportIndex++) {
+      *exports[exportIndex].m_size = *cursor++;
     }
-    nrel = *p++;
-    nimp = *p++;
-    nstr = *p++;
-    if (*p++ == n) {
-      rel = p;
-      imp = rel + nrel;
-      strs = (char *)(imp + nimp);
-      ents = (int *)(strs + nstr * SdfClass::NAME_LENGTH);
-      ok = (int)buf;
+    relocCount = *cursor++;
+    importCount = *cursor++;
+    nameCount = *cursor++;
+    if (*cursor++ == rootCount) {
+      relocs = cursor;
+      imports = relocs + relocCount;
+      names = (char *)(imports + importCount);
+      roots = (int *)(names + nameCount * SdfClass::NAME_LENGTH);
+      loaded = (int)file;
     }
   }
-  if (ok) {
-    Relocate(base, rel, nrel);
-    for (i = 0; i < nimp; i++) {
+  if (loaded) {
+    Relocate(base, relocs, relocCount);
+    for (i = 0; i < importCount; i++) {
       int found = 0;
-      int k = *(int *)(base + imp[i]);
+      int nameIndex = *(int *)(base + imports[i]);
       int j;
 
-      for (j = 0; j < nsyms; j++) {
-        if (!strcmp(strs + k * SdfClass::NAME_LENGTH, syms[j].m_name)) {
+      for (j = 0; j < classCount; j++) {
+        if (!strcmp(names + nameIndex * SdfClass::NAME_LENGTH,
+                    classes[j].m_name)) {
           found = 1;
-          *(int *)(base + imp[i]) = syms[j].m_vtable;
+          *(int *)(base + imports[i]) = classes[j].m_vtable;
           break;
         }
       }
       if (!found) {
-        ok = 0;
+        loaded = 0;
         break;
       }
     }
-    if (ok) {
-      for (i = 0; i < n; i++) {
-        if (ents[i] != -1) {
-          *(u8 **)out[i] = base + ents[i];
+    if (loaded) {
+      for (i = 0; i < rootCount; i++) {
+        if (roots[i] != -1) {
+          *(u8 **)out[i] = base + roots[i];
         } else {
           *(u8 **)out[i] = 0;
         }
       }
-      ok = (int)realloc(buf, size + 8);
+      loaded = (int)realloc(file, size + SDF_HEADER_WORDS * sizeof(int));
     }
   }
-  return ok;
+  return loaded;
 }

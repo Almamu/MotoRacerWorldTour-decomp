@@ -24,7 +24,7 @@
 int Sfx::s_kind;
 int Sfx::s_track;
 SndWorld gSndWorld;
-BikeSounds gSfxMotoSounds[Race::MAX_ENTRIES];
+BikeSounds gSfxMotoSounds[RACE_MAX_ENTRIES];
 int Sfx::s_raceBike;
 
 extern short gBikeSurfaceSoundsSpeed[8], gBikeSurfaceSoundsMotocross[8],
@@ -97,9 +97,9 @@ void BikeSound::Update(RaceEntry *entry) {
   absSpeed = (speed ^ (speed >> 31)) - (speed >> 31);
   if (absSpeed > 0) {
     if (absSpeed > KMH(72) - 1) {
-      vol = Sfx::VOLUME_MAX;
+      vol = SFX_VOLUME_MAX;
     } else {
-      vol = absSpeed * Sfx::VOLUME_MAX / KMH(72);
+      vol = absSpeed * SFX_VOLUME_MAX / KMH(72);
     }
   } else {
     vol = 0;
@@ -221,12 +221,12 @@ void BikeSoundB::Update(RaceEntry *entry) {
   // half the volume at idle, rising to full over 81 above it
   if (idleRevs < curvedRevs) {
     if (curvedRevs < idleRevs + 0x51) {
-      vol = ((curvedRevs - idleRevs) << 6) / 81 + Sfx::VOLUME_MAX / 2;
+      vol = ((curvedRevs - idleRevs) << 6) / 81 + SFX_VOLUME_MAX / 2;
     } else {
-      vol = Sfx::VOLUME_MAX;
+      vol = SFX_VOLUME_MAX;
     }
   } else {
-    vol = Sfx::VOLUME_MAX / 2;
+    vol = SFX_VOLUME_MAX / 2;
   }
   // the engine's pitch range, by the race's kind and bike
   lowPitch = FIXED(0.4);
@@ -304,9 +304,9 @@ void BikeSoundB::Update(RaceEntry *entry) {
   m_lastMode = mode;
   if (skid > 0) {
     if (skid < FIXED(0.8)) {
-      vol = skid * Sfx::VOLUME_MAX / FIXED(0.8);
+      vol = skid * SFX_VOLUME_MAX / FIXED(0.8);
     } else {
-      vol = Sfx::VOLUME_MAX;
+      vol = SFX_VOLUME_MAX;
     }
   } else {
     vol = 0;
@@ -329,7 +329,7 @@ void BikeSoundB::Update(RaceEntry *entry) {
       if (skidSound == Sfx::SOUND_BRAKE1) {
         int voice = gSndWorld.Play(Sfx::SOUND_CRISS, 0);
 
-        gSndWorld.SetVolume(voice, Sfx::VOLUME_MAX);
+        gSndWorld.SetVolume(voice, SFX_VOLUME_MAX);
         gSndWorld.Restart(voice);
       }
     }
@@ -391,11 +391,14 @@ struct SampleList {
 // The first kind's loop starts for a race kind and bike: the accel sound's
 // (low revs, high revs, on a shift, landing), the decel's and the free
 // wheel's
+// gBikeSoundSets' rows (BikeSoundSet::SET_*) and the bikes in each
+// (gGameState.m_bike)
+#define BIKESOUND_SETS 4
+#define BIKESOUND_BIKES 2
+
 struct BikeSoundSet {
   // The sets' rows (gBikeSoundSets' first index), by the race's kind
-  enum { SET_MOTOCROSS, SET_SUPERCROSS, SET_FREESTYLE, SET_OTHER, SET_COUNT };
-  // gBikeSoundSets' second index: gGameState.m_bike
-  enum { BIKE_COUNT = 2 };
+  enum { SET_MOTOCROSS, SET_SUPERCROSS, SET_FREESTYLE, SET_OTHER };
 
   SampleList m_low;       // below REVS(0.3)
   SampleList m_high;      // above
@@ -406,8 +409,7 @@ struct BikeSoundSet {
 };
 // The sets by race kind (motocross, supercross, freestyle, the others; the
 // bikes share the last two) and bike (gGameState.m_bike)
-extern BikeSoundSet gBikeSoundSets[BikeSoundSet::SET_COUNT]
-                                  [BikeSoundSet::BIKE_COUNT];
+extern BikeSoundSet gBikeSoundSets[BIKESOUND_SETS][BIKESOUND_BIKES];
 
 // A list's next sample (-1 when empty), the index stepped round
 inline int SampleList::Next(s8 *next) {
@@ -466,9 +468,9 @@ void BikeSoundA::Update(RaceEntry *entry) {
     fallSpeed = (fallSpeed ^ (fallSpeed >> 31)) - (fallSpeed >> 31);
     if (fallSpeed > 0) {
       if (fallSpeed < 0x80) {
-        vol = fallSpeed * Sfx::VOLUME_MAX / 128;
+        vol = fallSpeed * SFX_VOLUME_MAX / 128;
       } else {
-        vol = Sfx::VOLUME_MAX;
+        vol = SFX_VOLUME_MAX;
       }
     } else {
       vol = 0;
@@ -687,56 +689,55 @@ int gDefaultShiftLoops[6] = {0, 101, 145, 250, 282, 388};
 int gDefaultLandingLoops[6] = {0, 101, 145, 250, 282, 388};
 int gDefaultDecelLoops[1] = {0};
 int gDefaultFreeWheelLoops[6] = {0, 101, 145, 250, 282, 388};
-BikeSoundSet gBikeSoundSets[BikeSoundSet::SET_COUNT][BikeSoundSet::BIKE_COUNT] =
-    {
-        {{{gMotocrossBike0LowLoops, 1},
-          {gMotocrossBike0HighLoops, 2},
-          {gMotocrossBike0ShiftLoops, 2},
-          {gMotocrossBike0LandingLoops, 2},
-          {gMotocrossBike0DecelLoops, 5},
-          {gMotocrossBike0FreeWheelLoops, 4}},
-         {{gMotocrossBike1LowLoops, 1},
-          {gMotocrossBike1HighLoops, 1},
-          {gMotocrossBike1ShiftLoops, 2},
-          {gMotocrossBike1LandingLoops, 2},
-          {gMotocrossBike1DecelLoops, 3},
-          {gMotocrossBike1FreeWheelLoops, 3}}},
-        {{{gSupercrossBike0LowLoops, 1},
-          {gSupercrossBike0HighLoops, 4},
-          {gSupercrossBike0ShiftLoops, 5},
-          {gSupercrossBike0LandingLoops, 3},
-          {gSupercrossBike0DecelLoops, 5},
-          {gSupercrossBike0FreeWheelLoops, 5}},
-         {{gSupercrossBike1LowLoops, 2},
-          {gSupercrossBike1HighLoops, 6},
-          {gSupercrossBike1ShiftLoops, 5},
-          {gSupercrossBike1LandingLoops, 4},
-          {gSupercrossBike1DecelLoops, 3},
-          {gSupercrossBike1FreeWheelLoops, 3}}},
-        {{{gFreestyleLowLoops, 1},
-          {gFreestyleHighLoops, 2},
-          {gFreestyleShiftLoops, 2},
-          {gFreestyleLandingLoops, 2},
-          {gFreestyleDecelLoops, 3},
-          {gFreestyleFreeWheelLoops, 2}},
-         {{gFreestyleLowLoops, 1},
-          {gFreestyleHighLoops, 2},
-          {gFreestyleShiftLoops, 2},
-          {gFreestyleLandingLoops, 2},
-          {gFreestyleDecelLoops, 3},
-          {gFreestyleFreeWheelLoops, 2}}},
-        {{{gDefaultLowLoops, 6},
-          {gDefaultHighLoops, 6},
-          {gDefaultShiftLoops, 6},
-          {gDefaultLandingLoops, 6},
-          {gDefaultDecelLoops, 1},
-          {gDefaultFreeWheelLoops, 6}},
-         {{gDefaultLowLoops, 6},
-          {gDefaultHighLoops, 6},
-          {gDefaultShiftLoops, 6},
-          {gDefaultLandingLoops, 6},
-          {gDefaultDecelLoops, 1},
-          {gDefaultFreeWheelLoops, 6}}},
+BikeSoundSet gBikeSoundSets[BIKESOUND_SETS][BIKESOUND_BIKES] = {
+    {{{gMotocrossBike0LowLoops, 1},
+      {gMotocrossBike0HighLoops, 2},
+      {gMotocrossBike0ShiftLoops, 2},
+      {gMotocrossBike0LandingLoops, 2},
+      {gMotocrossBike0DecelLoops, 5},
+      {gMotocrossBike0FreeWheelLoops, 4}},
+     {{gMotocrossBike1LowLoops, 1},
+      {gMotocrossBike1HighLoops, 1},
+      {gMotocrossBike1ShiftLoops, 2},
+      {gMotocrossBike1LandingLoops, 2},
+      {gMotocrossBike1DecelLoops, 3},
+      {gMotocrossBike1FreeWheelLoops, 3}}},
+    {{{gSupercrossBike0LowLoops, 1},
+      {gSupercrossBike0HighLoops, 4},
+      {gSupercrossBike0ShiftLoops, 5},
+      {gSupercrossBike0LandingLoops, 3},
+      {gSupercrossBike0DecelLoops, 5},
+      {gSupercrossBike0FreeWheelLoops, 5}},
+     {{gSupercrossBike1LowLoops, 2},
+      {gSupercrossBike1HighLoops, 6},
+      {gSupercrossBike1ShiftLoops, 5},
+      {gSupercrossBike1LandingLoops, 4},
+      {gSupercrossBike1DecelLoops, 3},
+      {gSupercrossBike1FreeWheelLoops, 3}}},
+    {{{gFreestyleLowLoops, 1},
+      {gFreestyleHighLoops, 2},
+      {gFreestyleShiftLoops, 2},
+      {gFreestyleLandingLoops, 2},
+      {gFreestyleDecelLoops, 3},
+      {gFreestyleFreeWheelLoops, 2}},
+     {{gFreestyleLowLoops, 1},
+      {gFreestyleHighLoops, 2},
+      {gFreestyleShiftLoops, 2},
+      {gFreestyleLandingLoops, 2},
+      {gFreestyleDecelLoops, 3},
+      {gFreestyleFreeWheelLoops, 2}}},
+    {{{gDefaultLowLoops, 6},
+      {gDefaultHighLoops, 6},
+      {gDefaultShiftLoops, 6},
+      {gDefaultLandingLoops, 6},
+      {gDefaultDecelLoops, 1},
+      {gDefaultFreeWheelLoops, 6}},
+     {{gDefaultLowLoops, 6},
+      {gDefaultHighLoops, 6},
+      {gDefaultShiftLoops, 6},
+      {gDefaultLandingLoops, 6},
+      {gDefaultDecelLoops, 1},
+      {gDefaultFreeWheelLoops, 6}}},
 };
 // The rolling sounds by the rear wheel's surface (BikeSound::Update): speed's,
 // motocross's, the others' (the 0s are the menu's "back", likely unused
@@ -914,7 +915,7 @@ void BikeSounds::Update(RaceEntry *entry) {
       if (slideVoice == -1) {
         int voice = gSndWorld.Play(Sfx::SOUND_GLISSE, 0);
 
-        gSndWorld.SetVolume(voice, Sfx::VOLUME_MAX);
+        gSndWorld.SetVolume(voice, SFX_VOLUME_MAX);
         gSndWorld.Restart(voice);
         m_slideVoice = voice;
         if (voice == slideVoice) {
@@ -925,10 +926,10 @@ void BikeSounds::Update(RaceEntry *entry) {
       speed = entry->m_crash.m_speed;
       if (speed > METRES_PER_SECOND(0.4)) {
         if (speed < METRES_PER_SECOND(1.6)) {
-          vol = (speed - METRES_PER_SECOND(0.4)) * Sfx::VOLUME_MAX /
+          vol = (speed - METRES_PER_SECOND(0.4)) * SFX_VOLUME_MAX /
                 (METRES_PER_SECOND(1.6) - METRES_PER_SECOND(0.4));
         } else {
-          vol = Sfx::VOLUME_MAX;
+          vol = SFX_VOLUME_MAX;
         }
       } else {
         vol = 0;
@@ -957,7 +958,7 @@ void Sfx::RestartRace(void) {
 void Sfx::StopRace(void) {
   u32 i;
 
-  for (i = 0; i < Race::MAX_ENTRIES; i++) {
+  for (i = 0; i < RACE_MAX_ENTRIES; i++) {
     gSfxMotoSounds[i].Reset();
   }
   SceneSounds::StopAll();
@@ -970,7 +971,7 @@ void BikeSounds::ResetBike(int i, RaceEntry *entry) {
 }
 
 void BikeSounds::UpdateBike(int i, RaceEntry *entry, int distance) {
-  int pan = Sfx::PAN_CENTRE;
+  int pan = SFX_PAN_CENTRE;
 
   if (Sfx::s_twoPlayers) {
     pan = Sfx::s_twoPlayerPans[i];
@@ -1012,16 +1013,16 @@ void Sfx::SetOutput(int mode) {
   }
 }
 
-/* Sets one of the volumes (0 to CHANNEL_VOLUME_MAX): the master's, the CD's,
- * or a group's. */
+/* Sets one of the volumes (0 to SFX_CHANNEL_VOLUME_MAX): the master's, the
+ * CD's, or a group's. */
 void Sfx::SetVolume(int channel, int vol) {
   int clamped;
 
   if (vol >= 0) {
-    if (vol < CHANNEL_VOLUME_MAX + 1) {
+    if (vol < SFX_CHANNEL_VOLUME_MAX + 1) {
       clamped = vol;
     } else {
-      clamped = CHANNEL_VOLUME_MAX;
+      clamped = SFX_CHANNEL_VOLUME_MAX;
     }
   } else {
     clamped = 0;

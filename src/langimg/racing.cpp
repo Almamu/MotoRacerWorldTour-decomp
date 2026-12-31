@@ -4,6 +4,7 @@
 #include "langimg/mr3.h"
 #include "langimg/race.h"
 #include "langimg/strutil.h"
+#include "langimg/units.h"
 #include "langimg/vecmath.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
@@ -13,124 +14,135 @@ extern int gSignImages[];
 extern int
     gWrongWaySigns[]; // not small: its address split, as the original loads it
 
-int CModuleMr3::EntryFollowTrack(int x, RaceEntry *b) {
-  if (b && (((u32)b->m_flags >> 6) & 1) && m_race->m_sections.m_count > 0) {
+int CModuleMr3::EntryFollowTrack(int index, RaceEntry *entry) {
+  if (entry && (((u32)entry->m_flags >> 6) & 1) &&
+      m_race->m_sections.m_count > 0) {
     Vector3 pos;
     TrackSection *sec;
-    int pt, found, k;
-    TrackSection *a, *c;
+    int pt, found, pastEnd;
+    TrackSection *section, *lastSection;
 
     found = 0;
     {
-      Matrix *ps = b->m_bike->m_matp;
-      int px = ps->t[0];
-      int py = ps->t[1];
-      int pz = ps->t[2];
+      Matrix *matrix = entry->m_bike->m_matp;
+      int x = matrix->t[0];
+      int y = matrix->t[1];
+      int z = matrix->t[2];
 
-      b->m_lastPt = b->m_pt;
-      b->m_lastSec = b->m_sec;
-      pt = b->m_pt;
-      pos.vx = px;
-      pos.vy = py;
-      pos.vz = pz;
+      entry->m_lastPt = entry->m_pt;
+      entry->m_lastSec = entry->m_sec;
+      pt = entry->m_pt;
+      pos.vx = x;
+      pos.vy = y;
+      pos.vz = z;
     }
-    sec = m_race->m_sections.SectionAt(b->m_sec);
-    k = b->m_pastEnd;
-    if (m_race->m_sections.FindPointBehind(1, &sec, &pt, &pos, &found, &k)) {
-      b->m_pastLine = found;
-      b->m_sec = sec->m_id;
-      b->m_pt = pt;
-      b->m_pastEnd = k;
+    sec = m_race->m_sections.SectionAt(entry->m_sec);
+    pastEnd = entry->m_pastEnd;
+    // deep 1: on into the next or previous sections
+    if (m_race->m_sections.FindPointBehind(1, &sec, &pt, &pos, &found,
+                                           &pastEnd)) {
+      entry->m_pastLine = found;
+      entry->m_sec = sec->m_id;
+      entry->m_pt = pt;
+      entry->m_pastEnd = pastEnd;
     }
-    a = m_race->m_sections.SectionAt(b->m_sec);
-    c = m_race->m_sections.SectionAt(b->m_lastSec);
-    if (!b->m_crashing) {
-      if (b->m_sec == b->m_lastSec) {
-        if (b->m_pt != b->m_lastPt) {
-          b->m_bits.m_back = b->m_pt < b->m_lastPt;
-          if (((u32)b->m_flags >> 7) & 1) {
-            if (a->IsBehind(c) && (b->m_pt << 12) / a->m_pointCount < 0x333 &&
-                (b->m_lastPt << 12) / c->m_pointCount >= 0xCCD) {
-              b->m_bits.m_back = 0;
+    section = m_race->m_sections.SectionAt(entry->m_sec);
+    lastSection = m_race->m_sections.SectionAt(entry->m_lastSec);
+    if (!entry->m_crashing) {
+      if (entry->m_sec == entry->m_lastSec) {
+        if (entry->m_pt != entry->m_lastPt) {
+          entry->m_bits.m_back = entry->m_pt < entry->m_lastPt;
+          if (((u32)entry->m_flags >> 7) & 1) {
+            // across the line: from the last fifth of a section into the
+            // first of the one behind it (the points as fractions, 4.12)
+            if (section->IsBehind(lastSection) &&
+                (entry->m_pt << 12) / section->m_pointCount < FIXED(0.2) &&
+                (entry->m_lastPt << 12) / lastSection->m_pointCount >
+                    FIXED(0.8)) {
+              entry->m_bits.m_back = 0;
             }
-          } else if (a->IsBehind(c) &&
-                     (b->m_lastPt << 12) / c->m_pointCount < 0x333 &&
-                     (b->m_pt << 12) / a->m_pointCount >= 0xCCD) {
-            b->m_bits.m_back = 1;
+          } else if (section->IsBehind(lastSection) &&
+                     (entry->m_lastPt << 12) / lastSection->m_pointCount <
+                         FIXED(0.2) &&
+                     (entry->m_pt << 12) / section->m_pointCount > FIXED(0.8)) {
+            entry->m_bits.m_back = 1;
           }
         }
-      } else if (c && a && a->m_segment < c->m_segment) {
-        b->m_bits.m_back = 0;
+      } else if (lastSection && section &&
+                 section->m_segment < lastSection->m_segment) {
+        entry->m_bits.m_back = 0;
       }
     }
-    WrongWay(x, b, a);
+    WrongWay(index, entry, section);
   }
-  if (b->m_pointsRun == -0x7FFF && b->m_sec != -1 && b->m_pt != -1) {
-    int sec0, pt0;
-    TrackSection *start, *e, *first;
+  if (entry->m_pointsRun == RACE_ENTRY_POINTS_RUN_UNKNOWN &&
+      entry->m_sec != -1 && entry->m_pt != -1) {
+    int gateSec, gatePt;
+    TrackSection *gateSection, *section, *firstCounted;
 
-    b->m_toLine = 0;
-    sec0 = m_race->m_sections.m_gates[0].m_sec;
-    start = m_race->m_sections.SectionAt(sec0);
-    pt0 = m_race->m_sections.m_gates[0].m_pt;
-    e = m_race->m_sections.SectionAt(b->m_sec);
-    first = 0;
-    if (sec0 == b->m_sec) {
-      if (b->m_pt >= pt0 && m_race->m_settings->m_gridLap) {
-        b->m_toLine += start->m_pointCount - (b->m_pt - pt0);
+    entry->m_toLine = 0;
+    gateSec = m_race->m_sections.m_gates[0].m_sec;
+    gateSection = m_race->m_sections.SectionAt(gateSec);
+    gatePt = m_race->m_sections.m_gates[0].m_pt;
+    section = m_race->m_sections.SectionAt(entry->m_sec);
+    firstCounted = 0;
+    if (gateSec == entry->m_sec) {
+      if (entry->m_pt >= gatePt && m_race->m_settings->m_gridLap) {
+        entry->m_toLine += gateSection->m_pointCount - (entry->m_pt - gatePt);
       } else {
-        b->m_toLine = pt0 - b->m_pt;
+        entry->m_toLine = gatePt - entry->m_pt;
       }
     } else {
       for (;;) {
-        if ((e->m_flags >> 1) & 1) {
-          if (!first) {
-            first = e;
+        if ((section->m_flags >> TRACK_SECTION_COUNTED_SHIFT) & 1) {
+          if (!firstCounted) {
+            firstCounted = section;
           }
-          if (e == start) {
-            b->m_toLine += m_race->m_sections.m_gates[0].m_pt + 1;
+          if (section == gateSection) {
+            entry->m_toLine += m_race->m_sections.m_gates[0].m_pt + 1;
             break;
           }
-          b->m_toLine += e->m_pointCount;
+          entry->m_toLine += section->m_pointCount;
         }
-        e = e->m_next;
-        if (e == first) {
+        section = section->m_next;
+        if (section == firstCounted) {
           break;
         }
       }
     }
     if (!m_race->m_settings->m_gridLap) {
-      b->m_pointsRun = -b->m_toLine;
-      b->m_toLine = 0;
+      entry->m_pointsRun = -entry->m_toLine;
+      entry->m_toLine = 0;
     } else {
-      b->m_pointsRun = 0;
+      entry->m_pointsRun = 0;
     }
   }
   {
-    int pt = b->m_pt;
-    int lpt = b->m_lastPt;
-    int sec = b->m_sec;
-    int lsec = b->m_lastSec;
+    int pt = entry->m_pt;
+    int lastPt = entry->m_lastPt;
+    int sec = entry->m_sec;
+    int lastSec = entry->m_lastSec;
 
-    if (pt != -1 && sec != -1 && lpt != -1 && lsec != -1) {
-      TrackSection *a = m_race->m_sections.SectionAt(sec);
-      TrackSection *c = m_race->m_sections.SectionAt(lsec);
+    if (pt != -1 && sec != -1 && lastPt != -1 && lastSec != -1) {
+      TrackSection *section = m_race->m_sections.SectionAt(sec);
+      TrackSection *lastSection = m_race->m_sections.SectionAt(lastSec);
 
-      if (sec != lsec) {
-        if (a->m_segment != -1 && c->m_segment != -1) {
-          if (c->m_segment < a->m_segment) {
-            b->m_pointsRun++;
-          } else if (a->m_segment < c->m_segment) {
-            b->m_pointsRun--;
+      if (sec != lastSec) {
+        if (section->m_segment != -1 && lastSection->m_segment != -1) {
+          if (lastSection->m_segment < section->m_segment) {
+            entry->m_pointsRun++;
+          } else if (section->m_segment < lastSection->m_segment) {
+            entry->m_pointsRun--;
           }
         }
-      } else if (a->m_segment != -1 && pt != lpt) {
-        if (!lpt && a->m_pointCount >> 1 < pt) {
-          b->m_pointsRun -= a->m_pointCount - pt;
-        } else if (a->m_pointCount >> 1 < lpt && pt < a->m_pointCount >> 1) {
-          b->m_pointsRun += pt + 1;
+      } else if (section->m_segment != -1 && pt != lastPt) {
+        if (!lastPt && section->m_pointCount >> 1 < pt) {
+          entry->m_pointsRun -= section->m_pointCount - pt;
+        } else if (section->m_pointCount >> 1 < lastPt &&
+                   pt < section->m_pointCount >> 1) {
+          entry->m_pointsRun += pt + 1;
         } else {
-          b->m_pointsRun += pt - lpt;
+          entry->m_pointsRun += pt - lastPt;
         }
       }
     }
@@ -138,73 +150,77 @@ int CModuleMr3::EntryFollowTrack(int x, RaceEntry *b) {
   return 0;
 }
 
-inline int Vector3::DotWhole(Vector3 *b) {
-  return vx * b->vx + vy * b->vy + vz * b->vz;
+inline int Vector3::DotWhole(Vector3 *other) {
+  return vx * other->vx + vy * other->vy + vz * other->vz;
 }
 
-void CModuleMr3::WrongWay(int x, RaceEntry *b, TrackSection *l) {
-  if (!m_replaying && (m_playerFlags[b->m_index].b9) && b->m_index != -1) {
+void CModuleMr3::WrongWay(int index, RaceEntry *entry, TrackSection *section) {
+  if (!m_replaying && (m_playerFlags[entry->m_index].b9) &&
+      entry->m_index != -1) {
     int ahead = 1;
 
-    if (l) {
-      TrackPathPoint *e = l->Point(b->m_pt);
+    if (section) {
+      TrackPathPoint *point = section->Point(entry->m_pt);
 
-      if (e && b->m_bike) {
-        Vector3 v, d;
-        Matrix *p = b->m_bike->m_matp;
+      if (point && entry->m_bike) {
+        Vector3 heading, dir;
+        Matrix *matrix = entry->m_bike->m_matp;
 
-        v.Set(p->m[0][2], p->m[1][2], p->m[2][2]);
-        e->Dir(&d);
-        ahead = (u32)d.DotWhole(&v) >> 31;
+        heading.Set(matrix->m[0][2], matrix->m[1][2], matrix->m[2][2]);
+        point->Dir(&dir);
+        ahead = (u32)dir.DotWhole(&heading) >> 31;
       }
     }
-    if (!(b->m_flagBytes[0] >> 7) || !ahead) {
-      if (b->m_lapProgress != -2) {
-        int k = b->m_index;
+    if (!(entry->m_flagBytes[0] >> 7) || !ahead) {
+      if (entry->m_lapProgress != -2) { // not blinking (race.h's codes)
+        int player = entry->m_index;
 
-        if (m_signs[k].m_image == gWrongWaySigns[0]) {
-          m_signs[k].Release();
+        if (m_signs[player].m_image == gWrongWaySigns[0]) {
+          m_signs[player].Release();
         }
       }
-    } else if (!b->m_crashing && b->m_bike->Speed() >= 0 &&
-               (b->m_lastPt != 1 || b->m_pt)) {
-      ShowSign(1, b->m_index, 1500);
+    } else if (!entry->m_crashing && entry->m_bike->Speed() >= 0 &&
+               (entry->m_lastPt != 1 || entry->m_pt)) {
+      ShowSign(1, entry->m_index, SECONDS(1.5)); // sign 1: the wrong way's
     }
   }
 }
 
-void CModuleMr3::ShowSign(int i, int s, int a) {
-  HudSprite *p = &m_signs[s];
+void CModuleMr3::ShowSign(int sign, int player, int ms) {
+  HudSprite *sprite = &m_signs[player];
 
-  p->m_x = m_signX;
-  p->m_y = m_signY;
-  p->m_image = gSignImages[i];
-  p->m_colour = 0xFFFFFF;
-  p->m_life = a;
-  p->m_align = VrmTexture::ALIGN_CENTRE;
-  gHudVisibleList->Add(m_hudScreen[s], p, 5);
+  sprite->m_x = m_signX;
+  sprite->m_y = m_signY;
+  sprite->m_image = gSignImages[sign];
+  sprite->m_colour = 0xFFFFFF; // white
+  sprite->m_life = ms;
+  sprite->m_align = VrmTexture::ALIGN_CENTRE;
+  gHudVisibleList->Add(m_hudScreen[player], sprite, 5); // the item's id
 }
 
 int CModuleMr3::RacingUpdate() {
-  Race *r = m_race;
+  Race *race = m_race;
 
-  if (!(r->m_mode & Race::MODES_TRAINING)) {
+  if (!(race->m_mode & Race::MODES_TRAINING)) {
     int found, i;
-    RaceEntry *b;
+    RaceEntry *entry;
 
     found = 0;
     i = 0;
-    b = r->m_entries;
+    entry = race->m_entries;
     do {
-      if ((((u32)b->m_flags >> 6) & 1) && (u32)(b->m_flagBytes[1] - 1) < 2) {
-        int k = (int)(b->m_flags << 26) >> 27;
+      // racing, not started or running (the modes after MODE_NOT_STARTED)
+      if ((((u32)entry->m_flags >> 6) & 1) &&
+          (u32)(entry->m_flagBytes[1] - RaceEntry::MODE_NOT_STARTED) < 2) {
+        int kind = (int)(entry->m_flags << 26) >> 27;
 
-        if (k == 1 || k == 3 || m_race->m_aiKeepsRacing) {
+        if (kind == RaceEntry::KIND_PLAYER || kind == RaceEntry::KIND_GHOST ||
+            m_race->m_aiKeepsRacing) {
           found = 1;
         }
       }
-      b++;
-    } while (!found && ++i < 5);
+      entry++;
+    } while (!found && ++i < RACE_MAX_ENTRIES);
     if (!found) {
       RaceOver();
     }

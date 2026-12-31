@@ -91,22 +91,22 @@ extern char gMemUsedFormat[];
 
 // The four values of a screen, then a sound set from them
 inline void TrackMemBudget::Show(int n, CModuleMr3 *g, WorldView *v, int f) {
-  int a = Scale(n, m_sectorCounts[m_layout], 0x92);
-  int b = Scale(n, m_flatCounts[m_layout], 0x3C);
-  int c = Scale(n, m_shadedCounts[m_layout], 0x48);
-  int d = Scale(n, m_spareCounts[m_layout], 0x7C);
+  int sectors = Scale(n, m_sectorCounts[m_layout], 0x92);
+  int flat = Scale(n, m_flatCounts[m_layout], 0x3C);
+  int shaded = Scale(n, m_shadedCounts[m_layout], 0x48);
+  int spare = Scale(n, m_spareCounts[m_layout], 0x7C);
 
-  v->Setup(g->m_world->m_blockCount, a, b, c, d, g->m_world->m_mesh,
-           g->m_world->m_blocks, f);
+  v->Setup(g->m_world->m_blockCount, sectors, flat, shaded, spare,
+           g->m_world->m_mesh, g->m_world->m_blocks, f);
 }
 
 char *CModuleMr3::LevelFileName(int i, int x, int f) {
   char *fmt = gLevelFileFormat;
   char **name = &gTrackShortNames[i];
-  char *w = gBikeSuffix;
-  char *s = f == 1 ? gLevelSuffix2 : gEmptySuffix;
+  char *bike = gBikeSuffix;
+  char *two = f == 1 ? gLevelSuffix2 : gEmptySuffix;
 
-  sprintf(gMr3LevelFileName, fmt, *name, w, s, 0x73);
+  sprintf(gMr3LevelFileName, fmt, *name, bike, two, 's');
   return gMr3LevelFileName;
 }
 
@@ -129,8 +129,8 @@ char gEmptySuffix[4] = "";
 int RaceSlots::Load() {
   int ok = 0;
   // the modules made: the race's and the game menu's
-  CModuleMr3 *a = (CModuleMr3 *)m_modules[0];
-  CModuleGameMenu *b = (CModuleGameMenu *)m_modules[1];
+  CModuleMr3 *race = (CModuleMr3 *)m_modules[0];
+  CModuleGameMenu *menu = (CModuleGameMenu *)m_modules[1];
 
   Vrm::Load(CModuleMr3::VrmFileName(gGameState.m_track, gGameState.m_mode,
                                     gGameState.m_twoPlayers));
@@ -187,72 +187,41 @@ int RaceSlots::Load() {
     delete o10;
     delete o11;
     void *vars[51] = {
-        &a->m_objects,
-        &a->m_models,
-        &a->m_anims,
-        &a->m_levelRoot3,
-        &a->m_levelRoot4,
-        &a->m_coll,
-        &a->m_world,
-        &a->m_seqs,
-        &a->m_animList,
-        &a->m_lods,
-        &a->m_cockpit,
-        &gLevelRoot11,
-        &SkidMarks::s_instance,
-        &SceneSounds::s_sounds,
-        &Vrm::s_tableHashes,
-        &a->m_race,
-        &a->m_trackCams,
-        &a->m_trackCam,
-        &a->m_drawCount,
-        &RacePanel::s_instance,
-        &HudUnits::s_instance,
-        &gLevelRoot21,
-        &gHudLayouts,
-        &RaceGap::s_instance,
-        &TrickMsg::s_instance,
-        &a->m_bumps,
-        &a->m_steps,
-        &a->m_backdrop,
-        &a->m_track,
-        &a->m_textIds,
-        &a->m_traffic,
-        &a->m_aiTunings,
-        &a->m_motors,
-        &a->m_unusedRoot33,
-        &a->m_startAngles,
-        &a->m_stepSeqsOn,
-        &a->m_chars,
-        &a->m_script,
-        &a->m_map,
-        &b->m_models,
-        &b->m_levelRoot3,
-        &b->m_scene,
-        &b->m_anims,
-        &b->m_bikeSprites,
-        &a->m_unusedRoot44,
-        &a->m_replayWords,
-        &a->m_demo,
-        &gMr3BufferSizes,
-        &TrackVis::s_instance,
-        &a->m_pics,
-        &a->m_restarts,
+        &race->m_objects,       &race->m_models,        &race->m_anims,
+        &race->m_levelRoot3,    &race->m_levelRoot4,    &race->m_coll,
+        &race->m_world,         &race->m_seqs,          &race->m_animList,
+        &race->m_lods,          &race->m_cockpit,       &gLevelRoot11,
+        &SkidMarks::s_instance, &SceneSounds::s_sounds, &Vrm::s_tableHashes,
+        &race->m_race,          &race->m_trackCams,     &race->m_trackCam,
+        &race->m_drawCount,     &RacePanel::s_instance, &HudUnits::s_instance,
+        &gLevelRoot21,          &gHudLayouts,           &RaceGap::s_instance,
+        &TrickMsg::s_instance,  &race->m_bumps,         &race->m_steps,
+        &race->m_backdrop,      &race->m_track,         &race->m_textIds,
+        &race->m_traffic,       &race->m_aiTunings,     &race->m_motors,
+        &race->m_unusedRoot33,  &race->m_startAngles,   &race->m_stepSeqsOn,
+        &race->m_chars,         &race->m_script,        &race->m_map,
+        &menu->m_models,        &menu->m_levelRoot3,    &menu->m_scene,
+        &menu->m_anims,         &menu->m_bikeSprites,   &race->m_unusedRoot44,
+        &race->m_replayWords,   &race->m_demo,          &gMr3BufferSizes,
+        &TrackVis::s_instance,  &race->m_pics,          &race->m_restarts,
     };
-    void **pv = vars;
-    SdfExport p[1] = {{&a->m_buffer, &a->m_bufferSize}};
+    void **varList = vars;
+    SdfExport exports[1] = {{&race->m_buffer, &race->m_bufferSize}};
 
+    // m_now's m_f, bit 30 (its meaning isn't known): VRAM cleared without it
     if (!(gTimer.m_nowWord & 0x40000000)) {
-      RECT r;
+      RECT area;
 
-      r.x = 0;
-      r.y = 0;
-      r.w = 0x200;
-      r.h = 0x200;
-      ClearImage(&r, 0, 0, 0);
+      area.x = 0;
+      area.y = 0;
+      area.w = 0x200; // VRAM's first 512 columns
+      area.h = Display::VRAM_HEIGHT;
+      ClearImage(&area, 0, 0, 0);
     }
-    if ((m_level = Sdf::Load(gMr3LevelFileName, pv, 0x33, cls, 0xB, p, 1)) !=
-        0) {
+    if ((m_level = Sdf::Load(gMr3LevelFileName, varList,
+                             sizeof(vars) / sizeof(vars[0]), cls,
+                             sizeof(cls) / sizeof(cls[0]), exports,
+                             sizeof(exports) / sizeof(exports[0]))) != 0) {
       ok = 1;
     }
   }
@@ -266,32 +235,35 @@ int RaceSlots::Load() {
  * _stacksize loads after it is added) and the vtable's function returning an
  * int. */
 int RaceSlots::Start() {
-  TrackMemBudget *e = &gTrackMemBudgets[gGameState.m_track];
-  CModuleMr3 *g = (CModuleMr3 *)m_modules[0];
-  int n, s;
-  int m = 16;
+  TrackMemBudget *budget = &gTrackMemBudgets[gGameState.m_track];
+  CModuleMr3 *race = (CModuleMr3 *)m_modules[0];
+  int heapFree, blocks;
+  int margin = 16;
 
-  e->m_layout = gDisplayTable.GetDisplay(*m_args[0])->m_screens.m_layout;
-  n = HeapLargestFree() - m;
-  s = g->m_world->m_blockCount << 2;
-  if (e->m_layout) {
-    s = g->m_world->m_blockCount << 3;
+  budget->m_layout = gDisplayTable.GetDisplay(*m_args[0])->m_screens.m_layout;
+  heapFree = HeapLargestFree() - margin;
+  // a word per block, by view
+  blocks = race->m_world->m_blockCount << 2;
+  if (budget->m_layout) {
+    blocks = race->m_world->m_blockCount << 3;
   }
   {
-    int t = e->Size();
-    t = t * 281 / 256;
-    printf(gMemUsedFormat,
-           (u32)(_ramsize - m - n + t + s + _stacksize + 0x3FF) >> 10);
+    int size = budget->Size();
+    size = size * 281 / 256;
+    // in KB, rounded up
+    printf(gMemUsedFormat, (u32)(_ramsize - margin - heapFree + size + blocks +
+                                 _stacksize + 0x3FF) >>
+                               10);
   }
-  n -= s;
-  e->Show(n, g, &gWorldViews[0], 0);
+  heapFree -= blocks;
+  budget->Show(heapFree, race, &gWorldViews[0], 0);
   gRndSplitLength = 80;
-  if (e->m_layout) {
-    e->Show(n, g, &gWorldViews[1], 1);
+  if (budget->m_layout) {
+    budget->Show(heapFree, race, &gWorldViews[1], 1);
     gRndSplitLength = 190;
   }
-  n = HeapLargestFree() - m;
-  gDisplay->AllocPackets((n / 2) & ~3);
+  heapFree = HeapLargestFree() - margin;
+  gDisplay->AllocPackets((heapFree / 2) & ~3); // half of it, in words
   return 1;
 }
 
@@ -303,20 +275,20 @@ int RaceSlots::Stop() {
 }
 
 int RaceSlots::End() {
-  Display *d;
+  Display *display;
 
   gWorldViews[0].Free();
   gWorldViews[1].Free();
   Track::DrawRecords(0);
   Vrm::Free();
-  d = gDisplay;
-  d->FreePackets();
+  display = gDisplay;
+  display->FreePackets();
   return 1;
 }
 
 /* A save's settings copied out. */
 int Race::SettingsRestore(DemoHeader *s) {
-  int r = 0;
+  int restored = 0;
 
   if (s) {
     gGameState.m_laps = s->m_laps;
@@ -324,7 +296,7 @@ int Race::SettingsRestore(DemoHeader *s) {
     gGameState.m_bike = s->m_bike;
     gGameState.m_mode = s->m_mode;
     gGameState.m_twoPlayers = s->m_twoPlayers;
-    r = 1;
+    restored = 1;
     gGameState.m_difficulty = s->m_difficulty;
     gGameState.m_aiSkill = s->m_aiSkill;
     gGameState.m_p1Bike = (s8)s->m_seats.m_seat[0].m_colour;
@@ -332,13 +304,13 @@ int Race::SettingsRestore(DemoHeader *s) {
     *(ReplayDemoSeats *)gGameState.m_seats = s->m_seats;
     *(ReplayDemoWords *)gGameState.m_entryOrder = s->m_entryOrder;
   }
-  return r;
+  return restored;
 }
 
 /* A demo set up for k: the settings reset, then three of chunk_24's items. */
 int Race::StartDemo(int k) {
   gGameState.m_track = k;
-  gGameState.m_demo = 2;
+  gGameState.m_demo = 2; // a demo
   gGameState.m_laps = 1;
   gGameState.m_bike = 0;
   gGameState.m_mode = GameState::MODE_SINGLE_RACE;
@@ -361,31 +333,32 @@ int Race::StartDemo(int k) {
 /* The race's settings taken from the cards' block, then the card set up
  * by the state. */
 int Race::SettingsFromMenu() {
-  GameSettings *t = &gGameState.m_settings;
-  int a = t->m_difficulty;
-  int b = t->m_bike[0];
-  int c = t->m_bike[1];
-  int d = t->m_champTeam;
-  int k = t->m_twoPlayers;
+  GameSettings *settings = &gGameState.m_settings;
+  int difficulty = settings->m_difficulty;
+  int p1Bike = settings->m_bike[0];
+  int p2Bike = settings->m_bike[1];
+  int team = settings->m_champTeam;
+  int twoPlayers = settings->m_twoPlayers;
 
   gGameState.m_demo = 0;
   gGameState.m_retries = 0;
-  gGameState.m_difficulty = a;
-  gGameState.m_p1Bike = b;
-  gGameState.m_p2Bike = c;
-  gGameState.m_seatBikes[0] = d;
-  gGameState.m_twoPlayers = k;
-  gGameState.m_mode = gGameState.m_settings.m_gameMode[k];
+  gGameState.m_difficulty = difficulty;
+  gGameState.m_p1Bike = p1Bike;
+  gGameState.m_p2Bike = p2Bike;
+  gGameState.m_seatBikes[0] = team;
+  gGameState.m_twoPlayers = twoPlayers;
+  gGameState.m_mode = gGameState.m_settings.m_gameMode[twoPlayers];
   gGameState.m_aiSkill = 0;
   if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE) {
     gGameState.SeriesStart();
   } else if (gGameState.m_mode == GameState::MODE_CHAMPIONSHIP) {
-    int n = t->m_curChamp;
+    int champ = settings->m_curChamp;
 
     // pointer arithmetic: the table's address is set up apart (an index
     // of the small gGameState folds it into the load)
-    gGameState.ChampChoose(n, (gGameState.m_settings.m_champ + n)->m_stage);
-  } else if (k == 1) {
+    gGameState.ChampChoose(champ,
+                           (gGameState.m_settings.m_champ + champ)->m_stage);
+  } else if (twoPlayers == 1) {
     gGameState.ClearPoints();
     gGameState.ClearWins();
   }
@@ -399,7 +372,10 @@ void Race::StartFromMenu() {
   }
 }
 
-/* The state from a key. */
+/* The game mode from a track (0-10 the races', 11-12 the trials', 13 the
+ * freestyle's, 14-15 the traffic's, 16-17 the dragster's), and with keep the
+ * track kept as the mode's own (m_curTrack: 2 DragsterTrack, 3 TrialTrack, 4
+ * TrafficTrack). */
 void Race::GameModeForTrack(int k, int f) {
   switch (k) {
   case 0:
@@ -443,20 +419,23 @@ void Race::GameModeForTrack(int k, int f) {
 }
 
 int Race::ChooseTrack() {
-  GameSettings *t = &gGameState.m_settings;
-  int ok = 1;
+  GameSettings *settings = &gGameState.m_settings;
+  int ok =
+      1; // 1: also compared as m_twoPlayers (two) and GameState::MODE_TRAFFIC
 
   if (gGameState.m_mode == GameState::MODE_CHAMPIONSHIP) {
-    Championship *l = Championship::Current();
-    ChampProgress *c = ChampProgress::Current();
-    ChampStage *e = &l->m_stages[c->m_stage];
+    Championship *champ = Championship::Current();
+    ChampProgress *progress = ChampProgress::Current();
+    ChampStage *stage = &champ->m_stages[progress->m_stage];
 
     if (gGameState.m_bonus == -1) {
-      gGameState.m_track = e->m_tracks[c->m_race];
-      gGameState.m_bike = l->m_stages[c->m_stage].m_bike;
+      gGameState.m_track = stage->m_tracks[progress->m_race];
+      gGameState.m_bike = champ->m_stages[progress->m_stage].m_bike;
       gGameState.m_p1Bike = gGameState.m_seatBikes[0];
-      gGameState.m_aiSkill = e->m_settings[gGameState.m_difficulty][c->m_race];
+      gGameState.m_aiSkill =
+          stage->m_settings[gGameState.m_difficulty][progress->m_race];
     } else {
+      // the bonus race (its flag, m_flagPtrs' index) and its track
       switch (gGameState.m_bonus) {
       case 2:
         gGameState.m_track = 16;
@@ -488,72 +467,76 @@ int Race::ChooseTrack() {
     }
     gGameState.m_laps = TrackList::Get()->m_tracks[gGameState.m_track].m_laps;
   } else if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE) {
-    SeriesRace *k = &gSeriesTable->m_races[gGameState.m_seriesEntry];
+    SeriesRace *seriesRace = &gSeriesTable->m_races[gGameState.m_seriesEntry];
 
-    gGameState.m_track = k->m_track;
-    gGameState.m_bike = k->m_bike;
-    gGameState.m_seatBikes[0] = gGameState.m_p1Bike = k->m_p1Bike;
-    gGameState.m_laps = k->m_laps;
-    gGameState.m_aiCount = k->m_aiCount;
-    gGameState.m_aiSkill = k->m_aiSkill[gGameState.m_difficulty];
+    gGameState.m_track = seriesRace->m_track;
+    gGameState.m_bike = seriesRace->m_bike;
+    gGameState.m_seatBikes[0] = gGameState.m_p1Bike = seriesRace->m_p1Bike;
+    gGameState.m_laps = seriesRace->m_laps;
+    gGameState.m_aiCount = seriesRace->m_aiCount;
+    gGameState.m_aiSkill = seriesRace->m_aiSkill[gGameState.m_difficulty];
   } else {
-    int n, i;
-    int *p, *q;
+    int n, dirt;
+    int *seatBike, *playerBike;
 
     gGameState.ClearPlaces();
     if (gGameState.m_twoPlayers == ok) {
-      Race::GameModeForTrack(t->m_curTrack[1], 1);
+      Race::GameModeForTrack(settings->m_curTrack[1], 1);
     }
+    // the modes' own tracks (GameModeForTrack's), 13 the freestyle's
     if (gGameState.m_mode == GameState::MODE_FREESTYLE) {
       gGameState.m_track = 13;
       gGameState.m_p1Bike = 0;
     } else if (gGameState.m_mode == GameState::MODE_TRIAL) {
       gGameState.m_p1Bike = 0;
-      gGameState.m_track = t->m_curTrack[3];
+      gGameState.m_track = settings->m_curTrack[3];
     } else if (gGameState.m_mode == ok) {
       gGameState.m_p1Bike = 0;
-      gGameState.m_track = t->m_curTrack[4];
+      gGameState.m_track = settings->m_curTrack[4];
     } else if (gGameState.m_mode == GameState::MODE_DRAGSTER) {
       gGameState.m_p1Bike = 0;
-      gGameState.m_track = t->m_curTrack[2];
+      gGameState.m_track = settings->m_curTrack[2];
     } else {
       gGameState.m_track =
           gGameState.m_settings.m_curTrack[gGameState.m_twoPlayers];
     }
-    i = 0;
+    // the dirt tracks take the CategoryDirt bike (m_category's second)
+    dirt = 0;
     if (gGameState.m_track == 0 || gGameState.m_track == 2 ||
         gGameState.m_track == 3 || gGameState.m_track == 4 ||
         gGameState.m_track == 5 || gGameState.m_track == 11 ||
         gGameState.m_track == 12 || gGameState.m_track == 13) {
-      i = 1;
+      dirt = 1;
     }
-    gGameState.m_bike = t->m_category[gGameState.m_twoPlayers][i];
+    gGameState.m_bike = settings->m_category[gGameState.m_twoPlayers][dirt];
     if (gGameState.m_mode == GameState::MODE_TRAINING_SHADOW) {
       gGameState.m_laps = 1;
     } else {
       gGameState.m_laps = TrackList::Get()->m_tracks[gGameState.m_track].m_laps;
     }
+    // the two players' bikes into the seats
     n = 1;
-    p = &gGameState.m_seatBikes[1];
-    q = &gGameState.m_p2Bike;
+    seatBike = &gGameState.m_seatBikes[1];
+    playerBike = &gGameState.m_p2Bike;
     do {
-      *p-- = *q--;
+      *seatBike-- = *playerBike--;
     } while (--n >= 0);
   }
   {
-    int c = gGameState.m_laps;
-    int r;
+    int laps = gGameState.m_laps;
+    int clamped;
 
-    if (c > 0) {
-      r = 8;
-      if (c < 9) {
-        r = c;
+    if (laps > 0) {
+      clamped = RACE_MAX_LAPS;
+      if (laps <= RACE_MAX_LAPS) {
+        clamped = laps;
       }
     } else {
-      r = 1;
+      clamped = 1;
     }
-    gGameState.m_laps = r;
+    gGameState.m_laps = clamped;
   }
+  // the second bike (b) not on the tracks from 11 on (trial to dragster)
   if ((u32)(gGameState.m_track - 11) < 7 && gGameState.m_bike == 1) {
     gGameState.m_bike = 0;
   }
@@ -568,12 +551,12 @@ int Race::ChooseTrack() {
 extern const int gRaceSlotsRodataPad __attribute__((section(".rodata"))) = 0;
 
 int Race::Start() {
-  int r = Race::ChooseTrack();
+  int started = Race::ChooseTrack();
 
-  if (r) {
-    r = Race::PostModules();
+  if (started) {
+    started = Race::PostModules();
   }
-  return r;
+  return started;
 }
 
 // clang-format off
@@ -608,52 +591,52 @@ char gBikeSuffixB[] = "b";
 // bike is loaded again in each pass of that loop: the byte store into the
 // seats may alias it, the same object.
 int Race::PostModules() {
-  int n1, n2, n3;
-  int i, m;
+  int players, ghosts, ais; // the seats of each kind
+  int i, coloursPerBike;
   int one;
 
   one = 1;
   gGameState.Nop();
   gRaceArgsCourseKind = Race::TrackKind(gGameState.m_track);
-  n1 = 0;
-  n3 = 0;
+  players = 0;
+  ais = 0;
   gRaceArgsLaps = gGameState.m_laps;
-  n2 = 0;
+  ghosts = 0;
   switch (gGameState.m_twoPlayers) {
   case 0:
-    n1 = one;
+    players = one;
     break;
   case 1:
-    n1 = 2;
+    players = 2;
     break;
   }
   switch (gGameState.m_mode) {
   case GameState::MODE_TRAINING:
     gRaceArgsLaps = 1;
-    n1 = 1;
-    if (gGameState.m_twoPlayers == n1) {
+    players = 1;
+    if (gGameState.m_twoPlayers == players) {
       gRaceArgsMode = Race::MODE_TRAINING_SHADOW;
-      n2 = 1;
+      ghosts = 1;
     } else {
-      gRaceArgsMode = n1;
+      gRaceArgsMode = players; // 1, Race::MODE_TRAINING
     }
     break;
   case GameState::MODE_TIME_ATTACK:
     gRaceArgsMode = Race::MODE_TIME_ATTACK;
-    n1 = 1;
-    n2 = 1;
+    players = 1;
+    ghosts = 1;
     break;
   case GameState::MODE_TRAINING_SHADOW:
     gRaceArgsMode = Race::MODE_TRAINING_SHADOW;
-    n1 = 1;
-    n2 = 1;
+    players = 1;
+    ghosts = 1;
     break;
   case GameState::MODE_TRAFFIC:
     if (gGameState.m_twoPlayers == 1) {
       gRaceArgsMode = Race::MODE_RACE_2P;
     } else {
       gRaceArgsMode = Race::MODE_RACE;
-      n3 = 1;
+      ais = 1;
     }
     break;
   case GameState::MODE_DRAGSTER:
@@ -664,13 +647,13 @@ int Race::PostModules() {
     }
   case GameState::MODE_CHAMPIONSHIP:
     gRaceArgsMode = Race::MODE_RACE;
-    n3 = 4;
+    ais = RACE_MAX_ENTRIES - 1;
     break;
   case GameState::MODE_QUICK_ARCADE:
     if (gGameState.m_twoPlayers == 1) {
       gRaceArgsMode = Race::MODE_RACE_2P;
     } else {
-      n3 = gGameState.m_aiCount;
+      ais = gGameState.m_aiCount;
       gRaceArgsMode = Race::MODE_RACE;
     }
     break;
@@ -692,37 +675,40 @@ int Race::PostModules() {
     gRaceArgsMode = 0;
     break;
   }
-  gGameState.m_aiCount = n3;
+  gGameState.m_aiCount = ais;
   i = 0;
   {
-    int k1 = n1 - 1, k3 = n3 - 1, k2 = n2 - 1;
+    int playersLeft = players - 1, aisLeft = ais - 1, ghostsLeft = ghosts - 1;
 
-    for (; k1 >= 0; k1--) {
+    for (; playersLeft >= 0; playersLeft--) {
       gGameState.m_seats[i++].m_kind = RaceEntry::KIND_PLAYER;
     }
-    for (; k2 >= 0; k2--) {
+    for (; ghostsLeft >= 0; ghostsLeft--) {
       gGameState.m_seats[i++].m_kind = RaceEntry::KIND_GHOST;
     }
-    for (; k3 >= 0; k3--) {
+    for (; aisLeft >= 0; aisLeft--) {
       gGameState.m_seats[i++].m_kind = RaceEntry::KIND_AI;
     }
   }
-  for (; i < 5; i++) {
+  for (; i < RACE_MAX_ENTRIES; i++) {
     gGameState.m_seats[i].m_kind = RaceEntry::KIND_NONE;
   }
-  m = 8;
-  if ((u32)(gRaceArgsCourseKind - 3) < 2 || gRaceArgsCourseKind == 6) {
-    m = 1;
+  // a player's colour: its bike's within the bike's eight, one each for the
+  // trial, freestyle and dragster
+  coloursPerBike = 8;
+  if ((u32)(gRaceArgsCourseKind - Race::TRACK_TRIAL) < 2 ||
+      gRaceArgsCourseKind == Race::TRACK_DRAGSTER) {
+    coloursPerBike = 1;
   }
 
   {
     int j = 0;
 
     do {
-      gGameState.m_seats[j].m_colour =
-          *(u8 *)(&gGameState.m_p1Bike + j) + m * gGameState.m_bike;
+      gGameState.m_seats[j].m_colour = *(u8 *)(&gGameState.m_p1Bike + j) +
+                                       coloursPerBike * gGameState.m_bike;
       j++;
-    } while (j < n1);
+    } while (j < players);
   }
   gMr3RaceArgs = 0;
   gMr3ModuleRunner.Post(1, -1, ModuleMsg::WHAT_SET_SLOTS, &gMr3ModuleSlots,
@@ -747,24 +733,24 @@ int CModuleMr3::RaceQuitToMenu(CModuleGameMenu *b) {
 }
 
 int CModuleMr3::RaceNext(CModuleGameMenu *b) {
-  int r;
+  int started;
 
   gMr3ModuleRunner.Post(0, -1, ModuleMsg::WHAT_DELETE, this);
   gMr3ModuleRunner.Post(0, -1, ModuleMsg::WHAT_DELETE, b);
-  r = Race::Start();
+  started = Race::Start();
   gGameState.m_showRecords = 1;
-  return r;
+  return started;
 }
 
 /* "Data\\Final\\", a name from the table, ".bs". */
 char *Track::PictureFileName(int k) {
-  char *b = gTextWork;
-  char *n = gTrackShortNames[k];
+  char *buf = gTextWork;
+  char *name = gTrackShortNames[k];
 
-  memcpy(gTextWork, "Data\\Final\\", 12);
-  strcat(b, n);
-  strcat(b, ".bs");
-  return b;
+  memcpy(gTextWork, "Data\\Final\\", sizeof("Data\\Final\\"));
+  strcat(buf, name);
+  strcat(buf, ".bs");
+  return buf;
 }
 
 extern char gRecordTimeFormat[], gRecordShortFormat[], gRecordNoTimeText[],
@@ -778,9 +764,9 @@ char gRecordNoTimeText[] = "--:--:--";
 char gRecordNoShortText[] = "       --";
 
 // The text's colour, set if it changed
-inline void Font::UseColour(int c) {
-  if (s_colour != c) {
-    s_colour = c;
+inline void Font::UseColour(int colour) {
+  if (s_colour != colour) {
+    s_colour = colour;
     SetColour();
   }
 }
@@ -791,45 +777,48 @@ void Track::DrawRecords(int a) {
   if (gGameState.m_showRecords && !a) {
     char *name = Track::PictureFileName(gGameState.m_track);
     Font *font = (Font *)Vrm::s_table[49];
-    Display *d = gDisplay;
-    TrackRecords *b;
+    Display *display = gDisplay;
+    TrackRecords *records;
     int i;
     char buf[0x38];
 
     if (!font) {
       font = (Font *)Vrm::s_table[19];
     }
-    d->Flip();
+    display->Flip();
     Loading::ShowPicture(0, name);
-    d->BeginFrame();
+    display->BeginFrame();
     if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE) {
-      b = &((TrackRecords *)&gGameState.m_records[0])[gGameState.m_track];
+      records = &((TrackRecords *)&gGameState.m_records[0])[gGameState.m_track];
     } else {
-      b = &((TrackRecords *)&gGameState.m_records[0].m_b)[gGameState.m_track];
+      records =
+          &((TrackRecords *)&gGameState.m_records[0].m_b)[gGameState.m_track];
     }
-    Font::s_flags = 0;
-    if (Font::s_mode != 8 || Font::s_grey) {
-      Font::s_mode = 8;
+    Font::s_flags = Font::ALIGN_LEFT;
+    if (Font::s_mode != Font::MODE_COLOUR || Font::s_grey) {
+      Font::s_mode = Font::MODE_COLOUR;
       Font::s_grey = 0;
       Font::SetColour();
     }
     gDisplay->SelectScreen(0);
-    for (i = 0; i < 5; i++) {
-      int t;
-      Record *e = &b->m_a.m_best[i];
+    // the names yellow, the times white, the best red (BGR); the freestyle's
+    // track (13) has points, the trials' (11, 12) and its no best lap
+    for (i = 0; i < 5; i++) { // m_best's
+      int value;
+      Record *record = &records->m_a.m_best[i];
 
       Font::UseColour(0xFFFF);
-      font->DrawText(e->m_name, 0x1E, i * 10 + 0x5B);
+      font->DrawText(record->m_name, 0x1E, i * 10 + 0x5B);
       Font::UseColour(0xFFFFFF);
-      t = e->m_value;
-      if (t != -1) {
+      value = record->m_value;
+      if (value != -1) {
         if (gGameState.m_track != 13) {
-          int m, s, c;
+          int minutes, seconds, hundredths;
 
-          TimeSplit(t, &m, &s, &c);
-          sprintf(buf, gRecordTimeFormat, m, s, c);
+          TimeSplit(value, &minutes, &seconds, &hundredths);
+          sprintf(buf, gRecordTimeFormat, minutes, seconds, hundredths);
         } else {
-          sprintf(buf, gRecordShortFormat, t);
+          sprintf(buf, gRecordShortFormat, value);
         }
         if (!i) {
           Font::UseColour(0xFF);
@@ -844,25 +833,25 @@ void Track::DrawRecords(int a) {
     if (gGameState.m_track != 13 && gGameState.m_track != 11 &&
         gGameState.m_track != 12) {
       Font::UseColour(0xFFFF);
-      font->DrawText(b->m_a.m_one.m_name, 0x1E, 0xAA);
-      if (b->m_a.m_one.m_value != -1) {
-        int m, s, c;
+      font->DrawText(records->m_a.m_one.m_name, 0x1E, 0xAA);
+      if (records->m_a.m_one.m_value != -1) {
+        int minutes, seconds, hundredths;
 
-        TimeSplit(b->m_a.m_one.m_value, &m, &s, &c);
-        sprintf(buf, gRecordTimeFormat, m, s, c);
+        TimeSplit(records->m_a.m_one.m_value, &minutes, &seconds, &hundredths);
+        sprintf(buf, gRecordTimeFormat, minutes, seconds, hundredths);
       } else {
         sprintf(buf, gRecordNoTimeText);
       }
       Font::UseColour(0xFFFFFF);
       font->DrawText(buf, 0x46, 0xAA);
     }
-    d->EndFrame();
-    d->Render();
-    d->Flip();
-    d->BeginFrame();
-    d->EndFrame();
-    d->Render();
-    d->Flip();
+    display->EndFrame();
+    display->Render();
+    display->Flip();
+    display->BeginFrame();
+    display->EndFrame();
+    display->Render();
+    display->Flip();
   } else {
     Loading::ShowPicture(1, 0);
   }
@@ -883,11 +872,12 @@ inline int TrackMemBudget::SpareCountScaled(int k) {
 // start
 inline int TrackMemBudget::Length() {
   int k = m_layout;
-  int t = (m_flatCounts[k] * 15 + SpareCountScaled(k)) * 4 +
-          m_shadedCounts[k] * 72 + m_sectorCounts[k] * 146;
-  int b = Base();
+  // the items' costs (0x3C, 0x7C, 0x48, 0x92 bytes) by their counts
+  int items = (m_flatCounts[k] * 15 + SpareCountScaled(k)) * 4 +
+              m_shadedCounts[k] * 72 + m_sectorCounts[k] * 146;
+  int base = Base();
 
-  return (k ? t * 2 : t) + b;
+  return (k ? items * 2 : items) + base;
 }
 
 /* Inline, after their callers: GCC writes them at the file's end, newest
@@ -897,10 +887,10 @@ inline int TrackMemBudget::Size() { return Length(); }
 
 /* x placed on the scale, in steps of y. */
 inline int TrackMemBudget::Scale(int x, int y, int z) {
-  int b = Base();
+  int base = Base();
 
-  x -= b;
-  return x / z * y / ((Length() - b) / z + 1);
+  x -= base;
+  return x / z * y / ((Length() - base) / z + 1);
 }
 
 /* The file's .sbss (0x800CB1C0-0x800CB2F0; docs/data_map.md, ".bss"):

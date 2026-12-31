@@ -36,17 +36,22 @@ struct NameList {
 };
 
 // A number's digits, then a 0; returns the 0's address
-char *IntToStr(char *d, int v);
+char *IntToStr(char *dst, int value);
 // The same, padded on the left to width with pad
-char *IntToStrPad(char *d, int v, int width, int pad);
+char *IntToStrPad(char *dst, int value, int width, int pad);
 // Milliseconds as minutes, seconds and hundredths; 0 for -1
-int TimeSplit(u32 ms, int *m, int *sec, int *cs);
-// A time as "mm : ss : cc", leaving out the minutes (flag 4), the seconds
-// (flag 2) or the hundredths (flag 1) when they're 0; returns the end
-char *TimeToStr(char *d, u32 ms, int flags);
-// A time as "m : ss", leaving out the minutes (flag 2) or the seconds
-// (flag 1) when they're 0
-char *TimeToStrMinSec(char *d, u32 ms, int flags);
+int TimeSplit(u32 ms, int *minutes, int *seconds, int *hundredths);
+// TimeToStr's flags: a part left out when it's 0
+enum { TIME_SKIP_HUNDREDTHS = 1, TIME_SKIP_SECONDS = 2, TIME_SKIP_MINUTES = 4 };
+// TimeToStrMinSec's
+enum { MINSEC_SKIP_SECONDS = 1, MINSEC_SKIP_MINUTES = 2 };
+
+// A time as "mm : ss : cc", leaving out the parts flags (TIME_SKIP_*) name
+// when they're 0; returns the end
+char *TimeToStr(char *dst, u32 ms, int flags);
+// A time as "m : ss", leaving out the parts flags (MINSEC_SKIP_*) name when
+// they're 0
+char *TimeToStrMinSec(char *dst, u32 ms, int flags);
 // A small vsprintf: %d and %s, with a width (digits or *) and 0 to pad with
 // zeroes; returns the length
 int StrFormatV(char *d, const char *fmt, va_list ap);
@@ -54,7 +59,7 @@ int StrFormatV(char *d, const char *fmt, va_list ap);
 // A halfword's bytes swapped
 u16 Swap16(u16 x);
 // n bytes of d set to c, by words where it can
-void MemFill(void *d, u32 c, int n);
+void MemFill(void *dst, u32 value, int count);
 
 // The CRC table copied to the scratchpad and used from there (unless the
 // stack is there); back to gCrcTableData

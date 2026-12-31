@@ -15,6 +15,14 @@
 // so the cast truncates as theirs did.
 #define FIXED(x) ((int)((x) * ONE))
 
+// 16-bit fixed point (16.16, 0x10000 = 1.0): the timer's rates (Timer::m_fps,
+// m_avgFps).
+#define FIXED16(x) ((int)((x) * 65536))
+
+// Colours: the GPU's 24-bit colour words, red in the low byte, then green and
+// blue (a primitive's colour word below its code; libgpu's setRGB0 order).
+#define RGB(r, g, b) ((r) | (g) << 8 | (b) << 16)
+
 // Angles: the SDK's, ONE to the turn (rsin/rcos and rcossin_tbl's index,
 // a & 0xFFF), 0x400 a right angle: DEGREES(90) == 0x400. Exact for multiples
 // of 45 degrees.
@@ -29,7 +37,13 @@
 // SpeedInUnits (strutil.cpp) shows them: x * 36 / 0xA000 km/h (x * 3.6 / 4096)
 // and x * 85 / 0x26000 mph. KMH(72) == 0x14000 (exact for multiples of 9 km/h).
 #define KMH(kmh) ((kmh) * 0xA000 / 36)
+#define MPH(mph) ((mph) * 0x26000 / 85)
 #define METRES_PER_SECOND(mps) FIXED(mps)
+
+// Distances: 4.12 metres, the positions shifted down by 5 (MotoBase::m_pos
+// is in 1/32 of them): the dragster's 400 m timer (CobjetMotoHumain::
+// SpeedTimers) adds up the steps' lengths so to METRES(400) == 0x190000.
+#define METRES(m) FIXED(m)
 
 // Times: gTimer's clock (m_now, m_gameTime) and the frames' lengths
 // (m_frameMs) are in milliseconds (timer.h; the dragster's 400 m message,

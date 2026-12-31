@@ -1051,7 +1051,7 @@ tools/exe_header.py psx-exe build/sces.elf build/sces.img build/sces.bin \
   `.bss`) from the objects in command-line order, so the objects with more
   than one non-empty section are in the same order in each, and an object
   with only data goes where its data belongs. The game's list is its
-  objects in `.text` order (`src/langimg/text_table.o` first), each
+  objects in `.text` order (after display.o's exception table, below), each
   data-only object right after the one whose data comes before it in its
   section (`ctors.o` before chunk_01b, the first other `.rodata`; the
   libraries' data in their lib chunks, docs/libraries.md, "Modules in C").
@@ -1067,9 +1067,10 @@ tools/exe_header.py psx-exe build/sces.elf build/sces.img build/sces.bin \
 - Every name the code uses is defined by an object: the end of `.bss` the
   startup code clears up to is `ld`'s `_end`; the BIOS's low memory (`0x80000004`) is a number in the
   startup code (`__main`'s constructor count is `ld`'s, `<target>_LDSYMS`).
-  chunk_52's `.gcc_except_table` is removed from its object (the
-  Makefile's `OBJ_REMOVE`): `ld`'s own script would put it between
-  `.rodata` and `.data`, and the original's copy is in `src/langimg/text_table.s`.
+  display.o's `.gcc_except_table` (chunk_52's exception regions, the 8 words
+  at the start of `.text`) is renamed `.text.startup` (the Makefile's
+  `OBJ_OBJCOPY`), which `ld`'s own script puts first in `.text`: as it is,
+  it would go between `.rodata` and `.data`.
 - `ld` writes the link map (`-Map build/<target>.map`), and `make` the
   symbol list from the ELF (`build/<target>.sym`, `nm`), the original's
   addresses since the bytes are.
@@ -1161,7 +1162,6 @@ order:
 
 | File | What | Where |
 |------|------|-------|
-| `src/langimg/text_table.s` | chunk_52's exception regions, the 8 words at the start of `.text` | first |
 | `src/langimg/ctors.s`, `src/sces/ctors.s` | the constructor lists ("The constructor lists") | first in `.rodata` |
 | `src/langimg/worldview_draw.s` | `WorldView::DrawGT3`, `DrawGT4`, `DrawFT3`, `DrawFT4`: the world views' strip drawers (GTE) | between chunk_60b and chunk_61 (in the views' file) |
 | `src/langimg/clip_polygon_plane.s` | `ClipPolygonPlane`: a polygon clipped against a plane (GTE `intpl`, `dpcs`) | inside chunk_65 (below) |
@@ -1692,8 +1692,8 @@ For it to pass, the game's `$gp` follows its small data (`_gp`,
 is an object's or `ld`'s (above), and a pointer in
 data has to be a symbol (in C, a pointer initializer; in a hand-written
 `.s`, a label). The game's exception regions at the start of `.text`
-(`src/langimg/text_table.s`) are hand-written from symbols, and so is the
-hand-written assembly ("Hand-written assembly"); the headers are written from the ELF ("Linking"). Words that only look like addresses (packed
+are GCC's own table (relocated against display.cpp's labels), and the
+hand-written assembly is written from symbols ("Hand-written assembly"); the headers are written from the ELF ("Linking"). Words that only look like addresses (packed
 tables, storage whose initial value happens to be one) are listed, with
 why, in the tool's `NOT_POINTERS`. Both executables pass, with any
 padding.

@@ -25,24 +25,24 @@ void Race::ResetTimes() {
   int i;
   int j;
 
-  for (i = 0; i < MAX_ENTRIES; i++) {
+  for (i = 0; i < RACE_MAX_ENTRIES; i++) {
     m_byPlace[i] = -1;
     m_placeOf[i] = -1;
     m_aiEntries[i] = -1;
-    for (j = 0; j < MAX_LAPS; j++) {
+    for (j = 0; j < RACE_MAX_LAPS; j++) {
       m_lapTimes[i][j] = (u32)-1;
     }
     if (!gRace->m_replaying) {
-      for (j = 0; j < MAX_LAPS; j++) {
+      for (j = 0; j < RACE_MAX_LAPS; j++) {
         m_endLapTimes[i][j] = (u32)-1;
         m_endTimes[i] = -1;
       }
     }
-    for (j = 0; j < TrackSections::MAX_GATES; j++) {
+    for (j = 0; j < TRACK_MAX_GATES; j++) {
       m_splits[i][j].Clear();
     }
   }
-  for (i = 0; i < MAX_PLAYERS; i++) {
+  for (i = 0; i < RACE_MAX_PLAYERS; i++) {
     m_topSpeedTime[i] = -1;
     m_topSpeedShown[i] = -1;
   }
@@ -55,15 +55,15 @@ void Race::ResetTimes() {
 
 /* qsort's comparisons: the keys without their entry's index */
 int Race::CompareDown(const void *a, const void *b) {
-  int x = *(const int *)a & ~PLACE_ENTRY_MASK;
-  int y = *(const int *)b & ~PLACE_ENTRY_MASK;
+  int x = *(const int *)a & ~RACE_PLACE_ENTRY_MASK;
+  int y = *(const int *)b & ~RACE_PLACE_ENTRY_MASK;
 
   return y - x;
 }
 
 int Race::CompareUp(const void *a, const void *b) {
-  return (*(const int *)a & ~PLACE_ENTRY_MASK) -
-         (*(const int *)b & ~PLACE_ENTRY_MASK);
+  return (*(const int *)a & ~RACE_PLACE_ENTRY_MASK) -
+         (*(const int *)b & ~RACE_PLACE_ENTRY_MASK);
 }
 
 // The mode is read into an int and compared as a u8 (the original's andi 0xFF
@@ -85,9 +85,9 @@ int Race::CompareUp(const void *a, const void *b) {
  * sorted, into m_byPlace and each bike's place into m_placeOf. The keys
  * (PLACE_*) hold the entry's index in their low bits. */
 void Race::SortPlaces(int unused) {
-  int racing[MAX_ENTRIES];
-  int out[MAX_ENTRIES];
-  int arrived[MAX_ENTRIES];
+  int racing[RACE_MAX_ENTRIES];
+  int out[RACE_MAX_ENTRIES];
+  int arrived[RACE_MAX_ENTRIES];
   u32 racingCount, outCount, arrivedCount;
   int i;
   int trial, freestyle;
@@ -103,7 +103,7 @@ void Race::SortPlaces(int unused) {
   outCount = 0;
   trial = m_mode & MODES_TRIAL;
   freestyle = m_mode & MODES_FREESTYLE;
-  for (i = 0, entry = m_entries; i < MAX_ENTRIES; entry++, i++) {
+  for (i = 0, entry = m_entries; i < RACE_MAX_ENTRIES; entry++, i++) {
     m_placeOf[i] = -1;
     if (entry->Racing()) {
       int mode = entry->m_flagBytes[1]; // its mode (RaceEntry::SetMode)
@@ -121,10 +121,10 @@ void Race::SortPlaces(int unused) {
             // m_lapProgress's blink codes (-1 to -3, MapMarker::Draw): -1 on
             // no point, -2 on a section of no segment
             if ((short)point == -1) {
-              racing[racingCount++] = (lap << PLACE_LAP_SHIFT) | i;
+              racing[racingCount++] = (lap << RACE_PLACE_LAP_SHIFT) | i;
               entry->m_lapProgress = point;
             } else if (segment == -1) {
-              racing[racingCount++] = (lap << PLACE_LAP_SHIFT) | i;
+              racing[racingCount++] = (lap << RACE_PLACE_LAP_SHIFT) | i;
               entry->m_lapProgress = -2;
             } else if (entry->m_pastLine >= 0) {
               int stepLength = section->Point(point)->m_step * 4;
@@ -138,8 +138,8 @@ void Race::SortPlaces(int unused) {
               }
               EntryLapProgress(entry, section, fraction);
               racing[racingCount++] =
-                  (lap << PLACE_LAP_SHIFT) |
-                  (entry->m_raceProgress << PLACE_PROGRESS_SHIFT) | i;
+                  (lap << RACE_PLACE_LAP_SHIFT) |
+                  (entry->m_raceProgress << RACE_PLACE_PROGRESS_SHIFT) | i;
             }
           }
         }
@@ -147,15 +147,15 @@ void Race::SortPlaces(int unused) {
         int value, arrivedKey;
 
         if (freestyle) {
-          value = entry->m_points << PLACE_PROGRESS_SHIFT;
+          value = entry->m_points << RACE_PLACE_PROGRESS_SHIFT;
         } else {
-          value = entry->m_time << PLACE_PROGRESS_SHIFT;
+          value = entry->m_time << RACE_PLACE_PROGRESS_SHIFT;
         }
         arrivedKey = value | i;
         arrived[arrivedCount++] = arrivedKey;
       } else if ((u8)mode == RaceEntry::MODE_ELIMINATED ||
                  (u8)mode == RaceEntry::MODE_NOT_STARTED) {
-        out[outCount++] = (entry->m_time << PLACE_PROGRESS_SHIFT) | i;
+        out[outCount++] = (entry->m_time << RACE_PLACE_PROGRESS_SHIFT) | i;
       }
     }
   }
@@ -175,17 +175,17 @@ void Race::SortPlaces(int unused) {
     qsort(arrived, arrivedCount, sizeof(int), compare);
   }
   for (key = arrived; arrivedCount; arrivedCount--) {
-    i = *key++ & PLACE_ENTRY_MASK;
+    i = *key++ & RACE_PLACE_ENTRY_MASK;
     m_placeOf[i] = m_racing;
     m_byPlace[m_racing++] = i;
   }
   for (key = racing; racingCount; racingCount--) {
-    i = *key++ & PLACE_ENTRY_MASK;
+    i = *key++ & RACE_PLACE_ENTRY_MASK;
     m_placeOf[i] = m_racing;
     m_byPlace[m_racing++] = i;
   }
   for (key = out; outCount; outCount--) {
-    i = *key++ & PLACE_ENTRY_MASK;
+    i = *key++ & RACE_PLACE_ENTRY_MASK;
     m_placeOf[i] = m_racing;
     m_byPlace[m_racing++] = i;
   }
@@ -234,7 +234,7 @@ void Race::EntryLapProgress(RaceEntry *entry, TrackSection *section,
   pointsRun = entry->m_pointsRun;
   entry->m_lapProgress = lapProgress;
   entry->m_lastLapProgress = lapProgress;
-  if (pointsRun != RaceEntry::POINTS_RUN_UNKNOWN) {
+  if (pointsRun != RACE_ENTRY_POINTS_RUN_UNKNOWN) {
     int raceLength = m_length + entry->m_toLine;
 
     // in 0x40000ths of the race, the fraction's 4096ths as 64ths of a point
@@ -249,7 +249,7 @@ void Race::SetupSeats(Mr3RaceArgs *args) {
   int gridEntry[16]; // by place on the grid: its entry, -1 none
   int i, place;
 
-  for (i = MAX_ENTRIES - 1; i >= 0; i--) {
+  for (i = RACE_MAX_ENTRIES - 1; i >= 0; i--) {
     RaceEntry *entry = &m_entries[i];
     RaceEntry::RaceEntryBits bits;
 
@@ -265,7 +265,7 @@ void Race::SetupSeats(Mr3RaceArgs *args) {
         place = i;
       } else if (gGameState.m_mode == GameState::MODE_TRAFFIC) {
         // the first player at the back of the five, the second in front
-        place = i == 0 ? MAX_ENTRIES - 1 : 0;
+        place = i == 0 ? RACE_MAX_ENTRIES - 1 : 0;
       } else {
         // the seat's colour is its place (read signed, lb)
         place = (s8)gGameState.m_seats[i].m_colour;
@@ -274,12 +274,12 @@ void Race::SetupSeats(Mr3RaceArgs *args) {
       gridEntry[place] = i;
     }
   }
-  for (i = MAX_ENTRIES - 1, place = 0; i >= 0; i--) {
+  for (i = RACE_MAX_ENTRIES - 1, place = 0; i >= 0; i--) {
     RaceEntry *entry = &m_entries[i];
 
     if (entry->Racing()) {
       if (entry->Kind() != RaceEntry::KIND_PLAYER) {
-        while (place < GRID_PLACES && gridEntry[place] != -1) {
+        while (place < RACE_GRID_PLACES && gridEntry[place] != -1) {
           place++;
         }
         entry->m_grid = place;
@@ -294,8 +294,8 @@ void Race::SetupSeats(Mr3RaceArgs *args) {
 void Race::SetupSeatBikes() {
   int i;
 
-  for (i = MAX_ENTRIES - 1; i >= 0; i--) {
-    if (i < MAX_PLAYERS) {
+  for (i = RACE_MAX_ENTRIES - 1; i >= 0; i--) {
+    if (i < RACE_MAX_PLAYERS) {
       if (i < CountKind(RaceEntry::KIND_PLAYER)) {
         gGameState.m_seats[i].m_bike = gGameState.m_seatBikes[i];
         goto done;
@@ -314,12 +314,12 @@ void Race::KeepPoints(int load) {
   int i = 0;
 
   if (load) {
-    for (; i < MAX_ENTRIES; i++) {
+    for (; i < RACE_MAX_ENTRIES; i++) {
       entry->m_points = gGameState.m_points[i];
       entry++;
     }
   } else {
-    for (; i < MAX_ENTRIES; i++) {
+    for (; i < RACE_MAX_ENTRIES; i++) {
       gGameState.m_points[i] = entry->m_points;
       entry++;
     }
@@ -376,7 +376,7 @@ void Race::MakeBikes() {
   m_humanCount = 0;
   m_kind3Count = 0;
   m_aiCount = 0;
-  for (i = 0; i < MAX_PLAYERS; i++) {
+  for (i = 0; i < RACE_MAX_PLAYERS; i++) {
     m_humanEntries[i] = -1;
   }
   {
@@ -388,10 +388,10 @@ void Race::MakeBikes() {
       *ghostEntry-- = none;
     }
   }
-  for (i = 0; i < MAX_ENTRIES; i++) {
+  for (i = 0; i < RACE_MAX_ENTRIES; i++) {
     m_aiEntries[i] = -1;
   }
-  for (i = 0; i < MAX_ENTRIES; i++, entry++) {
+  for (i = 0; i < RACE_MAX_ENTRIES; i++, entry++) {
     if (entry->Racing()) {
       sprintf(name, "Moto %d", i + 1);
       entry->m_info = m_info;
@@ -434,7 +434,7 @@ void Race::FreeBikes() {
   RaceEntry *entry = m_entries;
 
   i = 0;
-  while (i < MAX_ENTRIES) {
+  while (i < RACE_MAX_ENTRIES) {
     if (entry->m_bike) {
       delete entry->m_bike;
       entry->m_bike = 0;
@@ -514,8 +514,8 @@ int Race::KindOfType(int type) {
 }
 
 int Race::ComparePoints(const void *a, const void *b) {
-  int x = *(const int *)a & ~RANK_ENTRY_MASK;
-  int y = *(const int *)b & ~RANK_ENTRY_MASK;
+  int x = *(const int *)a & ~RACE_RANK_ENTRY_MASK;
+  int y = *(const int *)b & ~RACE_RANK_ENTRY_MASK;
 
   return y - x;
 }
@@ -523,7 +523,7 @@ int Race::ComparePoints(const void *a, const void *b) {
 void Race::ClearRanking() {
   int i;
 
-  for (i = MAX_ENTRIES - 1; i >= 0; i--) {
+  for (i = RACE_MAX_ENTRIES - 1; i >= 0; i--) {
     m_rankByPoints[i] = -1;
   }
 }
@@ -534,25 +534,25 @@ void Race::RankByPoints() {
   int i;
 
   ClearRanking();
-  for (i = MAX_ENTRIES - 1; i >= 0; i--) {
+  for (i = RACE_MAX_ENTRIES - 1; i >= 0; i--) {
     // Racing() written out: through the inline, the loop walks the entries
     // another way
     if (((u32)m_entries[i].m_flags >> RaceEntry::RACING_SHIFT) & 1) {
       m_rankByPoints[count++] =
-          i | (m_entries[i].m_points << RANK_POINTS_SHIFT);
+          i | (m_entries[i].m_points << RACE_RANK_POINTS_SHIFT);
     }
   }
   if (count >= 2) {
     qsort(m_rankByPoints, count, sizeof(int), Race::ComparePoints);
   }
   for (i = count - 1; i >= 0; i--) {
-    m_rankByPoints[i] &= RANK_ENTRY_MASK;
+    m_rankByPoints[i] &= RACE_RANK_ENTRY_MASK;
   }
 }
 
 int Race::RankOf(int index) {
-  int i = MAX_ENTRIES - 1;
-  int *ranked = &m_rankByPoints[MAX_ENTRIES - 1];
+  int i = RACE_MAX_ENTRIES - 1;
+  int *ranked = &m_rankByPoints[RACE_MAX_ENTRIES - 1];
 
   for (; i >= 0; i--) {
     if (*ranked-- == index) {

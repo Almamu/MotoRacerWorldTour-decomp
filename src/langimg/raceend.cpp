@@ -17,7 +17,7 @@ extern int
  * again. */
 int CModuleMr3::EndUpdate() {
   int busy = 1;
-  int r = 0;
+  int scriptBusy = 0;
   Race *run;
 
   if (m_gameMenu->m_shown == CModuleGameMenu::SHOWN_KEYS ||
@@ -30,49 +30,50 @@ int CModuleMr3::EndUpdate() {
   } else {
     run = m_race;
     busy = 0;
-    if (run->m_updateTop5 == 1) {
-      int k;
+    if (run->m_updateTop5 == Race::TOP5_UPDATED) {
+      int player;
 
-      for (k = 1; k >= 0; k--) {
+      // each player's record (the last first), its initials kept
+      for (player = PLAYER_COUNT - 1; player >= 0; player--) {
         Record *found = 0;
-        Record *e = run->m_record->m_best;
-        int n = 5;
+        Record *record = run->m_record->m_best;
+        int left = RECORD_TABLE_BEST_COUNT;
 
-        while (e->m_racer != k) {
-          if (!--n) {
+        while (record->m_racer != player) {
+          if (!--left) {
             goto none;
           }
-          e++;
+          record++;
         }
-        found = e;
+        found = record;
       none:
         if (!found) {
-          e = &run->m_record->m_one;
-          if (e->m_racer == k) {
-            found = e;
+          record = &run->m_record->m_one;
+          if (record->m_racer == player) {
+            found = record;
           }
         }
 
         if (found) {
-          gTeams[k].m_initialsWord = found->m_nameWord;
+          gTeams[player].m_initialsWord = found->m_nameWord;
           run = m_race;
         }
       }
     }
   }
   if (run->m_kind == Race::STATE_FINISHED || run->m_kind == Race::STATE_OVER) {
-    Mr3ScriptStep *st = m_script->Current();
+    Mr3ScriptStep *step = m_script->Current();
 
-    if (!busy && st) {
-      if (st->m_kind >= Mr3ScriptStep::KIND_VICTORY_LAP &&
-          st->m_kind <= Mr3ScriptStep::KIND_AUTOPILOT) {
-        st->m_left = -1;
-      } else if (st->m_kind == Mr3ScriptStep::KIND_WAIT_HUD) {
-        gHudVisibleList->RemoveId(3);
-        gHudVisibleList->RemoveId(4);
+    if (!busy && step) {
+      if (step->m_kind >= Mr3ScriptStep::KIND_VICTORY_LAP &&
+          step->m_kind <= Mr3ScriptStep::KIND_AUTOPILOT) {
+        step->m_left = -1;
+      } else if (step->m_kind == Mr3ScriptStep::KIND_WAIT_HUD) {
+        gHudVisibleList->RemoveId(MR3_HUD_END_TEXT);
+        gHudVisibleList->RemoveId(MR3_HUD_END_TEXT + 1);
       }
     }
-    r = m_script->Update(this);
+    scriptBusy = m_script->Update(this);
   }
-  return r || busy;
+  return scriptBusy || busy;
 }

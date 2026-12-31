@@ -137,31 +137,31 @@ struct SjisRange {
   u16 m_char;
 };
 
+// read and written at a time: its data, then a sum
+#define CARD_SECTOR_SIZE 0x800
+#define CARD_SECTOR_DATA 0x7FC // before the sum (CardSector::m_sum)
+#define CARD_FRAME_SIZE 0x80   // the card's frame: a hardware event each
+#define CARD_BLOCK_SIZE 0x2000 // a file's sizes are in 8 KB blocks
+#define CARD_BLOCK_SHIFT 13
+#define CARD_FREE 0x1E000      // a formatted card's space: 15 blocks
+#define CARD_MAX_FILES 16      // a directory's
+#define CARD_HEADER_READ 0x200 // a file's header bytes DirRead reads
+#define CARD_FILE_TRIES 4 // a sector's or a file's reads again after an error
+// The hardware events a sector read takes (CARD_SECTOR_SIZE / CARD_FRAME_SIZE),
+// and a block written and read back (twice that, and one more): the progress'
+// estimates
+#define CARD_READ_SECTOR_EVENTS 16
+#define CARD_WRITE_BLOCK_EVENTS 33
+#define CARD_PROGRESS_SCALE 1000 // the progress given in thousandths
+#define CARD_INFO_TRIES 30       // _card_info's polls (s_infoTries, s_infoWait)
+#define CARD_POLL_FRAMES 10      // the idle slot's frames between status polls
+#define CARD_SLOTS_USED 1        // the slots Init sets up (s_ports lists eight)
+#define CARD_ICON_FLAG 0x10      // CardHeader::m_iconFlag, plus the frame count
+
 // The memory card driver: the BIOS's card events, the files read and written
 // on a card, its directory, and the slots' requests (on gCardSlots)
 class Card {
 public:
-  enum {
-    SECTOR_SIZE = 0x800, // read and written at a time: its data, then a sum
-    SECTOR_DATA = 0x7FC, // before the sum (CardSector::m_sum)
-    FRAME_SIZE = 0x80,   // the card's frame: a hardware event each
-    BLOCK_SIZE = 0x2000, // a file's sizes are in 8 KB blocks
-    BLOCK_SHIFT = 13,
-    CARD_FREE = 0x1E000, // a formatted card's space: 15 blocks
-    MAX_FILES = 16,      // a directory's
-    HEADER_READ = 0x200, // a file's header bytes DirRead reads
-    FILE_TRIES = 4,      // a sector's or a file's reads again after an error
-    // The hardware events a sector read takes (SECTOR_SIZE / FRAME_SIZE), and
-    // a block written and read back (twice that, and one more): the progress'
-    // estimates
-    READ_SECTOR_EVENTS = 16,
-    WRITE_BLOCK_EVENTS = 33,
-    PROGRESS_SCALE = 1000, // the progress given in thousandths
-    INFO_TRIES = 30,       // _card_info's polls (s_infoTries, s_infoWait)
-    POLL_FRAMES = 10,      // the idle slot's frames between status polls
-    SLOTS_USED = 1,        // the slots Init sets up (s_ports lists eight)
-    ICON_FLAG = 0x10       // CardHeader::m_iconFlag, plus the frame count
-  };
   // The file functions' flags: the step (FILE_START, then FILE_POLL each
   // frame), and FileReadAll's and FileSave's options
   enum {
@@ -261,10 +261,10 @@ public:
   static int SwResult(void);
   static int HwResult(void);
 
-  // A file read and written a sector (SECTOR_SIZE bytes) at a time, each with
-  // the sum (Crc32) of what came before: FILE_START starts, FILE_POLL polls
-  // (the progress in thousandths to *buf). 0 while busy, 1 when done, else an
-  // error
+  // A file read and written a sector (CARD_SECTOR_SIZE bytes) at a time, each
+  // with the sum (Crc32) of what came before: FILE_START starts, FILE_POLL
+  // polls (the progress in thousandths to *buf). 0 while busy, 1 when done,
+  // else an error
   static int FileRead(int slot, char *name, int *buf, int size, int flags);
   static int FileWrite(int slot, char *path, u8 *hdr, int size, int flags);
   // A save: the header filled in and the file created, then written
