@@ -63,6 +63,9 @@ struct BikeSoundB : BikeSound {
   void Update(RaceEntry *b);
 };
 
+// A set's sample lists (BikeSoundA::m_sampleNext, NEXT_*)
+#define BIKESOUND_SAMPLE_LISTS 6
+
 // The first kind (0x40 bytes), the dirt bikes' (the other categories)
 struct BikeSoundA : BikeSound {
   // m_voices
@@ -80,8 +83,7 @@ struct BikeSoundA : BikeSound {
     NEXT_HIGH,
     NEXT_LANDING,
     NEXT_DECEL,
-    NEXT_FREEWHEEL,
-    NEXT_COUNT
+    NEXT_FREEWHEEL
   };
 
   int m_voices[5];   // its voices
@@ -95,7 +97,8 @@ struct BikeSoundA : BikeSound {
                      // starts then
   int m_gripTime;    // when it last gripped (the free wheel starts 51 ms
                      // on); never written (0)
-  s8 m_sampleNext[NEXT_COUNT]; // the sample lists' next (gBikeSoundSets')
+  s8 m_sampleNext[BIKESOUND_SAMPLE_LISTS]; // the sample lists' next
+                                           // (gBikeSoundSets')
 
   void Setup();
   void Reset();
@@ -129,6 +132,6 @@ struct BikeSounds {
 // The race's bikes' (five). A global, not BikeSounds' static member: as
 // one (its own type incomplete in the class) GCC builds s_bikes[i]'s address
 // another way, 27 of UpdateBike's 54 instructions differ
-extern BikeSounds gSfxMotoSounds[Race::MAX_ENTRIES];
+extern BikeSounds gSfxMotoSounds[RACE_MAX_ENTRIES];
 
 #endif

@@ -126,7 +126,7 @@ void CModuleMr3::EntryFinished(RaceEntry *b, int k) {
     int lastCheered = !(m_race->m_mode & Race::MODES_TWO_PLAYERS) << 1;
 
     if (lastCheered >= b->m_place) {
-      Sfx::Play(Sfx::SOUND_FINISH, Sfx::VOLUME_MAX);
+      Sfx::Play(Sfx::SOUND_FINISH, SFX_VOLUME_MAX);
     }
   }
   if ((m_race->m_mode & Race::MODES_TWO_PLAYERS) && !b->m_place) {
@@ -136,7 +136,7 @@ void CModuleMr3::EntryFinished(RaceEntry *b, int k) {
     int racing = 0;
     Race *race = m_race;
     RaceEntry *first = race->m_entries;
-    RaceEntry *entry = &race->m_entries[Race::MAX_ENTRIES - 1];
+    RaceEntry *entry = &race->m_entries[RACE_MAX_ENTRIES - 1];
 
     do {
       if (((u32)entry->m_flags >> 6) & 1) { // m_bits.m_racing
@@ -166,7 +166,7 @@ void CModuleMr3::RaceOver() {
   }
   if (m_replaying) {
     int i;
-    i = Race::MAX_ENTRIES - 1;
+    i = RACE_MAX_ENTRIES - 1;
     do {
       m_race->m_entries[i].m_time = m_race->m_endTimes[i];
     } while (--i >= 0);
@@ -183,7 +183,7 @@ void CModuleMr3::RaceOver() {
         int j = 0;
         RaceEntry *e = m_race->m_entries;
 
-        for (; j < Race::MAX_ENTRIES; j++, e++) {
+        for (; j < RACE_MAX_ENTRIES; j++, e++) {
           if (e->m_bits.m_racing &&
               e->m_bits.m_kind == RaceEntry::KIND_PLAYER &&
               e->m_flagBytes[1] != RaceEntry::MODE_ELIMINATED) {
@@ -204,7 +204,7 @@ void CModuleMr3::RaceOver() {
     m_replayInput->AddEvent(ReplayInput::EVENT_RACE_OVER, 0);
     gGameState.m_raceFinished = !allOut;
     if (!allOut) {
-      Sfx::Play(Sfx::SOUND_RACECOMPLETED, Sfx::VOLUME_MAX);
+      Sfx::Play(Sfx::SOUND_RACECOMPLETED, SFX_VOLUME_MAX);
     }
     {
       Race *race = m_race;
@@ -212,7 +212,7 @@ void CModuleMr3::RaceOver() {
       RaceEntry *e = race->m_entries;
       int j;
 
-      for (j = 0; j < Race::MAX_ENTRIES; e++, j++) {
+      for (j = 0; j < RACE_MAX_ENTRIES; e++, j++) {
         if (((u32)e->m_flags >> 6) & 1) { // m_bits.m_racing
           e->m_points += e->m_pointsToAdd;
           e->m_pointsToAdd = 0;
@@ -220,7 +220,7 @@ void CModuleMr3::RaceOver() {
       }
     }
     {
-      int j = Race::MAX_ENTRIES - 1;
+      int j = RACE_MAX_ENTRIES - 1;
 
       do {
         m_race->m_endTimes[j] = m_race->m_entries[j].m_time;
@@ -263,7 +263,7 @@ void CModuleMr3::RaceOver() {
       CLOBBER_REG("$4");
       RaceEntry *b = m_race->m_entries;
 
-      for (; j < Race::MAX_ENTRIES; b++, j++) {
+      for (; j < RACE_MAX_ENTRIES; b++, j++) {
         int place = m_race->m_placeOf[j];
 
         if (place != -1 && (b->m_flagBytes[1] == RaceEntry::MODE_ARRIVED ||
@@ -562,7 +562,7 @@ int CModuleMr3::ClockUpdate() {
         int i;
         RaceEntry *b;
 
-        for (i = 0, b = m_race->m_entries; i < Race::MAX_ENTRIES; i++, b++) {
+        for (i = 0, b = m_race->m_entries; i < RACE_MAX_ENTRIES; i++, b++) {
           if (b->m_bits.m_racing &&
               b->m_bits.m_kind == RaceEntry::KIND_PLAYER) {
             b->SetMode(mode);
@@ -754,7 +754,7 @@ void CModuleMr3::EntryLapDone(int k, RaceEntry *b) {
           if (text) {
             Message(text, SECONDS(4), b->m_index, 2, 0xFF00, 4);
           }
-          Sfx::Play(Sfx::SOUND_FINALLAP, Sfx::VOLUME_MAX);
+          Sfx::Play(Sfx::SOUND_FINALLAP, SFX_VOLUME_MAX);
         }
       } else if (b->m_lap >= m_race->m_lapsB) {
         b->SetMode(RaceEntry::MODE_ARRIVED);

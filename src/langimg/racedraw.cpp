@@ -64,7 +64,7 @@ void RaceEntry::ReachCheckpoint(int n, CModuleMr3 *o) {
   if (!(race->m_mode & Race::MODES_TWO_PLAYERS) && m_path) {
     race->m_timeLimit =
         m_path->m_points[n].m_timeLimits[gGameState.m_difficulty];
-    Sfx::Play(Sfx::SOUND_CHECKPOINT, Sfx::VOLUME_MAX);
+    Sfx::Play(Sfx::SOUND_CHECKPOINT, SFX_VOLUME_MAX);
   }
 }
 
@@ -656,7 +656,7 @@ void CModuleMr3::DrawCheatBits() {
 void CModuleMr3::DrawBikes(Display *s) {
   // by view and entry: the detail its bike is drawn at (0 the least, 3 the
   // most), 4 not drawn
-  int lv[2][Race::MAX_ENTRIES];
+  int lv[2][RACE_MAX_ENTRIES];
   Vector3 w;
   Vector3 t;
   int depth;
@@ -670,7 +670,7 @@ void CModuleMr3::DrawBikes(Display *s) {
       int i;
       RaceEntry *b = m_race->m_entries;
 
-      for (i = 0; i < Race::MAX_ENTRIES; b++, i++) {
+      for (i = 0; i < RACE_MAX_ENTRIES; b++, i++) {
         if (((u32)b->m_flags >> 6) & 1) {
           int l = 4;
           int old;
@@ -755,7 +755,7 @@ void CModuleMr3::DrawBikes(Display *s) {
 
     m_drawnCount = 0;
     b = m_race->m_entries;
-    for (i = 0; i < Race::MAX_ENTRIES; b++, i++) {
+    for (i = 0; i < RACE_MAX_ENTRIES; b++, i++) {
       if (((u32)b->m_flags >> 6) & 1) {
         Camera *prev = 0;
 

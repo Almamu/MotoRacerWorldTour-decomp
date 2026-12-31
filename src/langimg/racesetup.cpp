@@ -167,8 +167,8 @@ int CModuleMr3::RaceInit() {
   {
     RaceEntry *b;
 
-    k = Race::MAX_ENTRIES - 1;
-    b = &race->m_entries[Race::MAX_ENTRIES - 1];
+    k = RACE_MAX_ENTRIES - 1;
+    b = &race->m_entries[RACE_MAX_ENTRIES - 1];
     for (; k >= 0; k--, b--) {
       b->m_playerIndex = k;
     }
@@ -458,14 +458,14 @@ int CModuleMr3::Start(int *args) {
     int k = 0;
     RaceEntry *b = m_race->m_entries;
 
-    for (; k < Race::MAX_ENTRIES; k++, b++) {
+    for (; k < RACE_MAX_ENTRIES; k++, b++) {
       if (b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_AI) {
         b->m_flags &= ~0x40;
       }
     }
   }
   m_race->MakeBikes();
-  for (int i = 0; i < Race::MAX_ENTRIES; i++) {
+  for (int i = 0; i < RACE_MAX_ENTRIES; i++) {
     char name[] = "n_curmotoX";
     void *object;
     CobjetMotoHumain *m;
@@ -491,7 +491,7 @@ int CModuleMr3::Start(int *args) {
   {
     RaceEntry *b = run->m_entries;
 
-    for (int i = 0; i < Race::MAX_ENTRIES; i++, b++) {
+    for (int i = 0; i < RACE_MAX_ENTRIES; i++, b++) {
       if (((u32)b->m_flags >> 6) & 1) {
         ResetBike(i);
       }
@@ -541,7 +541,7 @@ int CModuleMr3::Start(int *args) {
     i = 0;
     motor = player->RiderBike()->m_motor;
     b = run->m_entries;
-    for (; i < Race::MAX_ENTRIES; b++, i++) {
+    for (; i < RACE_MAX_ENTRIES; b++, i++) {
       if (b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_AI) {
         ((MotoAi *)b->m_bike)->Setup(this, b, aiCount);
         aiCount++;
@@ -560,7 +560,7 @@ int CModuleMr3::Start(int *args) {
   {
     RaceEntry *b = m_race->m_entries;
 
-    for (int i = 0; i < Race::MAX_ENTRIES; i++, b++) {
+    for (int i = 0; i < RACE_MAX_ENTRIES; i++, b++) {
       if (b->m_bike) {
         m_objects->Set(m_freeSlot, (Cobjet *)b->m_bike);
         m_freeSlot = m_objects->FreeSlot();
@@ -579,7 +579,7 @@ int CModuleMr3::Start(int *args) {
     int i = 0;
     RaceEntry *b = m_race->m_entries;
 
-    for (; i < Race::MAX_ENTRIES; i++, b++) {
+    for (; i < RACE_MAX_ENTRIES; i++, b++) {
       if (((u32)b->m_flags >> 6) & 1) {
         SetBikeLods(i);
       }
@@ -592,7 +592,7 @@ int CModuleMr3::Start(int *args) {
     int i = 0;
     RaceEntry *b = m_race->m_entries;
 
-    for (; i < Race::MAX_ENTRIES; i++, b++) {
+    for (; i < RACE_MAX_ENTRIES; i++, b++) {
       BikeSounds::SetupBike(i, b);
     }
   }
@@ -602,7 +602,7 @@ int CModuleMr3::Start(int *args) {
     int player = 0;
     RaceEntry *b = m_race->m_entries;
 
-    for (; i < Race::MAX_ENTRIES; i++, b++) {
+    for (; i < RACE_MAX_ENTRIES; i++, b++) {
       if (b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_PLAYER) {
         b->m_controls = &m_controls[player];
         player++;
@@ -631,7 +631,7 @@ int CModuleMr3::Start(int *args) {
   {
     RaceEntry *b = m_race->m_entries;
 
-    for (int i = 0; i < Race::MAX_ENTRIES; i++, b++) {
+    for (int i = 0; i < RACE_MAX_ENTRIES; i++, b++) {
       b->SetCockpit(this);
     }
   }

@@ -41,6 +41,14 @@ void SndSetReverb(int type, int depth); // the reverb
 void SndSetGroupVolume(const char *group, int vol);
 void SndSetOutput(int mode);
 
+// A sound's volume (SndWorld::SetVolume's, Sfx::Play's): 0 to this
+#define SFX_VOLUME_MAX 0x7F
+// A channel's volume (Sfx::SetVolume's): 0 to this
+#define SFX_CHANNEL_VOLUME_MAX 0x3F
+// The engine's pan (gSndWorld.emitterPan, Sfx::s_twoPlayerPans): 0 left to
+// 127 right
+#define SFX_PAN_CENTRE 0x40
+
 // The game's sounds: class Sfx (static methods)
 class Sfx {
 public:
@@ -141,11 +149,9 @@ public:
     SOUND_CHUTE_PILOTE, // the rider's fall
     SOUND_GLISSE        // the rider sliding
   };
-  // A sound's volume (Play's, SetVolume's): 0 to VOLUME_MAX
-  enum { VOLUME_MAX = 0x7F };
   // The volumes' channels (SetVolume, s_volumes): the engine's groups
   // (s_volumeGroups), then the master's and the CD's, each 0 to
-  // CHANNEL_VOLUME_MAX
+  // SFX_CHANNEL_VOLUME_MAX
   enum {
     CHANNEL_MOTO,
     CHANNEL_AMBIANCE,
@@ -153,12 +159,8 @@ public:
     CHANNEL_VOICE,
     CHANNEL_SPECIAL,
     CHANNEL_MASTER,
-    CHANNEL_CD,
-    CHANNEL_VOLUME_MAX = 0x3F
+    CHANNEL_CD
   };
-  // The engine's pan (gSndWorld.emitterPan, s_twoPlayerPans): 0 left to 127
-  // right
-  enum { PAN_CENTRE = 0x40 };
   // SetOutput's modes (SoundSettings::m_mode); a third, 2, is stereo too
   enum { OUTPUT_MONO, OUTPUT_STEREO };
 

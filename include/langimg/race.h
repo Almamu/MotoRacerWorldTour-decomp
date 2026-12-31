@@ -520,9 +520,10 @@ struct RaceSettings {
 };
 // A time's highest, 59'59"999 (the times added stop there: raceclock.cpp)
 #define RACE_TIME_MAX (SECONDS(60 * 60) - 1)
+// The race's entries (Race::m_entries) and so its bikes
+#define RACE_MAX_ENTRIES 5
+
 struct Race {
-  // The race's entries (m_entries) and so its bikes
-  enum { MAX_ENTRIES = 5 };
   // The players (m_humanEntries, m_topSpeedTime; their entries come first),
   // the laps an entry's times are kept for (m_lapTimes) and the places on the
   // grid Race::SetupSeats fills
@@ -603,20 +604,20 @@ struct Race {
   // the race's length in points: the lap's sections' points times the laps
   // (one fewer with m_settings' m_gridLap: m_toLine adds that one; chunk_37b)
   short m_length;
-  short m_racing;                           // the entries racing
-  int m_rankByPoints[MAX_ENTRIES];          // the entries by points
-                                            // (Race::RankByPoints), -1 after
-  int m_byPlace[MAX_ENTRIES];               // the entries by place
-  int m_placeOf[MAX_ENTRIES];               // the places by entry
-  u32 m_lapTimes[MAX_ENTRIES][MAX_LAPS];    // 0x54: each entry's (chunk_24)
-  u32 m_endLapTimes[MAX_ENTRIES][MAX_LAPS]; // the lap times, kept at the race's
-                                            // end (chunk_34)
-  int m_endTimes[MAX_ENTRIES]; // the entries' times, kept at the race's end (a
-                               // replay's end puts them back:
-                               // CModuleMr3::RaceOver)
-  RaceSplit m_splits[MAX_ENTRIES]
+  short m_racing;                             // the entries racing
+  int m_rankByPoints[RACE_MAX_ENTRIES];       // the entries by points
+                                              // (Race::RankByPoints), -1 after
+  int m_byPlace[RACE_MAX_ENTRIES];            // the entries by place
+  int m_placeOf[RACE_MAX_ENTRIES];            // the places by entry
+  u32 m_lapTimes[RACE_MAX_ENTRIES][MAX_LAPS]; // 0x54: each entry's (chunk_24)
+  u32 m_endLapTimes[RACE_MAX_ENTRIES][MAX_LAPS]; // the lap times, kept at the
+                                                 // race's end (chunk_34)
+  int m_endTimes[RACE_MAX_ENTRIES]; // the entries' times, kept at the race's
+                                    // end (a replay's end puts them back:
+                                    // CModuleMr3::RaceOver)
+  RaceSplit m_splits[RACE_MAX_ENTRIES]
                     [TrackSections::MAX_GATES]; // each entry's at each gate
-  RaceEntry m_entries[MAX_ENTRIES];
+  RaceEntry m_entries[RACE_MAX_ENTRIES];
   int m_timeLimit;   // its time limit, in ms (chunk_36c)
   int m_clock;       // the race's clock, in ms: from -6000 (the countdown) up
                      // (chunk_34)
@@ -634,7 +635,7 @@ struct Race {
   // AI's (2) and kind 3's (placed where the player's of the same index is:
   // CModuleMr3::ResetEntry; chunk_37 reads more), and how many of each
   s8 m_humanEntries[MAX_PLAYERS];
-  s8 m_aiEntries[MAX_ENTRIES];
+  s8 m_aiEntries[RACE_MAX_ENTRIES];
   s8 m_kind3Entries[1];
   int m_humanCount;
   int m_kind3Count;
@@ -671,7 +672,7 @@ struct Race {
   int CountRacing() {
     int count = 0;
     RaceEntry *first = m_entries;
-    RaceEntry *entry = &m_entries[MAX_ENTRIES - 1];
+    RaceEntry *entry = &m_entries[RACE_MAX_ENTRIES - 1];
 
     do {
       if (entry->Racing()) {
@@ -683,7 +684,7 @@ struct Race {
   int CountKind(int kind) {
     int count = 0;
     RaceEntry *first = m_entries;
-    RaceEntry *entry = &m_entries[MAX_ENTRIES - 1];
+    RaceEntry *entry = &m_entries[RACE_MAX_ENTRIES - 1];
 
     do {
       if (entry->Racing() && entry->Kind() == kind) {

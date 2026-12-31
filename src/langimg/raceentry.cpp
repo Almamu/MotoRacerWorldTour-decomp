@@ -25,7 +25,7 @@ void Race::ResetTimes() {
   int i;
   int j;
 
-  for (i = 0; i < MAX_ENTRIES; i++) {
+  for (i = 0; i < RACE_MAX_ENTRIES; i++) {
     m_byPlace[i] = -1;
     m_placeOf[i] = -1;
     m_aiEntries[i] = -1;
@@ -85,9 +85,9 @@ int Race::CompareUp(const void *a, const void *b) {
  * sorted, into m_byPlace and each bike's place into m_placeOf. The keys
  * (PLACE_*) hold the entry's index in their low bits. */
 void Race::SortPlaces(int unused) {
-  int racing[MAX_ENTRIES];
-  int out[MAX_ENTRIES];
-  int arrived[MAX_ENTRIES];
+  int racing[RACE_MAX_ENTRIES];
+  int out[RACE_MAX_ENTRIES];
+  int arrived[RACE_MAX_ENTRIES];
   u32 racingCount, outCount, arrivedCount;
   int i;
   int trial, freestyle;
@@ -103,7 +103,7 @@ void Race::SortPlaces(int unused) {
   outCount = 0;
   trial = m_mode & MODES_TRIAL;
   freestyle = m_mode & MODES_FREESTYLE;
-  for (i = 0, entry = m_entries; i < MAX_ENTRIES; entry++, i++) {
+  for (i = 0, entry = m_entries; i < RACE_MAX_ENTRIES; entry++, i++) {
     m_placeOf[i] = -1;
     if (entry->Racing()) {
       int mode = entry->m_flagBytes[1]; // its mode (RaceEntry::SetMode)
@@ -249,7 +249,7 @@ void Race::SetupSeats(Mr3RaceArgs *args) {
   int gridEntry[16]; // by place on the grid: its entry, -1 none
   int i, place;
 
-  for (i = MAX_ENTRIES - 1; i >= 0; i--) {
+  for (i = RACE_MAX_ENTRIES - 1; i >= 0; i--) {
     RaceEntry *entry = &m_entries[i];
     RaceEntry::RaceEntryBits bits;
 
@@ -265,7 +265,7 @@ void Race::SetupSeats(Mr3RaceArgs *args) {
         place = i;
       } else if (gGameState.m_mode == GameState::MODE_TRAFFIC) {
         // the first player at the back of the five, the second in front
-        place = i == 0 ? MAX_ENTRIES - 1 : 0;
+        place = i == 0 ? RACE_MAX_ENTRIES - 1 : 0;
       } else {
         // the seat's colour is its place (read signed, lb)
         place = (s8)gGameState.m_seats[i].m_colour;
@@ -274,7 +274,7 @@ void Race::SetupSeats(Mr3RaceArgs *args) {
       gridEntry[place] = i;
     }
   }
-  for (i = MAX_ENTRIES - 1, place = 0; i >= 0; i--) {
+  for (i = RACE_MAX_ENTRIES - 1, place = 0; i >= 0; i--) {
     RaceEntry *entry = &m_entries[i];
 
     if (entry->Racing()) {
@@ -294,7 +294,7 @@ void Race::SetupSeats(Mr3RaceArgs *args) {
 void Race::SetupSeatBikes() {
   int i;
 
-  for (i = MAX_ENTRIES - 1; i >= 0; i--) {
+  for (i = RACE_MAX_ENTRIES - 1; i >= 0; i--) {
     if (i < MAX_PLAYERS) {
       if (i < CountKind(RaceEntry::KIND_PLAYER)) {
         gGameState.m_seats[i].m_bike = gGameState.m_seatBikes[i];
@@ -314,12 +314,12 @@ void Race::KeepPoints(int load) {
   int i = 0;
 
   if (load) {
-    for (; i < MAX_ENTRIES; i++) {
+    for (; i < RACE_MAX_ENTRIES; i++) {
       entry->m_points = gGameState.m_points[i];
       entry++;
     }
   } else {
-    for (; i < MAX_ENTRIES; i++) {
+    for (; i < RACE_MAX_ENTRIES; i++) {
       gGameState.m_points[i] = entry->m_points;
       entry++;
     }
@@ -388,10 +388,10 @@ void Race::MakeBikes() {
       *ghostEntry-- = none;
     }
   }
-  for (i = 0; i < MAX_ENTRIES; i++) {
+  for (i = 0; i < RACE_MAX_ENTRIES; i++) {
     m_aiEntries[i] = -1;
   }
-  for (i = 0; i < MAX_ENTRIES; i++, entry++) {
+  for (i = 0; i < RACE_MAX_ENTRIES; i++, entry++) {
     if (entry->Racing()) {
       sprintf(name, "Moto %d", i + 1);
       entry->m_info = m_info;
@@ -434,7 +434,7 @@ void Race::FreeBikes() {
   RaceEntry *entry = m_entries;
 
   i = 0;
-  while (i < MAX_ENTRIES) {
+  while (i < RACE_MAX_ENTRIES) {
     if (entry->m_bike) {
       delete entry->m_bike;
       entry->m_bike = 0;
@@ -523,7 +523,7 @@ int Race::ComparePoints(const void *a, const void *b) {
 void Race::ClearRanking() {
   int i;
 
-  for (i = MAX_ENTRIES - 1; i >= 0; i--) {
+  for (i = RACE_MAX_ENTRIES - 1; i >= 0; i--) {
     m_rankByPoints[i] = -1;
   }
 }
@@ -534,7 +534,7 @@ void Race::RankByPoints() {
   int i;
 
   ClearRanking();
-  for (i = MAX_ENTRIES - 1; i >= 0; i--) {
+  for (i = RACE_MAX_ENTRIES - 1; i >= 0; i--) {
     // Racing() written out: through the inline, the loop walks the entries
     // another way
     if (((u32)m_entries[i].m_flags >> RaceEntry::RACING_SHIFT) & 1) {
@@ -551,8 +551,8 @@ void Race::RankByPoints() {
 }
 
 int Race::RankOf(int index) {
-  int i = MAX_ENTRIES - 1;
-  int *ranked = &m_rankByPoints[MAX_ENTRIES - 1];
+  int i = RACE_MAX_ENTRIES - 1;
+  int *ranked = &m_rankByPoints[RACE_MAX_ENTRIES - 1];
 
   for (; i >= 0; i--) {
     if (*ranked-- == index) {
