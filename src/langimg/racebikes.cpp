@@ -49,29 +49,30 @@ extern int gReplayIntroSkipFlag_lui;
 __asm__(".set gReplayIntroSkipFlag_lui, gReplayIntroSkipFlag");
 extern int gRaceSeed;
 
-void CModuleMr3::ResetBike(int k) {
-  Race *r = m_race;
-  RaceEntry *b = r->EntryAt(k);
-  CobjetMotoHumain *s;
+void CModuleMr3::ResetBike(int index) {
+  Race *race = m_race;
+  RaceEntry *entry = race->EntryAt(index);
+  CobjetMotoHumain *rider;
 
-  s = b->RiderBike();
-  if (b->m_controls) {
-    ((BikeControls *)b->m_controls)->Clear();
+  rider = entry->RiderBike();
+  if (entry->m_controls) {
+    ((BikeControls *)entry->m_controls)->Clear();
   }
-  s->m_entry = b;
-  SetupBike(s, (int)((u32)b->m_flags << 26) >> 27, b->m_grid);
+  rider->m_entry = entry;
+  SetupBike(rider, entry->Kind(), entry->m_grid);
 }
 
-int CModuleMr3::SetupBike(CobjetMotoHumain *s, int kind, int k) {
-  int r = 0;
-  MotorSetup *n; // the player's setup (GameState::CurrentSetup's)
+int CModuleMr3::SetupBike(CobjetMotoHumain *rider, int kind, int grid) {
+  int done = 0;
+  MotorSetup *setup; // the player's setup (GameState::CurrentSetup's)
 
-  if (kind == 2) {
-    r = 1;
-    ((MotoAi *)s)->UpdateMatrix();
-  } else if (kind == 1) {
-    // The slot through a copy: with k itself cleared the mode took $a0, not $v1
-    int slot = k;
+  if (kind == RaceEntry::KIND_AI) {
+    done = 1;
+    ((MotoAi *)rider)->UpdateMatrix();
+  } else if (kind == RaceEntry::KIND_PLAYER) {
+    // The slot through a copy: with grid itself cleared the mode took $a0, not
+    // $v1
+    int slot = grid;
 
     if (m_race->m_mode == Race::MODE_TRIAL_2P ||
         m_race->m_mode == Race::MODE_TRIAL ||
@@ -81,92 +82,96 @@ int CModuleMr3::SetupBike(CobjetMotoHumain *s, int kind, int k) {
         gGameState.m_mode == GameState::MODE_DRAGSTER) {
       slot = 0;
     }
-    s->m_motor = &m_motors[slot];
-    n = gGameState.CurrentSetup();
-    if (n) {
-      s->m_motor->m_config.m_setups[1] = *n;
-      s->m_motor->m_setup = 1;
-      s->m_motor->m_config.ApplySetup(s->m_motor->m_setup, s->m_motor);
+    rider->m_motor = &m_motors[slot];
+    setup = gGameState.CurrentSetup();
+    if (setup) {
+      rider->m_motor->m_config.m_setups[MotorConfig::SETUP_PLAYER] = *setup;
+      rider->m_motor->m_setup = MotorConfig::SETUP_PLAYER;
+      rider->m_motor->m_config.ApplySetup(rider->m_motor->m_setup,
+                                          rider->m_motor);
     }
-    s->Reset();
-    s->SetMotor();
-    s->Place();
-    r = 1;
+    rider->Reset();
+    rider->SetMotor();
+    rider->Place();
+    done = 1;
   }
-  return r;
+  return done;
 }
 
-int CModuleMr3::PlaceBike(int k) {
+int CModuleMr3::PlaceBike(int index) {
   int ok = 0;
-  Race *r = m_race;
-  RaceEntry *b = r->EntryAt(k);
-  CobjetMotoHumain *s;
+  Race *race = m_race;
+  RaceEntry *entry = race->EntryAt(index);
+  CobjetMotoHumain *rider;
 
-  s = b->RiderBike();
-  if (*b->m_info->m_placeOnTrack) {
-    int kind = (int)((u32)b->m_flags << 26) >> 27;
+  rider = entry->RiderBike();
+  if (*entry->m_info->m_placeOnTrack) {
+    int kind = entry->Kind();
 
-    if (kind == 2) {
+    if (kind == RaceEntry::KIND_AI) {
       ok = 1;
-      ((MotoAi *)s)->UpdateMatrix();
-    } else if (kind == 1) {
+      ((MotoAi *)rider)->UpdateMatrix();
+    } else if (kind == RaceEntry::KIND_PLAYER) {
       ok = 1;
-      s->Place();
+      rider->Place();
     }
   }
   return ok;
 }
 
 /* A bike's controls for the frame: the pressed and held buttons merged, the
- * steering ones (4, 8) dropped when the stick already points that way, and the
- * bike's mode applied. The frame time is set in two arms by the race's kind
- * (m_kind, at 0x1E08) that compile alike: cross-jumping merges them after
- * flow, so the kind's load stays, unused, as in the original;
- * the flags are written through the parameter itself but for the 2 of modes 3
- * and 4, and the parameters are copied into locals in the order b, o, s (all
- * the permuter's). */
-void CModuleMr3::RaceEntryControls(MotoState *s_p, RaceEntry *b_p) {
-  RaceEntry *b = b_p;
-  CModuleMr3 *o = this;
-  MotoState *s = s_p;
-  BikeControls *c = b->m_controls;
+ * steering ones (BUTTON_LEFT, BUTTON_RIGHT) dropped when the stick already
+ * points that way, and the bike's mode applied. The frame time is set in two
+ * arms by the race's state (m_kind, at 0x1E08) that compile alike:
+ * cross-jumping merges them after flow, so the state's load stays, unused, as
+ * in the original; the flags are written through the parameter itself but for
+ * the brake of the arrived and eliminated modes, and the parameters are copied
+ * into locals in the order entry, module, state (all the permuter's). */
+void CModuleMr3::RaceEntryControls(MotoState *stateArg, RaceEntry *entryArg) {
+  RaceEntry *entry = entryArg;
+  CModuleMr3 *module = this;
+  MotoState *state = stateArg;
+  BikeControls *controls = entry->m_controls;
 
-  s_p->m_buttons = (short)(c->m_axisHeld | c->m_held);
-  c->m_axisHeld = 0;
-  if ((s_p->m_buttons & 4) && c->m_steer >= 0) {
-    s_p->m_buttons &= ~4;
+  stateArg->m_buttons = (short)(controls->m_axisHeld | controls->m_held);
+  controls->m_axisHeld = 0;
+  if ((stateArg->m_buttons & BikeControls::BUTTON_LEFT) &&
+      controls->m_steer >= 0) {
+    stateArg->m_buttons &= ~BikeControls::BUTTON_LEFT;
   }
-  if ((s_p->m_buttons & 8) && c->m_steer <= 0) {
-    s_p->m_buttons &= ~8;
+  if ((stateArg->m_buttons & BikeControls::BUTTON_RIGHT) &&
+      controls->m_steer <= 0) {
+    stateArg->m_buttons &= ~BikeControls::BUTTON_RIGHT;
   }
-  if (!(s_p->m_buttons & 0xC)) {
-    c->m_steer = 0;
+  if (!(stateArg->m_buttons &
+        (BikeControls::BUTTON_LEFT | BikeControls::BUTTON_RIGHT))) {
+    controls->m_steer = 0;
   }
-  switch (b->m_flagBytes[1]) {
-  case 0:
-  case 2:
+  switch (entry->m_flagBytes[1]) {
+  case RaceEntry::MODE_UNUSED:
+  case RaceEntry::MODE_RUNNING:
     break;
-  case 1:
-    s_p->m_buttons |= 2;
+  case RaceEntry::MODE_NOT_STARTED:
+    stateArg->m_buttons |= BikeControls::BUTTON_BRAKE;
     break;
-  case 3:
-  case 4:
-    s->m_buttons = 2;
-    c->m_throttleAxis = 0;
-    c->m_throttle = -0x7F;
+  case RaceEntry::MODE_ARRIVED:
+  case RaceEntry::MODE_ELIMINATED:
+    state->m_buttons = BikeControls::BUTTON_BRAKE;
+    controls->m_throttleAxis = 0;
+    controls->m_throttle = -0x7F; // the axis' end
     break;
   }
-  o->RecordControls(s_p->m_buttons, c);
-  if (o->m_race->m_kind) {
-    (b->RiderBike())->SetFrameTime(gTimer.m_frameMs);
+  module->RecordControls(stateArg->m_buttons, controls);
+  if (module->m_race->m_kind) {
+    (entry->RiderBike())->SetFrameTime(gTimer.m_frameMs);
   } else {
-    (b->RiderBike())->SetFrameTime(gTimer.m_frameMs);
+    (entry->RiderBike())->SetFrameTime(gTimer.m_frameMs);
   }
 }
 
-int CModuleMr3::RecordControls(int f, BikeControls *c) {
+int CModuleMr3::RecordControls(int buttons, BikeControls *controls) {
   int i;
-  RaceEntry *b;
+  RaceEntry *entry;
 
   if (!m_replayInput) {
     return 0;
@@ -175,47 +180,50 @@ int CModuleMr3::RecordControls(int f, BikeControls *c) {
     return 1;
   }
   i = 0;
-  b = m_race->m_entries;
+  entry = m_race->m_entries;
   do {
-    if ((b->m_flags & 0x7E) == 0x42) {
-      m_replayInput->SetControls(f, c);
+    // the player's entry, racing
+    if ((entry->m_flags & (RaceEntry::FLAGS_KIND | RaceEntry::FLAG_RACING)) ==
+        (RaceEntry::KIND_PLAYER << RaceEntry::KIND_SHIFT |
+         RaceEntry::FLAG_RACING)) {
+      m_replayInput->SetControls(buttons, controls);
       break;
     }
-    b++;
-  } while (++i < 5);
+    entry++;
+  } while (++i < Race::MAX_ENTRIES);
   return 1;
 }
 
 // The record's two halves (its words are copied at their offsets by the caller)
-inline void Record::CopyRacerGrid(Record *s) {
-  m_racer = s->m_racer;
-  m_grid = s->m_grid;
+inline void Record::CopyRacerGrid(Record *from) {
+  m_racer = from->m_racer;
+  m_grid = from->m_grid;
 }
 
-int CModuleMr3::ReplayRestore(DemoHeader *c) {
-  int r = 0;
+int CModuleMr3::ReplayRestore(DemoHeader *header) {
+  int restored = 0;
 
-  if (c) {
-    *(DemoLapTimes *)m_race->m_endLapTimes = c->m_lapTimes;
-    *(ReplayDemoWords *)m_race->m_endTimes = c->m_endTimes;
+  if (header) {
+    *(DemoLapTimes *)m_race->m_endLapTimes = header->m_lapTimes;
+    *(ReplayDemoWords *)m_race->m_endTimes = header->m_endTimes;
     {
       Race *run = m_race;
 
-      ((Record *)run->m_bestLap)->m_value = c->m_bestLap.m_value;
-      ((Record *)run->m_bestLap)->m_nameWord = c->m_bestLap.m_nameWord;
-      ((Record *)run->m_bestLap)->CopyRacerGrid(&c->m_bestLap);
+      ((Record *)run->m_bestLap)->m_value = header->m_bestLap.m_value;
+      ((Record *)run->m_bestLap)->m_nameWord = header->m_bestLap.m_nameWord;
+      ((Record *)run->m_bestLap)->CopyRacerGrid(&header->m_bestLap);
     }
-    m_race->m_endClock = c->m_endClock;
-    gRaceSeed = c->m_randSeed;
-    r = 1;
+    m_race->m_endClock = header->m_endClock;
+    gRaceSeed = header->m_randSeed;
+    restored = 1;
   }
-  return r;
+  return restored;
 }
 
 int CModuleMr3::ReplayRecord() {
-  int r = 0;
+  int recorded = 0;
   int i;
-  RaceEntry *b;
+  RaceEntry *entry;
 
   if (!m_replayInput) {
     return 0;
@@ -227,354 +235,362 @@ int CModuleMr3::ReplayRecord() {
     return 0;
   }
   i = 0;
-  b = m_race->m_entries;
+  entry = m_race->m_entries;
   do {
-    int one = 1;
+    int player = RaceEntry::KIND_PLAYER;
 
-    if (((u32)b->m_flags >> 6) & 1 &&
-        (int)((u32)b->m_flags << 26) >> 27 == one) {
-      int t = gTimer.m_frameMs;
+    if (entry->Racing() && entry->Kind() == player) {
+      int frameMs = gTimer.m_frameMs;
 
-      if (t) {
-        m_replayInput->SetParity(b->RiderBike());
-        m_replayInput->SetFrameTime(t);
-        r = m_replayInput->Record();
+      if (frameMs) {
+        m_replayInput->SetParity(entry->RiderBike());
+        m_replayInput->SetFrameTime(frameMs);
+        recorded = m_replayInput->Record();
       }
       break;
     }
-    b++;
-  } while (++i < 5);
-  return r;
+    entry++;
+  } while (++i < Race::MAX_ENTRIES);
+  return recorded;
 }
 
 int CModuleMr3::ReplayPlay() {
-  short v;
-  int r = -1;
+  short frameMs;
+  int played = -1;
   int i;
-  RaceEntry *b;
+  RaceEntry *entry;
 
   if (m_replaying) {
-    int one = 1;
+    int player = RaceEntry::KIND_PLAYER;
 
     i = 0;
-    b = m_race->m_entries;
+    entry = m_race->m_entries;
     do {
-      if (((u32)b->m_flags >> 6) & 1 &&
-          (int)((u32)b->m_flags << 26) >> 27 == one) {
+      if (entry->Racing() && entry->Kind() == player) {
         if (!gReplayIntroSkipFlag_lui &&
-            m_replayInput->Play(b->m_controls, &v)) {
-          r = v;
+            m_replayInput->Play(entry->m_controls, &frameMs)) {
+          played = frameMs;
           m_replayInput->Event();
         } else {
-          b->SetMode(3);
+          entry->SetMode(RaceEntry::MODE_ARRIVED);
         }
         break;
       }
-      b++;
-    } while (++i < 5);
+      entry++;
+    } while (++i < Race::MAX_ENTRIES);
   }
-  return r;
+  return played;
 }
 
 void CModuleMr3::ReplayCheck() {
   int i;
-  RaceEntry *b;
+  RaceEntry *entry;
 
   if (m_replaying) {
     i = 0;
-    b = m_race->m_entries;
+    entry = m_race->m_entries;
     do {
-      int one = 1;
-      int two = 2;
+      int player = RaceEntry::KIND_PLAYER;
+      int running = RaceEntry::MODE_RUNNING;
 
-      if (((u32)b->m_flags >> 6) & 1 &&
-          (int)((u32)b->m_flags << 26) >> 27 == one) {
+      if (entry->Racing() && entry->Kind() == player) {
         if (!gTimer.m_frameMs) {
           continue;
         }
-        m_replayInput->CheckParity(b->RiderBike());
-        if (gReplayDesyncs > 0x28 && b->m_flagBytes[1] == two) {
-          gGameState.m_debugBits |= 2;
-          b->SetMode(3);
+        m_replayInput->CheckParity(entry->RiderBike());
+        // out of sync for more than 40 frames: the replay ends there
+        if (gReplayDesyncs > 40 && entry->m_flagBytes[1] == running) {
+          gGameState.m_debugBits |= 2; // m_replayDesync
+          entry->SetMode(RaceEntry::MODE_ARRIVED);
         }
         break;
       }
-      b++;
-    } while (++i < 5);
+      entry++;
+    } while (++i < Race::MAX_ENTRIES);
   }
 }
 
-// The bump under a point, from the surface's map
-inline int CModuleMr3::BumpAt(CollPos *c, Vector3 *p) {
-  int s = c->m_face->m_surface;
-  u8 *map = m_bumps->m_maps[m_bumps->m_bySurface[s & 7] & 7];
+// The bump under a point, from the surface's map: a 64 x 64 map of bytes
+// (0x80 level), x and z by 512 units (the point's in 32nds of the world's)
+inline int CModuleMr3::BumpAt(CollPos *coll, Vector3 *point) {
+  int surface = coll->m_face->m_surface;
+  u8 *map = m_bumps->m_maps[m_bumps->m_bySurface[surface & 7] & 7];
 
-  int h;
+  int height;
 
   if (!map) {
-    h = 0;
+    height = 0;
   } else {
-    int x = (p->vx >> 9) & 0x3F;
-    int z = (p->vz >> 3) & 0xFC0;
+    int x = (point->vx >> 9) & 0x3F;
+    int z = (point->vz >> 3) & 0xFC0; // (vz >> 9 & 0x3F) * 64
 
-    h = (map[z + x] - 0x80) * 4;
+    height = (map[z + x] - 0x80) * 4;
   }
-  return h;
+  return height;
 }
 
 /* A bike's step: the replay's bike set from the recording, a player's
  * bike through its physics, its wheels kept on the track. */
-int CModuleMr3::RaceEntryStep(RaceEntry *b) {
-  int one = 1;
-  int kind = (int)((u32)b->m_flags << 26) >> 27;
+int CModuleMr3::RaceEntryStep(RaceEntry *entry) {
+  int player = RaceEntry::KIND_PLAYER;
+  // Kind() written out: through the inline the registers differ
+  int kind = (int)((u32)entry->m_flags << 26) >> 27;
 
-  if (kind == 3) {
-    Race *r;
+  if (kind == RaceEntry::KIND_GHOST) {
+    Race *race;
 
-    m_race->m_replayFlags &= ~4;
-    r = m_race;
-    if (b == r->EntryAt(r->m_kind3Entries[0]) &&
-        (r->m_mode & Race::MODES_GHOST) && r->m_kind == kind) {
+    m_race->m_replayFlags &= ~Race::REPLAY_GHOST_PLAYED;
+    race = m_race;
+    if (entry == race->EntryAt(race->m_kind3Entries[0]) &&
+        // the race's state compared with the kind, KIND_GHOST being
+        // STATE_RACING's 3
+        (race->m_mode & Race::MODES_GHOST) && race->m_kind == kind) {
       if (s_ghostReplay.HasFrames()) {
-        r = m_race;
-        if (r->m_mode != Race::MODE_TRAINING_SHADOW ||
-            r->EntryAt(r->m_humanEntries[0])->m_lap >= 0) {
+        race = m_race;
+        if (race->m_mode != Race::MODE_TRAINING_SHADOW ||
+            race->EntryAt(race->m_humanEntries[0])->m_lap >= 0) {
           Vector3 pos;
           SVector rot;
-          Matrix mt;
-          int dt = gTimer.m_frameMs;
+          Matrix matrix;
+          int frameMs = gTimer.m_frameMs;
 
-          if (s_ghostReplay.Play(dt, &pos, &rot)) {
-            CobjetMotoHumain *m;
-            int v;
+          if (s_ghostReplay.Play(frameMs, &pos, &rot)) {
+            CobjetMotoHumain *rider;
+            int speed;
 
             rot.vz = -rot.vz;
-            m = b->RiderBike();
-            mt.RotationYXZ(&rot);
-            ((Vector3 *)mt.t)->Set(pos);
-            m->m_angles = rot;
-            m->m_angles.vx = rot.vx;
-            m->m_angles.vy = rot.vy;
-            m->m_angles.vz = -rot.vz;
-            m->m_pos.Set(pos);
-            *(Matrix *)m->m_matp = mt;
-            Vector3 d = m->m_pos - m->m_lastPos;
-            v = d.Length();
-            v *= 1000;
-            v /= dt;
-            if (m->m_forwardSpeed < v) {
-              m->m_braking = 0;
-              m->m_throttleHeld = 1;
+            rider = entry->RiderBike();
+            matrix.RotationYXZ(&rot);
+            ((Vector3 *)matrix.t)->Set(pos);
+            rider->m_angles = rot;
+            rider->m_angles.vx = rot.vx;
+            rider->m_angles.vy = rot.vy;
+            rider->m_angles.vz = -rot.vz;
+            rider->m_pos.Set(pos);
+            *(Matrix *)rider->m_matp = matrix;
+            Vector3 moved = rider->m_pos - rider->m_lastPos;
+            speed = moved.Length();
+            speed *= 1000; // per second, the frame's ms
+            speed /= frameMs;
+            if (rider->m_forwardSpeed < speed) {
+              rider->m_braking = 0;
+              rider->m_throttleHeld = 1;
             } else {
-              m->m_braking = 1;
-              m->m_throttleHeld = 0;
+              rider->m_braking = 1;
+              rider->m_throttleHeld = 0;
             }
-            m->m_forwardSpeed = v;
-            m->m_moveSpeed = v;
-            m->m_lastPos.Set(m->m_pos);
-            m_race->m_replayFlags |= 4;
+            rider->m_forwardSpeed = speed;
+            rider->m_moveSpeed = speed;
+            rider->m_lastPos.Set(rider->m_pos);
+            m_race->m_replayFlags |= Race::REPLAY_GHOST_PLAYED;
           }
         }
       } else {
-        b->SetMode(3);
+        entry->SetMode(RaceEntry::MODE_ARRIVED);
       }
     }
-  } else if (kind == one) {
-    CobjetMotoHumain *m;
+  } else if (kind == player) {
+    CobjetMotoHumain *rider;
 
     if (m_race->m_settings->m_discipline == RaceSettings::DISCIPLINE_TRIAL) {
-      b->Respawn();
+      entry->Respawn();
     }
-    m = b->RiderBike();
-    if (m) {
-      BikeControls *c;
-      int k7;
+    rider = entry->RiderBike();
+    if (rider) {
+      BikeControls *controls;
+      int pitch;
       int i, hit;
-      Vector3 front, back, nf, nb, at;
-      Vector3 *n;
+      Vector3 front, back, frontNormal, rearNormal, at;
+      Vector3 *normal;
 
-      RaceEntryControls(m->m_state, b);
-      m->FrameStart();
-      c = (BikeControls *)b->m_controls;
-      m->DriveStep(-c->m_throttle, c->m_throttleAxis);
-      m->Gravity();
-      m->Steer(c->m_steer, c->m_steerAxis);
-      m->GroundForce();
-      m->AirDrag();
-      m->Springs();
-      m->GroundDrag();
-      m->SteerHeading();
-      m->StepAfterHeading();
-      m->SpinStep();
-      m->VelocityStep();
-      m->Move();
-      k7 = c->m_pitch;
-      m->AirPitch(k7, c->m_pitchAxis);
-      m->AccelPitch();
-      front = m->m_frontWheel;
+      RaceEntryControls(rider->m_state, entry);
+      rider->FrameStart();
+      controls = (BikeControls *)entry->m_controls;
+      rider->DriveStep(-controls->m_throttle, controls->m_throttleAxis);
+      rider->Gravity();
+      rider->Steer(controls->m_steer, controls->m_steerAxis);
+      rider->GroundForce();
+      rider->AirDrag();
+      rider->Springs();
+      rider->GroundDrag();
+      rider->SteerHeading();
+      rider->StepAfterHeading();
+      rider->SpinStep();
+      rider->VelocityStep();
+      rider->Move();
+      pitch = controls->m_pitch;
+      rider->AirPitch(pitch, controls->m_pitchAxis);
+      rider->AccelPitch();
+      front = rider->m_frontWheel;
       front >>= 5;
-      back = m->m_rearWheel;
+      back = rider->m_rearWheel;
       back >>= 5;
-      hit = RaceEntryHitWalls(b);
-      if (m->m_justPlaced && hit) {
-        m->PlaceColl(gRace->m_coll);
+      hit = RaceEntryHitWalls(entry);
+      if (rider->m_justPlaced && hit) {
+        rider->PlaceColl(gRace->m_coll);
       }
-      i = m->m_frontColl->Move(&front);
+      i = rider->m_frontColl->Move(&front);
       if (i != -1) {
-        if (m->m_justPlaced && i >= 0) {
-          m->PlaceColl(gRace->m_coll);
-          front.Set(m->m_frontWheel);
+        if (rider->m_justPlaced && i >= 0) {
+          rider->PlaceColl(gRace->m_coll);
+          front.Set(rider->m_frontWheel);
           front >>= 5;
-          m->m_frontColl->Move(&front);
+          rider->m_frontColl->Move(&front);
         } else {
-          front.Set(m->m_frontWheel);
-          front.vy = m->m_frontGroundY;
+          front.Set(rider->m_frontWheel);
+          front.vy = rider->m_frontGroundY;
           front >>= 5;
           if (front.vy < 0) {
             front.vy = 0;
           }
-          nf.vx = 0;
-          nf.vy = 0x4000000;
-          nf.vz = 0;
+          // straight up, 26 bits of fraction (CollEdge::Direction's)
+          frontNormal.vx = 0;
+          frontNormal.vy = 1 << 26;
+          frontNormal.vz = 0;
         }
       }
-      n = &nf;
-      if (m->m_faceHeight) {
-        front.vy = m->m_frontColl->m_face->Height(&front, n);
+      normal = &frontNormal;
+      if (rider->m_faceHeight) {
+        front.vy = rider->m_frontColl->m_face->Height(&front, normal);
       } else {
-        m->m_frontColl->m_face->PushOut(&front, &front, n);
+        rider->m_frontColl->m_face->PushOut(&front, &front, normal);
       }
-      front.vy += BumpAt(m->m_frontColl, &front);
-      i = m->m_rearColl->Move(&back);
+      front.vy += BumpAt(rider->m_frontColl, &front);
+      i = rider->m_rearColl->Move(&back);
       if (i != -1) {
-        if (m->m_justPlaced && i >= 0) {
-          m->PlaceColl(gRace->m_coll);
-          front.Set(m->m_frontWheel);
+        if (rider->m_justPlaced && i >= 0) {
+          rider->PlaceColl(gRace->m_coll);
+          front.Set(rider->m_frontWheel);
           front >>= 5;
-          back.Set(m->m_rearWheel);
+          back.Set(rider->m_rearWheel);
           back >>= 5;
-          m->m_frontColl->Move(&front);
-          m->m_rearColl->Move(&back);
+          rider->m_frontColl->Move(&front);
+          rider->m_rearColl->Move(&back);
         } else {
-          back.Set(m->m_rearWheel);
-          back.vy = m->m_rearGroundY;
+          back.Set(rider->m_rearWheel);
+          back.vy = rider->m_rearGroundY;
           back >>= 5;
           if (back.vy < 0) {
             back.vy = 0;
           }
-          nb.vx = 0;
-          nb.vy = 0x4000000;
-          nb.vz = 0;
+          rearNormal.vx = 0;
+          rearNormal.vy = 1 << 26;
+          rearNormal.vz = 0;
         }
       }
-      n = &nb;
-      if (m->m_faceHeight) {
-        back.vy = m->m_rearColl->m_face->Height(&back, n);
+      normal = &rearNormal;
+      if (rider->m_faceHeight) {
+        back.vy = rider->m_rearColl->m_face->Height(&back, normal);
       } else {
-        m->m_rearColl->m_face->PushOut(&back, &back, n);
+        rider->m_rearColl->m_face->PushOut(&back, &back, normal);
       }
-      back.vy += BumpAt(m->m_rearColl, &back);
-      at = m->m_pos;
-      i = m->m_bodyColl->Move(&at);
-      if (m->m_justPlaced && i >= 0) {
-        m->PlaceColl(gRace->m_coll);
-        front.Set(m->m_frontWheel);
+      back.vy += BumpAt(rider->m_rearColl, &back);
+      at = rider->m_pos;
+      i = rider->m_bodyColl->Move(&at);
+      if (rider->m_justPlaced && i >= 0) {
+        rider->PlaceColl(gRace->m_coll);
+        front.Set(rider->m_frontWheel);
         front >>= 5;
-        back.Set(m->m_rearWheel);
+        back.Set(rider->m_rearWheel);
         back >>= 5;
-        m->m_frontColl->Move(&front);
-        m->m_rearColl->Move(&back);
-        at.Set(m->m_pos);
-        m->m_bodyColl->Move(&at);
+        rider->m_frontColl->Move(&front);
+        rider->m_rearColl->Move(&back);
+        at.Set(rider->m_pos);
+        rider->m_bodyColl->Move(&at);
       }
-      m->m_justPlaced = 0;
-      m->GroundContacts(&front, &nf, &back, &nb);
-      m->SuspensionPitch();
-      m->StepBeforePitch();
-      m->PitchStep();
-      m->Landing(k7, c->m_pitchAxis);
-      m->LimitStep();
-      m->SurfaceGrip();
-      m->Gearbox();
-      m->PoseParts(b, 1);
-      m->FrameEnd();
-      m_race->m_replayFlags &= ~1;
+      rider->m_justPlaced = 0;
+      rider->GroundContacts(&front, &frontNormal, &back, &rearNormal);
+      rider->SuspensionPitch();
+      rider->StepBeforePitch();
+      rider->PitchStep();
+      rider->Landing(pitch, controls->m_pitchAxis);
+      rider->LimitStep();
+      rider->SurfaceGrip();
+      rider->Gearbox();
+      rider->PoseParts(entry, 1);
+      rider->FrameEnd();
+      m_race->m_replayFlags &= ~Race::REPLAY_PATH_RECORDED;
       {
-        Race *r = m_race;
+        Race *race = m_race;
 
-        if (r->m_kind == 3 ||
-            ((unsigned int)(r->m_kind - 5) < 4 && m->m_forwardSpeed > 0)) {
-          if ((r->m_mode & Race::MODE_TIME_ATTACK) ||
-              (r->m_mode == Race::MODE_TRAINING_SHADOW && b->m_lap >= 0)) {
+        // racing, or over (STATE_OVER to STATE_ENTRY_ARRIVED) and moving
+        if (race->m_kind == Race::STATE_RACING ||
+            ((unsigned int)(race->m_kind - Race::STATE_OVER) < 4 &&
+             rider->m_forwardSpeed > 0)) {
+          if ((race->m_mode & Race::MODE_TIME_ATTACK) ||
+              (race->m_mode == Race::MODE_TRAINING_SHADOW &&
+               entry->m_lap >= 0)) {
             if (!s_recordingPath.HasRoom()) {
-              int dt = gTimer.m_frameMs;
+              int frameMs = gTimer.m_frameMs;
 
-              s_recordingPath.Record(dt, m->m_pos, m->m_angles);
-              m_race->m_replayFlags |= 1;
+              s_recordingPath.Record(frameMs, rider->m_pos, rider->m_angles);
+              m_race->m_replayFlags |= Race::REPLAY_PATH_RECORDED;
             } else {
-              m_race->m_replayFlags |= 2;
+              m_race->m_replayFlags |= Race::REPLAY_PATH_FULL;
             }
           }
         }
       }
     }
   }
-  (b->RiderBike())->KeepGround();
+  (entry->RiderBike())->KeepGround();
   return 1;
 }
 
-int CModuleMr3::RaceEntryHitWalls(RaceEntry *b) {
-  CobjetMotoHumain *m = b->RiderBike();
-  Vector3 a, c, n0, n1, p0, p1;
-  int r = 0;
+int CModuleMr3::RaceEntryHitWalls(RaceEntry *entry) {
+  CobjetMotoHumain *rider = entry->RiderBike();
+  Vector3 front, back, aheadNormal, behindNormal, aheadPos, behindPos;
+  int hit = 0;
 
-  a = m->m_frontWheel;
-  a >>= 5;
-  c = m->m_rearWheel;
-  c >>= 5;
-  if (m->m_aheadColl && m->m_behindColl) {
+  front = rider->m_frontWheel;
+  front >>= 5;
+  back = rider->m_rearWheel;
+  back >>= 5;
+  if (rider->m_aheadColl && rider->m_behindColl) {
     int again = 0;
-    Vector3 *pa;
+    Vector3 *frontRef;
 
     {
       int i, j;
 
     top:
-      pa = &a;
-      p0.Set(*pa);
-      i = m->m_aheadColl->Move(&p0);
+      frontRef = &front;
+      aheadPos.Set(*frontRef);
+      i = rider->m_aheadColl->Move(&aheadPos);
       if (i >= 0) {
-        m->m_aheadColl->m_face->m_edgeParts[i].Direction(&n0, 26);
+        rider->m_aheadColl->m_face->m_edgeParts[i].Direction(&aheadNormal, 26);
       }
-      p1.Set(c);
-      j = m->m_behindColl->Move(&p1);
+      behindPos.Set(back);
+      j = rider->m_behindColl->Move(&behindPos);
       if (j >= 0) {
-        m->m_behindColl->m_face->m_edgeParts[j].Direction(&n1, 26);
+        rider->m_behindColl->m_face->m_edgeParts[j].Direction(&behindNormal,
+                                                              26);
       }
       if (i < 0 && j < 0) {
         goto out;
       }
-      r = 1;
-      if (m->m_justPlaced) {
+      hit = 1;
+      if (rider->m_justPlaced) {
         goto out;
       }
       {
-        int v = m->HitWall(i >= 0, j >= 0, n0, n1, p0, p1, 0x333);
+        int bounced = rider->HitWall(i >= 0, j >= 0, aheadNormal, behindNormal,
+                                     aheadPos, behindPos, 0x333);
 
-        if (b->m_crashStart || !v || again) {
+        if (entry->m_crashStart || !bounced || again) {
           goto out;
         }
       }
       again = 1;
-      pa->Set(m->m_frontWheel);
-      *pa >>= 5;
-      c.Set(m->m_rearWheel);
-      c >>= 5;
+      frontRef->Set(rider->m_frontWheel);
+      *frontRef >>= 5;
+      back.Set(rider->m_rearWheel);
+      back >>= 5;
       goto top;
     }
   }
 out:
-  return r;
+  return hit;
 }
 
 // The configuration of index i
@@ -916,32 +932,63 @@ PadHandlers *gPadConfigs[8] = {&gPadConfig0, &gPadConfig1, &gPadConfig2,
  * functions' literals */
 BikeComboTable gBikeCombos = {
     {
-        {0x40, 0x10, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0},
-        {0x80, 0x40, 0x20, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0},
-        {0x40, 0x40, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0},
-        {0x80, 0x10, 0x20, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0},
-        {0x40, 0x10, 0x20, 0x40, 0x0, 0x0, 0x0, 0x0, 0x0},
-        {0x10, 0x40, 0x10, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0},
-        {0x80, 0x20, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0},
-        {0x20, 0x10, 0x80, 0x10, 0x20, 0x0, 0x0, 0x0, 0x0},
-        {0x80, 0x10, 0x20, 0x10, 0x80, 0x0, 0x0, 0x0, 0x0},
-        {0x20, 0x40, 0x80, 0x40, 0x20, 0x0, 0x0, 0x0, 0x0},
-        {0x80, 0x40, 0x20, 0x40, 0x80, 0x0, 0x0, 0x0, 0x0},
-        {0x40, 0x80, 0x10, 0x40, 0x20, 0x10, 0x0, 0x0, 0x0},
-        {0x80, 0x10, 0x20, 0x40, 0x0, 0x0, 0x0, 0x0, 0x0},
-        {0x40, 0x10, 0x40, 0x40, 0x10, 0x0, 0x0, 0x0, 0x0},
-        {0x20, 0x40, 0x80, 0x10, 0x0, 0x0, 0x0, 0x0, 0x0},
-        {0x20, 0x80, 0x40, 0x10, 0x40, 0x0, 0x0, 0x0, 0x0},
-        {0x40, 0x10, 0x10, 0x80, 0x40, 0x20, 0x10, 0x0, 0x0},
-        {0x10, 0x10, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0},
-        {0x20, 0x20, 0x80, 0x80, 0x0, 0x0, 0x0, 0x0, 0x0},
-        {0x20, 0x40, 0x80, 0x10, 0x20, 0x80, 0x20, 0x80, 0x0},
-        {0x10, 0x10, 0x80, 0x40, 0x40, 0x40, 0x0, 0x0, 0x0},
-        {0x10, 0x10, 0x40, 0x40, 0x80, 0x80, 0x20, 0x20, 0x0},
-        {0x20, 0x80, 0x40, 0x10, 0x80, 0x0, 0x0, 0x0, 0x0},
-        {0x40, 0x80, 0x10, 0x10, 0x80, 0x40, 0x0, 0x0, 0x0},
+        {BikeControls::PAD_DOWN, BikeControls::PAD_UP, 0, 0, 0, 0, 0, 0, 0},
+        {BikeControls::PAD_LEFT, BikeControls::PAD_DOWN,
+         BikeControls::PAD_RIGHT, 0, 0, 0, 0, 0, 0},
+        {BikeControls::PAD_DOWN, BikeControls::PAD_DOWN, 0, 0, 0, 0, 0, 0, 0},
+        {BikeControls::PAD_LEFT, BikeControls::PAD_UP, BikeControls::PAD_RIGHT,
+         0, 0, 0, 0, 0, 0},
+        {BikeControls::PAD_DOWN, BikeControls::PAD_UP, BikeControls::PAD_RIGHT,
+         BikeControls::PAD_DOWN, 0, 0, 0, 0, 0},
+        {BikeControls::PAD_UP, BikeControls::PAD_DOWN, BikeControls::PAD_UP, 0,
+         0, 0, 0, 0, 0},
+        {BikeControls::PAD_LEFT, BikeControls::PAD_RIGHT, 0, 0, 0, 0, 0, 0, 0},
+        {BikeControls::PAD_RIGHT, BikeControls::PAD_UP, BikeControls::PAD_LEFT,
+         BikeControls::PAD_UP, BikeControls::PAD_RIGHT, 0, 0, 0, 0},
+        {BikeControls::PAD_LEFT, BikeControls::PAD_UP, BikeControls::PAD_RIGHT,
+         BikeControls::PAD_UP, BikeControls::PAD_LEFT, 0, 0, 0, 0},
+        {BikeControls::PAD_RIGHT, BikeControls::PAD_DOWN,
+         BikeControls::PAD_LEFT, BikeControls::PAD_DOWN,
+         BikeControls::PAD_RIGHT, 0, 0, 0, 0},
+        {BikeControls::PAD_LEFT, BikeControls::PAD_DOWN,
+         BikeControls::PAD_RIGHT, BikeControls::PAD_DOWN,
+         BikeControls::PAD_LEFT, 0, 0, 0, 0},
+        {BikeControls::PAD_DOWN, BikeControls::PAD_LEFT, BikeControls::PAD_UP,
+         BikeControls::PAD_DOWN, BikeControls::PAD_RIGHT, BikeControls::PAD_UP,
+         0, 0, 0},
+        {BikeControls::PAD_LEFT, BikeControls::PAD_UP, BikeControls::PAD_RIGHT,
+         BikeControls::PAD_DOWN, 0, 0, 0, 0, 0},
+        {BikeControls::PAD_DOWN, BikeControls::PAD_UP, BikeControls::PAD_DOWN,
+         BikeControls::PAD_DOWN, BikeControls::PAD_UP, 0, 0, 0, 0},
+        {BikeControls::PAD_RIGHT, BikeControls::PAD_DOWN,
+         BikeControls::PAD_LEFT, BikeControls::PAD_UP, 0, 0, 0, 0, 0},
+        {BikeControls::PAD_RIGHT, BikeControls::PAD_LEFT,
+         BikeControls::PAD_DOWN, BikeControls::PAD_UP, BikeControls::PAD_DOWN,
+         0, 0, 0, 0},
+        {BikeControls::PAD_DOWN, BikeControls::PAD_UP, BikeControls::PAD_UP,
+         BikeControls::PAD_LEFT, BikeControls::PAD_DOWN,
+         BikeControls::PAD_RIGHT, BikeControls::PAD_UP, 0, 0},
+        {BikeControls::PAD_UP, BikeControls::PAD_UP, 0, 0, 0, 0, 0, 0, 0},
+        {BikeControls::PAD_RIGHT, BikeControls::PAD_RIGHT,
+         BikeControls::PAD_LEFT, BikeControls::PAD_LEFT, 0, 0, 0, 0, 0},
+        {BikeControls::PAD_RIGHT, BikeControls::PAD_DOWN,
+         BikeControls::PAD_LEFT, BikeControls::PAD_UP, BikeControls::PAD_RIGHT,
+         BikeControls::PAD_LEFT, BikeControls::PAD_RIGHT,
+         BikeControls::PAD_LEFT, 0},
+        {BikeControls::PAD_UP, BikeControls::PAD_UP, BikeControls::PAD_LEFT,
+         BikeControls::PAD_DOWN, BikeControls::PAD_DOWN, BikeControls::PAD_DOWN,
+         0, 0, 0},
+        {BikeControls::PAD_UP, BikeControls::PAD_UP, BikeControls::PAD_DOWN,
+         BikeControls::PAD_DOWN, BikeControls::PAD_LEFT, BikeControls::PAD_LEFT,
+         BikeControls::PAD_RIGHT, BikeControls::PAD_RIGHT, 0},
+        {BikeControls::PAD_RIGHT, BikeControls::PAD_LEFT,
+         BikeControls::PAD_DOWN, BikeControls::PAD_UP, BikeControls::PAD_LEFT,
+         0, 0, 0, 0},
+        {BikeControls::PAD_DOWN, BikeControls::PAD_LEFT, BikeControls::PAD_UP,
+         BikeControls::PAD_UP, BikeControls::PAD_LEFT, BikeControls::PAD_DOWN,
+         0, 0, 0},
     },
-    24,
+    BikeComboTable::COMBO_COUNT,
 };
 int IntCompare(const void *a, const void *b);
 // the 24 parts a rider's poses set (Anim::SetPoseListed)
@@ -950,17 +997,17 @@ extern int gTrackPosePartIds[1];
 extern char gTrickPointsFormat[];
 
 void BikeControls::NewFrame() {
-  u16 v = m_axisEvent.cur;
+  u16 lastBits = m_axisEvent.cur;
 
   m_axisEvent.cur = 0;
   m_axisEvent.pressed = 0;
   m_axisEvent.released = 0;
   m_axisEvent.val = 0;
-  m_axisEvent.old = v;
+  m_axisEvent.old = lastBits;
 }
 
-void BikeControls::Press(int bits, int st) {
-  if (st == KEY_PRESSED) {
+void BikeControls::Press(int bits, int value) {
+  if (value == KEY_PRESSED) {
     m_axisEvent.cur |= bits;
   }
 }
@@ -969,41 +1016,41 @@ void BikeControls::Press(int bits, int st) {
 ControlsKey *BikeControls::FindKey(int key) {
   int found = 0;
   int i = m_newest;
-  int n = m_count;
-  ControlsKey *r = &m_keys[i];
+  int left = m_count;
+  ControlsKey *record = &m_keys[i];
 
-  if (n > 0) {
+  if (left > 0) {
     do {
-      if (r->m_key == key) {
+      if (record->m_key == key) {
         found = 1;
         break;
       }
       i--;
-      n--;
+      left--;
       if (i < 0) {
         i = KEY_RING_SIZE - 1;
-        r = &m_keys[KEY_RING_SIZE - 1];
+        record = &m_keys[KEY_RING_SIZE - 1];
       } else {
-        r--;
+        record--;
       }
-    } while (n > 0);
+    } while (left > 0);
   }
   if (found) {
-    return r;
+    return record;
   }
   return 0;
 }
 
-/* A key pressed (0xFF) pushed on the ring unless still held; released (0), its
- * record closed. */
-void BikeControls::Key(int key, int st) {
-  ControlsKey *r = FindKey(key);
+/* A key pressed (KEY_PRESSED) pushed on the ring unless still held;
+ * released (KEY_RELEASED), its record closed. */
+void BikeControls::Key(int key, int value) {
+  ControlsKey *record = FindKey(key);
   int held = 0;
 
-  if (r) {
-    held = (u32)r->m_releaseTime >> 31;
+  if (record) {
+    held = (u32)record->m_releaseTime >> 31; // its release time -1
   }
-  if (st == KEY_PRESSED) {
+  if (value == KEY_PRESSED) {
     if (!held) {
       if (++m_newest >= KEY_RING_SIZE) {
         m_newest = 0;
@@ -1015,21 +1062,22 @@ void BikeControls::Key(int key, int st) {
       m_keys[m_newest].m_pressed = gTimer.m_frames;
       m_keys[m_newest].m_releaseTime = -1;
     }
-  } else if (st == KEY_RELEASED) {
+  } else if (value == KEY_RELEASED) {
     if (held) {
-      r->m_releaseTime = gTimer.m_frames;
+      record->m_releaseTime = gTimer.m_frames;
     }
   }
 }
 
 // The table's address one la, which -fmove-all-movables leaves in the loop
-// (CSE keeps it in $t1 across the call); m_0D is set before best so that CSE
-// doesn't share the -1; the flags shifted into a local (the permuter's) for $a3
-// and $t2.
+// (CSE keeps it in $t1 across the call); m_seqDone is set before best so that
+// CSE doesn't share the -1; the flags shifted into a local (the permuter's) for
+// $a3 and $t2.
 /* The button sequences followed: each takes its next key from the ring when it
  * was pressed in time after the last, and is dropped when another key came in
- * between or it waited too long. A finished one, while 0x0E has just been let
- * go, is the frame's (0x0D), and every sequence starts again. */
+ * between or it waited too long. A finished one, while the horn (m_horn) has
+ * just been let go, is the frame's (m_seqDone), and every sequence starts
+ * again. */
 void BikeControls::Combos() {
   int best;
   int most;
@@ -1041,80 +1089,82 @@ void BikeControls::Combos() {
   most = 0;
   now = gTimer.m_frames;
   for (i = BikeComboTable::COMBO_COUNT - 1; i >= 0; i--) {
-    u32 n = m_combos[i].m_entered;
+    u32 entered = m_combos[i].m_entered;
     int key;
     int miss;
 
-    if (n >= BikeComboTable::COMBO_KEYS) {
+    if (entered >= BikeComboTable::COMBO_KEYS) {
       continue;
     }
-    key = gBikeCombos.m_keys[i][n];
+    key = gBikeCombos.m_keys[i][entered];
     miss = 1;
     if (!key) {
-      if (!n) {
+      if (!entered) {
         continue;
       }
-      if (m_lastHorn && !m_horn && (!best || most < (int)n)) {
+      if (m_lastHorn && !m_horn && (!best || most < (int)entered)) {
         best = i;
-        most = n;
+        most = entered;
       }
     } else {
-      ControlsKey *r = FindKey(key);
+      ControlsKey *record = FindKey(key);
       int ok = 0;
 
-      if (r && (r->m_releaseTime < 0 ||
-                r->m_releaseTime >= now - KEY_RELEASE_GRACE)) {
+      if (record && (record->m_releaseTime < 0 ||
+                     record->m_releaseTime >= now - KEY_RELEASE_GRACE)) {
         ok = 1;
       }
       if (ok) {
-        int t = r->m_pressed;
+        int pressed = record->m_pressed;
 
-        if (m_combos[i].m_lastTime >= t) {
+        if (m_combos[i].m_lastTime >= pressed) {
           ok = 0;
         }
-        if (t < now - KEY_MAX_AGE) {
+        if (pressed < now - KEY_MAX_AGE) {
           ok = 0;
         }
-        if (m_combos[i].m_lastPress != -1 && t < m_combos[i].m_lastPress - 1) {
+        if (m_combos[i].m_lastPress != -1 &&
+            pressed < m_combos[i].m_lastPress - 1) {
           ok = 0;
         }
-        if (!n && !m_horn) {
+        if (!entered && !m_horn) {
           ok = 0;
         }
         if (ok) {
-          m_combos[i].m_entered = ++n;
+          m_combos[i].m_entered = ++entered;
           m_combos[i].m_lastTime = now;
-          m_combos[i].m_lastPress = r->m_pressed;
+          m_combos[i].m_lastPress = record->m_pressed;
           miss = 0;
-          m_combos[i].m_lastRelease = r->m_releaseTime;
+          m_combos[i].m_lastRelease = record->m_releaseTime;
         }
       }
     }
-    if (miss && m_count && n) {
-      int m = n - 1;
-      int prev = gBikeCombos.m_keys[i][m];
-      int k = m_newest;
+    if (miss && m_count && entered) {
+      int last = entered - 1;
+      int prev = gBikeCombos.m_keys[i][last];
+      int newest = m_newest;
       int drop = 0;
 
-      if (m_keys[k].m_key != prev) {
-        drop = m_keys[k].m_pressed > m_combos[i].m_lastPress;
+      if (m_keys[newest].m_key != prev) {
+        drop = m_keys[newest].m_pressed > m_combos[i].m_lastPress;
       }
       if (drop) {
         if (m_count >= 2) {
-          int f = m_comboOutOfOrder;
-          int j = k - 1;
-          int s;
+          int outOfOrder = m_comboOutOfOrder;
+          int before = newest - 1;
+          int comboBits;
 
-          if (j < 0) {
-            j = KEY_RING_SIZE - 1;
+          if (before < 0) {
+            before = KEY_RING_SIZE - 1;
           }
-          s = f >> i;
-          if (m_keys[j].m_key == prev && !(s & 1) &&
-              m_keys[k].m_pressed >= m_keys[j].m_pressed &&
-              (m_keys[k].m_releaseTime == -1 || m_keys[j].m_releaseTime == -1 ||
-               m_keys[k].m_releaseTime < m_keys[j].m_releaseTime)) {
+          comboBits = outOfOrder >> i;
+          if (m_keys[before].m_key == prev && !(comboBits & 1) &&
+              m_keys[newest].m_pressed >= m_keys[before].m_pressed &&
+              (m_keys[newest].m_releaseTime == -1 ||
+               m_keys[before].m_releaseTime == -1 ||
+               m_keys[newest].m_releaseTime < m_keys[before].m_releaseTime)) {
             drop = 0;
-            m_comboOutOfOrder = f | (1 << i);
+            m_comboOutOfOrder = outOfOrder | (1 << i);
           }
         }
         if (drop) {
@@ -1151,9 +1201,10 @@ void BikeControls::Combos() {
   m_lastHorn = m_horn;
 }
 
-/* Unless pressed (0x0E), the held records closed now; else each changed button
- * passed on. */
-void BikeControls::Buttons(Ev *p) {
+/* Unless the horn's held (m_horn), the held records closed now; else each
+ * changed button of the pad's first 20 bits passed on, but for L3, R3 and the
+ * shoulder and face buttons (the sequences take the directions). */
+void BikeControls::Buttons(Ev *event) {
   int i;
 
   if (!m_horn) {
@@ -1168,11 +1219,15 @@ void BikeControls::Buttons(Ev *p) {
     int bit = 1;
 
     for (i = 0; i < 20; i++) {
-      if (!(bit & 0xFF06)) {
-        int a = p->cur & bit;
+      if (!(bit & (BikeControls::PAD_L3 | BikeControls::PAD_R3 |
+                   BikeControls::PAD_L2 | BikeControls::PAD_R2 |
+                   BikeControls::PAD_L1 | BikeControls::PAD_R1 |
+                   BikeControls::PAD_TRIANGLE | BikeControls::PAD_CIRCLE |
+                   BikeControls::PAD_CROSS | BikeControls::PAD_SQUARE))) {
+        int down = event->cur & bit;
 
-        if (a != (p->old & bit)) {
-          Key(bit, a ? KEY_PRESSED : KEY_RELEASED);
+        if (down != (event->old & bit)) {
+          Key(bit, down ? KEY_PRESSED : KEY_RELEASED);
         }
       }
       bit <<= 1;
@@ -1180,377 +1235,382 @@ void BikeControls::Buttons(Ev *p) {
   }
 }
 
-void PadHandlers::SteerLeft(Ev *ev, CModuleMr3 *o, int *i) {
-  if (o) {
-    BikeControls *e = &o->m_controls[*i];
-    int v = ev->val;
+void PadHandlers::SteerLeft(Ev *event, CModuleMr3 *module, int *player) {
+  if (module) {
+    BikeControls *controls = &module->m_controls[*player];
+    int value = event->val;
 
-    e->m_steerAxis = 0;
-    e->m_steerButtons = 1;
-    if (v == BikeControls::KEY_PRESSED) {
-      e->m_steer = -0x7F;
-      e->m_held |= BikeControls::BUTTON_LEFT;
-    } else if (v == BikeControls::KEY_RELEASED) {
-      e->m_held &= ~BikeControls::BUTTON_LEFT;
-      if (e->m_held & BikeControls::BUTTON_RIGHT) {
-        e->m_steer = 0x7F;
+    controls->m_steerAxis = 0;
+    controls->m_steerButtons = 1;
+    if (value == BikeControls::KEY_PRESSED) {
+      controls->m_steer = -BIKE_CONTROLS_AXIS_MAX;
+      controls->m_held |= BikeControls::BUTTON_LEFT;
+    } else if (value == BikeControls::KEY_RELEASED) {
+      controls->m_held &= ~BikeControls::BUTTON_LEFT;
+      if (controls->m_held & BikeControls::BUTTON_RIGHT) {
+        controls->m_steer = BIKE_CONTROLS_AXIS_MAX;
       } else {
-        e->m_steer = 0;
+        controls->m_steer = 0;
       }
     }
-    e->Press(0x80, v);
+    controls->Press(BikeControls::PAD_LEFT, value);
   }
 }
 
-void PadHandlers::SteerRight(Ev *ev, CModuleMr3 *o, int *i) {
-  if (o) {
-    BikeControls *e = &o->m_controls[*i];
-    int v = ev->val;
+void PadHandlers::SteerRight(Ev *event, CModuleMr3 *module, int *player) {
+  if (module) {
+    BikeControls *controls = &module->m_controls[*player];
+    int value = event->val;
 
-    e->m_steerAxis = 0;
-    e->m_steerButtons = 1;
-    if (v == BikeControls::KEY_PRESSED) {
-      e->m_steer = 0x7F;
-      e->m_held |= BikeControls::BUTTON_RIGHT;
-    } else if (v == BikeControls::KEY_RELEASED) {
-      e->m_held &= ~BikeControls::BUTTON_RIGHT;
-      if (e->m_held & BikeControls::BUTTON_LEFT) {
-        e->m_steer = -0x7F;
+    controls->m_steerAxis = 0;
+    controls->m_steerButtons = 1;
+    if (value == BikeControls::KEY_PRESSED) {
+      controls->m_steer = BIKE_CONTROLS_AXIS_MAX;
+      controls->m_held |= BikeControls::BUTTON_RIGHT;
+    } else if (value == BikeControls::KEY_RELEASED) {
+      controls->m_held &= ~BikeControls::BUTTON_RIGHT;
+      if (controls->m_held & BikeControls::BUTTON_LEFT) {
+        controls->m_steer = -BIKE_CONTROLS_AXIS_MAX;
       } else {
-        e->m_steer = 0;
+        controls->m_steer = 0;
       }
     }
-    e->Press(0x20, v);
+    controls->Press(BikeControls::PAD_RIGHT, value);
   }
 }
 
-/* The frame's input: the analogue values past 85 as directions, then the pad's
- * buttons. */
-void PadHandlers::Frame(Ev *p, CModuleMr3 *o, int *i) {
-  BikeControls *e;
+/* The frame's input: the axes' values past 84 (of BIKE_CONTROLS_AXIS_MAX) as
+ * keys, then the pad's buttons. */
+void PadHandlers::Frame(Ev *event, CModuleMr3 *module, int *player) {
+  BikeControls *controls;
 
-  if (gGameState.m_demo && p->cur) {
-    o->EndRace();
-    o->TakeInput(0);
-    o->SetVisible(0);
-    o->SetActive(0);
+  if (gGameState.m_demo && event->cur) {
+    module->EndRace();
+    module->TakeInput(0);
+    module->SetVisible(0);
+    module->SetActive(0);
   }
-  e = &o->m_controls[*i];
-  if (!o->m_replaying) {
-    Ev t;
+  controls = &module->m_controls[*player];
+  if (!module->m_replaying) {
+    Ev padCopy;
 
-    e->NewFrame();
-    if (e->m_steer < -84) {
-      e->Press(0x80, BikeControls::KEY_PRESSED);
-    } else if (e->m_steer >= 85) {
-      e->Press(0x20, BikeControls::KEY_PRESSED);
+    controls->NewFrame();
+    if (controls->m_steer < -84) {
+      controls->Press(BikeControls::PAD_LEFT, BikeControls::KEY_PRESSED);
+    } else if (controls->m_steer >= 85) {
+      controls->Press(BikeControls::PAD_RIGHT, BikeControls::KEY_PRESSED);
     }
-    if (e->m_throttle < -84) {
-      e->Press(0x1000, BikeControls::KEY_PRESSED);
-    } else if (e->m_throttle >= 85) {
-      e->Press(0x4000, BikeControls::KEY_PRESSED);
+    if (controls->m_throttle < -84) {
+      controls->Press(BikeControls::PAD_TRIANGLE, BikeControls::KEY_PRESSED);
+    } else if (controls->m_throttle >= 85) {
+      controls->Press(BikeControls::PAD_CROSS, BikeControls::KEY_PRESSED);
     }
-    if (e->m_pitch < -84) {
-      e->Press(0x10, BikeControls::KEY_PRESSED);
-    } else if (e->m_pitch >= 85) {
-      e->Press(0x40, BikeControls::KEY_PRESSED);
+    if (controls->m_pitch < -84) {
+      controls->Press(BikeControls::PAD_UP, BikeControls::KEY_PRESSED);
+    } else if (controls->m_pitch >= 85) {
+      controls->Press(BikeControls::PAD_DOWN, BikeControls::KEY_PRESSED);
     }
-    e->Buttons(&e->m_axisEvent);
-    t.pressed = 0;
-    t.released = 0;
-    t.val = 0;
-    t.cur = p->cur;
-    t.old = p->old;
-    t.cur &= ~0x100;
-    t.old &= ~0x100;
-    // The copy without bit 8 is never used: the pad goes on as it is
-    e->Buttons(p);
-    e->Combos();
-  }
-}
-
-void PadHandlers::Up(Ev *ev, CModuleMr3 *o, int *i) {
-  if (o) {
-    BikeControls *e = &o->m_controls[*i];
-    int v = ev->val;
-
-    if (v == BikeControls::KEY_PRESSED) {
-      e->m_pitch = -0x7F;
-      e->m_held |= BikeControls::BUTTON_UP;
-    }
-    if (v == BikeControls::KEY_RELEASED) {
-      e->m_pitch = 0;
-      e->m_held &= ~BikeControls::BUTTON_UP;
-    }
-    e->m_pitchAxis = 0;
-    e->Press(0x10, v);
+    controls->Buttons(&controls->m_axisEvent);
+    padCopy.pressed = 0;
+    padCopy.released = 0;
+    padCopy.val = 0;
+    padCopy.cur = event->cur;
+    padCopy.old = event->old;
+    padCopy.cur &= ~BikeControls::PAD_L2;
+    padCopy.old &= ~BikeControls::PAD_L2;
+    // The copy without L2 (the horn's) is never used: the pad goes on as it is
+    controls->Buttons(event);
+    controls->Combos();
   }
 }
 
-void PadHandlers::Down(Ev *ev, CModuleMr3 *o, int *i) {
-  if (o) {
-    BikeControls *e = &o->m_controls[*i];
-    int v = ev->val;
+void PadHandlers::Up(Ev *event, CModuleMr3 *module, int *player) {
+  if (module) {
+    BikeControls *controls = &module->m_controls[*player];
+    int value = event->val;
 
-    if (v == BikeControls::KEY_PRESSED) {
-      e->m_pitch = 0x7F;
-      e->m_held |= BikeControls::BUTTON_DOWN;
+    if (value == BikeControls::KEY_PRESSED) {
+      controls->m_pitch = -BIKE_CONTROLS_AXIS_MAX;
+      controls->m_held |= BikeControls::BUTTON_UP;
     }
-    if (v == BikeControls::KEY_RELEASED) {
-      e->m_pitch = 0;
-      e->m_held &= ~BikeControls::BUTTON_DOWN;
+    if (value == BikeControls::KEY_RELEASED) {
+      controls->m_pitch = 0;
+      controls->m_held &= ~BikeControls::BUTTON_UP;
     }
-    e->m_pitchAxis = 0;
-    e->Press(0x40, v);
+    controls->m_pitchAxis = 0;
+    controls->Press(BikeControls::PAD_UP, value);
   }
 }
 
-void PadHandlers::Throttle(Ev *ev, CModuleMr3 *o, int *i) {
-  if (o) {
-    BikeControls *e = &o->m_controls[*i];
-    int v = ev->val;
+void PadHandlers::Down(Ev *event, CModuleMr3 *module, int *player) {
+  if (module) {
+    BikeControls *controls = &module->m_controls[*player];
+    int value = event->val;
 
-    e->m_throttleAxis = 0;
-    if (v == BikeControls::KEY_PRESSED) {
-      e->m_held |= BikeControls::BUTTON_THROTTLE;
+    if (value == BikeControls::KEY_PRESSED) {
+      controls->m_pitch = BIKE_CONTROLS_AXIS_MAX;
+      controls->m_held |= BikeControls::BUTTON_DOWN;
     }
-    if (v == BikeControls::KEY_RELEASED) {
-      e->m_held &= ~BikeControls::BUTTON_THROTTLE;
+    if (value == BikeControls::KEY_RELEASED) {
+      controls->m_pitch = 0;
+      controls->m_held &= ~BikeControls::BUTTON_DOWN;
     }
-    e->Press(0x4000, v);
+    controls->m_pitchAxis = 0;
+    controls->Press(BikeControls::PAD_DOWN, value);
   }
 }
 
-void PadHandlers::Brake(Ev *ev, CModuleMr3 *o, int *i) {
-  if (o) {
-    BikeControls *e = &o->m_controls[*i];
-    int v = ev->val;
+void PadHandlers::Throttle(Ev *event, CModuleMr3 *module, int *player) {
+  if (module) {
+    BikeControls *controls = &module->m_controls[*player];
+    int value = event->val;
 
-    e->m_throttleAxis = 0;
-    if (v == BikeControls::KEY_PRESSED) {
-      e->m_held |= BikeControls::BUTTON_BRAKE;
+    controls->m_throttleAxis = 0;
+    if (value == BikeControls::KEY_PRESSED) {
+      controls->m_held |= BikeControls::BUTTON_THROTTLE;
     }
-    if (v == BikeControls::KEY_RELEASED) {
-      e->m_held &= ~BikeControls::BUTTON_BRAKE;
+    if (value == BikeControls::KEY_RELEASED) {
+      controls->m_held &= ~BikeControls::BUTTON_THROTTLE;
     }
-    e->Press(0x8000, v);
+    controls->Press(BikeControls::PAD_CROSS, value);
   }
 }
 
-void PadHandlers::Boost(Ev *ev, CModuleMr3 *o, int *i) {
-  if (o) {
-    BikeControls *e = &o->m_controls[*i];
-    int v = ev->val;
+void PadHandlers::Brake(Ev *event, CModuleMr3 *module, int *player) {
+  if (module) {
+    BikeControls *controls = &module->m_controls[*player];
+    int value = event->val;
 
-    if (v == BikeControls::KEY_PRESSED) {
-      e->m_held |= BikeControls::BUTTON_BOOST;
+    controls->m_throttleAxis = 0;
+    if (value == BikeControls::KEY_PRESSED) {
+      controls->m_held |= BikeControls::BUTTON_BRAKE;
     }
-    if (v == BikeControls::KEY_RELEASED) {
-      e->m_held &= ~BikeControls::BUTTON_BOOST;
+    if (value == BikeControls::KEY_RELEASED) {
+      controls->m_held &= ~BikeControls::BUTTON_BRAKE;
     }
-    e->Press(0x200, v);
+    controls->Press(BikeControls::PAD_SQUARE, value);
   }
 }
 
-void PadHandlers::GearUp(Ev *ev, CModuleMr3 *o, int *i) {
-  if (o) {
-    BikeControls *e = &o->m_controls[*i];
-    int v = ev->val;
+void PadHandlers::Boost(Ev *event, CModuleMr3 *module, int *player) {
+  if (module) {
+    BikeControls *controls = &module->m_controls[*player];
+    int value = event->val;
 
-    if (v == BikeControls::KEY_PRESSED) {
-      e->m_held |= BikeControls::BUTTON_GEAR_UP;
+    if (value == BikeControls::KEY_PRESSED) {
+      controls->m_held |= BikeControls::BUTTON_BOOST;
     }
-    if (v == BikeControls::KEY_RELEASED) {
-      e->m_held &= ~BikeControls::BUTTON_GEAR_UP;
+    if (value == BikeControls::KEY_RELEASED) {
+      controls->m_held &= ~BikeControls::BUTTON_BOOST;
     }
-    e->Press(0x800, v);
+    controls->Press(BikeControls::PAD_R2, value);
   }
 }
 
-void PadHandlers::GearDown(Ev *ev, CModuleMr3 *o, int *i) {
-  if (o) {
-    BikeControls *e = &o->m_controls[*i];
-    int v = ev->val;
+void PadHandlers::GearUp(Ev *event, CModuleMr3 *module, int *player) {
+  if (module) {
+    BikeControls *controls = &module->m_controls[*player];
+    int value = event->val;
 
-    if (v == BikeControls::KEY_PRESSED) {
-      e->m_held |= BikeControls::BUTTON_GEAR_DOWN;
+    if (value == BikeControls::KEY_PRESSED) {
+      controls->m_held |= BikeControls::BUTTON_GEAR_UP;
     }
-    if (v == BikeControls::KEY_RELEASED) {
-      e->m_held &= ~BikeControls::BUTTON_GEAR_DOWN;
+    if (value == BikeControls::KEY_RELEASED) {
+      controls->m_held &= ~BikeControls::BUTTON_GEAR_UP;
     }
-    e->Press(0x400, v);
+    controls->Press(BikeControls::PAD_R1, value);
   }
 }
 
-void PadHandlers::RearView(Ev *ev, CModuleMr3 *o, int *i) {
-  if (o) {
-    BikeControls *e = &o->m_controls[*i];
-    int v = ev->val;
+void PadHandlers::GearDown(Ev *event, CModuleMr3 *module, int *player) {
+  if (module) {
+    BikeControls *controls = &module->m_controls[*player];
+    int value = event->val;
 
-    e->Press(0x2000, v);
+    if (value == BikeControls::KEY_PRESSED) {
+      controls->m_held |= BikeControls::BUTTON_GEAR_DOWN;
+    }
+    if (value == BikeControls::KEY_RELEASED) {
+      controls->m_held &= ~BikeControls::BUTTON_GEAR_DOWN;
+    }
+    controls->Press(BikeControls::PAD_L1, value);
+  }
+}
+
+void PadHandlers::RearView(Ev *event, CModuleMr3 *module, int *player) {
+  if (module) {
+    BikeControls *controls = &module->m_controls[*player];
+    int value = event->val;
+
+    controls->Press(BikeControls::PAD_CIRCLE, value);
     // 0xFE: another of the pad layer's values, meaning unclear
-    e->m_rearView = v == 0xFE || v == BikeControls::KEY_PRESSED;
+    controls->m_rearView = value == 0xFE || value == BikeControls::KEY_PRESSED;
   }
 }
 
-void PadHandlers::View(Ev *ev, CModuleMr3 *o, int *i) {
-  if (o) {
-    int k = *i;
-    int v = ev->val;
+void PadHandlers::View(Ev *event, CModuleMr3 *module, int *player) {
+  if (module) {
+    int index = *player;
+    int value = event->val;
 
-    o->m_controls[k].Press(0x1000, v);
-    if (!o->m_replaying && (u32)(o->m_race->m_kind - 2) < 2 &&
-        v == BikeControls::KEY_PRESSED) {
-      o->CameraPrevView(k);
+    module->m_controls[index].Press(BikeControls::PAD_TRIANGLE, value);
+    // in the countdown or racing
+    if (!module->m_replaying &&
+        (u32)(module->m_race->m_kind - Race::STATE_COUNTDOWN) < 2 &&
+        value == BikeControls::KEY_PRESSED) {
+      module->CameraPrevView(index);
     }
   }
 }
 
-void PadHandlers::Horn(Ev *ev, CModuleMr3 *o, int *i) {
-  if (o) {
-    int k = *i;
-    BikeControls *e = &o->m_controls[k];
-    int v = ev->val;
+void PadHandlers::Horn(Ev *event, CModuleMr3 *module, int *player) {
+  if (module) {
+    int index = *player;
+    BikeControls *controls = &module->m_controls[index];
+    int value = event->val;
 
-    e->Press(0x100, v);
-    e->m_horn = v != 0;
-    if (v == BikeControls::KEY_PRESSED) {
-      Race *r = o->m_race;
-      RaceEntry *b = r->EntryAt(k);
+    controls->Press(BikeControls::PAD_L2, value);
+    controls->m_horn = value != 0;
+    if (value == BikeControls::KEY_PRESSED) {
+      Race *race = module->m_race;
+      RaceEntry *entry = race->EntryAt(index);
 
-      b->m_horn = 1;
-      ((Traffic *)o->m_traffic)->MakeWay(b, o->m_track);
+      entry->m_horn = 1;
+      ((Traffic *)module->m_traffic)->MakeWay(entry, module->m_track);
     }
   }
 }
 
-void PadHandlers::SteerAxis(Ev *ev, CModuleMr3 *o, int *i) {
-  if (o) {
-    BikeControls *e = &o->m_controls[*i];
-    int x = ev->val;
+void PadHandlers::SteerAxis(Ev *event, CModuleMr3 *module, int *player) {
+  if (module) {
+    BikeControls *controls = &module->m_controls[*player];
+    int axis = event->val;
 
-    e->m_steerAxis = 1;
-    e->m_steerButtons = 0;
-    e->m_axisHeld &= ~(BikeControls::BUTTON_LEFT | BikeControls::BUTTON_RIGHT);
-    e->m_steer = x * 127 / 98;
-    if (x < 0) {
-      e->m_held =
-          (e->m_held | BikeControls::BUTTON_LEFT) & ~BikeControls::BUTTON_RIGHT;
-    } else if (x > 0) {
-      e->m_held =
-          (e->m_held | BikeControls::BUTTON_RIGHT) & ~BikeControls::BUTTON_LEFT;
+    controls->m_steerAxis = 1;
+    controls->m_steerButtons = 0;
+    controls->m_axisHeld &=
+        ~(BikeControls::BUTTON_LEFT | BikeControls::BUTTON_RIGHT);
+    controls->m_steer = axis * BIKE_CONTROLS_AXIS_MAX / 98;
+    if (axis < 0) {
+      controls->m_held = (controls->m_held | BikeControls::BUTTON_LEFT) &
+                         ~BikeControls::BUTTON_RIGHT;
+    } else if (axis > 0) {
+      controls->m_held = (controls->m_held | BikeControls::BUTTON_RIGHT) &
+                         ~BikeControls::BUTTON_LEFT;
     } else {
-      e->m_held &= ~(BikeControls::BUTTON_LEFT | BikeControls::BUTTON_RIGHT);
+      controls->m_held &=
+          ~(BikeControls::BUTTON_LEFT | BikeControls::BUTTON_RIGHT);
     }
   }
 }
 
-void PadHandlers::ThrottleAxis(Ev *ev, CModuleMr3 *o, int *i) {
-  if (o) {
-    int x = ev->val;
-    BikeControls *e = &o->m_controls[*i];
-    u16 f = e->m_axisHeld &
-            ~(BikeControls::BUTTON_THROTTLE | BikeControls::BUTTON_BRAKE);
+void PadHandlers::ThrottleAxis(Ev *event, CModuleMr3 *module, int *player) {
+  if (module) {
+    int axis = event->val;
+    BikeControls *controls = &module->m_controls[*player];
+    u16 otherHeld = controls->m_axisHeld & ~(BikeControls::BUTTON_THROTTLE |
+                                             BikeControls::BUTTON_BRAKE);
 
-    e->m_axisHeld = f;
-    e->m_throttle = x * 127 / 98;
-    if (e->m_throttle >= 64) {
-      e->m_axisHeld = f | BikeControls::BUTTON_BRAKE;
-      e->m_throttleAxis = 1;
-    } else if (e->m_throttle < -15) {
-      e->m_axisHeld = f | BikeControls::BUTTON_THROTTLE;
-      e->m_throttleAxis = 1;
-    } else if (e->m_held & BikeControls::BUTTON_BRAKE) {
-      e->m_throttle = 0x7F;
-    } else if (e->m_held & BikeControls::BUTTON_THROTTLE) {
-      e->m_throttle = -0x7F;
+    controls->m_axisHeld = otherHeld;
+    controls->m_throttle = axis * BIKE_CONTROLS_AXIS_MAX / 98;
+    if (controls->m_throttle >= 64) {
+      controls->m_axisHeld = otherHeld | BikeControls::BUTTON_BRAKE;
+      controls->m_throttleAxis = 1;
+    } else if (controls->m_throttle < -15) {
+      controls->m_axisHeld = otherHeld | BikeControls::BUTTON_THROTTLE;
+      controls->m_throttleAxis = 1;
+    } else if (controls->m_held & BikeControls::BUTTON_BRAKE) {
+      controls->m_throttle = BIKE_CONTROLS_AXIS_MAX;
+    } else if (controls->m_held & BikeControls::BUTTON_THROTTLE) {
+      controls->m_throttle = -BIKE_CONTROLS_AXIS_MAX;
     } else {
-      e->m_throttle = 0;
+      controls->m_throttle = 0;
     }
   }
 }
 
-/* A value from -98 to 98 scaled to a byte; past 21 either way, a direction's
- * bit. */
-void PadHandlers::PitchAxis(Ev *ev, CModuleMr3 *o, int *i) {
-  if (o) {
-    int x = ev->val;
-    BikeControls *e = &o->m_controls[*i];
-    u16 f =
-        e->m_axisHeld & ~(BikeControls::BUTTON_UP | BikeControls::BUTTON_DOWN);
+/* A value from -98 to 98 scaled to the axis' range; past 21 either way, a
+ * direction's bit. */
+void PadHandlers::PitchAxis(Ev *event, CModuleMr3 *module, int *player) {
+  if (module) {
+    int axis = event->val;
+    BikeControls *controls = &module->m_controls[*player];
+    u16 otherHeld = controls->m_axisHeld &
+                    ~(BikeControls::BUTTON_UP | BikeControls::BUTTON_DOWN);
 
-    e->m_axisHeld = f;
-    e->m_pitch = x * 127 / 98;
-    if (e->m_pitch >= 22) {
-      e->m_axisHeld = f | BikeControls::BUTTON_DOWN;
-    } else if (e->m_pitch < -21) {
-      e->m_axisHeld = f | BikeControls::BUTTON_UP;
+    controls->m_axisHeld = otherHeld;
+    controls->m_pitch = axis * BIKE_CONTROLS_AXIS_MAX / 98;
+    if (controls->m_pitch >= 22) {
+      controls->m_axisHeld = otherHeld | BikeControls::BUTTON_DOWN;
+    } else if (controls->m_pitch < -21) {
+      controls->m_axisHeld = otherHeld | BikeControls::BUTTON_UP;
     } else {
-      e->m_pitch = 0;
+      controls->m_pitch = 0;
     }
-    e->m_pitchAxis = 1;
+    controls->m_pitchAxis = 1;
   }
 }
 
-void PadHandlers::NoGearDown(Ev *ev, CModuleMr3 *o, int *i) {}
+void PadHandlers::NoGearDown(Ev *event, CModuleMr3 *module, int *player) {}
 
-void PadHandlers::NoGearUp(Ev *ev, CModuleMr3 *o, int *i) {}
+void PadHandlers::NoGearUp(Ev *event, CModuleMr3 *module, int *player) {}
 
-void PadHandlers::NoAction(Ev *ev, CModuleMr3 *o, int *i) {}
+void PadHandlers::NoAction(Ev *event, CModuleMr3 *module, int *player) {}
 
 /* Start pressed: a choice made when a list is up; else the pause menu, by the
  * race's kind. */
-void PadHandlers::Start(Ev *ev, CModuleMr3 *o, int *i) {
-  if (o && ev->val == BikeControls::KEY_PRESSED) {
-    CModuleGameMenu *m = o->m_gameMenu;
-    int none = m->m_keys.m_found;
+void PadHandlers::Start(Ev *event, CModuleMr3 *module, int *player) {
+  if (module && event->val == BikeControls::KEY_PRESSED) {
+    CModuleGameMenu *menu = module->m_gameMenu;
+    int none = menu->m_keys.m_found;
 
     if (none == -1) {
-      Mr3Step *l;
-      int k;
+      Mr3Step *steps;
+      int step;
 
-      if (o->m_replaying) {
-        m->m_captionTime = none;
+      if (module->m_replaying) {
+        menu->m_captionTime = none;
       }
-      l = o->m_steps;
-      k = l->m_idx;
-      if ((u32)k < 7) {
-        Seq *c = l->m_seqs[k];
+      steps = module->m_steps;
+      step = steps->m_idx;
+      // in the intro's steps (0-6): skipped to step 7
+      if ((u32)step < 7) {
+        Seq *seq = steps->m_seqs[step];
 
-        if (*o->m_chars) {
-          (*o->m_chars)->StopAnims(-1);
+        if (*module->m_chars) {
+          (*module->m_chars)->StopAnims(-1);
         }
-        c->ResetLinks(-1);
-        o->m_steps->m_idx = 7;
-        o->NextIntroSeq();
-      } else if (o->m_gameMenu && o->m_gameMenu->m_resumeWait <= 0) {
-        int f = 1;
+        seq->ResetLinks(-1);
+        module->m_steps->m_idx = 7;
+        module->NextIntroSeq();
+      } else if (module->m_gameMenu && module->m_gameMenu->m_resumeWait <= 0) {
+        int pause = 1;
 
-        if (o->m_replaying) {
-          if (o->m_race->m_kind == 4) {
-            gReplayIntroSkipFlag = f;
+        if (module->m_replaying) {
+          if (module->m_race->m_kind == Race::STATE_REPLAYING) {
+            gReplayIntroSkipFlag = pause;
           }
-          f = 0;
-        } else if (o->m_race->m_mode & Race::MODES_TWO_PLAYERS) {
-          o->m_gameMenu->OpenMenu("PauseTwoPlayers", 3, 0);
-          o->m_gameMenu->ClearKeys(2);
+          pause = 0;
+        } else if (module->m_race->m_mode & Race::MODES_TWO_PLAYERS) {
+          module->m_gameMenu->OpenMenu("PauseTwoPlayers", 3, 0);
+          module->m_gameMenu->ClearKeys(2);
         } else {
-          o->m_gameMenu->ClearKeys(1);
+          module->m_gameMenu->ClearKeys(1);
           if (gGameState.m_bonus != none ||
               (gGameState.m_mode != GameState::MODE_CHAMPIONSHIP &&
                gGameState.m_mode != GameState::MODE_QUICK_ARCADE)) {
-            o->m_gameMenu->OpenMenu("PauseWithRestart", 3, 0);
+            module->m_gameMenu->OpenMenu("PauseWithRestart", 3, 0);
           } else {
-            o->m_gameMenu->OpenMenu("PauseRetire", 3, 0);
+            module->m_gameMenu->OpenMenu("PauseRetire", 3, 0);
           }
         }
-        if (f) {
+        if (pause) {
           int j;
 
-          o->SetActive(0);
-          o->TakeInput(0);
-          for (j = 0; j < 2; j++) {
-            ((BikeControls *)&o->m_controls[j])->Clear();
+          module->SetActive(0);
+          module->TakeInput(0);
+          for (j = 0; j < RACE_MAX_PLAYERS; j++) {
+            ((BikeControls *)&module->m_controls[j])->Clear();
           }
         }
       }
@@ -1558,18 +1618,18 @@ void PadHandlers::Start(Ev *ev, CModuleMr3 *o, int *i) {
   }
 }
 
-void PadHandlers::Connection(Ev *ev, CModuleMr3 *o, int *i) {
+void PadHandlers::Connection(Ev *event, CModuleMr3 *module, int *player) {
   Ev press;
 
-  if (o) {
-    if (i && o->m_controls) {
-      o->m_controls[*i].Clear();
+  if (module) {
+    if (player && module->m_controls) {
+      module->m_controls[*player].Clear();
     }
-    if (ev->val == 0) {
+    if (event->val == 0) { // unplugged
       memset(&press, 0, sizeof(press));
-      press.val = 0xFF;
-      o->m_gameMenu->m_resumeWait = 0;
-      PadHandlers::Start(&press, o, i);
+      press.val = BikeControls::KEY_PRESSED;
+      module->m_gameMenu->m_resumeWait = 0;
+      PadHandlers::Start(&press, module, player);
     }
   }
 }

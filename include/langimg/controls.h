@@ -32,8 +32,7 @@ extern BikeComboTable gBikeCombos;
 
 // A key of the ring (12 bytes)
 struct ControlsKey {
-  int m_key;         // its bit (the pad's: 0x10 up, 0x20 right, 0x40 down, 0x80
-                     // left...)
+  int m_key;         // its bit (the pad's, BikeControls::PAD_*)
   int m_pressed;     // when it was pressed (gTimer.m_frames)
   int m_releaseTime; // when it was let go, -1 while held
 };
@@ -46,6 +45,9 @@ struct ControlsCombo {
   int m_lastPress;   // the last key's press
   int m_lastRelease; // and its release
 };
+
+// BikeControls::m_steer, m_throttle and m_pitch: from minus this to this
+#define BIKE_CONTROLS_AXIS_MAX 0x7F
 
 struct BikeControls {
   // The buttons held (m_held, m_axisHeld; bike.h's MotoState takes them)
@@ -62,6 +64,27 @@ struct BikeControls {
   };
   // A button's event value from the pad layer (Press, Key, the handlers)
   enum { KEY_RELEASED = 0, KEY_PRESSED = 0xFF };
+  // The ring's keys (Press, Key, ControlsKey::m_key, gBikeCombos): the pad's
+  // buttons, in the controller's bit order (each handler presses the one the
+  // first layout binds it to)
+  enum {
+    PAD_SELECT = 0x1,
+    PAD_L3 = 0x2,
+    PAD_R3 = 0x4,
+    PAD_START = 0x8,
+    PAD_UP = 0x10,
+    PAD_RIGHT = 0x20,
+    PAD_DOWN = 0x40,
+    PAD_LEFT = 0x80,
+    PAD_L2 = 0x100,
+    PAD_R2 = 0x200,
+    PAD_L1 = 0x400,
+    PAD_R1 = 0x800,
+    PAD_TRIANGLE = 0x1000,
+    PAD_CIRCLE = 0x2000,
+    PAD_CROSS = 0x4000,
+    PAD_SQUARE = 0x8000
+  };
   // The ring of keys, and how the sequences take them (in frames)
   enum {
     KEY_RING_SIZE = 32,

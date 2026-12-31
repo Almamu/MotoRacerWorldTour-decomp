@@ -89,7 +89,7 @@ void CModuleMr3::StartCountdown() {
 
   m_race->m_kind = Race::STATE_COUNTDOWN;
   gDisplayTable.GetDisplay(m_display);
-  for (i = 0; i < Race::MAX_PLAYERS; i++) {
+  for (i = 0; i < RACE_MAX_PLAYERS; i++) {
     RaceEntry *entry = m_race->EntryAt(m_playerEntry[i]);
 
     if (entry && entry->m_bike) {
@@ -290,7 +290,7 @@ void CModuleMr3::RaceOver() {
         int j;
 
         s_recordingPath.m_raceTime = m_race->m_entries[player].m_time;
-        for (j = 0; j < Race::MAX_LAPS; j++) {
+        for (j = 0; j < RACE_MAX_LAPS; j++) {
           s_recordingPath.m_lapTimes[j] = m_race->m_lapTimes[player][j];
         }
       }
@@ -303,7 +303,7 @@ void CModuleMr3::RaceOver() {
       for (j = m_race->CountRacing() - 1; j >= 0; j--) {
         RaceEntry *b = m_race->EntryAt(j);
 
-        if (b && b->m_lap < Race::MAX_LAPS) {
+        if (b && b->m_lap < RACE_MAX_LAPS) {
           m_race->m_endLapTimes[j][b->m_lap] = (u32)-1;
         }
       }
@@ -738,7 +738,7 @@ void CModuleMr3::EntryLapDone(int k, RaceEntry *b) {
       }
     }
     {
-      if ((u8)b->m_lap++ < Race::MAX_LAPS - 1 ||
+      if ((u8)b->m_lap++ < RACE_MAX_LAPS - 1 ||
           (!b->m_lap && !m_race->m_settings->m_lapZeroFromStart)) {
         m_race->m_lapTimes[k][b->m_lap] = 0;
         if (overTime) {
