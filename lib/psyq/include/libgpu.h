@@ -84,6 +84,10 @@ enum {
   GPU_DRAW_DITHER = 0x200,     // the draw mode's dithering
   GPU_DRAW_TO_DISPLAY = 0x400, // the draw mode's drawing to the shown area
   GPU_CODE_SHIFT = 24,         // a code's place in its word
+  GPU_TAG_LEN_SHIFT = 24,      // a tag's word count's place (P_TAG's len)
+  GPU_TPAGE_MASK = 0x1FF,      // the draw mode word's texture page bits
+  GPU_AREA_COORD_MASK = 0x3FF, // a drawing area corner's x and y
+  GPU_AREA_Y_SHIFT = 10,       // and the y's place
 
   GPU_POLYLINE_END = 0x55555555 // the word after a polyline's last point
 };

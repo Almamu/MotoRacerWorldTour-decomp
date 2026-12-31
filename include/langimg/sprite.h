@@ -13,7 +13,7 @@
 // How the next sprites are drawn: bits 0-1 the semi-transparency mode (or,
 // opaque and not coloured, the one channel gSpriteLevel lights: 1 red, 2 green,
 // 3 blue), bit 2 semi-transparent, bit 3 coloured by gSpriteColour rather
-// than grey at gSpriteLevel
+// than grey at gSpriteLevel: the bits of the text's mode (Font::MODE_*)
 extern u8 gSpriteMode;
 extern u8 gSpriteLevel; // the grey level (0x80 the texture's own colours)
 // The colour the sprites are drawn in: its three channels, or the three as

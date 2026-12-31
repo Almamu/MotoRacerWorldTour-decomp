@@ -3,6 +3,7 @@
 #include "langimg/cobjet.h"
 #include "langimg/display.h"
 #include "langimg/ease.h"
+#include "langimg/font.h"
 #include "langimg/screen.h"
 #include "langimg/sprite.h"
 #include "langimg/ui.h"
@@ -26,199 +27,209 @@ extern int gUnreadDisplayWord;
 // A sprite of texture t at (x, y), placed by align (ALIGN_*), drawn in the
 // text's mode and colour, then its texture page
 int VrmTexture::Draw(int align, int x, int y) {
-  int w = m_u1 - m_u0 + 1;
-  int h = m_v2 - m_v0 + 1;
-  u_long *p;
+  int width = m_u1 - m_u0 + 1;
+  int height = m_v2 - m_v0 + 1;
+  u_long *packet;
 
   switch (align & ALIGN_ACROSS) {
   case ALIGN_CENTRE:
-    x -= w / 2;
+    x -= width / 2;
     break;
   case ALIGN_RIGHT:
-    x -= w;
+    x -= width;
     break;
   }
   switch (align & ALIGN_DOWN) {
   case ALIGN_MIDDLE:
-    y -= h / 2;
+    y -= height / 2;
     break;
   case ALIGN_BOTTOM:
-    y -= h;
+    y -= height;
     break;
   }
-  p = (u_long *)gPacketNext;
-  p[0] = 0x04000000;
-  if (gSpriteMode & 8) {
-    if (gSpriteMode & 4) {
-      p[1] = 0x66000000 | (gSpriteColour.m_rgb.m_blue << 16) |
-             (gSpriteColour.m_rgb.m_green << 8) | gSpriteColour.m_rgb.m_red;
+  packet = (u_long *)gPacketNext;
+  packet[0] = 4 << GPU_TAG_LEN_SHIFT;
+  if (gSpriteMode & Font::MODE_COLOUR) {
+    if (gSpriteMode & Font::MODE_SEMI_TRANS) {
+      packet[1] = (GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT |
+                  (gSpriteColour.m_rgb.m_blue << 16) |
+                  (gSpriteColour.m_rgb.m_green << 8) |
+                  gSpriteColour.m_rgb.m_red;
     } else {
-      p[1] = 0x64000000 | (gSpriteColour.m_rgb.m_blue << 16) |
-             (gSpriteColour.m_rgb.m_green << 8) | gSpriteColour.m_rgb.m_red;
+      packet[1] =
+          GPU_SPRT << GPU_CODE_SHIFT | (gSpriteColour.m_rgb.m_blue << 16) |
+          (gSpriteColour.m_rgb.m_green << 8) | gSpriteColour.m_rgb.m_red;
     }
-  } else if (gSpriteMode & 4) {
-    int b = gSpriteLevel;
+  } else if (gSpriteMode & Font::MODE_SEMI_TRANS) {
+    int grey = gSpriteLevel;
 
-    p[1] = 0x66000000 | (b << 16) | (b << 8) | b;
+    packet[1] = (GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT | (grey << 16) |
+                (grey << 8) | grey;
   } else {
-    switch (gSpriteMode & 3) {
+    switch (gSpriteMode & Font::MODE_RATE_MASK) {
     case 0: {
-      int b = gSpriteLevel;
+      int grey = gSpriteLevel;
 
-      p[1] = 0x64000000 | (b << 16) | (b << 8) | b;
+      packet[1] =
+          GPU_SPRT << GPU_CODE_SHIFT | (grey << 16) | (grey << 8) | grey;
       break;
     }
     case 1:
-      p[1] = gSpriteLevel | 0x64000000;
+      packet[1] = gSpriteLevel | GPU_SPRT << GPU_CODE_SHIFT;
       break;
     case 2:
-      p[1] = (gSpriteLevel << 8) | 0x64000000;
+      packet[1] = (gSpriteLevel << 8) | GPU_SPRT << GPU_CODE_SHIFT;
       break;
     case 3:
-      p[1] = (gSpriteLevel << 16) | 0x64000000;
+      packet[1] = (gSpriteLevel << 16) | GPU_SPRT << GPU_CODE_SHIFT;
       break;
     }
   }
   {
     u16 uv = *(u16 *)&m_u0;
-    u16 c = m_clut;
+    u16 clut = m_clut;
 
-    p[4] = XY(w, h);
-    p[2] = XY(x, y);
-    p[3] = uv | (c << 16);
+    packet[4] = XY(width, height);
+    packet[2] = XY(x, y);
+    packet[3] = uv | (clut << 16);
   }
   {
-    int z = 1;
+    int otIndex = 1;
 
-    if (z >= gOtBuffer->m_len) {
-      z = gOtBuffer->m_len - 1;
+    if (otIndex >= gOtBuffer->m_len) {
+      otIndex = gOtBuffer->m_len - 1;
     }
 
-    ADD_PRIM(gOt + z, gPacketNext);
+    ADD_PRIM(gOt + otIndex, gPacketNext);
   }
-  gPacketNext += 0x14;
+  gPacketNext += 5 * sizeof(u_long); // the tag and the sprite's four words
   {
-    u16 *tp = &m_tpage;
+    u16 *tpage = &m_tpage;
 
-    *tp &= ~0x60;
-    *tp |= (gSpriteMode & 3) << 5;
-  }
-  {
-    u_long *q = (u_long *)gPacketNext;
-
-    q[0] = 0x01000000;
-    q[1] =
-        (m_tpage & 0x1FF) | (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
+    *tpage &= ~GPU_DRAW_RATE;
+    *tpage |= (gSpriteMode & Font::MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
   }
   {
-    int z = 1;
+    u_long *modePacket = (u_long *)gPacketNext;
 
-    if (z >= gOtBuffer->m_len) {
-      z = gOtBuffer->m_len - 1;
+    modePacket[0] = 1 << GPU_TAG_LEN_SHIFT;
+    modePacket[1] = (m_tpage & GPU_TPAGE_MASK) |
+                    (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
+  }
+  {
+    int otIndex = 1;
+
+    if (otIndex >= gOtBuffer->m_len) {
+      otIndex = gOtBuffer->m_len - 1;
     }
 
-    ADD_PRIM(gOt + z, gPacketNext);
+    ADD_PRIM(gOt + otIndex, gPacketNext);
   }
-  gPacketNext += 8;
+  gPacketNext += 2 * sizeof(u_long);
   return 1;
 }
 
-// A sprite of texture t at (x, y), its size scaled by sx and sy (4.12; their
-// inverse when scaled), placed by align (0x10/0x20 centred/right, 0x100/0x200
-// middle/bottom), drawn in the text's mode and colour
-// (The texture's fourth UV pair is read at 0xA, not VrmTexture's 0xC.)
-int VrmTexture::DrawScaled(int align, int x, int y, int sx, int sy,
+// A sprite of texture t at (x, y), its size scaled by scaleX and scaleY (4.12;
+// their inverse when scaled), placed by align (0x10/0x20 centred/right,
+// 0x100/0x200 middle/bottom), drawn in the text's mode and colour (The
+// texture's fourth UV pair is read at 0xA, not VrmTexture's 0xC.)
+int VrmTexture::DrawScaled(int align, int x, int y, int scaleX, int scaleY,
                            int scaled) {
-  int w, h, x1;
-  u_long *p;
+  int width, height, right;
+  u_long *packet;
 
   if (scaled) {
-    if (!sx) {
-      sx = 1;
+    if (!scaleX) {
+      scaleX = 1;
     }
-    if (!sy) {
-      sy = 1;
+    if (!scaleY) {
+      scaleY = 1;
     }
-    w = ((m_u1 - m_u0 + 1) << 12) / sx;
-    h = ((m_v2 - m_v0 + 1) << 12) / sy;
+    width = ((m_u1 - m_u0 + 1) << 12) / scaleX;
+    height = ((m_v2 - m_v0 + 1) << 12) / scaleY;
   } else {
-    w = (m_u1 - m_u0 + 1) * sx / 4096;
-    h = (m_v2 - m_v0 + 1) * sy / 4096;
+    width = (m_u1 - m_u0 + 1) * scaleX / 4096;
+    height = (m_v2 - m_v0 + 1) * scaleY / 4096;
   }
   switch (align & ALIGN_ACROSS) {
   case ALIGN_CENTRE:
-    x -= w / 2;
+    x -= width / 2;
     break;
   case ALIGN_RIGHT:
-    x -= w;
+    x -= width;
     break;
   }
   switch (align & ALIGN_DOWN) {
   case ALIGN_MIDDLE:
-    y -= h / 2;
+    y -= height / 2;
     break;
   case ALIGN_BOTTOM:
-    y -= h;
+    y -= height;
     break;
   }
-  m_tpage &= ~0x60;
-  m_tpage |= (gSpriteMode & 3) << 5;
-  p = (u_long *)gPacketNext;
-  p[0] = 0x09000000;
-  if (gSpriteMode & 8) {
-    if (gSpriteMode & 4) {
-      p[1] = 0x66000000 | (gSpriteColour.m_rgb.m_blue << 16) |
-             (gSpriteColour.m_rgb.m_green << 8) | gSpriteColour.m_rgb.m_red;
+  m_tpage &= ~GPU_DRAW_RATE;
+  m_tpage |= (gSpriteMode & Font::MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
+  packet = (u_long *)gPacketNext;
+  packet[0] = 9 << GPU_TAG_LEN_SHIFT;
+  if (gSpriteMode & Font::MODE_COLOUR) {
+    if (gSpriteMode & Font::MODE_SEMI_TRANS) {
+      packet[1] = (GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT |
+                  (gSpriteColour.m_rgb.m_blue << 16) |
+                  (gSpriteColour.m_rgb.m_green << 8) |
+                  gSpriteColour.m_rgb.m_red;
     } else {
-      p[1] = 0x64000000 | (gSpriteColour.m_rgb.m_blue << 16) |
-             (gSpriteColour.m_rgb.m_green << 8) | gSpriteColour.m_rgb.m_red;
+      packet[1] =
+          GPU_SPRT << GPU_CODE_SHIFT | (gSpriteColour.m_rgb.m_blue << 16) |
+          (gSpriteColour.m_rgb.m_green << 8) | gSpriteColour.m_rgb.m_red;
     }
-  } else if (gSpriteMode & 4) {
-    int b = gSpriteLevel;
+  } else if (gSpriteMode & Font::MODE_SEMI_TRANS) {
+    int grey = gSpriteLevel;
 
-    p[1] = 0x2E000000 | (b << 16) | (b << 8) | b;
+    packet[1] = (GPU_POLY_FT4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT |
+                (grey << 16) | (grey << 8) | grey;
   } else {
-    switch (gSpriteMode & 3) {
+    switch (gSpriteMode & Font::MODE_RATE_MASK) {
     case 0: {
-      int b = gSpriteLevel;
+      int grey = gSpriteLevel;
 
-      p[1] = 0x2C000000 | (b << 16) | (b << 8) | b;
+      packet[1] =
+          GPU_POLY_FT4 << GPU_CODE_SHIFT | (grey << 16) | (grey << 8) | grey;
       break;
     }
     case 1:
-      p[1] = gSpriteLevel | 0x2C000000;
+      packet[1] = gSpriteLevel | GPU_POLY_FT4 << GPU_CODE_SHIFT;
       break;
     case 2:
-      p[1] = (gSpriteLevel << 8) | 0x2C000000;
+      packet[1] = (gSpriteLevel << 8) | GPU_POLY_FT4 << GPU_CODE_SHIFT;
       break;
     case 3:
-      p[1] = (gSpriteLevel << 16) | 0x2C000000;
+      packet[1] = (gSpriteLevel << 16) | GPU_POLY_FT4 << GPU_CODE_SHIFT;
       break;
     }
   }
-  p[3] = *(u16 *)&m_u0 | (m_clut << 16);
-  p[5] = *(u16 *)&m_u1 | (m_tpage << 16);
-  p[7] = *(u16 *)&m_u2;
-  x1 = x + w - 1;
+  packet[3] = *(u16 *)&m_u0 | (m_clut << 16);
+  packet[5] = *(u16 *)&m_u1 | (m_tpage << 16);
+  packet[7] = *(u16 *)&m_u2;
+  right = x + width - 1;
   {
     u16 uv3 = *(u16 *)&m_u3;
 
-    p[2] = XY(x, y);
-    p[4] = XY(x1, y);
-    p[6] = XY(x, y + h - 1);
-    p[8] = XY(x1, y + h - 1);
-    p[9] = uv3;
+    packet[2] = XY(x, y);
+    packet[4] = XY(right, y);
+    packet[6] = XY(x, y + height - 1);
+    packet[8] = XY(right, y + height - 1);
+    packet[9] = uv3;
   }
   {
-    int z = 1;
+    int otIndex = 1;
 
-    if (z >= gOtBuffer->m_len) {
-      z = gOtBuffer->m_len - 1;
+    if (otIndex >= gOtBuffer->m_len) {
+      otIndex = gOtBuffer->m_len - 1;
     }
 
-    ADD_PRIM(gOt + z, gPacketNext);
+    ADD_PRIM(gOt + otIndex, gPacketNext);
   }
-  gPacketNext += 0x28;
+  gPacketNext += 10 * sizeof(u_long); // the tag and the quadrangle's nine words
   return 1;
 }
 
@@ -257,23 +268,23 @@ void Camera::Defaults() {
 
 /* A motion set from a table entry (src) and two per-step tables at step i; its
  * channel reset. */
-void Camera::SetMotion(int *src, int *t1, int *t2, int i) {
-  int e;
+void Camera::SetMotion(int *entry, int *heights, int *distances, int view) {
+  int pitch;
 
-  m_unusedMotion[0] = src[0];
-  m_unusedMotion[1] = src[1];
-  m_unusedMotion[2] = src[2];
-  m_followRate = src[3];
-  m_followGain = src[4];
-  m_height = src[5];
-  m_offset.vz = src[6];
-  // src[9] read before i is stored (the permuter's find): GCC otherwise loads
-  // i, the stack argument, first
-  e = src[9];
-  m_viewKind = i;
-  m_pitch = e;
-  m_height = t1[i];
-  m_offset.vz = -t2[i];
+  m_unusedMotion[0] = entry[0];
+  m_unusedMotion[1] = entry[1];
+  m_unusedMotion[2] = entry[2];
+  m_followRate = entry[3];
+  m_followGain = entry[4];
+  m_height = entry[5];
+  m_offset.vz = entry[6];
+  // entry[9] read before view is stored (the permuter's find): GCC otherwise
+  // loads view, the stack argument, first
+  pitch = entry[9];
+  m_viewKind = view;
+  m_pitch = pitch;
+  m_height = heights[view];
+  m_offset.vz = -distances[view];
   m_slopeDist = 0;
   m_swingState = SWING_NONE;
   m_swing.Reset(0);
@@ -283,25 +294,25 @@ void Camera::SetMotion(int *src, int *t1, int *t2, int i) {
  * at 0xF8, normalised, gives the turn about y (from x and z) and the tilt (y);
  * the translation cleared. */
 void Camera::LookAt(Vector3 *at) {
-  int l;
+  int across;
 
-  Vector3 d = *at - m_pos;
-  d.Normalize();
-  l = MathSqrt(d.vx * d.vx + d.vz * d.vz);
-  if (l) {
-    int a = (-d.vx << 12) / l;
-    int c = (d.vz << 12) / l;
-    int y = d.vy;
+  Vector3 dir = *at - m_pos;
+  dir.Normalize();
+  across = MathSqrt(dir.vx * dir.vx + dir.vz * dir.vz);
+  if (across) {
+    int sinYaw = (-dir.vx << 12) / across;
+    int cosYaw = (dir.vz << 12) / across;
+    int y = dir.vy;
 
-    m_matrix.m[0][0] = c;
-    m_matrix.m[1][0] = y * a / 4096;
-    m_matrix.m[2][0] = -(l * a) / 4096;
+    m_matrix.m[0][0] = cosYaw;
+    m_matrix.m[1][0] = y * sinYaw / 4096;
+    m_matrix.m[2][0] = -(across * sinYaw) / 4096;
     m_matrix.m[0][1] = 0;
-    m_matrix.m[1][1] = l;
+    m_matrix.m[1][1] = across;
     m_matrix.m[2][1] = y;
-    m_matrix.m[0][2] = a;
-    m_matrix.m[1][2] = -(y * c) / 4096;
-    m_matrix.m[2][2] = l * c / 4096;
+    m_matrix.m[0][2] = sinYaw;
+    m_matrix.m[1][2] = -(y * cosYaw) / 4096;
+    m_matrix.m[2][2] = across * cosYaw / 4096;
     m_matrix.t[0] = m_matrix.t[1] = m_matrix.t[2] = 0;
   }
 }
@@ -312,82 +323,82 @@ void Camera::LookAt(Vector3 *at) {
  * as translation; 0x80 the inverse with its second column scaled the other way
  * and negated, the position as translation. */
 void Camera::SetView() {
-  Camera *o = this;
+  Camera *camera = this;
 
   {
     Matrix inv;
 
-    inv.Inverse(&o->m_matrix);
-    o->m_inverse = inv;
+    inv.Inverse(&camera->m_matrix);
+    camera->m_inverse = inv;
   }
-  o->m_viewRot = o->m_matrix;
+  camera->m_viewRot = camera->m_matrix;
   {
-    Vector3 v;
+    Vector3 turned;
 
-    o->m_viewRot.SetTrans(o->m_pos);
-    o->m_viewRot.Rotate((Vector3 *)o->m_viewRot.t, &v);
-    Vector3 w = -v;
-    o->m_viewRot.SetTrans(w);
-    v.vx = w.vx;
-    v.vy = w.vy;
-    v.vz = w.vz;
+    camera->m_viewRot.SetTrans(camera->m_pos);
+    camera->m_viewRot.Rotate((Vector3 *)camera->m_viewRot.t, &turned);
+    Vector3 trans = -turned;
+    camera->m_viewRot.SetTrans(trans);
+    turned.vx = trans.vx;
+    turned.vy = trans.vy;
+    turned.vz = trans.vz;
   }
-  if (o->m_lens) {
-    CameraLens *l = o->m_lens;
-    Matrix *m = &o->m_viewRot;
+  if (camera->m_lens) {
+    CameraLens *lens = camera->m_lens;
+    Matrix *view = &camera->m_viewRot;
 
-    m->m[1][0] = MULSHIFT((int)m->m[1][0], l->m_yScale, 12);
-    m->m[1][1] = MULSHIFT((int)m->m[1][1], l->m_yScale, 12);
-    m->m[1][2] = MULSHIFT((int)m->m[1][2], l->m_yScale, 12);
-    m->t[1] = MULSHIFT(m->t[1], l->m_yScale, 12);
+    view->m[1][0] = MULSHIFT((int)view->m[1][0], lens->m_yScale, 12);
+    view->m[1][1] = MULSHIFT((int)view->m[1][1], lens->m_yScale, 12);
+    view->m[1][2] = MULSHIFT((int)view->m[1][2], lens->m_yScale, 12);
+    view->t[1] = MULSHIFT(view->t[1], lens->m_yScale, 12);
   }
-  o->m_viewRot.m[1][0] = -o->m_viewRot.m[1][0];
-  o->m_viewRot.m[1][1] = -o->m_viewRot.m[1][1];
-  o->m_viewRot.m[1][2] = -o->m_viewRot.m[1][2];
-  o->m_viewRot.t[1] = -o->m_viewRot.t[1];
-  o->m_view = o->m_viewRot;
-  o->m_view.SetTrans(o->m_pos);
-  o->m_inverseScaled = o->m_inverse;
+  camera->m_viewRot.m[1][0] = -camera->m_viewRot.m[1][0];
+  camera->m_viewRot.m[1][1] = -camera->m_viewRot.m[1][1];
+  camera->m_viewRot.m[1][2] = -camera->m_viewRot.m[1][2];
+  camera->m_viewRot.t[1] = -camera->m_viewRot.t[1];
+  camera->m_view = camera->m_viewRot;
+  camera->m_view.SetTrans(camera->m_pos);
+  camera->m_inverseScaled = camera->m_inverse;
   {
-    Matrix *m = &o->m_inverseScaled;
+    Matrix *inverse = &camera->m_inverseScaled;
 
-    if (o->m_lens) {
-      CameraLens *l = o->m_lens;
+    if (camera->m_lens) {
+      CameraLens *lens = camera->m_lens;
 
-      m->m[0][1] = MathShlDiv(m->m[0][1], 12, l->m_yScale);
-      m->m[1][1] = MathShlDiv(m->m[1][1], 12, l->m_yScale);
-      m->m[2][1] = MathShlDiv(m->m[2][1], 12, l->m_yScale);
+      inverse->m[0][1] = MathShlDiv(inverse->m[0][1], 12, lens->m_yScale);
+      inverse->m[1][1] = MathShlDiv(inverse->m[1][1], 12, lens->m_yScale);
+      inverse->m[2][1] = MathShlDiv(inverse->m[2][1], 12, lens->m_yScale);
     }
-    o->m_inverseScaled.m[0][1] = -o->m_inverseScaled.m[0][1];
-    o->m_inverseScaled.m[1][1] = -o->m_inverseScaled.m[1][1];
-    o->m_inverseScaled.m[2][1] = -o->m_inverseScaled.m[2][1];
-    m->SetTrans(o->m_pos);
-    gViewMatrix = &o->m_viewRot;
+    camera->m_inverseScaled.m[0][1] = -camera->m_inverseScaled.m[0][1];
+    camera->m_inverseScaled.m[1][1] = -camera->m_inverseScaled.m[1][1];
+    camera->m_inverseScaled.m[2][1] = -camera->m_inverseScaled.m[2][1];
+    inverse->SetTrans(camera->m_pos);
+    gViewMatrix = &camera->m_viewRot;
   }
 }
 
 /* Two matrices; the second transposed. */
 void Camera::SetLook() {
-  Matrix *p;
-  short t;
+  Matrix *billboardY;
+  short swap;
 
   m_billboard = Matrix::LookAlong(&m_matrix);
   m_billboardY = m_matrix.RotationY();
-  p = &m_billboardY;
-  t = p->m[0][1];
-  p->m[0][1] = p->m[1][0];
-  p->m[1][0] = t;
-  t = p->m[0][2];
-  p->m[0][2] = p->m[2][0];
-  p->m[2][0] = t;
-  t = p->m[1][2];
-  p->m[1][2] = p->m[2][1];
-  p->m[2][1] = t;
+  billboardY = &m_billboardY;
+  swap = billboardY->m[0][1];
+  billboardY->m[0][1] = billboardY->m[1][0];
+  billboardY->m[1][0] = swap;
+  swap = billboardY->m[0][2];
+  billboardY->m[0][2] = billboardY->m[2][0];
+  billboardY->m[2][0] = swap;
+  swap = billboardY->m[1][2];
+  billboardY->m[1][2] = billboardY->m[2][1];
+  billboardY->m[2][1] = swap;
 }
 
 /* The constructor: the vtable, m_minPacketsSize, its screens' constructor, the
  * rest. */
-DisplayBase::DisplayBase() : m_minPacketsSize(0x800) {
+DisplayBase::DisplayBase() : m_minPacketsSize(MIN_PACKETS_SIZE) {
   m_ready = 0;
   m_unusedSetupArg = 0;
   m_kind = 0;
@@ -405,12 +416,12 @@ DisplayBase::DisplayBase() : m_minPacketsSize(0x800) {
 /* The destructor: the vtable, closed, its screens' destructor. */
 DisplayBase::~DisplayBase() { DisplayBase::Close(); }
 
-int DisplayBase::Setup(int a, int w, int h, int e) {
-  m_width = w;
-  m_height = h;
-  m_unusedSetupArg = a;
-  m_depth = e;
-  m_screens.Resize(w, h);
+int DisplayBase::Setup(int unused, int width, int height, int depth) {
+  m_width = width;
+  m_height = height;
+  m_unusedSetupArg = unused;
+  m_depth = depth;
+  m_screens.Resize(width, height);
   return 1;
 }
 
@@ -424,12 +435,12 @@ int DisplayBase::Close() {
 
 int DisplayBase::BeginFrame() {
   int ok = OtBufferBase::SetPackets(m_packets, m_packetsSize);
-  int r = 0;
+  int cleared = 0;
 
   if (ok) {
-    r = m_screens.ClearOts() != 0;
+    cleared = m_screens.ClearOts() != 0;
   }
-  return r;
+  return cleared;
 }
 
 int DisplayBase::EndFrame() { return m_screens.LinkOts(); }
@@ -438,30 +449,30 @@ int DisplayBase::Render() { return 0; }
 
 int DisplayBase::Flip() { return 0; }
 
-int DisplayBase::Clear(RECT *r) { return 0; }
+int DisplayBase::Clear(RECT *rect) { return 0; }
 
 int DisplayBase::Lock() { return 0; }
 
 int DisplayBase::Unlock() { return 0; }
 
-/* A buffer of n bytes, if the capacity is smaller. */
-int DisplayBase::AllocPackets(int n) {
-  int r = 0;
+/* A buffer of size bytes, if the capacity is smaller. */
+int DisplayBase::AllocPackets(int size) {
+  int allocated = 0;
 
-  if (m_minPacketsSize < n) {
-    void *m = malloc(n);
+  if (m_minPacketsSize < size) {
+    void *buffer = malloc(size);
 
-    if (m) {
-      r = 1;
+    if (buffer) {
+      allocated = 1;
       if (m_packets) {
         free(m_packets);
         m_packets = 0;
       }
-      m_packets = (u8 *)m;
-      m_packetsSize = n;
+      m_packets = (u8 *)buffer;
+      m_packetsSize = size;
     }
   }
-  return r;
+  return allocated;
 }
 
 int DisplayBase::FreePackets() {
@@ -496,38 +507,39 @@ int DisplayBase::SetLayout(int force, int mode, va_list ap) {
  * there's none. i is passed through in $a1 (vtable entry 14,
  * Display::SelectScreen, gets it). */
 Screen *DisplayBase::SelectScreen(int i) {
-  Screen *s = 0;
-  ScreenList *l = &m_screens;
+  Screen *screen = 0;
+  ScreenList *list = &m_screens;
 
-  if (l->Select(i)) {
-    Camera *c;
+  if (list->Select(i)) {
+    Camera *camera;
     int x;
     int y;
 
-    s = l->m_items[l->m_cur];
-    c = s->m_camera;
-    gScreen = s;
-    gCamera = c;
-    x = (s->x << 16) + (s->w << 15) + 0x8000;
-    y = (s->y << 16) + (s->h << 15) + 0x8000;
-    GTE_CTC2(x, 24);
-    GTE_CTC2(y, 25);
-    s->UpdateLens();
-    GTE_CTC2(s->m_lens.m_focal, 26);
+    screen = list->m_items[list->m_cur];
+    camera = screen->m_camera;
+    gScreen = screen;
+    gCamera = camera;
+    // the centre in 16.16, rounded (+ 0.5)
+    x = (screen->x << 16) + (screen->w << 15) + 0x8000;
+    y = (screen->y << 16) + (screen->h << 15) + 0x8000;
+    GTE_CTC2(x, 24); // OFX
+    GTE_CTC2(y, 25); // OFY
+    screen->UpdateLens();
+    GTE_CTC2(screen->m_lens.m_focal, 26); // H
   }
-  return s;
+  return screen;
 }
 
 /* The constructor: the holder's place and kind, then the display opened. */
-DisplayHolder::DisplayHolder(int x, int y, int w, int h, int kind) {
+DisplayHolder::DisplayHolder(int x, int y, int width, int height, int kind) {
   m_opening = 0;
   m_open = 0;
   m_x = x;
   m_y = y;
-  m_w = w;
+  m_w = width;
   m_display = 0;
   m_unused1C = 0;
-  m_h = h;
+  m_h = height;
   m_kind = kind;
   m_open = Open();
 }
@@ -535,34 +547,35 @@ DisplayHolder::DisplayHolder(int x, int y, int w, int h, int kind) {
 /* The display made, for KIND_PLAYSTATION, and set up; deleted if that fails or
  * it isn't ready. */
 int DisplayHolder::Open() {
-  int r = 0;
-  Display *o;
+  int opened = 0;
+  Display *display;
 
   m_opening = 1;
   if (m_kind == DisplayBase::KIND_PLAYSTATION) {
     m_display = new Display;
   }
-  o = m_display;
-  if (o) {
-    o->m_x = m_x;
-    o->m_y = m_y;
+  display = m_display;
+  if (display) {
+    display->m_x = m_x;
+    display->m_y = m_y;
+    // 16 bits a pixel
     if (!m_display->Setup(0, m_w, m_h, 16) || !m_display->m_ready) {
       if (m_display) {
         delete m_display;
         m_display = 0;
       }
     } else {
-      r = 1;
+      opened = 1;
     }
   }
   m_opening = 0;
-  return r;
+  return opened;
 }
 
 DisplayTable::DisplayTable() {
   int i;
 
-  for (i = 0; i >= 0; i--) {
+  for (i = MAX_DISPLAYS - 1; i >= 0; i--) {
     m_items[i] = 0;
   }
 }
@@ -570,14 +583,14 @@ DisplayTable::DisplayTable() {
 // Empty: GCC writes the delete flag's test
 DisplayTable::~DisplayTable() {}
 
-/* x put in the first free slot; its index, or -1. */
-int DisplayTable::Add(DisplayHolder *x) {
+/* holder put in the first free slot; its index, or -1. */
+int DisplayTable::Add(DisplayHolder *holder) {
   int i;
 
-  if (x) {
-    for (i = 0; i < 1; i++) {
+  if (holder) {
+    for (i = 0; i < MAX_DISPLAYS; i++) {
       if (!m_items[i]) {
-        m_items[i] = x;
+        m_items[i] = holder;
         return i;
       }
     }
@@ -585,13 +598,13 @@ int DisplayTable::Add(DisplayHolder *x) {
   return -1;
 }
 
-/* x's index, or -1. */
-int DisplayTable::Find(DisplayHolder *x) {
+/* holder's index, or -1. */
+int DisplayTable::Find(DisplayHolder *holder) {
   int i;
 
-  if (x) {
-    for (i = 0; i < 1; i++) {
-      if (m_items[i] == x) {
+  if (holder) {
+    for (i = 0; i < MAX_DISPLAYS; i++) {
+      if (m_items[i] == holder) {
         return i;
       }
     }
@@ -601,21 +614,21 @@ int DisplayTable::Find(DisplayHolder *x) {
 
 /* Holder i's display, or 0. */
 Display *DisplayTable::GetDisplay(int i) {
-  Display *v = 0;
+  Display *display = 0;
 
   if (!i && m_items[0]) {
-    v = m_items[0]->m_display;
+    display = m_items[0]->m_display;
   }
-  return v;
+  return display;
 }
 
 DisplayHolder *DisplayTable::Get(int i) {
-  DisplayHolder *v = 0;
+  DisplayHolder *holder = 0;
 
   if (!i) {
-    v = m_items[0];
+    holder = m_items[0];
   }
-  return v;
+  return holder;
 }
 
 /* The text's mode, brightness and colour, the camera, view matrix and display

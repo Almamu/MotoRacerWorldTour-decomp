@@ -44,14 +44,14 @@ Display::~Display() { Display::Close(); }
 /* The settings' defaults. The constants go through one variable: the
  * original loads each just before its store, in the same register. */
 void Display::Defaults() {
-  int v;
+  int value;
 
-  v = KIND_PLAYSTATION;
-  m_kind = v;
-  v = 14;
-  m_y = v;
-  v = 1;
-  m_vsyncWait = v;
+  value = KIND_PLAYSTATION;
+  m_kind = value;
+  value = 14; // lines down from the top
+  m_y = value;
+  value = 1;
+  m_vsyncWait = value;
   m_front = 0;
   m_x = 0;
   m_bg[0] = 0;
@@ -62,41 +62,42 @@ void Display::Defaults() {
   m_frameLen = 0;
   m_vsync = 0;
   m_drawTime = 0;
-  v = 2;
-  m_wait = v;
+  value = 2; // two vertical blanks a frame
+  m_wait = value;
   m_clearBg = 0;
 }
 
-/* The display set up for w by h: two drawing and two display buffers, one
- * above the other up to 256 lines high, in the same place above that
- * (interlaced, 0x15C set). */
-int Display::Setup(int a, int w, int h, int e) {
-  int r = DisplayBase::Setup(a, w, h, e);
+/* The display set up for width by height: two drawing and two display
+ * buffers, one above the other up to BUFFER_HEIGHT lines high, in the same
+ * place above that (interlaced, 0x15C set). */
+int Display::Setup(int unused, int width, int height, int depth) {
+  int ready = DisplayBase::Setup(unused, width, height, depth);
 
-  ResetGraph(3);
+  ResetGraph(3); // libgpu's mode 3: reset, the environments kept
   SetGraphDebug(0);
   SetCallbacks();
-  if (h <= 256) {
-    SetDefDrawEnv(&m_draw[0], 0, 0, w, h);
-    SetDefDrawEnv(&m_draw[1], 0, 256, w, h);
-    SetDefDispEnv(&m_disp[0], 0, 256, w, h);
-    SetDefDispEnv(&m_disp[1], 0, 0, w, h);
+  if (height <= BUFFER_HEIGHT) {
+    SetDefDrawEnv(&m_draw[0], 0, 0, width, height);
+    SetDefDrawEnv(&m_draw[1], 0, BUFFER_HEIGHT, width, height);
+    SetDefDispEnv(&m_disp[0], 0, BUFFER_HEIGHT, width, height);
+    SetDefDispEnv(&m_disp[1], 0, 0, width, height);
     m_front = 0;
   } else {
-    SetDefDrawEnv(&m_draw[0], 0, 0, w, h);
-    SetDefDrawEnv(&m_draw[1], 0, 0, w, h);
-    SetDefDispEnv(&m_disp[0], 0, 0, w, h);
-    SetDefDispEnv(&m_disp[1], 0, 0, w, h);
+    SetDefDrawEnv(&m_draw[0], 0, 0, width, height);
+    SetDefDrawEnv(&m_draw[1], 0, 0, width, height);
+    SetDefDispEnv(&m_disp[0], 0, 0, width, height);
+    SetDefDispEnv(&m_disp[1], 0, 0, width, height);
     m_front = 1;
   }
-  SetVideoMode(1);
+  SetVideoMode(MODE_PAL);
+  // the monitor's area: 256 is libgpu's full range
   m_disp[1].screen.w = 256;
   m_disp[0].screen.w = 256;
   m_disp[1].screen.h = 256;
   m_disp[0].screen.h = 256;
   ApplySettings();
-  m_ready = r;
-  return r;
+  m_ready = ready;
+  return ready;
 }
 
 /* The draw area's and the display area's origin and colour from the settings.
@@ -104,28 +105,28 @@ int Display::Setup(int a, int w, int h, int e) {
 void Display::ApplySettings() {
   u16 x = m_x;
   u16 y = m_y;
-  u8 a = m_clearBg;
-  u8 r = m_bg[0];
-  u8 gr = m_bg[1];
-  u8 b = m_bg[2];
+  u8 clear = m_clearBg;
+  u8 red = m_bg[0];
+  u8 green = m_bg[1];
+  u8 blue = m_bg[2];
 
   m_disp[1].screen.x = x;
   m_disp[0].screen.x = x;
   m_disp[1].screen.y = y;
   m_disp[0].screen.y = y;
-  m_draw[1].isbg = a;
-  m_draw[0].isbg = a;
-  m_draw[0].r0 = r;
-  m_draw[0].g0 = gr;
-  m_draw[0].b0 = b;
-  m_draw[1].r0 = r;
-  m_draw[1].g0 = gr;
-  m_draw[1].b0 = b;
+  m_draw[1].isbg = clear;
+  m_draw[0].isbg = clear;
+  m_draw[0].r0 = red;
+  m_draw[0].g0 = green;
+  m_draw[0].b0 = blue;
+  m_draw[1].r0 = red;
+  m_draw[1].g0 = green;
+  m_draw[1].b0 = blue;
 }
 
 int Display::Close() {
   ClearCallbacks();
-  ResetGraph(3);
+  ResetGraph(3); // as in Setup
   return 1;
 }
 
@@ -155,15 +156,15 @@ void Display::ClearCallbacks() {
 }
 
 int Display::BeginFrame() {
-  int r;
+  int cleared;
   int ok = OtBufferBase::SetPackets(m_packets + m_packetsSize * gDrawBuffer,
                                     m_packetsSize);
 
-  r = 0;
+  cleared = 0;
   if (ok) {
-    r = m_screens.ClearOts() != 0;
+    cleared = m_screens.ClearOts() != 0;
   }
-  return r;
+  return cleared;
 }
 
 // The base's selection, its screen returned
@@ -176,38 +177,39 @@ int Display::EndFrame() {
   return m_screens.LinkOts();
 }
 
-/* The screen cleared, or r; the line at 510 copied to 511. */
-int Display::Clear(RECT *r) {
+/* The screen cleared, or rect; VRAM's line before the last copied to the
+ * last. */
+int Display::Clear(RECT *rect) {
   int ok = 1;
 
   DrawSync(0);
-  if (!r) {
-    RECT a;
+  if (!rect) {
+    RECT area;
 
-    a.x = 0;
-    a.y = 0;
-    a.w = m_disp[0].disp.w;
-    a.h = 0x200;
-    ClearImage(&a, 0, 0, 0);
-    a.x = 0;
-    a.y = 0x1FE;
-    a.w = m_disp[0].disp.w;
-    a.h = 1;
-    MoveImage(&a, 0, 0x1FF);
+    area.x = 0;
+    area.y = 0;
+    area.w = m_disp[0].disp.w;
+    area.h = VRAM_HEIGHT;
+    ClearImage(&area, 0, 0, 0);
+    area.x = 0;
+    area.y = VRAM_HEIGHT - 2;
+    area.w = m_disp[0].disp.w;
+    area.h = 1;
+    MoveImage(&area, 0, VRAM_HEIGHT - 1);
   } else {
-    ClearImage(r, 0, 0, 0);
+    ClearImage(rect, 0, 0, 0);
   }
   DrawSync(0);
   return ok;
 }
 
-int Display::AllocPackets(int n) {
-  if (m_minPacketsSize < n) {
-    u8 *p = (u8 *)malloc(n * 2);
+int Display::AllocPackets(int size) {
+  if (m_minPacketsSize < size) {
+    u8 *buffer = (u8 *)malloc(size * 2); // both frames'
 
-    if (p) {
-      m_packets = p;
-      m_packetsSize = n;
+    if (buffer) {
+      m_packets = buffer;
+      m_packetsSize = size;
     }
   }
   m_peak = 0;
@@ -224,9 +226,9 @@ int Display::FreePackets() {
   return 1;
 }
 
-void Display::SetVSyncHook(VSyncHook cb, int arg) {
+void Display::SetVSyncHook(VSyncHook hook, int arg) {
   EnterCriticalSection();
-  gVSyncHook = cb;
+  gVSyncHook = hook;
   gVSyncHookArg = arg;
   ExitCriticalSection();
 }
@@ -236,36 +238,37 @@ void Display::SetVSyncHook(VSyncHook cb, int arg) {
  * size and draws the ordering table; the buffers swapped. */
 int Display::Flip() {
   int ok;
-  int n;
-  OtBuffer *o;
+  int lines;
+  OtBuffer *ot;
 
   DrawSync(0);
   ok = 1;
   if (m_vsyncWait) {
-    n = m_wait == ok ? 0 : m_wait;
+    lines = m_wait == ok ? 0 : m_wait;
   } else {
-    n = 0;
+    lines = 0;
   }
-  n = VSync(n);
-  m_vsync = n;
-  m_frameLen = m_wait * 312;
-  if (m_frameLen < n) {
-    m_frameLen = (n + 311) / 312 * 312;
+  lines = VSync(lines); // the horizontal blanks since the last
+  m_vsync = lines;
+  m_frameLen = m_wait * LINES_PER_FRAME;
+  if (m_frameLen < lines) {
+    m_frameLen =
+        (lines + LINES_PER_FRAME - 1) / LINES_PER_FRAME * LINES_PER_FRAME;
   }
   m_drawTime = gDrawTime;
   PutDrawEnv(&m_draw[gDrawBuffer]);
   PutDispEnv(&m_disp[gDrawBuffer]);
-  o = m_screens.m_ots;
+  ot = m_screens.m_ots;
   if (m_hook) {
     ok = m_hook(m_hookArg);
   }
-  if (ok && o) {
-    int t = gPacketNext - gPacketStart;
+  if (ok && ot) {
+    int used = gPacketNext - gPacketStart;
 
-    if (m_peak < t) {
-      m_peak = t;
+    if (m_peak < used) {
+      m_peak = used;
     }
-    DrawOTag(o->Last());
+    DrawOTag(ot->Last());
   }
   gDrawBuffer ^= 1;
   return 1;
@@ -275,24 +278,24 @@ void Display::DrawAreas() {
   int i;
 
   for (i = 0; i < m_screens.m_n; i++) {
-    Screen *e = m_screens.Get(i);
+    Screen *screen = m_screens.Get(i);
 
-    if (e->m_used) {
-      Display *y = gDisplay;
+    if (screen->m_used) {
+      Display *display = gDisplay;
 
-      y->SelectScreen(i);
+      display->SelectScreen(i);
       {
-        int a0 = e->x, a1 = e->y, a2 = e->w, a3 = e->h;
+        int x = screen->x, y = screen->y, width = screen->w, height = screen->h;
 
-        DrawArea(a0, a1, a2, a3);
+        DrawArea(x, y, width, height);
       }
     }
   }
 }
 
-// Entry z of ordering table ot. Through an inline, z is computed before it's
-// scaled (written out, GCC folds the -1 into the address)
-static inline u_long *OtEntry(u_long *ot, int z) { return ot + z; }
+// Entry index of ordering table ot. Through an inline, index is computed
+// before it's scaled (written out, GCC folds the -1 into the address)
+static inline u_long *OtEntry(u_long *ot, int index) { return ot + index; }
 
 /* The drawing area set: its corners (in the buffer drawn to, unless 0x15C is
  * set) as two packets at the ordering table's end. */
@@ -300,46 +303,52 @@ static inline u_long *OtEntry(u_long *ot, int z) { return ot + z; }
 // ordering table entry or the last. gPacketNext is stepped to the second
 // before its word is written: the link then reads gPacketNext again, as the
 // original's does.
-void Display::DrawArea(int x, int y, int w, int h) {
-  int buf = gDrawBuffer;
-  int x1 = x + w - 1;
-  int y1 = y + h - 1;
-  u_long *p;
+void Display::DrawArea(int x, int y, int width, int height) {
+  int buffer = gDrawBuffer;
+  int right = x + width - 1;
+  int bottom = y + height - 1;
+  u_long *packet;
 
   if (!m_front) {
-    u_long tag = 0x01000000;
-    p = (u_long *)gPacketNext;
-    p[0] = tag;
-    p[1] = GPU_DRAW_AREA_TOP_LEFT << GPU_CODE_SHIFT |
-           (((y + (buf << 8)) & 0x3FF) << 10) | (x & 0x3FF);
+    u_long tag = 1 << GPU_TAG_LEN_SHIFT;
+    packet = (u_long *)gPacketNext;
+    packet[0] = tag;
+    packet[1] = GPU_DRAW_AREA_TOP_LEFT << GPU_CODE_SHIFT |
+                (((y + buffer * BUFFER_HEIGHT) & GPU_AREA_COORD_MASK)
+                 << GPU_AREA_Y_SHIFT) |
+                (x & GPU_AREA_COORD_MASK);
     ADD_PRIM(OtEntry(gOt, gOtBuffer->m_len + gOtBuffer->m_margin - 1),
              gPacketNext);
-    u_long *q1 = (u_long *)gPacketNext;
-    q1[2] = tag;
-    q1 += 2;
-    gPacketNext = (u8 *)q1;
-    q1[1] = GPU_DRAW_AREA_BOTTOM_RIGHT << GPU_CODE_SHIFT |
-            (((y1 + (buf << 8)) & 0x3FF) << 10) | (x1 & 0x3FF);
+    u_long *corner = (u_long *)gPacketNext;
+    corner[2] = tag;
+    corner += 2;
+    gPacketNext = (u8 *)corner;
+    corner[1] = GPU_DRAW_AREA_BOTTOM_RIGHT << GPU_CODE_SHIFT |
+                (((bottom + buffer * BUFFER_HEIGHT) & GPU_AREA_COORD_MASK)
+                 << GPU_AREA_Y_SHIFT) |
+                (right & GPU_AREA_COORD_MASK);
     ADD_PRIM(OtEntry(gOt, gOtBuffer->m_len + gOtBuffer->m_margin - 1),
              gPacketNext);
-    gPacketNext += 8;
+    gPacketNext += 2 * sizeof(u_long);
   } else {
-    u_long tag2 = 0x01000000;
-    p = (u_long *)gPacketNext;
-    p[0] = tag2;
-    p[1] = GPU_DRAW_AREA_TOP_LEFT << GPU_CODE_SHIFT | ((y & 0x3FF) << 10) |
-           (x & 0x3FF);
+    u_long tag2 = 1 << GPU_TAG_LEN_SHIFT;
+    packet = (u_long *)gPacketNext;
+    packet[0] = tag2;
+    packet[1] = GPU_DRAW_AREA_TOP_LEFT << GPU_CODE_SHIFT |
+                ((y & GPU_AREA_COORD_MASK) << GPU_AREA_Y_SHIFT) |
+                (x & GPU_AREA_COORD_MASK);
     ADD_PRIM(OtEntry(gOt, gOtBuffer->m_len + gOtBuffer->m_margin - 1),
              gPacketNext);
-    u_long *q2 = (u_long *)gPacketNext;
-    q2[2] = tag2;
-    q2 += 2;
-    gPacketNext = (u8 *)q2;
-    q2[1] = GPU_DRAW_AREA_BOTTOM_RIGHT << GPU_CODE_SHIFT |
-            ((y1 & 0x3FF) << 10) | (x1 & 0x3FF);
+    u_long *corner2 = (u_long *)gPacketNext;
+    corner2[2] = tag2;
+    corner2 += 2;
+    gPacketNext = (u8 *)corner2;
+    corner2[1] = GPU_DRAW_AREA_BOTTOM_RIGHT << GPU_CODE_SHIFT |
+                 ((bottom & GPU_AREA_COORD_MASK) << GPU_AREA_Y_SHIFT) |
+                 (right & GPU_AREA_COORD_MASK);
     ADD_PRIM(OtEntry(gOt, gOtBuffer->m_len + gOtBuffer->m_margin - 1),
              gPacketNext);
-    gPacketNext += 8;
+    gPacketNext += 2 * sizeof(u_long);
   }
 }
 
