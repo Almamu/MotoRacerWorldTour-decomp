@@ -296,6 +296,16 @@ struct CModuleMr3 : CModuleKeep {
   // A player's row of screens (ScreenList): its panel's, feed's, HUD's, an
   // unused one's and its view's, from the row's first (Attach)
   enum { ROW_PANEL, ROW_FEED = 2, ROW_HUD, ROW_UNUSED = 6, ROW_VIEW };
+  // A bike's detail in a view (BikeDraw's, RaceEntry::m_lod; racedraw.cpp
+  // picks it by its distance): its model alone far off, its animation near
+  // (DETAIL_NEAR with Mr3BikeModels' selection 1, DETAIL_NEAREST with 0)
+  enum {
+    DETAIL_FARTHEST,
+    DETAIL_FAR,
+    DETAIL_NEAR,
+    DETAIL_NEAREST,
+    DETAIL_HIDDEN // out of the view
+  };
   // The players' cameras' modes (m_camMode; CModuleMr3::CameraUpdate)
 
   enum {
@@ -705,8 +715,8 @@ struct CModuleMr3 : CModuleKeep {
   int RaceEntryStep(RaceEntry *b);
   // (eye: the view's camera; prev: the camera of the view that drew it
   // before, its pose then kept)
-  void BikeDraw(int x, RaceEntry *b, Camera *eye, Camera *prev, int mode,
-                int draw);
+  void BikeDraw(int index, RaceEntry *entry, Camera *eye, Camera *prev,
+                int detail, int draw);
   // The race script's variables' and sequences' names (raceclock.cpp's data,
   // in this order; declared unsized, so none is taken for small data)
   static char s_finalPositionName[], s_pointsRankingName[],

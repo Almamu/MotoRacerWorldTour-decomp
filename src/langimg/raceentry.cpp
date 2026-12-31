@@ -374,7 +374,7 @@ void Race::MakeBikes() {
   int i;
 
   m_humanCount = 0;
-  m_kind3Count = 0;
+  m_ghostCount = 0;
   m_aiCount = 0;
   for (i = 0; i < RACE_MAX_PLAYERS; i++) {
     m_humanEntries[i] = -1;
@@ -384,7 +384,7 @@ void Race::MakeBikes() {
     s8 none = -1;
     s8 *ghostEntry;
 
-    for (i = 0, ghostEntry = m_kind3Entries; i >= 0; i--) {
+    for (i = 0, ghostEntry = m_ghostEntries; i >= 0; i--) {
       *ghostEntry-- = none;
     }
   }
@@ -406,9 +406,9 @@ void Race::MakeBikes() {
           entry->SetTeam(RaceEntry::TEAM_PLAYER + m_humanCount);
           m_humanCount++;
         } else if (kind == RaceEntry::KIND_GHOST) {
-          m_kind3Entries[m_kind3Count] = i;
-          entry->SetTeam(m_kind3Count + RaceEntry::TEAM_GHOST);
-          m_kind3Count++;
+          m_ghostEntries[m_ghostCount] = i;
+          entry->SetTeam(m_ghostCount + RaceEntry::TEAM_GHOST);
+          m_ghostCount++;
         } else if (kind == RaceEntry::KIND_AI) {
           m_aiEntries[m_aiCount] = i;
           entry->SetTeam(m_aiCount + RaceEntry::TEAM_AI);

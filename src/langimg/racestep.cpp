@@ -68,7 +68,7 @@ void CModuleMr3::LapRestart(int index, RaceEntry *entry) {
     ShowGhost();
     s_ghostReplay.Rewind();
     s_recordingPath.Clear();
-    ghost = m_race->EntryAt(m_race->m_kind3Entries[0]);
+    ghost = m_race->EntryAt(m_race->m_ghostEntries[0]);
     entry->m_toLine = 0;
     entry->m_pointsRun = 0;
     ghost->m_toLine = 0;
