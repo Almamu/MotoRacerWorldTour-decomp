@@ -23,6 +23,7 @@ struct ArchiveEntry {
 struct Archive {
   enum { FLAG_SORTED = 8 };           // m_flags: the entries sorted by hash
   enum { ENTRY_SIZE_DEFAULT = 0x30 }; // when m_entrySize is 0
+  enum { HEADER_SIZE = 0x10 };        // before m_entries
 
   u32 m_count;
   u16 m_flags;       // FLAG_*
@@ -37,10 +38,10 @@ struct Archive {
   // The entry with this name (any case), by its hash
   ArchiveEntry *FindEntry(const char *name);
   // An entry read into buf (allocated if none is given), read again once if
-  // its CRC is wrong; its size to *out
-  void *LoadEntryData(ArchiveEntry *e, void *buf, int *out);
+  // its CRC is wrong; its size to *size
+  void *LoadEntryData(ArchiveEntry *entry, void *buf, int *size);
   // The same, by name
-  void *LoadEntry(const char *name, void *buf, int *out);
+  void *LoadEntry(const char *name, void *buf, int *size);
 
   // Read as an array of unknown size, used as [0] (its address taken apart)
   static Archive *s_main[]; // MR3.DAT
@@ -61,6 +62,20 @@ extern const char gCdRootPath[]; // "\\"
 class Cd {
 public:
   enum { READ_DATA, READ_ARCHIVE = 2 }; // ReadSectors' mode
+  enum {
+    SECTOR_SIZE = 0x800,
+    SECTOR_SHIFT = 11,    // a size's sectors: (size + SECTOR_SIZE - 1) >> it
+    SECTOR_WORDS = 0x200, // a sector's bytes, as CdGetSector's words
+    VOLUME_SECTOR = 16,   // ISO 9660's first volume descriptor
+    VOLUME_SECTORS = 2,   // what ReadVolume reads from it
+    // A directory record's: its name's length, and its size before the name
+    RECORD_NAME_LENGTH = 0x20,
+    RECORD_HEADER_SIZE = 0x21,
+    FIND_TRIES = 2,     // FindFile's
+    SECTOR_RETRIES = 2, // ReadSectors' reads again after an error
+    READ_TRIES = 20,    // ReadRawRetry's
+    RESTART_TRIES = 10  // the last tries, each after the drive's restart
+  };
 
   // Read as arrays of unknown size, used as [0] (their addresses taken apart)
   static int s_reading[];           // a CD read is going on
@@ -68,7 +83,7 @@ public:
 
   // The CD started: CdInit, then lib/cdaudio's CdDaStart and CdDaReadToc, and
   // ReadVolume; -1 if one fails
-  static int Start(int a);
+  static int Start(int errorCallback);
   static void ReadingBegin(void);
   static void ReadingEnd(void);
   // name looked for on the CD, twice
@@ -84,20 +99,20 @@ public:
   // The volume descriptor read and kept; the path reset to the root's
   static int ReadVolume(void);
   static int ShellOpen(void); // the drive's shell is open
-  // n sectors read from pos at double speed; 0 on a disk error
-  static int ReadRaw(int pos, u32 *buf, int n);
-  // The same, tried 20 times: the drive started again when its shell was
-  // opened, and for the last ten tries
-  static int ReadRawRetry(int pos, u32 *buf, int n);
+  // sectorCount sectors read from sector at double speed; 0 on a disk error
+  static int ReadRaw(int sector, u32 *buf, int sectorCount);
+  // The same, tried READ_TRIES times: the drive started again when its shell
+  // was opened, and for the last RESTART_TRIES tries
+  static int ReadRawRetry(int sector, u32 *buf, int sectorCount);
 
   // The game's wrappers of lib/cdaudio's player (chunk_72d):
-  // count tracks of a list played (mode: 0x100 to loop them); 1
+  // count tracks of a list played (mode: CDDA_*, cdaudio.h); 1
   static int MusicPlay(int *tracks, int count, int mode);
   // Stops playing, waiting for the drive if wait; 1 when it was playing
   static int MusicStop(int wait);
   // Called with 2 before each play or stop: returns 1, the argument unread
   // (the game's version does nothing)
-  static int MusicPrepare(int a);
+  static int MusicPrepare(int unused);
   // The player's states run, once a frame
   static void MusicUpdate(void);
 };
@@ -105,7 +120,7 @@ public:
 // LZSS data unpacked (from after its header: LZSS_MAGIC, the unpacked size)
 enum { LZSS_MAGIC = 0x53535A4C }; // "LZSS"
 void LzssDecompress(u8 *src, u8 *dst);
-// n bytes copied backwards (the packed data moved up to unpack in place)
-void MemCopyBack(u8 *d, u8 *s, int n);
+// count bytes copied backwards (the packed data moved up to unpack in place)
+void MemCopyBack(u8 *dst, u8 *src, int count);
 
 #endif

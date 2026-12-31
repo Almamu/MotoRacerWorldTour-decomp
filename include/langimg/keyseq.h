@@ -7,16 +7,21 @@
 #include "common.h"
 
 struct KeySeq {
-  int m_pos;     // how many keys matched
-  int m_held;    // the key matched is still held
-  int m_time;    // frames since the last key matched (reset after 60)
-  int m_value;   // what it gives when completed
-  u16 m_keys[8]; // its keys, 0 at the end
+  enum {
+    MAX_KEYS = 8,    // m_keys' size
+    KEY_TIMEOUT = 60 // the frames before a sequence started over
+  };
 
-  // Feeds key to n sequences from s; the longest one completed's value, or -1
-  // (the last argument is unused). Static: the sequences are its second
+  int m_pos;            // how many keys matched
+  int m_held;           // the key matched is still held
+  int m_time;           // frames since the last key matched (to KEY_TIMEOUT)
+  int m_value;          // what it gives when completed
+  u16 m_keys[MAX_KEYS]; // its keys, 0 at the end
+
+  // Feeds key to count sequences from seqs; the longest one completed's value,
+  // or -1 (the last argument is unused). Static: the sequences are its second
   // argument, $a1
-  static int Feed(int key, KeySeq *s, int n, int unused);
+  static int Feed(int key, KeySeq *seqs, int count, int unused);
 };
 
 extern KeySeq gCheatSeqs[11]; // the cheats' sequences (menupages.cpp's)

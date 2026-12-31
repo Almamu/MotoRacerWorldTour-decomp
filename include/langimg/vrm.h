@@ -74,8 +74,12 @@ struct Vrm {
   // list, s_tableHashes (SDF root 14), or 0 where the bank has none. FillTable
   // fills the first 163 of 292; the fonts are 16-20. Its users read an entry
   // as the type it is, so it's declared untyped.
+  enum {
+    TABLE_SIZE = 292,  // s_table's entries
+    TABLE_HASHES = 163 // the ones FillTable fills (s_tableHashes')
+  };
   static void *s_table[];
-  static int *s_tableHashes; // the hashes of s_table's chunks (163)
+  static int *s_tableHashes; // the hashes of s_table's chunks (TABLE_HASHES)
   // The chunks found by their hashes (s_tableHashes) into s_table, 0 for those
   // not in the bank
   static void FillTable(void);

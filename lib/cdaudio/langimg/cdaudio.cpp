@@ -183,14 +183,14 @@ int CdDaPlay(int *tracks, int count, int mode) {
   gCdDaTracks = tracks;
   gCdDaTrackCount = count;
   gCdDaTrack = 0;
-  gCdDaLoop = mode & 0xFF;
+  gCdDaLoop = mode & CDDA_LOOP_MASK;
   EnterCriticalSection();
   CdReadyCallback(CdDaReady);
   gCdDaFadeStep = 0;
   gCdDaFadeVolume = gCdDaVolume << 16;
   printf("Play DA\n");
   gCdDaEndedFlag = 0;
-  if (mode & 0x100) {
+  if (mode & CDDA_FADE) {
     if (gCdDaState == 11) {
       gCdDaState = 10;
     } else {
