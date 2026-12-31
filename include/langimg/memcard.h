@@ -164,7 +164,7 @@ extern volatile int gCardSwCounts[];
 extern int gCardHwEvError[];
 extern u32 gCardSum[];
 extern int gCardSwEvError[];
-extern int D_800D60BC[]; // set (to 30) as a card is read, never read
+extern int gCardInfoWait[]; // set (to 30) as a card is read, never read
 extern volatile int gCardHwResult[];
 extern volatile int gCardHwCounts[];
 extern char *gCardPrefix[]; // the game's files' prefix

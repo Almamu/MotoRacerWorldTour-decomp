@@ -6,10 +6,10 @@
 #include "langimg/strutil.h"
 #include "langimg/vrm.h"
 
-/* func_800A22F8, a file of its own (-G8 between two -G0 files), and MemFill
+/* StartPhaseSet, a file of its own (-G8 between two -G0 files), and MemFill
  * (docs/source_files.md; docs/matching/issue-73-langimg-chunk72.md) */
 
-void func_800A22F8(int a) { D_800C9F34 = a; }
+void StartPhaseSet(int a) { gStartPhase = a; }
 
 /* n bytes of d set to c, by words where it can. */
 void MemFill(void *dst, u32 c, int n) {

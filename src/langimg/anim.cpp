@@ -3225,7 +3225,7 @@ void AnimList::Draw(Camera *e) {
   }
 }
 
-static inline void func_80092824_pack(PoseAngles *p, SVECTOR *v) {
+static inline void AnglesFromVec(PoseAngles *p, SVECTOR *v) {
   p->m_x = v->vx >> 2;
   p->m_y = v->vy >> 2;
   p->m_z = v->vz >> 2;
@@ -3249,7 +3249,7 @@ void PoseInitDefaults(void) {
     SVECTOR v;
 
     SVecZero(&v);
-    func_80092824_pack(&gPoseDefaultAngles, &v);
+    AnglesFromVec(&gPoseDefaultAngles, &v);
   }
 }
 

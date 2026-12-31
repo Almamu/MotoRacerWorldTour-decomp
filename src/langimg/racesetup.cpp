@@ -389,9 +389,9 @@ int CModuleMr3::Start(int *args) {
   gCobjetAnims = m_anims;
   gFarScaledObjects = m_objects;
   gModels = m_models;
-  D_800CBE90 = m_7C;
+  gLevelRoot3 = m_7C;
   m_startCount = 0;
-  D_800CBE94 = m_80;
+  gLevelRoot4 = m_80;
   CModuleKeep::Start(args);
   m_race->m_laps = c->m_laps;
   r = SetupRace(c);

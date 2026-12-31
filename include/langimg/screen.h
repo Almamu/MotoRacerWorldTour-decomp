@@ -49,8 +49,8 @@ struct Screen {
   int m_depthScale;             // 0x10C, the ordering table's entries per depth
 
   // The constructor and destructor are inline (the list's new and delete
-  // inline them): its lens set up first (chunk_60's LensSetup), then Init;
-  // Delete when it's deleted
+  // inline them): its lens set up first (CameraLens::Setup, chunk_60's), then
+  // Init; Delete when it's deleted
   Screen() {
     CameraLens *l = &m_lens;
 
@@ -63,7 +63,7 @@ struct Screen {
     l->m_height = 0x100;
     l->m_fov = l->m_baseFov = 0x2AA;
     l->m_aspectScale = 0x1000;
-    LensSetup(l);
+    l->Setup();
     Init();
   }
   ~Screen() { Delete(); }

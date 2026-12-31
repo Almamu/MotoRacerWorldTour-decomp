@@ -307,4 +307,4 @@ void CdMusicUpdate(void) { CdDaUpdate(); }
  * code): its uninitialized globals in .bss (0x800D6000; docs/data_map.md,
  * ".bss"). */
 CdReadHook *gCdReadHook[1]; // called on what CdReadSectors read
-int D_800D6004;             // nothing reads it
+int gUnreadCdWord;             // nothing reads it

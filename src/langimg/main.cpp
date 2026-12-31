@@ -120,7 +120,7 @@ int main(void) {
   i = 0;
   GameInit();
   GameSetup();
-  func_800A1B4C();
+  GameStartHook();
   gDisplay = gDisplayTable.GetDisplay(0);
   for (;;) {
     // ModuleRunner::Frame, called with a frame count too (in $a1, unused):
@@ -617,4 +617,4 @@ char gMenuIntFormat[] = "%d";
  * game modules' start functions set from their module (m_7C, m_80: chunk_24,
  * 27, 28, 37b) and nothing reads. Between the VRAM bank's file and the menus'
  * file; main's file is the guess. */
-int D_800CBE90, D_800CBE94;
+int gLevelRoot3, gLevelRoot4;

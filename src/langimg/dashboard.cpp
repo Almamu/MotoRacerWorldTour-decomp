@@ -1933,5 +1933,5 @@ short gProgressGauge[4];    // x, x, y, y
 HudLayoutList *gHudLayouts; // an SDF variable
 Font *gRaceFont0[4];        // the fonts
 MapMarker gMapMarkers[5];
-int D_800CBDB8;
-int D_800CBDBC;
+int gLevelRoot21;
+int gUnreadDashboardWord;

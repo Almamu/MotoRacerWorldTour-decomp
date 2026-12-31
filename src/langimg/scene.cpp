@@ -2461,7 +2461,7 @@ void Scene::Press(WidgetList *e) {
   } else {
     cur = m_page;
   }
-  func_800A22F8(2);
+  StartPhaseSet(2);
   if (!e || !e->m_count) {
     return;
   }

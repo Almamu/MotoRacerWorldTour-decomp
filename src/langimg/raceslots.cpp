@@ -107,7 +107,7 @@ char *Mr3LevelFileName(int i, int x, int f) {
   return gMr3LevelFileName;
 }
 
-extern int D_800CBDB8, gMr3BufferSizes;
+extern int gLevelRoot21, gMr3BufferSizes;
 struct HudUnits;
 extern HudUnits *gHudUnits; // racepanel.cpp's
 void OnTexturesLoaded(void);
@@ -194,7 +194,7 @@ int RaceSlots::Load() {
         &gSkidMarks,        &gSceneSounds,     &gVrmTableHashes,
         &a->m_race,         &a->m_trackCams,   &a->m_trackCam,
         &a->m_drawCount,    &gRacePanel,       &gHudUnits,
-        &D_800CBDB8,        &gHudLayouts,      &gRaceGap,
+        &gLevelRoot21,        &gHudLayouts,      &gRaceGap,
         &gTrickMsg,         &a->m_bumps,       &a->m_steps,
         &a->m_backdrop,     &a->m_track,       &a->m_textIds,
         &a->m_traffic,      &a->m_aiTunings,   &a->m_motors,

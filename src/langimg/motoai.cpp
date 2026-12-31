@@ -94,6 +94,9 @@ static inline void RotationNoTrans(Matrix *m, SVECTOR *a, int x, int y, int z) {
   m->t[0] = 0;
 }
 
+// File-static, as SlopeAngle and WithBarAngle: MotoAi's vtable is this file's,
+// and GCC 2.91 writes an inline method of it out of line here (a copy the
+// original doesn't have)
 static inline void RotFromAngles(MotoAi *o) {
   Matrix m1;
   Matrix m2;

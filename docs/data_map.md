@@ -400,7 +400,7 @@ chunk_65 (the VRAM bank's entries, 0x800CBE80-0x800CBE90), chunk_69 (the menus' 
 declares first, the users counts, `gSfxMotoSounds`, then `gSfxRaceSelectedBike`, declared
 in bikesound.h after them: the race's bike, which picks the bikes' sounds),
 chunk_71 (0x800CBF18-0x800CBF24: `gSndPreviewVolume`, a short, then a word
-nothing reads, `D_800CBF1C`, then `gCardPagesDisplay`), the HUD's file (`hud.cpp`, the old
+nothing reads, `gUnreadCardPagesWord`, then `gCardPagesDisplay`), the HUD's file (`hud.cpp`, the old
 chunk_44c and chunk_45 up to its static initializer and finalizer, GCC's:
 0x800CB478-0x800CB5D0, `gHudVisibleList`, `gHudTextObjects` on 8, the sprites' sentry
 `__sngHudSprites`, `gHudSprites` on 8, the texts' sentry `__sngHudTextObjects`),
@@ -466,7 +466,7 @@ The rest (the last disassembled runs, once every file was cut):
   the gauge's ends (four shorts on 8), the HUD's layouts
   `gHudLayouts`, on 8 the four fonts (`gRaceFont0`, a table of four, which
   racepanel.h declares: the word before is its alignment), the five map markers (`gMapMarkers`, 16 bytes each),
-  `D_800CBDB8` and a word nothing reads, `D_800CBDBC`. `D_800CBDB8` is read
+  `gLevelRoot21` and a word nothing reads, `gUnreadDashboardWord`. `gLevelRoot21` is read
   only by chunk_29, whose race script binds it next to `gHudLayouts` and the
   race panel's globals, so it is put with them in this file rather than in
   chunk_58's (a guess; the unread word after it could be either file's).
@@ -477,7 +477,7 @@ The rest (the last disassembled runs, once every file was cut):
   one object (it would be on 8), and nothing tells which of the two files
   had them; chunk_65 defines them before `gVrmChunks` (vrm.h declares them
   first), next to `D_800CBE8C`, its other unread word.
-- **`D_800CBE90`, `D_800CBE94`** (0x800CBE90-0x800CBE98): two words the
+- **`gLevelRoot3`, `gLevelRoot4`** (0x800CBE90-0x800CBE98): two words the
   game modules' start functions set from their module's `m_7C` and `m_80`
   (chunk_24, 27, 28, 37b) and nothing reads, between the VRAM bank's file
   and the menus'. The files between are chunk_65's, chunk_67's (the
@@ -485,7 +485,7 @@ The rest (the last disassembled runs, once every file was cut):
   word chunk_27 reads, defines them (a guess).
 - **0x800CBF24-0x800CC030**: 0x10C bytes nothing reads, after chunk_71's
   run. The loading screen's file (chunk_72) defines a 0x108-byte array on 8
-  (`D_800CBF28`) before `gVrmTable`: its `.sbss` is aligned to 8, so the
+  (`gUnreadLoadingWords`) before `gVrmTable`: its `.sbss` is aligned to 8, so the
   word at 0x800CBF24 is that alignment, as at chunk_07c's start, and the
   array ends exactly at `gVrmTable`. Given to chunk_71 (the data loader)
   instead, the word would have to be a variable of its own; that is the
@@ -514,7 +514,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   | chunk_44's `Rumble::Init` to `Rumble::Update` | `MotorConfig::ApplySetup` before is either; the HUD after (`HudItem::MoveTo` on) |
   | chunk_52's `Display::ApplySettings` to `Display::DrawArea` | `GteSetViewMatrix` to `Model::DrawSprite` (it reads chunk_51's `gViewMatrix` in one `la`) |
   | chunk_71's `MemCopyBack` to the end, chunk_72's start to its static initializer | chunk_71 up to `DbLoad`; chunk_72's `LoadingSpinnerDraw`, `GameInit`, `VrmTableFill` |
-  | chunk_72's `CdReadingBegin` to `CdMusicUpdate`, and `MemFill` | `func_800A22F8` (`$gp`: `D_800C9F34`) |
+  | chunk_72's `CdReadingBegin` to `CdMusicUpdate`, and `MemFill` | `StartPhaseSet` (`$gp`: `gStartPhase`) |
   | chunk_72b, 72c, 73, 74: all | chunk_74's SDF functions are either, but their `"SDF0"` is `.sdata` (0x800C9F38) |
 
   and the `.data` run and the `.bss` follow those runs in link order, each
@@ -535,13 +535,13 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   `-G8` tail is chunk_52a), chunk_71b (the game state: chunk_71's tail and
   chunk_72's head, one source; it matches with both chunks' flags,
   `-fno-cse-follow-jumps -fmove-all-movables`), chunk_72d (the CD reader
-  and the archive; `func_800A22F8` and `MemFill` are chunk_72e, `-G8`, as
-  `func_800A22F8` uses `$gp`), chunk_72b/72c/73 (the memory card: one file,
+  and the archive; `StartPhaseSet` and `MemFill` are chunk_72e, `-G8`, as
+  `StartPhaseSet` uses `$gp`), chunk_72b/72c/73 (the memory card: one file,
   three objects for their flags, the data defined by chunk_73), chunk_74b
   (the timer, to its static initializer `_GLOBAL_.I.__5Timer`) and chunk_74c (the
   strings, CRC-32 and the rest after it; chunk_74's SDF reader, with
   `"SDF0"` in `.sdata`, stays chunk_74). `gRumbleBssPad` (the rumble's)
-  and `D_800D6004` (the CD reader's) only pad their file's `.bss` to 8 and
+  and `gUnreadCdWord` (the CD reader's) only pad their file's `.bss` to 8 and
   stay placeholders ("Alignment", above).
 - **The game state is large.** `gGameState` (0x800D4898) is one struct of
   0x1744 bytes (gamestate.h), over `SBSS_MAX`: the "4-byte words many chunks

@@ -140,8 +140,8 @@ struct CModuleKeep : CModule {
   struct CanimTable *m_anims;  // gCobjetAnims's (canim.h)
   CobjetList *m_objects;       // its objects (gFarScaledObjects while it runs)
   struct ModelTable *m_models; // gModels' (cobjet.h)
-  int m_7C;                    // D_800CBE90's
-  int m_80;                    // D_800CBE94's
+  int m_7C;                    // gLevelRoot3's
+  int m_80;                    // gLevelRoot4's
 
   // Each but Create and Start first puts its five globals back
   int Create(int *args); // they're cleared, then CModule::Create
@@ -360,7 +360,7 @@ struct CModuleMenu : CModuleKeep {
 
 // The two globals CModuleKeep keeps copies of (m_7C, m_80) with no other user
 // known (chunk_68b defines them)
-extern int D_800CBE90, D_800CBE94;
+extern int gLevelRoot3, gLevelRoot4;
 
 // The game menu's own (chunk_24): the entries of its scene's pages, found by
 // name and given texts (CModuleGameMenu::SetTextNamed to

@@ -33,6 +33,9 @@ struct CameraLens {
   int m_yScaleSq;    // m_yScale squared (>> 16)
 
   void Update(); // the m_cur ones and the derived values (chunk_65)
+  // Update's code, chunk_60's copy: a new screen's lens set up (Screen's
+  // constructor)
+  void Setup();
 };
 
 // The camera (0x194 bytes; chunk_51's Camera::Camera). The view matrices are
@@ -119,8 +122,6 @@ extern Camera *gCamera; // the camera in use
 // CModuleMr3::UseCamera; chunk_51)
 extern Matrix *gViewMatrix;
 
-// CameraLens::Update's code, chunk_60's: a new screen's lens set up (chunk_59)
-void LensSetup(CameraLens *p);
 // chunk_52a's: the GTE's matrix, the view's (gViewMatrix) or m's through it (m
 // 0: the view's), the translation scaled (1.0 is 0x100000)
 void GteSetViewMatrix(Matrix *m, int scale);

@@ -698,7 +698,7 @@ int CardUpdate(int n, int *out) {
   case CardSlot::STATE_IDLE:
     if (gCardPollFrames[0] > 10) {
       gCardPollFrames[0] = 0;
-      D_800D60BC[0] = 30;
+      gCardInfoWait[0] = 30;
       CardSwReset();
       _card_info(gCardNames[n]);
     } else {
@@ -804,7 +804,7 @@ volatile int gCardSwCounts[4];
 int gCardHwEvError[1];
 u32 gCardSum[1];
 int gCardSwEvError[1];
-int D_800D60BC[1];
+int gCardInfoWait[1];
 volatile int gCardHwResult[2];
 volatile int gCardHwCounts[4];
 char *gCardPrefix[2];

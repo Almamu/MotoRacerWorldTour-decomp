@@ -10,12 +10,14 @@
 extern int gSpinnerSize;       // 0 to 5, back and forth
 extern int gSpinnerStep;       // +1 or -1
 extern char gDefaultPicture[]; // shown when a picture can't be loaded
-extern int D_800C9F34;         // set by func_800A22F8; nothing reads it
+// 1 at the start, 2 once a scene's key is pressed (Scene::Press, through
+// StartPhaseSet); nothing reads it
+extern int gStartPhase;
 
 // chunk_72's .sbss: 0x108 bytes nothing reads, then gVrmTable. Declared here in
 // that order: the C++ front end writes a global without an initializer in the
 // order its name is first declared (docs/data_map.md, "Findings").
-extern int D_800CBF28[66];
+extern int gUnreadLoadingWords[66];
 // The VRAM bank's chunks the game uses, by index (docs/formats/vrm.md): each
 // one's descriptor in the bank (vrm.h's gVrmData: a texture's BLKS words, a
 // font's FNTS header, a palette's DPAL), found by the hashes of the level's
@@ -35,12 +37,12 @@ int CdStart(int a);
 void LoadingSpinnerDraw(void);
 // A picture (name, else gDefaultPicture) shown full screen
 void ShowPicture(int x, const char *name);
-// Empty (the main loop calls it)
-void func_800A1B4C(void);
+// Empty: main calls it after GameInit and GameSetup, before its loop
+void GameStartHook(void);
 // The VRAM bank's chunks found by their ids (chunk_72's gVrmTableHashes) into
 // gVrmTable, 0 for those not in the bank
 void VrmTableFill(void);
-// D_800C9F34 set (chunk_72e; the scene's Scene::Press sets 2)
-void func_800A22F8(int a);
+// gStartPhase set (chunk_72e; the scene's Scene::Press sets 2)
+void StartPhaseSet(int a);
 
 #endif

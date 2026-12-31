@@ -596,7 +596,7 @@ void CModuleMr3::CameraRearView(int i) {
 }
 
 // The camera's matrix: the transpose of r, its translation cleared
-static inline void func_8004D560_set(Camera *c, Matrix *r) {
+static inline void CameraMatrixFromRotation(Camera *c, Matrix *r) {
   Matrix t;
 
   t.Inverse(r);
@@ -605,7 +605,7 @@ static inline void func_8004D560_set(Camera *c, Matrix *r) {
 }
 
 // The offset (0, 0x1000, 0) turned by a matrix, moved by t and added to pos
-static inline void func_8004D560_offset(Matrix *m, Vector3 *t, Vector3 *pos) {
+static inline void EyeOffsetAdd(Matrix *m, Vector3 *t, Vector3 *pos) {
   Vector3 res, w;
 
   w.Set(0, 0x1000, 0);
@@ -631,14 +631,14 @@ void CModuleMr3::CameraEyeView(int i) {
     a = m->m_angles;
     CockpitAngles(&a, &d, &m->m_cockpitPitch);
     r.RotationYXZ(&a);
-    func_8004D560_set(c, &r);
+    CameraMatrixFromRotation(c, &r);
     c->m_pos.Set(m->m_pos);
     {
       Matrix t;
 
       t.RotationYXZ(&d);
       t.t[0] = t.t[1] = t.t[2] = 0;
-      func_8004D560_offset(&t, (Vector3 *)t.t, &c->m_pos);
+      EyeOffsetAdd(&t, (Vector3 *)t.t, &c->m_pos);
     }
   }
 }
