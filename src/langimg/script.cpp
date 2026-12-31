@@ -9,30 +9,30 @@
  * docs/matching/issue-68-langimg-chunk67.md). */
 
 int Script::Eval() {
-  int vals[256];
-  int n = 0;
-  ScriptOp ents[256];
+  int values[SCRIPT_STACK_SIZE];
+  int depth = 0;
+  ScriptOp operands[SCRIPT_STACK_SIZE];
   int i;
-  int v;
-  u16 t;
-  int k;
+  int value;
+  u16 shortKind;
+  int kind;
 
   for (i = 0; i < m_opCount; i++) {
     if (m_ops[i].m_op != ScriptOp::OP_PUSH &&
         m_ops[i].m_op != ScriptOp::OP_ASSIGN) {
-      if (ents[n - 1].m_kind == ScriptOp::KIND_VARIABLE) {
-        ScriptSlot *sl = m_vars->SlotOf(ents[n - 1].m_address);
+      if (operands[depth - 1].m_kind == ScriptOp::KIND_VARIABLE) {
+        ScriptSlot *slot = m_vars->SlotOf(operands[depth - 1].m_address);
 
-        if (sl && !sl->m_set) {
+        if (slot && !slot->m_set) {
           goto unset;
         }
       }
       if (m_ops[i].m_op != ScriptOp::OP_NEGATE &&
           m_ops[i].m_op != ScriptOp::OP_NOT &&
-          ents[n - 2].m_kind == ScriptOp::KIND_VARIABLE) {
-        ScriptSlot *sl = m_vars->SlotOf(ents[n - 2].m_address);
+          operands[depth - 2].m_kind == ScriptOp::KIND_VARIABLE) {
+        ScriptSlot *slot = m_vars->SlotOf(operands[depth - 2].m_address);
 
-        if (sl && !sl->m_set) {
+        if (slot && !slot->m_set) {
           goto unset;
         }
       }
@@ -41,134 +41,135 @@ int Script::Eval() {
     case ScriptOp::OP_PUSH:
       switch (m_ops[i].m_kind) {
       case ScriptOp::KIND_VARIABLE:
-        v = *m_ops[i].m_address;
+        value = *m_ops[i].m_address;
         break;
       case ScriptOp::KIND_POINTER:
       case ScriptOp::KIND_CONSTANT:
-        v = m_ops[i].m_value;
+        value = m_ops[i].m_value;
         break;
       }
-      vals[n] = v;
-      ents[n] = m_ops[i];
-      n++;
+      values[depth] = value;
+      operands[depth] = m_ops[i];
+      depth++;
       break;
     case ScriptOp::OP_DEREF:
-      vals[n - 1] = *(int *)vals[n - 1];
+      values[depth - 1] = *(int *)values[depth - 1];
       break;
     case ScriptOp::OP_CALL:
       if (m_ops[i].m_kind == ScriptOp::KIND_FUNCTION) {
-        ScriptFn *f = m_ops[i].m_fn;
-        // &vals[n] as an integer sum: the original adds the offset to the
-        // array's address in this order (&vals[n] differs; workaround)
-        int r = f->m_fn(f->m_ctx, (int *)((n << 2) + (int)vals), f->m_argc);
-        int k;
+        ScriptFn *fn = m_ops[i].m_fn;
+        // &values[depth] as an integer sum: the original adds the offset to the
+        // array's address in this order (&values[depth] differs; workaround)
+        int result = fn->m_fn(fn->m_ctx, (int *)((depth << 2) + (int)values),
+                              fn->m_argc);
+        int top;
 
-        vals[n - m_ops[i].m_fn->m_argc] = r;
-        k = n + 1;
-        n = k - m_ops[i].m_fn->m_argc;
+        values[depth - m_ops[i].m_fn->m_argc] = result;
+        top = depth + 1;
+        depth = top - m_ops[i].m_fn->m_argc;
       }
       break;
     case ScriptOp::OP_ASSIGN:
-      k = ents[0].m_kind;
-      if (k == ScriptOp::KIND_POINTER) {
-        ents[0].m_value = vals[n - 2];
+      kind = operands[0].m_kind;
+      if (kind == ScriptOp::KIND_POINTER) {
+        operands[0].m_value = values[depth - 2];
       }
-      t = k;
-      if (t == ScriptOp::KIND_VARIABLE) {
+      shortKind = kind;
+      if (shortKind == ScriptOp::KIND_VARIABLE) {
         goto set;
       }
-      if (t == ScriptOp::KIND_POINTER) {
+      if (shortKind == ScriptOp::KIND_POINTER) {
       set:
-        int x = vals[n - 1];
-        ScriptSlot *sl;
+        int assigned = values[depth - 1];
+        ScriptSlot *slot;
 
-        ents[0].m_op = ScriptOp::OP_PUSH;
-        switch (ents[0].m_kind) {
+        operands[0].m_op = ScriptOp::OP_PUSH;
+        switch (operands[0].m_kind) {
         case ScriptOp::KIND_VARIABLE:
         case ScriptOp::KIND_POINTER:
-          *ents[0].m_address = x;
+          *operands[0].m_address = assigned;
           break;
         case ScriptOp::KIND_CONSTANT:
-          ents[0].m_value = x;
+          operands[0].m_value = assigned;
           break;
         }
-        sl = m_vars->SlotOf(ents[0].m_address);
-        if (sl) {
-          sl->m_set = 1;
+        slot = m_vars->SlotOf(operands[0].m_address);
+        if (slot) {
+          slot->m_set = 1;
         }
-        return *ents[0].m_address;
+        return *operands[0].m_address;
       }
       m_error = ERROR_BAD_ASSIGN;
       return 0;
     case ScriptOp::OP_ADD:
-      vals[n - 2] = vals[n - 2] + vals[n - 1];
-      n--;
+      values[depth - 2] = values[depth - 2] + values[depth - 1];
+      depth--;
       break;
     case ScriptOp::OP_SUB:
-      vals[n - 2] = vals[n - 2] - vals[n - 1];
-      n--;
+      values[depth - 2] = values[depth - 2] - values[depth - 1];
+      depth--;
       break;
     case ScriptOp::OP_MUL:
-      vals[n - 2] = vals[n - 2] * vals[n - 1];
-      n--;
+      values[depth - 2] = values[depth - 2] * values[depth - 1];
+      depth--;
       break;
     case ScriptOp::OP_DIV:
-      if (!vals[n - 1]) {
-        vals[n - 2] = 0;
+      if (!values[depth - 1]) {
+        values[depth - 2] = 0;
       } else {
-        vals[n - 2] = vals[n - 2] / vals[n - 1];
+        values[depth - 2] = values[depth - 2] / values[depth - 1];
       }
-      n--;
+      depth--;
       break;
     case ScriptOp::OP_MOD:
-      vals[n - 2] = vals[n - 2] % vals[n - 1];
-      n--;
+      values[depth - 2] = values[depth - 2] % values[depth - 1];
+      depth--;
       break;
     case ScriptOp::OP_EQUAL:
-      vals[n - 2] = vals[n - 2] == vals[n - 1];
-      n--;
+      values[depth - 2] = values[depth - 2] == values[depth - 1];
+      depth--;
       break;
     case ScriptOp::OP_NOT_EQUAL:
-      vals[n - 2] = vals[n - 2] != vals[n - 1];
-      n--;
+      values[depth - 2] = values[depth - 2] != values[depth - 1];
+      depth--;
       break;
     case ScriptOp::OP_AND:
-      vals[n - 2] = vals[n - 2] && vals[n - 1];
-      n--;
+      values[depth - 2] = values[depth - 2] && values[depth - 1];
+      depth--;
       break;
     case ScriptOp::OP_OR:
-      vals[n - 2] = vals[n - 2] || vals[n - 1];
-      n--;
+      values[depth - 2] = values[depth - 2] || values[depth - 1];
+      depth--;
       break;
     case ScriptOp::OP_NOT:
-      if (vals[n - 1]) {
-        vals[n - 1] = 0;
+      if (values[depth - 1]) {
+        values[depth - 1] = 0;
       } else {
-        vals[n - 1] = 1;
+        values[depth - 1] = 1;
       }
       break;
     case ScriptOp::OP_NEGATE:
-      vals[n - 1] = -vals[n - 1];
+      values[depth - 1] = -values[depth - 1];
       break;
     case ScriptOp::OP_LESS:
-      vals[n - 2] = vals[n - 2] < vals[n - 1];
-      n--;
+      values[depth - 2] = values[depth - 2] < values[depth - 1];
+      depth--;
       break;
     case ScriptOp::OP_GREATER:
-      vals[n - 2] = vals[n - 2] > vals[n - 1];
-      n--;
+      values[depth - 2] = values[depth - 2] > values[depth - 1];
+      depth--;
       break;
     case ScriptOp::OP_LESS_EQ:
-      vals[n - 2] = vals[n - 2] <= vals[n - 1];
-      n--;
+      values[depth - 2] = values[depth - 2] <= values[depth - 1];
+      depth--;
       break;
     case ScriptOp::OP_GREATER_EQ:
-      vals[n - 2] = vals[n - 2] >= vals[n - 1];
-      n--;
+      values[depth - 2] = values[depth - 2] >= values[depth - 1];
+      depth--;
       break;
     }
   }
-  return vals[0];
+  return values[0];
 unset:
   m_error = ERROR_UNSET;
   return 0;

@@ -12,35 +12,36 @@ extern int gRandSeeds[]; // the random numbers' seeds, by slot
 
 int Random::TimeSeed() { return gTimer.m_now.m_t + 0x12345678; }
 
-// The slot's address in a variable, as Random::Next's: gRandSeeds[i] = v shifts
-// after the address load
-void Random::Seed(int i, int v) {
-  int *p = &gRandSeeds[i];
-  *p = v;
+// The slot's address in a variable, as Random::Next's: gRandSeeds[slot] = seed
+// shifts after the address load
+void Random::Seed(int slot, int seed) {
+  int *slotSeed = &gRandSeeds[slot];
+  *slotSeed = seed;
 }
 
-/* Slot i's next random number (Park and Miller's, by Schrage's method), 0 to
- * 0x7FFF. */
-int Random::Next(int i) {
-  int *p = &gRandSeeds[i];
-  int s = *p;
-  int hi;
-  int lo;
-  int r;
+/* The slot's next random number (Park and Miller's, by Schrage's method), 0 to
+ * RANDOM_NUMBER_MAX. The 0x7FFF and 15 split the high product at bit 31 (the
+ * modulus is 2^31 - 1), and adding 0x80000001 takes the modulus off. */
+int Random::Next(int slot) {
+  int *slotSeed = &gRandSeeds[slot];
+  int seed = *slotSeed;
+  int highProduct;
+  int lowProduct;
+  int next;
 
-  if (!s) {
-    s = *p = (i << 16) + i;
+  if (!seed) {
+    seed = *slotSeed = (slot << 16) + slot;
   }
-  hi = (s >> 16) * 16807;
-  lo = (s & 0xFFFF) * 16807;
-  r = lo + ((hi & 0x7FFF) << 16) + (hi >> 15);
-  *p = r;
-  if (r < 0) {
-    r += 0x80000001;
+  highProduct = (seed >> 16) * RANDOM_MULTIPLIER;
+  lowProduct = (seed & 0xFFFF) * RANDOM_MULTIPLIER;
+  next = lowProduct + ((highProduct & 0x7FFF) << 16) + (highProduct >> 15);
+  *slotSeed = next;
+  if (next < 0) {
+    next += 0x80000001;
   }
-  *p = r;
-  if (r > 0x7FFF) {
-    r &= 0x7FFF;
+  *slotSeed = next;
+  if (next > RANDOM_NUMBER_MAX) {
+    next &= RANDOM_NUMBER_MAX;
   }
-  return r;
+  return next;
 }
