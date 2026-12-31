@@ -9941,9 +9941,10 @@ each use. Its parked C gives the frame and the first 95 instructions
 Stays assembly: it becomes a source of its own, `src/<target>/<name>.s`
 (a `hasm` segment, an object in link order; docs/decomp.md, "Hand-written
 assembly"), cleaned up: named labels, symbols, a header. One between two
-functions of a C file that can't be its own object is assembled in its
-place by a top-level `__asm__(".include ...")` (chunk_65's
-`ClipPolygonPlane`).
+functions of a C file that can't be its own object would be assembled in
+its place by a top-level `.include` statement (chunk_65's
+`ClipPolygonPlane` was, until #1968 found its C: a `div` read six GTE
+moves later is mulshift.h's `DIV` and `MFLO`, not hand scheduling).
 
 ## Data
 

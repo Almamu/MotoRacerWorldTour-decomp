@@ -195,6 +195,12 @@
 // register 28's), by IR0 (DPCL); of RGB itself (DPCS)
 #define gte_dpcl() GTE_CMD("dpcl")
 #define gte_dpcs() GTE_CMD("dpcs")
+#define gte_dpcs_b() GTE_CMD_B("dpcs")
+// The interpolation of IR towards the far colour by IR0 (INTPL)
+#define gte_intpl() GTE_CMD("intpl")
+#define gte_intpl_b() GTE_CMD_B("intpl")
+// A nop of its own, between the moves and a _b command
+#define gte_nop() GTE_CMD_B("nop")
 // The colour matrix times IR plus the background colour, times RGB (CC)
 #define gte_cc_b() GTE_CMD_B("cc")
 #define GTE_CC_1() GTE_CMD_1("cc")
