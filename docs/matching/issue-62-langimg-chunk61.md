@@ -45,7 +45,7 @@ globals; chunk_61 also `-fno-expensive-optimizations` (Group 5, wave 6).
   `m_10` before `m_14`, though it stores `m_14` first; written in the
   store order, the registers differed (the permuter).
 - **A clean build that wasn't.** One `make clean && make` here linked the
-  sound library's `chunk_00` four bytes off (`SndVoiceKeyOff` at
+  sound library's `chunk_00` four bytes off (`Voice::KeyOff` at
   0x80011928); the next clean build didn't. The same thing happened once
   in chunk_49.
 

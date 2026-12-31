@@ -1,5 +1,6 @@
 #include "common.h"
 #include "langimg/sound.h"
+#include "langimg/units.h"
 #include <libgte.h>
 
 /* Empty in the shipped game: SndWorld::Init calls it first, and each
@@ -8,26 +9,27 @@ void SndWorld::PreInit() {}
 
 void SndListener::Init() {}
 
-/* Places the listener; its angle is the facing direction's (c) on the
+/* Places the listener; its angle is the facing direction's on the
  * ground. */
-void SndListener::Place(Vector3 *a, Vector3 *b, Vector3 *c, Vector3 *d) {
+void SndListener::Place(Vector3 *atPos, Vector3 *velocity, Vector3 *facing,
+                        Vector3 *upward) {
   int x;
   int z;
   int len;
 
-  pos.Set(*a);
-  dir.Set(*b);
-  unk20.Set(*c);
-  unk2C.Set(*d);
-  x = c->vx;
-  z = c->vz;
+  pos.Set(*atPos);
+  dir.Set(*velocity);
+  front.Set(*facing);
+  up.Set(*upward);
+  x = facing->vx;
+  z = facing->vz;
   len = MathSqrt(x * x + z * z);
   if (len == 0) {
     len = 1;
   }
-  /* x is divided first, back into x */
+  /* x is divided first, back into x (both made unit length, ONE) */
   x = (x << 12) / len;
-  angle = ratan2((z << 12) / len, x) - 0x400;
+  angle = ratan2((z << 12) / len, x) - DEGREES(90);
 }
 
 void SndListener::Frame() {}
@@ -37,29 +39,30 @@ void SndListener::Frame() {}
  * the volume it leaves in $v0 (SndEmitter::Frame). Returning it gives the
  * computation other registers, so this file is built with -Wno-return-type
  * (Makefile). */
-int SndEmitter::FacingVolume(Vector3 *pos, Vector3 *dir) {
-  Vector3 v = listener->pos - *pos;
+int SndEmitter::FacingVolume(Vector3 *at, Vector3 *heading) {
+  Vector3 toListener = listener->pos - *at;
   Vector3 *facing = &listener->dir;
-  int a, b;
+  int towards, away;
 
-  v.Normalize();
-  a = dir->Dot(v);
-  b = facing->Dot(v);
-  volume = ((a / 360 + 0x1000) * (0x1000 - b / 360)) / 0x1000;
+  toListener.Normalize();
+  towards = heading->Dot(toListener);
+  away = facing->Dot(toListener);
+  facingVolume = ((towards / 360 + ONE) * (ONE - away / 360)) / ONE;
 }
 
 /* Where an emitter is and which way its sound goes; a moving one's
  * direction is its velocity over dt. */
-void SndEmitter::Place(Vector3 *pos, Vector3 *dir, int dt) {
-  if (flags & 0x400) {
-    pos->Set(*unk3C);
-    dir->Set(*unk40);
-  } else if (flags & 0x200) {
-    pos->Set(*unk3C);
-    Vector3 t = (*pos - unk44) * (dt >> 6) >> 6;
-    dir->Set(t);
+void SndEmitter::Place(Vector3 *outPos, Vector3 *outDir, int dt) {
+  if (flags & FLAG_ATTACHED) {
+    outPos->Set(*posRef);
+    outDir->Set(*dirRef);
+  } else if (flags & FLAG_MOVING) {
+    outPos->Set(*posRef);
+    Vector3 velocity = (*outPos - lastPos) * (dt >> 6) >> 6;
+    outDir->Set(velocity);
+
   } else {
-    pos->Set(unk50);
-    dir->Set(unk5C);
+    outPos->Set(pos);
+    outDir->Set(dir);
   }
 }

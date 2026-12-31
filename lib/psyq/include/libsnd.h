@@ -39,6 +39,36 @@
 #define SS_SOFF 0
 #define SS_SON 1
 
+/* A VAB's header (32 bytes) */
+typedef struct VabHdr {
+  long form;           /* always 'VABp' */
+  long ver;            /* VAB file version number */
+  long id;             /* VAB id */
+  unsigned long fsize; /* VAB file size */
+  unsigned short reserved0;
+  unsigned short ps;   /* # of the programs in this bank */
+  unsigned short ts;   /* # of the tones in this bank */
+  unsigned short vs;   /* # of the vags in this bank */
+  unsigned char mvol;  /* master volume for this bank */
+  unsigned char pan;   /* master panning for this bank */
+  unsigned char attr1; /* bank attributes1 */
+  unsigned char attr2; /* bank attributes2 */
+  unsigned long reserved1;
+} VabHdr;
+
+/* A VAB's program (16 bytes) */
+typedef struct ProgAtr {
+  unsigned char tones; /* # of the tones */
+  unsigned char mvol;  /* program volume */
+  unsigned char prior; /* program priority */
+  unsigned char mode;  /* program mode */
+  unsigned char mpan;  /* program pan */
+  char reserved0;
+  short attr; /* program attribute */
+  unsigned long reserved1;
+  unsigned long reserved2;
+} ProgAtr;
+
 #ifdef __cplusplus
 extern "C" {
 #endif

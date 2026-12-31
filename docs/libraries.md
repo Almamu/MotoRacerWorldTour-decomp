@@ -492,7 +492,7 @@ to `__CTOR_LIST__`. psylink's code started after the game's exception
 regions (8 words at the start of `.text`, display.cpp's `.gcc_except_table`
 linked there as `.text.startup`), which it kept apart: the game's link sets
 `__psyq_text_start` to the first function after them (the sound engine's
-`SndSetCdVolume`); the boot executable has none, and its link sets it to
+`SndEngine::SetCdVolume`); the boot executable has none, and its link sets it to
 `_ftext`.
 
 `lib/psyq/include/` declares what the executables' own code calls, in one

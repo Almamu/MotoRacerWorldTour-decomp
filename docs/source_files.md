@@ -289,7 +289,7 @@ two chunks' functions joins them.
 
 | Code | What | Data, .sbss | Evidence | Source |
 | --- | --- | --- | --- | --- |
-| 0x80011820-0x80013764 | the sound engine | 0x800C46F0-0x800C48D0; .sbss 0x800C9F48-0x800CA350 (the three old chunks' words interleave: one file's, defined after the old chunk_00c's code) | chunk_01's colours start the next file; 00d (the listener) reads none of this data, so its place is a guess | the sound engine sndengine.cpp (was chunk_00, 00b and 00c, built with split addresses: `SndSetOutput` takes its two tables small, so each address is one `la`), sndlistener.cpp (was chunk_00d) |
+| 0x80011820-0x80013764 | the sound engine | 0x800C46F0-0x800C48D0; .sbss 0x800C9F48-0x800CA350 (the three old chunks' words interleave: one file's, defined after the old chunk_00c's code) | chunk_01's colours start the next file; 00d (the listener) reads none of this data, so its place is a guess | the sound engine sndengine.cpp (was chunk_00, 00b and 00c, built with split addresses: `SndEngine::SetOutput` takes its two tables small, so each address is one `la`), sndlistener.cpp (was chunk_00d) |
 | 0x80013764-0x80014CB8 | the sound's handles | 0x800C48D0-0x800C4900 (the colours, `"Null handle"`) | colours | sndworld.cpp (`-G0`) |
 | 0x80014CB8-0x80015798 | the CD audio | `.data`, `.bss` | its own build settings ("The CD audio", below) | cdaudio.cpp |
 | 0x80015798-0x80015EAC | UiList | 0x800C4900-0x800C493C (`gFaceTextures`, then `gFarScaledObjects`) | before the Cobjet file's data, without colours: its own file or that file's head | uilist |
@@ -430,34 +430,34 @@ reverb, CD audio volume, the volume curve by distance and 3D placement.
 
 **Compiler: GCC 2.91.66**, the boot executable's, not the game's 2.95.2:
 
-- `SndSlotOf` (a handle to its slot) compiles to the original only
+- `SoundSlot::Of` (a handle to its slot) compiles to the original only
   with 2.91.66; with 2.95.2 the registers come out differently throughout.
-  `SndNoteRate` (a VAB tone's field) too: 2.95.2 gets within two
+  `SndNote::Rate` (a VAB tone's field) too: 2.95.2 gets within two
   instructions in every form tried.
 - Every other function of the chunk matched so far matches with either.
-- Loops in it (`SndVoicesReset`, `SndSlotsFree`) keep their counter and
+- Loops in it (`Voice::Reset`, `SoundSlot::FreeAll`) keep their counter and
   walk the fields with separate pointers, the way 2.91.66 compiles them;
   2.95.2 reduces them to one count-down pointer.
 
 **Divisions without checks.** The game's own code divides with ASPSX
 2.79's divide-by-zero and overflow checks (`--expand-div`); the sound
-engine's divisions (`SndVolumeAt`, `SndNoteChainLength`) are a bare `div`
+engine's divisions (`SndEngine::VolumeAt`, `SndNote::ChainLength`) are a bare `div`
 and `mflo`, with a `nop` before the next instruction that reads the
 result. `tools/maspsx_plus.py --div-no-checks` assembles them that way.
 So its assembler was another one, or ASPSX with other options.
 
 **Addresses unsplit** (`-mno-split-addresses`), as in the rest of the game
 (docs/matching_techniques.md, "Unsplit addresses"): with split ones,
-`SndSetOutput` gets a `lui` in a branch delay slot the original doesn't
-have. But `SndVolumeAt` only matches with split addresses, and
-`SndSlotsFree` only with `-fno-rerun-cse-after-loop`, which breaks
-`SndDirFind`, `SndVoicesStop`, `SndVoicesUpdate` and `SndEmitter::FacingVolume`: the
+`SndEngine::SetOutput` gets a `lui` in a branch delay slot the original doesn't
+have. But `SndEngine::VolumeAt` only matches with split addresses, and
+`SoundSlot::FreeAll` only with `-fno-rerun-cse-after-loop`, which breaks
+`Dir::Find`, `Voice::StopAll`, `Voice::UpdateAll` and `SndEmitter::FacingVolume`: the
 engine may be several files built with different flags
 (matching_techniques.md, "When a flag fixes one function and breaks
 another"). Compiling every function both ways puts the conflicts in
-ranges: the voice code (to `SndSetOutput`) needs unsplit addresses and
-the second CSE pass, the note code from `SndNoteFindVoice` wants split
-addresses, the slot code around `SndSlotsFree` no second pass, the 3D
+ranges: the voice code (to `SndEngine::SetOutput`) needs unsplit addresses and
+the second CSE pass, the note code from `SndNote::FindVoice` wants split
+addresses, the slot code around `SoundSlot::FreeAll` no second pass, the 3D
 code the second pass (the table is in issue-1-langimg-sound.md, "The
 flags, function by function"). So chunk_00 is cut into one chunk per
 supposed file (group D1), each with its own flags:
@@ -474,34 +474,34 @@ Today's files: chunk_00 (with 00b and 00c) is `sndengine.cpp`, chunk_00d `sndlis
 (chunk_00, 00b and 00c are one object now, chunk_00, built with split
 addresses (`langimg.chunk_00_CFLAGS`): their `.sbss` words interleave, so they
 are one file ("langimg, from chunk_00 to chunk_36c" above). The one function of chunk_00 that
-changed with split addresses, `SndSetOutput`, takes its two tables through
+changed with split addresses, `SndEngine::SetOutput`, takes its two tables through
 small aliases (`extern int D_800C4750s asm("gSndPanMono")`), so each address
 is one `la` again. chunk_00d still builds with the engine's flags.)
 
-With that `SndVolumeAt` and `SndSlotsFree` match as they were parked,
+With that `SndEngine::VolumeAt` and `SoundSlot::FreeAll` match as they were parked,
 and every matched function still matches. The cuts are at the first
 function that needs a flag and the last before one that can't have it,
-except chunk_00b/chunk_00c: `SndSlotKeyOff` and `SndStop` match
-either way, and the cut is put before `SndStop`, the first that
+except chunk_00b/chunk_00c: `SoundSlot::KeyOff` and `SndEngine::Stop` match
+either way, and the cut is put before `SndEngine::Stop`, the first that
 takes a slot's handle. chunk_00c ends before the empty `SndWorld::PreInit`,
 where the listener's code starts (`SndEmitter::FacingVolume` needs the second CSE
 pass).
 
 **The arrays are small data to cc1** (group D1b): the sound engine's
 loops load each field's address with its own `la` (`la D_800CA0FE` for
-`&gSndSlots[0].unk6`), where CSE derives them from one (`addiu $a0, $v0,
+`&SndEngine::s_slots[0].unk6`), where CSE derives them from one (`addiu $a0, $v0,
 6`). It does that only when the `addiu` is cheaper, and mips.h costs an
 `la` one instruction when the symbol is small data to cc1 (its size up to
 cc1's `-G`), two otherwise. With `-G1024` given to cc1 only (maspsx keeps
 `-G8`, so the arrays are still reached with `lui`/`addiu`; `-G600`, the
-slot array's size, is the least that works) `SndFreeAll` matches, and
+slot array's size, is the least that works) `SndEngine::FreeAll` matches, and
 no function of the engine changes. chunk_00c's `-fno-rerun-cse-after-loop`
-was doing the same for `SndSlotsFree` (CSE's second pass is the one that
+was doing the same for `SoundSlot::FreeAll` (CSE's second pass is the one that
 merged its `la`s) and is gone: with the `-G`, everything in chunk_00c
 matches with the engine's flags. So chunk_00c may well be one file with
 chunk_00 or chunk_00d; it stays cut until something says where.
 
-**Every loop invariant hoisted** (group D1c): `SndVoicesCollect` compares
+**Every loop invariant hoisted** (group D1c): `Voice::Collect` compares
 its slots' voices with -1 and clears the kept flag with an `and` of -2,
 both loaded into `$a3` where they're used: loop.c hoisted them out of the
 slot loop, the pseudos got no saved register (all nine are taken through
@@ -514,7 +514,7 @@ That it was built apart, with the compiler the boot executable uses,
 suggests a library Delphine kept and reused rather than code written for
 this game.
 
-**Its 3D part belongs to it.** `SndPlaceFrom`, `SndListener::Place` and
+**Its 3D part belongs to it.** `SndEngine::PlaceFrom`, `SndListener::Place` and
 `SndEmitter::FacingVolume` place sounds around a listener with the game's vector
 functions and libgte's `ratan2`; their divisions have no checks either,
 so they were assembled with the rest of the engine, not with the game.
@@ -532,7 +532,7 @@ callback. GCC 2.91.66 as the sound engine, but with split addresses (`lui`
 in branch delay slots, `CdDaSetFadeSteps`), no `$gp`, and ASPSX's checks on
 its divisions (`CdDaUpdate`): the boot executable's settings.
 `CdDaEnded`, `CdDaSetVolume`, `CdDaSetFadeSteps` and `CdDaSetWaitCallback` only
-match with split addresses. It declares the sound engine's `SndSetCdVolume`
+match with split addresses. It declares the sound engine's `SndEngine::SetCdVolume`
 with `short` parameters where the engine has `s8` ones, so it had its own
 headers.
 

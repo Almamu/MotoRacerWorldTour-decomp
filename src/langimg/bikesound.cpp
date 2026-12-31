@@ -263,7 +263,8 @@ void BikeSoundB::Update(RaceEntry *entry) {
     }
     loopStart = gSndWorld.NoteLoop(Sfx::SOUND_ACCEL);
     if (m_voices[VOICE_ENGINE] == -1) {
-      int flags = (bike->m_human != 0) << 8; // 0x100 for the player's bike
+      // SndWorld::SETUP_LFO (0x100) for the player's bike
+      int flags = (bike->m_human != 0) << 8;
       int voice = gSndWorld.Play(Sfx::SOUND_ACCEL, flags);
 
       m_voices[VOICE_ENGINE] = voice;
@@ -271,7 +272,8 @@ void BikeSoundB::Update(RaceEntry *entry) {
       gSndWorld.Restart(m_voices[VOICE_ENGINE]);
       if (flags) {
         voice =
-            gSndWorld.PlayPaired(Sfx::SOUND_LFO, 0x200, m_voices[VOICE_ENGINE]);
+            gSndWorld.PlayPaired(Sfx::SOUND_LFO, SndWorld::SETUP_FIXED_VOICE,
+                                 m_voices[VOICE_ENGINE]);
         m_voices[VOICE_RUMBLE] = voice;
         gSndWorld.Restart(voice);
       }
@@ -794,7 +796,10 @@ void BikeSounds::Update(RaceEntry *entry) {
   MotoBase *bike;
   int playerIndex;
 
-  world->emitterFlags = 0x24E6; // the engine's emitter flags (sndengine.cpp)
+  world->emitterFlags = SndWorld::SETUP_PAN | SndWorld::SETUP_LISTENER |
+                        SndWorld::SETUP_ON_EAR | SndWorld::SETUP_TRACKED |
+                        SndWorld::SETUP_SCALED | SndWorld::SETUP_REVERB_ALL |
+                        SndWorld::SETUP_GROUP;
   // m_cockpitView and m_eyeView tested together, as one word
   if (*(u32 *)&entry->m_cockpitView & 0xFF00FF) {
     SndListener *camera = world->listener;
@@ -810,8 +815,8 @@ void BikeSounds::Update(RaceEntry *entry) {
     world->earDir = &viewBike->m_moveVel;
   }
   playerIndex = entry->m_playerIndex;
-  gSndWorld.unk1CFCWord = playerIndex;
-  gSndWorld.SetupNote(playerIndex, 0x20);
+  gSndWorld.groupWord = playerIndex;
+  gSndWorld.SetupGroup(playerIndex, SndWorld::SETUP_ON_EAR);
   // the road bikes (categories 5 and 6) the second kind
   if ((u32)(entry->m_info->m_category - 5) < 2) {
     // surfaces 6 and 7 (of the low 3 bits) flag the emitters; what they are
@@ -819,12 +824,12 @@ void BikeSounds::Update(RaceEntry *entry) {
     int hard = (entry->m_bike->RearSurface() & 7) >= 6;
 
     if (hard) {
-      gSndWorld.unk3 = 1;
+      gSndWorld.reverb = 1;
     }
     m_b.Update(entry);
   } else {
     if (Sfx::s_flagEmitters) {
-      gSndWorld.unk3 = 1;
+      gSndWorld.reverb = 1;
     }
     m_a.Update(entry);
   }
@@ -884,7 +889,10 @@ void BikeSounds::Update(RaceEntry *entry) {
   if (bike->m_landVolume) {
     bike->m_landVolume = 0;
   }
-  gSndWorld.emitterFlags = 0x48E; // the rider's emitter flags (sndengine.cpp)
+  gSndWorld.emitterFlags = SndWorld::SETUP_PAN | SndWorld::SETUP_LISTENER |
+                           SndWorld::SETUP_PLACE | SndWorld::SETUP_SCALED |
+                           SndWorld::SETUP_REVERB_ALL;
+
   gSndWorld.SetPlace(&entry->m_crash.m_riderPos,
                      &entry->m_crash.m_moveVelocity);
   if (entry->m_crashing) {
@@ -946,7 +954,7 @@ void BikeSounds::Update(RaceEntry *entry) {
 done:
   gSndWorld.emitterFlags = 0;
   gSndWorld.emitterScale = FIXED(1);
-  gSndWorld.unk3 = 0;
+  gSndWorld.reverb = 0;
 }
 
 void Sfx::RestartRace(void) {
@@ -1000,15 +1008,15 @@ void Sfx::SetOutput(int mode) {
   switch (mode) {
   case OUTPUT_MONO:
     CdAudio::Mono();
-    SndSetOutput(OUTPUT_MONO);
+    SndEngine::SetOutput(OUTPUT_MONO);
     break;
   case OUTPUT_STEREO:
     CdAudio::Stereo();
-    SndSetOutput(OUTPUT_STEREO);
+    SndEngine::SetOutput(OUTPUT_STEREO);
     break;
   case 2: // the third mode (the menu's), stereo too
     CdAudio::Stereo();
-    SndSetOutput(OUTPUT_STEREO);
+    SndEngine::SetOutput(OUTPUT_STEREO);
     break;
   }
 }
@@ -1033,7 +1041,7 @@ void Sfx::SetVolume(int channel, int vol) {
   } else if (channel == CHANNEL_CD) {
     CdAudio::SetVolume(clamped * 2);
   } else {
-    SndSetGroupVolume(s_volumeGroups[channel], clamped * 2);
+    Dir::SetGroupVolume(s_volumeGroups[channel], clamped * 2);
   }
   s_volumes[channel] = clamped;
 }

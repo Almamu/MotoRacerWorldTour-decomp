@@ -89,7 +89,7 @@ public:
   static void Stereo(void); // in stereo, each channel to its own speaker
 
 private:
-  // The CD volume to the sound engine (SndSetCdVolume, both channels)
+  // The CD volume to the sound engine (SndEngine::SetCdVolume, both channels)
   static void SetMixVolume(int volume);
 
   // Its .bss, from its end (g++ writes them in .bss last declared first:

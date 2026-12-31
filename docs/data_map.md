@@ -455,8 +455,8 @@ The rest (the last disassembled runs, once every file was cut):
   chunk_00), defined after the old chunk_00c's code (the last of the three;
   the listener, chunk_00d, reads none of them): the four
   masks and counts, the voices' last key status (24 bytes on 8), the 24
-  voices (`Voice`, 16 bytes each), `gSndVoicesPlaying`, then on 8 the 30 sound
-  slots (`SoundSlot`, 20 bytes each). The word after `gSndVoicesPlaying` is the
+  voices (`Voice`, 16 bytes each), `SndEngine::s_voicesPlaying`, then on 8 the 30 sound
+  slots (`SoundSlot`, 20 bytes each). The word after `SndEngine::s_voicesPlaying` is the
   slots' alignment, and the labels inside the arrays splat made
   (`D_800C9F7A`, `D_800CA0FE`, ...) are fields. sound.h declares the eight
   in this order.

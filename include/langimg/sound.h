@@ -3,40 +3,100 @@
 
 #include "common.h"
 #include "langimg/sndworld.h"
+#include "langimg/strutil.h"
+#include "langimg/vecmath.h"
 #include "langimg/vector.h"
+#include <libsnd.h>
 #include <libspu.h>
 
-/* The game's sound code (sndengine.cpp): the SPU's 24 voices, the 30 sound
- * slots that hold them, the bank (its directory, the VAB and its notes,
- * SndNote) and the notes played, panned or placed in 3D; and its world
- * (sndworld.cpp): the note map, the 64 emitters (handles), the sounds played
- * on them and the bank loaded, heard by the listener (sndlistener.cpp).
- * The engine's functions (Snd...) are plain functions; the world's,
- * its emitters' and listeners' are their methods (sndworld.h). Some keep
- * placeholders. */
+/* The game's sound code (sndengine.cpp): the SPU's 24 voices (Voice), the 30
+ * sound slots that hold them (SoundSlot), the bank (its directory, Dir, the
+ * VAB and its notes, SndNote) and the notes played, panned or placed in 3D
+ * (SndEngine); and its world (sndworld.cpp): the note map, the 64 emitters
+ * (handles), the sounds played on them and the bank loaded, heard by the
+ * listener (sndlistener.cpp; sndworld.h). The engine's globals are its
+ * classes' static members. */
+
+#define SND_VOICES 24     /* the SPU's voices */
+#define SND_SLOTS 30      /* the sounds playing at once (SndEngine::s_slots) */
+#define SND_SLOT_VOICES 6 /* a sound's voices */
+#define SND_NOTE_END 0xFF /* SndNote::next: the sound's last note */
+#define SND_SLOT_KEEP 0x1 /* SoundSlot::flags: kept when its voices stop */
+
+/* A sound's handle: its slot in the low 5 bits, the sound in the next 10 and
+ * the slot's serial number in the high 16 */
+#define SND_SOUND_SLOT_MASK 0x1F
+#define SND_SOUND_ID_SHIFT 5
+#define SND_SOUND_ID_MASK 0x3FF
+#define SND_SOUND_SERIAL_SHIFT 16
+
+/* A VAB as the bank holds it: the header, 128 programs of 16 tones */
+#define SND_VAB_PROGRAMS 128
+#define SND_VAB_TONES 16
+#define SND_VAB_VAGS 256 /* the samples' sizes after the tones */
+
+/* Where the bank's samples go in SPU memory (after the reverb's area) */
+#define SND_SPU_SAMPLES 0x1010
+
+/* The SPU's sample rate: a voice's pitch 0x1000 plays a sample at it */
+#define SND_SPU_RATE 44100
+
+struct SndNote;
 
 /* A voice a sound plays on */
-typedef struct {
+struct SlotVoice {
   s8 voice; /* -1: none */
-  u8 unk1;
-} SlotVoice;
+  u8 restarted;
 
-/* One of the 24 voices' bookkeeping (gSndVoices) */
-typedef struct {
-  int unk0;
-  int unk4;
-  u16 unk8;         /* priority: the level it was started at */
-  u16 unkA;         /* bit 0: pitch LFO on */
+  /* Starts a voice for a note; its number goes in voice */
+  s8 Start(SndNote *note, int pitch, int left, int right);
+};
+
+/* One of the SND_VOICES voices' bookkeeping (SndEngine::s_voices); the class's
+ * statics are the voices' */
+struct Voice {
+  enum {
+    FLAG_LFO = 0x1,   /* its pitch LFO on */
+    FLAG_FIXED = 0x2, /* the fixed voice (SndNote::FLAG_FIXED_VOICE) */
+    FLAG_REVERB = 0x4 /* with reverb */
+  };
+
+  SndNote *note;    /* the note playing on it, 0 when free */
+  int started;      /* when (s_started's count) */
+  u16 priority;     /* the level it was started at */
+  u16 flags;        /* FLAG_* */
   SlotVoice *owner; /* the sound's entry for it */
-} Voice;
+
+  /* A voice's bookkeeping. The loops over the voices only compile like the
+   * original's through a pointer to the entry,
+   * (&SndEngine::s_voices[i])->field; with SndEngine::s_voices[i].field GCC
+   * keeps one address and doesn't strength-reduce them (UpdateAll). */
+  static inline Voice *At(int i);
+  static void Reset(int reserved);
+  static int KeyOff(int voice);
+  static int StopAll(void);
+  static void UpdateAll(void);
+  static int Status(void);
+  static void Collect(int playing);
+
+  /* In the engine's .data, in its order with SndEngine's (the voices' .sbss
+   * globals are SndEngine's) */
+  static int s_count;    /* SND_VOICES minus the voices reserved */
+  static int s_keyOn;    /* voices to key on (a bit each) */
+  static s8 s_keyUnused; /* only cleared (with the keys) */
+  static int s_fixed;    /* the voice for SndNote::FLAG_FIXED_VOICE's notes */
+  static int s_started;  /* counts the notes started */
+};
+
+#define SND_TONE_REVERB 0x4 /* VabTone::mode: with reverb */
 
 /* A tone of a VAB as the engine reads it (32 bytes): libsnd's VagAtr, but
  * for the two bytes of its pbmin and pbmax, which the game's banks use for
- * one 16-bit word, the tone's sample rate (SndNoteRate, the pitch's scale). The
- * tones follow the VAB's header and its 128 programs, 16 to a program */
-typedef struct {
+ * one 16-bit word, the tone's sample rate (SndNote::Rate, the pitch's scale).
+ */
+struct VabTone {
   u8 prior;
-  u8 mode; /* 4: reverb */
+  u8 mode; /* SND_TONE_REVERB */
   u8 vol;
   u8 pan;
   u8 center;
@@ -54,179 +114,184 @@ typedef struct {
   short prog;
   short vag;
   short reserved[4];
-} VabTone;
-
-/* A playing sound (gSndSlots, 30 of them, 20 bytes each). A handle is
- * the slot number in its low 5 bits, the sound in the next 10 and a
- * serial number in the high 16. */
-struct SoundSlot {
-  short unk0; /* the sound; -1: free */
-  u16 unk2;   /* the serial number */
-  short unk4; /* voices */
-  u16 unk6;   /* bit 0: keep the slot when its voices stop */
-  SlotVoice voices[6];
-
-  /* Clears bits of its flags; through an inline the original's ~bits stays
-   * in a register (decomp-permuter's idea for SndSlotsFree). */
-  void ClearFlags(int bits) { unk6 &= ~bits; }
-
-  /* Freed: no voices, no sound, not kept (SndFreeAll, SndSlotsFree,
-   * SndSlotsCollect). */
-  void Free() {
-    unk4 = 0;
-    unk0 = -1;
-    ClearFlags(1);
-  }
 };
 
-/* The sound bank's directory (gSndDir) */
-typedef struct {
+/* The VAB's head in memory (Dir::vab): its header, its programs, then
+ * each program's tones (header.ps programs'), then the samples' sizes
+ * (SND_VAB_VAGS u16s), which SndEngine::LoadBank turns into their places in
+ * SPU memory and points header.reserved1 at. */
+struct VabHead {
+  VabHdr header;
+  ProgAtr programs[SND_VAB_PROGRAMS];
+  VabTone tones[1][SND_VAB_TONES]; /* header.ps of them */
+};
+
+/* A playing sound (SndEngine::s_slots, 30 of them, 20 bytes each). A handle
+ * is the slot number in its low 5 bits, the sound in the next 10 and a
+ * serial number in the high 16. */
+struct SoundSlot {
+  short sound;      /* the sound; -1: free */
+  u16 serial;       /* the serial number */
+  short voiceCount; /* voices */
+  u16 flags;        /* SND_SLOT_KEEP */
+  SlotVoice voices[SND_SLOT_VOICES];
+
+  /* Clears bits of its flags; through an inline the original's ~bits stays
+   * in a register (decomp-permuter's idea for FreeAll). */
+  void ClearFlags(int bits) { flags &= ~bits; }
+
+  /* Freed: no voices, no sound, not kept (SndEngine::FreeAll, FreeAll,
+   * Collect). */
+  void Free() {
+    voiceCount = 0;
+    sound = -1;
+    ClearFlags(SND_SLOT_KEEP);
+  }
+
+  void KeyOff();
+  static SoundSlot *Of(u32 handle);
+  static int FreeAll(void);
+  static int Collect(int unused);
+};
+
+/* The sound bank's directory (Dir::s_dir) */
+struct DirEntry {
   char name[0x20];
   int value;
-} DirEntry;
+};
 
-typedef struct {
+/* A VAB program's name (Dir::names, one for each program): its group
+ * (Dir::SetGroupVolume) */
+struct DirName {
   int name; /* 4 letters, upper case */
-  u8 unk4[0x1C];
-} DirName;
+  u8 unused4[0x1C];
+};
 
-typedef struct {
-  u8 unk0;
-  s8 unk1;
-  u8 unk2[0xE];
-} DirRecord;
-
-/* A note of the bank (44 bytes, gSndNotes): a tone of the VAB, and the
- * next note of its sound */
-typedef struct {
+/* A note of the bank (44 bytes, SndEngine::s_notes): a tone of the VAB, and
+ * the next note of its sound */
+struct SndNote {
   u8 prog; /* its VAB program */
-  u8 unk1;
-  u8 tone;    /* and the tone in it */
-  u8 next;    /* the sound's next note, in notes from this one; 0xFF ends it */
-  u16 flags;  /* 1 keyed off with the one before, 0x10 looped, 0x100 stereo,
-                 0x200 not panned (in 3D) */
+  u8 unused1;
+  u8 tone; /* and the tone in it */
+  u8 next; /* the sound's next note, in notes from this one; 0xFF ends it */
+  enum {
+    FLAG_KEY_OFF_WITH_PREVIOUS = 0x0001, /* keyed off with the one before */
+    FLAG_REVERB = 0x0004,                /* with reverb (SndEngine::s_reverb) */
+    FLAG_LOOP = 0x0010,                  /* looped */
+    FLAG_STEREO = 0x0100,                /* on two voices */
+    FLAG_NOT_PANNED = 0x0200,            /* not panned (in 3D) */
+    FLAG_LFO = 0x0400,                   /* with the pitch LFO */
+    FLAG_FIXED_VOICE = 0x0800 /* on the fixed voice (Voice::s_fixed) */
+  };
+  u16 flags;  /* FLAG_* */
   u16 loop;   /* where the loop starts, in 16-byte blocks */
-  u16 length; /* SndNoteChainLength: its length, by its tone's rate */
+  u16 length; /* ChainLength: its length, by its tone's rate */
   short
       start; /* where it starts, in 16-byte blocks; -1 at the sample's start */
   char name[0x20];
-} SndNote;
+
+  u16 Rate();
+  int FindVoice(int level);
+  int PlayStereo(int volume, int pitch, SlotVoice *voices);
+  int Play3D(int volume, int pitch, int *place, SlotVoice *voices);
+  int PlayPanned(int volume, int pan, int pitch, SlotVoice *voices);
+  static u32 ChainLength(int first);
+};
 
 /* The bank file starts with it; its pointers are offsets in the file
- * until SndLoadBank relocates them. */
-typedef struct {
-  u8 flags; /* 0x80: (gSndSpuState 4, else 2) */
-  u8 unk1[3];
+ * until SndEngine::LoadBank relocates them. */
+struct Dir {
+  u8 flags;  /* 0x80: (SndEngine::s_spuState 4, else 2) */
   u32 count; /* entries */
   int nNames;
-  SndNote *notes; /* gSndNotes */
+  SndNote *notes; /* SndEngine::s_notes */
   DirEntry *entries;
   DirName *names;
-  u8 *records; /* a VAB header, then a DirRecord per name */
-  u8 *samples; /* the VAB's samples, freed once in SPU memory */
-} Dir;
+  VabHead *vab; /* the VAB's head */
+  u8 *samples;  /* the VAB's samples, freed once in SPU memory */
 
-int MathSqrt(int x); /* a square root */
+  static int Compare(const char *name, DirEntry *entry);
+  static int Find(const char *name);
+  static void SetGroupVolume(const char *name, int value);
 
-/* The engine's uninitialized globals, in the order of its .sbss
- * (0x800C9F48-0x800CA350, defined by chunk_00c: docs/data_map.md, ".bss") */
-extern int gSndVoicesOn;       /* the voices keyed on (a bit each) */
-extern int gSndSerial;         /* the next sound's serial number */
-extern int gSndVoicesReserved; /* voices reserved (SndVoicesReset) */
-extern int gSndKeyOff;         /* voices to key off (a bit each) */
-extern s8 gSndKeyStatus[24];   /* each voice's last key status */
-extern Voice gSndVoices[24];
-extern int gSndVoicesPlaying; /* voices playing */
-extern SoundSlot gSndSlots[30];
+  static Dir *s_dir; /* the sound bank's directory */
+};
 
-extern u8 *gSndVab;        /* the VAB header in memory */
-extern int gSndVoiceCount; /* 24 minus the voices reserved */
-extern int gSndKeyOn;      /* voices to key on (a bit each) */
-extern s8 D_800C473C;      /* only cleared (with the keys) */
-extern int gSndSpuState;   /* the SPU is set up */
-extern int
-    gSndOutput; /* SndSetOutput's mode: 0 mono, else stereo (its pan table) */
-extern u8 *gSndPanVolume;      /* volume by pan (128) */
-extern u8 gSndPanMono[0x80];   /* volume by pan in mono (all 0x7F) */
-extern u8 gSndPanStereo[0x80]; /* and in stereo */
-extern int
-    gSndFixedVoice; /* the voice for notes that take a fixed one (0x800) */
-extern int gSndNotesStarted; /* counts the notes started */
-extern Dir *gSndBank;        /* the bank, freed at shutdown */
-extern s8 gSndReverb; /* the playing emitter's reverb (its flag 0x100000): notes
-                         with flag 4 */
-extern s8 gSndReverbAll;     /* (0x80000) and with it, every note */
-extern int D_800C4740;       /* only cleared */
-extern int gSndNearDist;     /* distance where the volume starts to fall */
-extern int gSndFarDist;      /* and where it reaches 0 */
-extern u8 gSndDistVolume[];  /* volume by distance (128) */
-extern int gSndMasterVolume; /* the master volume */
-extern int gSndStereo;       /* 1: stereo */
-extern int gSndStereoVolume; /* SndNotePlayStereo's volume (0x7F) */
-extern int gSndBaseNearDist; /* gSndNearDist and gSndFarDist as SndInit set
-                                them, put back */
-extern int gSndBaseFarDist;  /* after an emitter's own (SndEmitter::Frame) */
-extern int gSndPanFixed; /* the playing emitter has a pan of its own (not 0x40):
-                            gSndPan */
-extern int gSndPan;      /* replaces SndNotePlay3D's */
-extern Dir *gSndDir;     /* the sound bank's directory */
-extern SndNote *gSndNotes;  /* the bank's notes */
-extern SndNote *D_800C4728; /* the same, never read */
+/* The engine: the SPU set up, the bank loaded, the sounds played */
+class SndEngine {
+public:
+  enum { OUTPUT_MONO, OUTPUT_STEREO }; /* SetOutput's modes */
 
-/* A voice's bookkeeping. The loops over the voices only compile like the
- * original's through this form, (&gSndVoices[i])->field; with
- * gSndVoices[i].field GCC keeps one address and doesn't strength-reduce
- * them (SndVoicesUpdate). */
-#define VOICE(i) (&gSndVoices[i])
+  /* |x| without a branch, as the sound engine computes it (not the game's
+   * common.h ABS, which langimg/vector.h brings) */
+  static int Abs(int x) { return (x ^ (x >> 31)) - (x >> 31); }
 
-/* |x| without a branch, as the sound engine computes it (not the game's
- * common.h one, which langimg/vector.h brings) */
-#undef ABS
-#define ABS(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
+  static void SetCdVolume(int unused, s8 left, s8 right);
+  static void WaitQuiet(void);
+  static int Init(int nearDist, int farDist, int reserved);
+  static void FreeAll(void);
+  static void SetReverb(int type, int depth);
+  static int Quit(void);
+  static int LoadBank(const char *name);
+  static int FreeBank(void);
+  static void SetOutput(int mode);
+  static void PlaceFrom(Vector3 *from, Vector3 *at, int angle, int *place);
+  static u8 VolumeAt(int dist);
+  static int Play3D(u32 handle, int volume, int pitch, Vector3 *from,
+                    Vector3 *at, int angle, int start, int noteFlags);
+  static int Play(u32 handle, int volume, int pan, int pitch, int start);
+  static int Stop(u32 handle);
+  static void SetFixedVoice(u32 handle);
+  static int IsPlaying(u32 handle);
+  static int Start(int sound);
 
-void SndSetCdVolume(int unused, s8 left, s8 right);
-void SndWaitQuiet(void);
-u16 SndNoteRate(SndNote *note);
-void SndVoicesReset(int reserved);
-int SndVoiceKeyOff(int voice);
-int SndVoicesStatus(void);
-int SndQuit(void);
-int SndLoadBank(const char *name);
-int SndFreeBank(void);
-int SndVoicesStop(void);
-void SndVoicesUpdate(void);
-void SndVoicesCollect(int playing);
-void SndSetReverb(int type, int depth);
-int SndInit(int nearDist, int farDist, int reserved);
-void SndFreeAll(void);
-int SndDirCompare(const char *name, DirEntry *entry);
-int SndDirFind(const char *name);
-void SndSetGroupVolume(const char *name, int value);
-int SndNoteFindVoice(SndNote *note, int level);
-u32 SndNoteChainLength(int first);
-int SndSlotsCollect(int a);
-int SndStart(int id);
-void strlwr(char *s);
-void SndPlaceFrom(Vector3 *a, Vector3 *b, int angle, int *out);
-u8 SndVolumeAt(int dist);
-/* Starts a voice for a note; its number goes in sv->voice */
-s8 SndNoteStartVoice(SlotVoice *sv, SndNote *note, int pitch, int left,
-                     int right);
-int SndNotePlayStereo(SndNote *note, int vol, int pitch, SlotVoice *sv);
-int SndNotePlay3D(SndNote *note, int vol, int pitch, int *place, SlotVoice *sv);
-int SndPlay3D(u32 handle, int vol, int pitch, Vector3 *from, Vector3 *at,
-              int angle, int unkA, int flag);
-int SndNotePlayPanned(SndNote *note, int vol, int pan, int c, SlotVoice *d);
-int SndPlay(u32 handle, int vol, int pan, int pitch, int unkA);
-int SndSlotsFree(void);
-void SndSetOutput(int mode);
-void SndSlotKeyOff(SoundSlot *slot);
-int SndStop(u32 handle);
-void SndSetFixedVoice(u32 handle);
-int SndIsPlaying(u32 handle);
-SoundSlot *SndSlotOf(u32 handle);
+  /* The engine's .sbss (0x800C9F48-0x800CA350, defined by sndengine.cpp:
+   * docs/data_map.md, ".bss"): the voices' and the slots'. cc1 writes
+   * uninitialized static members in the reverse of their declarations' order,
+   * so they are declared from the last; and they are the engine's, not Voice's
+   * and SoundSlot's, as their order mixes the two (and inside its own class a
+   * Voice or SoundSlot array has no size yet, so isn't small data for -G). */
+  static SoundSlot s_slots[SND_SLOTS];
+  static int s_voicesPlaying; /* voices playing */
+  static Voice s_voices[SND_VOICES];
+  static s8 s_keyStatus[SND_VOICES]; /* each voice's last key status */
+  static int s_keyOff;               /* voices to key off (a bit each) */
+  static int s_voicesReserved;       /* voices reserved (Voice::Reset) */
+  static int s_slotSerial;           /* the next sound's serial number */
+  static int s_voicesOn;             /* the voices keyed on (a bit each) */
 
-/* sndworld.cpp: the 3D sounds' emitters and listeners */
-int stricmp(const char *a, const char *b); /* strcmp */
+  /* The engine's .data (0x800C46F0, where $gp points), in its order with
+   * Voice's */
+  static Dir *s_bank;        /* the bank, freed at shutdown */
+  static u8 *s_panVolume;    /* volume by pan (128) */
+  static int s_output;       /* SetOutput's mode: 0 mono, else stereo */
+  static int s_spuState;     /* the SPU is set up */
+  static int s_stereo;       /* 1: stereo */
+  static int s_stereoVolume; /* SndNote::PlayStereo's volume (0x7F) */
+  static int s_masterVolume; /* the master volume */
+  static int s_nearDist;     /* distance where the volume starts to fall */
+  static int s_farDist;      /* and where it reaches 0 */
+  /* s_nearDist and s_farDist as Init set them, put back after an emitter's
+   * own (SndEmitter::Frame) */
+  static int s_baseNearDist;
+  static int s_baseFarDist;
+  /* the playing emitter has a pan of its own (not SND_PAN_MIDDLE): s_pan */
+  static int s_panFixed;
+  static int s_pan;            /* replaces SndNote::Play3D's */
+  static SndNote *s_notesCopy; /* s_notes, never read */
+  static int s_unused;         /* nothing reads or writes it */
+  static VabHead *s_vab;       /* the VAB's head in memory */
+  /* the playing emitter's reverb (SndEmitter::FLAG_REVERB): notes with
+   * SndNote::FLAG_REVERB */
+  static s8 s_reverb;
+  static s8 s_reverbAll;       /* (FLAG_REVERB_ALL) and with it, every note */
+  static int s_reverbUnused;   /* only cleared, with s_reverb and s_reverbAll */
+  static SndNote *s_notes;     /* the bank's notes */
+  static u8 s_panMono[0x80];   /* volume by pan in mono (all 0x7F) */
+  static u8 s_panStereo[0x80]; /* and in stereo */
+  static u8 s_distVolume[0x80]; /* volume by distance */
+};
+
+inline Voice *Voice::At(int i) { return &SndEngine::s_voices[i]; }
 
 #endif

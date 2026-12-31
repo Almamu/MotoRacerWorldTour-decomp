@@ -841,7 +841,7 @@ sces_MARKER  := Sony Computer Entertainment Inc. for Europe area
 # .sdata. display's exception table is first in .text (.text.startup, above);
 # libsn SNMAIN's table of the program's sections (PSYQ_LDSYMS, below) has the
 # code from after it: the sound engine's first function.
-langimg_LDSYMS := $(PSYQ_LDSYMS) --defsym=__psyq_text_start=SndSetCdVolume__FiScSc
+langimg_LDSYMS := $(PSYQ_LDSYMS) --defsym=__psyq_text_start=SetCdVolume__9SndEngineiScSc
 langimg_LOAD    := 0x80011800
 langimg_ENTRY   := __SN_ENTRY_POINT
 langimg_OBJECTS := \
