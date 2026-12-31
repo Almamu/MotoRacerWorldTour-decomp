@@ -794,19 +794,19 @@ void Startup(void) {
   do {
     InputPoll(&gLanguagePad, &choice);
     DrawSync(0);
-    rect.y = (gBufferId ^ 1) << 8;
+    rect.y = (Graphics::s_bufferId ^ 1) << 8;
     LoadImage(&rect, (u_long *)gWorkBuf0);
     DrawSync(0);
     count -= 2;
     LanguageFrameDraw(choice.col * 160 + 96, choice.row * 77 + 68,
-                      (gBufferId << 7) | 0x40);
+                      (Graphics::s_bufferId << 7) | 0x40);
     VSync(2);
-    GraphicsFlip();
+    Graphics::Flip();
     if (count < 0) {
       SsUtKeyOn(Sound::s_menuVab, 0, 0, 0x71, 0, 0x7F, 0x7F);
       break;
     }
   } while (choice.done == 0);
-  VramClear();
+  Graphics::ClearVram();
   *gLanguageOut = choice.col + choice.row * 3;
 }

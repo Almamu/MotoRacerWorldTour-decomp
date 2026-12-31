@@ -96,22 +96,22 @@ char Sound::s_seqTable[0xB0] = {0}; /* SS_SEQ_TABSIZ for one sequence */
 int D_8019DA44 = 1;
 int D_8019DA48 = 100;
 int D_8019DA4C = 0;
-int gDrawStartTime = 0;
-int gDrawSyncTime = 0;
+int Graphics::s_drawStartTime = 0;
+int Graphics::s_drawSyncTime = 0;
 int D_8019DA58 = 0;
-volatile int gBufferId = 0;
+volatile int Graphics::s_bufferId = 0;
 int D_8019DA60 = 0;
 int D_8019DA64 = 0;
 int D_8019DA68 = 0;
 int D_8019DA6C = 0;
 void *D_8019DA70 = 0;
 int D_8019DA74[3] = {0};
-DRAWENV gDrawEnv[2] = {};
-DISPENV gDispEnv[2] = {};
-int gInterlaced = 0;
-void *gOtBuf = 0;
-void *gPrimBuf = 0;
-int gOtSize = 0;
+DRAWENV Graphics::s_drawEnv[2] = {};
+DISPENV Graphics::s_dispEnv[2] = {};
+int Graphics::s_interlaced = 0;
+void *Graphics::s_otBuf = 0;
+void *Graphics::s_primBuf = 0;
+int Graphics::s_otSize = 0;
 int Cd::s_reading = 0;
 
 /* The game's CD audio's CdDaReadToc (lib/cdaudio), empty in this build; the
@@ -614,73 +614,73 @@ int Sound::MenuVabTransfer(void) {
  * the other unless h > 256), PAL/NTSC, the screen position (-1: default),
  * then the ordering table and the primitive buffer. 0 if out of memory.
  * The unused RECT is in the original's frame too. */
-int GraphicsInit(int x, int y, int w, int h, int mode, int otSize,
-                 int primCount, int clear) {
+int Graphics::Init(int x, int y, int w, int h, int mode, int otSize,
+                   int primCount, int clear) {
   RECT unused UNUSED;
   DRAWENV *draw;
 
   ResetGraph(3);
   SetGraphDebug(0);
   EnterCriticalSection();
-  VSyncCallback(GraphicsVSyncCb);
-  DrawSyncCallback(GraphicsDrawSyncCb);
+  VSyncCallback(VSyncCb);
+  DrawSyncCallback(DrawSyncCb);
   ExitCriticalSection();
   InitGeom();
   SetGeomScreen(256);
   if (h <= 256) {
-    SetDefDrawEnv(&gDrawEnv[0], 0, 0, w, h);
-    SetDefDrawEnv(&gDrawEnv[1], 0, 256, w, h);
-    SetDefDispEnv(&gDispEnv[0], 0, 256, w, h);
-    SetDefDispEnv(&gDispEnv[1], 0, 0, w, h);
-    gInterlaced = 0;
+    SetDefDrawEnv(&s_drawEnv[0], 0, 0, w, h);
+    SetDefDrawEnv(&s_drawEnv[1], 0, 256, w, h);
+    SetDefDispEnv(&s_dispEnv[0], 0, 256, w, h);
+    SetDefDispEnv(&s_dispEnv[1], 0, 0, w, h);
+    s_interlaced = 0;
   } else {
-    SetDefDrawEnv(&gDrawEnv[0], 0, 0, w, h);
-    SetDefDrawEnv(&gDrawEnv[1], 0, 0, w, h);
-    SetDefDispEnv(&gDispEnv[0], 0, 0, w, h);
-    SetDefDispEnv(&gDispEnv[1], 0, 0, w, h);
-    gInterlaced = 1;
+    SetDefDrawEnv(&s_drawEnv[0], 0, 0, w, h);
+    SetDefDrawEnv(&s_drawEnv[1], 0, 0, w, h);
+    SetDefDispEnv(&s_dispEnv[0], 0, 0, w, h);
+    SetDefDispEnv(&s_dispEnv[1], 0, 0, w, h);
+    s_interlaced = 1;
   }
-  gDrawEnv[0].isbg = gDrawEnv[1].isbg = 0;
-  gDrawEnv[0].r0 = 0;
-  gDrawEnv[0].g0 = 0;
-  gDrawEnv[0].b0 = 0;
-  draw = &gDrawEnv[1];
+  s_drawEnv[0].isbg = s_drawEnv[1].isbg = 0;
+  s_drawEnv[0].r0 = 0;
+  s_drawEnv[0].g0 = 0;
+  s_drawEnv[0].b0 = 0;
+  draw = &s_drawEnv[1];
   draw->r0 = 0;
   draw->g0 = 0;
   draw->b0 = 0;
   if (mode & 1) {
     SetVideoMode(1);
-    gDispEnv[0].screen.w = gDispEnv[1].screen.w = 256;
-    gDispEnv[0].screen.h = gDispEnv[1].screen.h = 256;
+    s_dispEnv[0].screen.w = s_dispEnv[1].screen.w = 256;
+    s_dispEnv[0].screen.h = s_dispEnv[1].screen.h = 256;
   } else if (mode & 2) {
     SetVideoMode(0);
   }
   if (x == -1) {
-    gDispEnv[0].screen.x = gDispEnv[1].screen.x = 0;
+    s_dispEnv[0].screen.x = s_dispEnv[1].screen.x = 0;
   } else {
-    gDispEnv[0].screen.x = gDispEnv[1].screen.x = x;
+    s_dispEnv[0].screen.x = s_dispEnv[1].screen.x = x;
   }
   if (y == -1) {
-    gDispEnv[0].screen.y = gDispEnv[1].screen.y = 14;
+    s_dispEnv[0].screen.y = s_dispEnv[1].screen.y = 14;
   } else {
-    gDispEnv[0].screen.y = gDispEnv[1].screen.y = y;
+    s_dispEnv[0].screen.y = s_dispEnv[1].screen.y = y;
   }
   if (clear) {
-    VramClear();
-    PutDrawEnv(&gDrawEnv[gBufferId]);
-    PutDispEnv(&gDispEnv[gBufferId]);
+    ClearVram();
+    PutDrawEnv(&s_drawEnv[s_bufferId]);
+    PutDispEnv(&s_dispEnv[s_bufferId]);
   }
   SetDispMask(1);
-  gOtSize = otSize;
-  // malloc called as returning int, as GraphicsInit was built (with stdlib.h's
+  s_otSize = otSize;
+  // malloc called as returning int, as Init was built (with stdlib.h's
   // void * the registers after the two calls differ)
-  gOtBuf = (void *)((int (*)(u32))malloc)(otSize * 2);
-  if (gOtBuf == 0) {
+  s_otBuf = (void *)((int (*)(u32))malloc)(otSize * 2);
+  if (s_otBuf == 0) {
     return 0;
   }
-  D_8019DA70 = gOtBuf;
-  gPrimBuf = (void *)((int (*)(u32))malloc)(primCount * 20);
-  if (gPrimBuf == 0) {
+  D_8019DA70 = s_otBuf;
+  s_primBuf = (void *)((int (*)(u32))malloc)(primCount * 20);
+  if (s_primBuf == 0) {
     return 0;
   }
   D_8019DA68 = 0;
@@ -688,15 +688,15 @@ int GraphicsInit(int x, int y, int w, int h, int mode, int otSize,
 }
 
 /* Waits for the frame, then shows the buffer just drawn. */
-void GraphicsFlip(void) {
+void Graphics::Flip(void) {
   DrawSync(0);
   VSync(0);
-  PutDrawEnv(&gDrawEnv[gBufferId]);
-  PutDispEnv(&gDispEnv[gBufferId]);
-  gBufferId ^= 1;
+  PutDrawEnv(&s_drawEnv[s_bufferId]);
+  PutDispEnv(&s_dispEnv[s_bufferId]);
+  s_bufferId ^= 1;
 }
 
-int GraphicsEnd(void) {
+int Graphics::End(void) {
   EnterCriticalSection();
   VSyncCallback(0);
   DrawSyncCallback(0);
@@ -704,13 +704,13 @@ int GraphicsEnd(void) {
   D_8019DA60 = 0;
   D_8019DA64 = 0;
   D_8019DA68 = 0;
-  free(gOtBuf);
-  free(gPrimBuf);
+  free(s_otBuf);
+  free(s_primBuf);
   return 1;
 }
 
 /* Clears VRAM, and copies line 510 to 511. */
-void VramClear(void) {
+void Graphics::ClearVram(void) {
   RECT rect;
 
   DrawSync(0);
@@ -727,7 +727,7 @@ void VramClear(void) {
   DrawSync(0);
 }
 
-/* The frame's drawing time: vblanks since gDrawStartTime. */
-void GraphicsDrawSyncCb(void) { gDrawSyncTime = VSync(1) - gDrawStartTime; }
+/* The frame's drawing time: vblanks since s_drawStartTime. */
+void Graphics::DrawSyncCb(void) { s_drawSyncTime = VSync(1) - s_drawStartTime; }
 
-void GraphicsVSyncCb(void) {}
+void Graphics::VSyncCb(void) {}

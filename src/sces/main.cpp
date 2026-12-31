@@ -86,10 +86,10 @@ int main(void) {
   ResetGraph(0);
   CdInit();
   Sound::Init();
-  GraphicsInit(0, 14, 640, 256, 1, 0x2800, 1, 1);
-  GraphicsFlip();
+  Graphics::Init(0, 14, 640, 256, 1, 0x2800, 1, 1);
+  Graphics::Flip();
   VSync(20);
-  GraphicsFlip();
+  Graphics::Flip();
   InputInit(0, 1);
   InputSetStopAtFirst(1);
   InputSetModes(20);
@@ -102,8 +102,8 @@ int main(void) {
   gPictureBuf.Set(gWorkBuf0, 0x50000);
   gPictureBuf.DecodePicture((BsPicture *)(gPresentsBs + 4), 1, 0, 0);
   VSync(250);
-  GraphicsFlip();
-  GraphicsEnd();
+  Graphics::Flip();
+  Graphics::End();
   Movie::s_vlcBuf0 = (u_long *)gWorkBuf0;
   Movie::s_vlcBuf1 = (u_long *)gWorkBuf1;
   if (Movie::Play(3, gMovies, 5, 0) == 0) {
@@ -111,17 +111,17 @@ int main(void) {
     Movie::Play(0, gMovies, 5, 0);
     VSync(3);
   }
-  GraphicsInit(0, 14, 640, 256, 1, 0x2800, 1, 1);
+  Graphics::Init(0, 14, 640, 256, 1, 0x2800, 1, 1);
   Startup();
-  GraphicsEnd();
-  GraphicsInit(0, 14, 512, 256, 1, 0x2800, 1, 1);
-  GraphicsFlip();
+  Graphics::End();
+  Graphics::Init(0, 14, 512, 256, 1, 0x2800, 1, 1);
+  Graphics::Flip();
   SetDispMask(0);
   gPictureBuf.DecodePicture((BsPicture *)(gTitleBs + 4), 1, 0, 0);
   gPictureBuf.DecodePicture((BsPicture *)(gTitleBs + 4), 1, 0, 256);
-  GraphicsFlip();
+  Graphics::Flip();
   SetDispMask(1);
-  GraphicsEnd();
+  Graphics::End();
   Sound::End();
   SsQuit();
   InputQuit();
