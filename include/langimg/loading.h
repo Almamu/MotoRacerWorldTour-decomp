@@ -30,9 +30,6 @@ extern int *gVrmTableHashes; // the hashes of gVrmTable's chunks (163)
 // The game started: its state reset (gGameState), the GTE, the CD and its audio
 // (the spinner drawn while it waits), the display, MR3.DAT
 int GameInit(void);
-// The CD and its audio started (CdInit, then the CD audio's); -1 when a step
-// fails
-int CdStart(int a);
 // 32 lines out from (460, 425), their length swinging with gSpinnerSize
 void LoadingSpinnerDraw(void);
 // A picture (name, else gDefaultPicture) shown full screen

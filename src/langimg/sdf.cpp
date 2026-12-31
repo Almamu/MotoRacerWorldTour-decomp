@@ -41,7 +41,7 @@ int SdfLoad(const char *name, void **out, int n, SdfClass *syms, int nsyms,
   char *strs;
   int *ents;
 
-  buf = (int *)LoadFile(name, 0, 0);
+  buf = (int *)Archive::LoadFile(name, 0, 0);
   if (buf && !bcmp(buf, "SDF0", 4)) {
     int e;
 

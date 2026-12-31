@@ -264,7 +264,7 @@ int RaceSlots::Start() {
 }
 
 int RaceSlots::Stop() {
-  MusicStop(0);
+  Music::Stop(0);
   free((void *)m_level);
   SfxUnloadRace();
   return 1;

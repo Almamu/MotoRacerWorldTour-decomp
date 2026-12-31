@@ -210,17 +210,17 @@ void CModuleMenu::ShowRaceResult() {
         m_endCine = 1;
       }
       if (((u32)gGameState.m_raceFlags >> 2) & 1) {
-        MusicPlay(16, 0);
+        Music::Play(16, 0);
         m_scene->OpenPage("sc.quick", 0);
         m_endCine = 1;
       } else if (gGameState.m_raceVarSeasonFinished &&
                  gGameState.m_raceVarPointsRanking < 3 &&
                  gGameState.m_raceVarPointsRanking >= 0) {
-        MusicPlay(16, 0);
+        Music::Play(16, 0);
         m_scene->OpenPage(b.m[gGameState.m_raceVarPointsRanking], 0);
       } else if (gGameState.m_raceVarChampFinished &&
                  gGameState.m_raceVarPointsRanking < 3) {
-        MusicPlay(16, 0);
+        Music::Play(16, 0);
         m_scene->OpenPage(d.m[k], 0);
       } else if (gGameState.m_raceVarBonus != -1) {
         m_scene->OpenPage(a.m[gGameState.m_raceVarBonus], 0);
@@ -451,7 +451,7 @@ int CModuleMenu::Start(int *a) {
     }
     m_scene->Begin(&gGameState.m_settings.m_language, 0x154, m_fresh);
     if (m_fresh) {
-      MusicPlay(11, 1);
+      Music::Play(11, 1);
     }
     goto done;
   } else {
@@ -487,7 +487,7 @@ int CModuleMenu::Start(int *a) {
   }
 end:
   if (m_fresh) {
-    MusicPlay(0x13, 0);
+    Music::Play(0x13, 0);
   }
 done:
   return 1;
@@ -519,7 +519,7 @@ void CModuleMenu::Destroy() {
   WorldPage *b;
   Scene *a;
 
-  MusicStop(0);
+  Music::Stop(0);
   SfxUnloadMenu();
   if ((b = gWorldPage)) {
     b->m_work.Free();

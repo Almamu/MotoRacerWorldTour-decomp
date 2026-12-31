@@ -221,7 +221,7 @@ int Mr3Script::Start(CModuleMr3 *o, int i) {
             CobjetMotoHumain *nb, *old;
 
             if (kind == Mr3ScriptStep::KIND_VICTORY_LAP) {
-              MusicPlay(14, 0);
+              Music::Play(14, 0);
             }
             old = (CobjetMotoHumain *)b->m_bike;
             nb = (CobjetMotoHumain *)o->m_race->m_ghostBike;

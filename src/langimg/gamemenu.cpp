@@ -458,9 +458,9 @@ int CModuleGameMenu::Frame() {
       }
       if (r->m_word & 3) {
         if (r->m_sound == -1) {
-          MusicStop(0);
+          Music::Stop(0);
         } else {
-          MusicPlay(r->m_sound, 1);
+          Music::Play(r->m_sound, 1);
         }
       }
       m_keys.m_found = -1;
@@ -476,7 +476,7 @@ int CModuleGameMenu::Frame() {
           c->m_timeLeft -= gTimer.m_elapsed;
           end = c->m_timeLeft < 0;
         }
-        if ((f & 0x30) && MusicEnded()) {
+        if ((f & 0x30) && Music::Ended()) {
           end = 1;
         }
         if (end && !l->FindNext()) {

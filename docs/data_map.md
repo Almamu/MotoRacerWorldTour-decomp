@@ -38,7 +38,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
 - **0x800B8734-0x800BCF5C**: lib/cdaudio's chunk_01b (its first 16 bytes
   four words nothing reads, `D_800B8734` to `D_800B8740`) and, from 0x800B8788, the `.data` of the game's
   `-G0` files in link order (".bss", below): the rumble's patterns
-  (chunk_44b), the display's frame (chunk_52), `gCdReading`, the math
+  (chunk_44b), the display's frame (chunk_52), `Cd::s_reading`, the math
   tables and `gGameStatePtr` (the game state's file, chunk_71b), the memory
   card's (chunk_73), the timer's file's (`gClockMs`: chunk_74b) and what
   follows it (`gCaseFold`, the CRC table, ...: chunk_74c). It was one object, globals.c (#1221), until
@@ -330,7 +330,7 @@ psylink laid it out as two sections, each in link order:
   `.data` and maspsx_plus.py's `--space-to-bss` moves to `.bss`, before its
   statics: psylink's `.bss` starts there, SNMAIN's table says so),
   then the game's (`gParticles`, the rumble's, `gSndWorld`, the CD
-  volume's, `gArchive`, the game state `gGame*`, the memory card's
+  volume's, `Archive::s_main`, the game state `gGame*`, the memory card's
   `gCard*`, the timer's `gTimer*`), then the libraries' (libcd's BIOS.OBJ
   `.bss` at 0x800D6150, its 0x34 bytes and `StMode`, lib_00, from `lib/psyq/src/libcd/bios.c`; libgpu FONT's at
   0x800D8588-0x800DC998, lib_02, from `lib/psyq/src/libgpu/font.c`, right
@@ -514,20 +514,20 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   | chunk_44's `Rumble::Init` to `Rumble::Update` | `MotorConfig::ApplySetup` before is either; the HUD after (`HudItem::MoveTo` on) |
   | chunk_52's `Display::ApplySettings` to `Display::DrawArea` | `Camera::SetGteMatrix` to `Model::DrawSprite` (it reads chunk_51's `gViewMatrix` in one `la`) |
   | chunk_71's `MemCopyBack` to the end, chunk_72's start to its static initializer | chunk_71 up to `DbLoad`; chunk_72's `LoadingSpinnerDraw`, `GameInit`, `VrmTableFill` |
-  | chunk_72's `CdReadingBegin` to `CdMusicUpdate`, and `MemFill` | `StartPhaseSet` (`$gp`: `gStartPhase`) |
+  | chunk_72's `Cd::ReadingBegin` to `Cd::MusicUpdate`, and `MemFill` | `StartPhaseSet` (`$gp`: `gStartPhase`) |
   | chunk_72b, 72c, 73, 74: all | chunk_74's SDF functions are either, but their `"SDF0"` is `.sdata` (0x800C9F38) |
 
   and the `.data` run and the `.bss` follow those runs in link order, each
   file's in its order: the rumble's (`Rumble::s_patterns`; `Rumble::s_*` at
   0x800D11A8), the frame's (`gDrawBuffer`, `gDrawTime`, `gVSyncHook`: only
-  chunk_52 reads the last three), the game state's (`gCdReading`, the math
-  tables, `gGameStatePtr`, `gBootInfo`, `gGameFlagSpare`; `gArchive`, the
+  chunk_52 reads the last three), the game state's (`Cd::s_reading`, the math
+  tables, `gGameStatePtr`, `gBootInfo`, `gGameFlagSpare`; `Archive::s_main`, the
   sentry `__sngGameState`, `gTextWork`, `gGameState` at 0x800D4788), the CD
-  reader's (`gCdReadHook`, 0x800D6000), the memory card's (`Card::s_gameOnly`
+  reader's (`Cd::s_readHook`, 0x800D6000), the memory card's (`Card::s_gameOnly`
   to `Card::s_pollFrames`; `Card::s_readFd` to `Card::s_prefix`, 0x800D6008), the
   timer's (`gClockMs`; `__sngTimer`, `gTimer`, 0x800D60E0) and what follows
   it (`gCaseFold` to `gSpadStackSave`;
-  `gMusicTracks`). The files' strings are `.rodata` too (no
+  `Music::s_tracks`). The files' strings are `.rodata` too (no
   `-fwritable-strings`: the archive's CRC message, `"\\MR3.DAT;1"`, the
   memory card's), unlike every `-G8` file's. Each is a source now, built with
   `-G0` and maspsx_plus.py's `--space-to-bss` (the Makefile's

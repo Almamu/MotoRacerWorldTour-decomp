@@ -127,9 +127,6 @@ typedef struct {
 } Dir;
 
 int MathSqrt(int x); /* a square root */
-/* The game's (archive.h): a file of MR3.DAT read and unpacked, into buf or
- * a new allocation */
-void *LoadFile(const char *name, void *buf, int *size);
 
 /* The engine's uninitialized globals, in the order of its .sbss
  * (0x800C9F48-0x800CA350, defined by chunk_00c: docs/data_map.md, ".bss") */

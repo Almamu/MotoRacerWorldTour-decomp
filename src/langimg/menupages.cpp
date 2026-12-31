@@ -447,7 +447,7 @@ void MenuStandOpen(Scene *o, int) {
     d->m_config.m_setups[1] = *gGameState.CurrentSetup();
     q->m_tiresType = (u8)s->m_motor->m_config.m_setups[1].m_tyres;
     q->m_suspensionType = (u8)s->m_motor->m_config.m_setups[1].m_suspension;
-    MusicPlay(3, 1);
+    Music::Play(3, 1);
     d->m_setup = 1;
     s->m_listCount = v->m_groups[1].m_lists->m_count;
   }
@@ -476,7 +476,7 @@ void MenuStandClose(Scene *o, int f) {
     d = gGameState.CurrentSetup();
     *d = sc->m_motor->m_config.m_setups[1];
     sc->m_motor = 0;
-    MusicPlay(11, 1);
+    Music::Play(11, 1);
   }
 }
 
@@ -594,7 +594,7 @@ void MenuFirstPageClose(Scene *o, int) {
   o->SaveState();
   o->m_timeLimit = -1;
   o->m_time = 0;
-  MusicStop(1);
+  Music::Stop(1);
 }
 
 void MenuLectureOpen(Scene *o, int) {
@@ -626,7 +626,7 @@ void MenuLectureClose(Scene *o, int) {
   sc->StartupEnd();
   p->m_pageButton[2] = 0;
   p->m_pageButton[0] = 0;
-  MusicPlay(11, 1);
+  Music::Play(11, 1);
   o->ClearHistory();
   o->m_flags |= Scene::FLAG_BUTTONS;
   SfxPlay(12, 0x7F);
@@ -793,7 +793,7 @@ void MenuScOpen(Scene *, int) {
   } else {
     k = 0x12;
   }
-  MusicPlay(k, 0);
+  Music::Play(k, 0);
 }
 
 void MenuTimeAttackOpen(Scene *m, int) { m->m_light = 0x85; }
