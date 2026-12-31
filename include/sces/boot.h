@@ -92,20 +92,6 @@ public:
   static int ReadVolume(void); /* empty */
 };
 
-/* The language choice (Startup): the pad layer passes it to the language
- * callbacks (LanguageUp...), which step the column and the row. */
-struct Choice {
-  int done;
-  int col;
-  int row;
-
-  Choice() {
-    done = 0;
-    col = 0;
-    row = 0;
-  }
-};
-
 /* A handler of the pad layer (lib/psyq/sces/input/pad2.h's H, 0x98 bytes):
  * its callbacks for the controller's type, each digital and analog button,
  * the axes and any analog change, called with the event (its value first),
@@ -140,17 +126,35 @@ void PictureBufStaticFini(void); /* and destruction (_GLOBAL_.D) */
 void (**const gGameEntry)(void) = (void (**)(void))0x800117F0;
 
 /* The language choice (movie.cpp, main.cpp): the picture, the frame moved
- * over its grid by the pad's callbacks, and where the choice is written
- * for the game (0x80010004). */
-extern PadHandler gLanguagePad;
-extern u32 *gLanguageOut;
-void Startup(void);
-void LanguageFrameDraw(int x, int y, int color);
-void LanguageDown(int *key, Choice *choice);
-void LanguageUp(int *key, Choice *choice);
-void LanguageRight(int *key, Choice *choice);
-void LanguageLeft(int *key, Choice *choice);
-void LanguageSelect(int *key, Choice *choice);
+ * over its 3x2 grid by the pad's callbacks, and where the choice is written
+ * for the game (0x80010004). An object is the choice being made: the pad
+ * layer passes it to the callbacks (Up...), which step the column and the
+ * row. */
+struct LanguageChoice {
+  int done;
+  int col;
+  int row;
+
+  LanguageChoice() {
+    done = 0;
+    col = 0;
+    row = 0;
+  }
+
+  static PadHandler s_pad; /* the choice's pad handler */
+  static u32 *s_out;       /* where the choice goes (0x80010004) */
+
+  /* Opens MR3.DAT and loads the game first, then runs the choice */
+  static void Run(void);
+  /* The frame around the box at x, y */
+  static void DrawFrame(int x, int y, int color);
+  /* The pad callbacks */
+  static void Down(int *key, LanguageChoice *choice);
+  static void Up(int *key, LanguageChoice *choice);
+  static void Right(int *key, LanguageChoice *choice);
+  static void Left(int *key, LanguageChoice *choice);
+  static void Select(int *key, LanguageChoice *choice);
+};
 
 /* src/sces/resources.c: the language choice's sound bank (a VAB's header
  * and body) and the pictures, BSx0 files: DecodePicture is given what

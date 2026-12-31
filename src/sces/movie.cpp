@@ -51,19 +51,19 @@ int Movie::s_volume = 0;
 MovieEntry *Movie::s_table = 0;
 u_long Movie::s_lastFrame = 0;
 int Movie::s_id = 0;
-/* The language choice's handler: four buttons move (LanguageDown...),
- * one takes the language (LanguageSelect). */
-PadHandler gLanguagePad = {
+/* The language choice's handler: four buttons move (LanguageChoice::Down...),
+ * one takes the language (LanguageChoice::Select). */
+PadHandler LanguageChoice::s_pad = {
     0,
     0,
-    {(PadCallback)LanguageUp, (PadCallback)LanguageDown,
-     (PadCallback)LanguageLeft, (PadCallback)LanguageRight, 0,
-     (PadCallback)LanguageSelect},
-    {(PadCallback)LanguageUp, (PadCallback)LanguageDown,
-     (PadCallback)LanguageLeft, (PadCallback)LanguageRight, 0,
-     (PadCallback)LanguageSelect},
+    {(PadCallback)LanguageChoice::Up, (PadCallback)LanguageChoice::Down,
+     (PadCallback)LanguageChoice::Left, (PadCallback)LanguageChoice::Right, 0,
+     (PadCallback)LanguageChoice::Select},
+    {(PadCallback)LanguageChoice::Up, (PadCallback)LanguageChoice::Down,
+     (PadCallback)LanguageChoice::Left, (PadCallback)LanguageChoice::Right, 0,
+     (PadCallback)LanguageChoice::Select},
 };
-u32 *gLanguageOut = 0;
+u32 *LanguageChoice::s_out = 0;
 
 /* The decoded slice buffer (strSetDefDecEnv; 16 pixels by 480 lines of
  * 24-bit), the file's .bss: a file static (.lcomm), the first of .bss
@@ -708,7 +708,7 @@ WorkBuf::WorkBuf() {
 
 /* A bevelled frame, 3 pixels wide, around the 128x43 box at x, y: four
  * flat quads drawn at once. */
-void LanguageFrameDraw(int x, int y, int color) {
+void LanguageChoice::DrawFrame(int x, int y, int color) {
   POLY_F4 p;
   char c = color;
 
@@ -774,8 +774,8 @@ void LanguageFrameDraw(int x, int y, int color) {
  * grid until a choice is made or about 500 frames pass. The game reads the
  * choice (column + 3 * row) at 0x80010004. Also opens MR3.DAT and loads the
  * game (data\\LANGIMG.DAT) first. */
-void Startup(void) {
-  Choice choice;
+void LanguageChoice::Run(void) {
+  LanguageChoice choice;
   RECT rect;
   u32 size;
   int count = 1000;
@@ -790,16 +790,16 @@ void Startup(void) {
   rect.h = 256;
   StoreImage(&rect, (u_long *)gWorkBuf0);
   *(u32 *)0x80010000 = 0x12345670;
-  gLanguageOut = (u32 *)0x80010004;
+  s_out = (u32 *)0x80010004;
   do {
-    InputPoll(&gLanguagePad, &choice);
+    InputPoll(&s_pad, &choice);
     DrawSync(0);
     rect.y = (Graphics::s_bufferId ^ 1) << 8;
     LoadImage(&rect, (u_long *)gWorkBuf0);
     DrawSync(0);
     count -= 2;
-    LanguageFrameDraw(choice.col * 160 + 96, choice.row * 77 + 68,
-                      (Graphics::s_bufferId << 7) | 0x40);
+    DrawFrame(choice.col * 160 + 96, choice.row * 77 + 68,
+              (Graphics::s_bufferId << 7) | 0x40);
     VSync(2);
     Graphics::Flip();
     if (count < 0) {
@@ -808,5 +808,5 @@ void Startup(void) {
     }
   } while (choice.done == 0);
   Graphics::ClearVram();
-  *gLanguageOut = choice.col + choice.row * 3;
+  *s_out = choice.col + choice.row * 3;
 }

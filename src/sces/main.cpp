@@ -8,7 +8,7 @@
 
 /* An unreferenced copy of the path, the file's first .rodata: something
  * compiled out used it (identical literals are merged within a file, so it
- * isn't Startup's). */
+ * isn't LanguageChoice::Run's). */
 extern const char gMr3DatFileName[] = "\\MR3.DAT;1";
 
 /* The file's data (0x8014D3F8-0x8019D480). The global WorkBuf is defined as
@@ -33,7 +33,7 @@ u8 gWorkBuf1[0x28000];
 
 /* The pad callbacks of the language choice: a button pressed (0xFF) moves
  * the frame over the 3x2 grid, wrapping round, or takes the language. */
-void LanguageDown(int *key, Choice *choice) {
+void LanguageChoice::Down(int *key, LanguageChoice *choice) {
   if (*key == 0xFF) {
     if (++choice->row >= 2) {
       choice->row = 0;
@@ -42,7 +42,7 @@ void LanguageDown(int *key, Choice *choice) {
   }
 }
 
-void LanguageUp(int *key, Choice *choice) {
+void LanguageChoice::Up(int *key, LanguageChoice *choice) {
   if (*key == 0xFF) {
     if (--choice->row < 0) {
       choice->row = 1;
@@ -51,7 +51,7 @@ void LanguageUp(int *key, Choice *choice) {
   }
 }
 
-void LanguageRight(int *key, Choice *choice) {
+void LanguageChoice::Right(int *key, LanguageChoice *choice) {
   if (*key == 0xFF) {
     if (++choice->col >= 3) {
       choice->col = 0;
@@ -60,7 +60,7 @@ void LanguageRight(int *key, Choice *choice) {
   }
 }
 
-void LanguageLeft(int *key, Choice *choice) {
+void LanguageChoice::Left(int *key, LanguageChoice *choice) {
   if (*key == 0xFF) {
     if (--choice->col < 0) {
       choice->col = 2;
@@ -69,7 +69,7 @@ void LanguageLeft(int *key, Choice *choice) {
   }
 }
 
-void LanguageSelect(int *key, Choice *choice) {
+void LanguageChoice::Select(int *key, LanguageChoice *choice) {
   if (*key == 0xFF) {
     choice->done = 1;
     SsUtKeyOn(Sound::s_menuVab, 0, 0, 0x71, 0, 0x7F, 0x7F);
@@ -77,10 +77,10 @@ void LanguageSelect(int *key, Choice *choice) {
 }
 
 /* Initialises the hardware, shows two pictures and plays the intro movie
- * (again if the first try fails), runs the language choice (Startup, which
- * also loads the game), shuts everything down and jumps to the game's entry
- * point, the first word of LANGIMG.DAT. GCC calls __main (the constructor
- * list) first by itself. */
+ * (again if the first try fails), runs the language choice
+ * (LanguageChoice::Run, which also loads the game), shuts everything down and
+ * jumps to the game's entry point, the first word of LANGIMG.DAT. GCC calls
+ * __main (the constructor list) first by itself. */
 int main(void) {
   ResetCallback();
   ResetGraph(0);
@@ -112,7 +112,7 @@ int main(void) {
     VSync(3);
   }
   Graphics::Init(0, 14, 640, 256, 1, 0x2800, 1, 1);
-  Startup();
+  LanguageChoice::Run();
   Graphics::End();
   Graphics::Init(0, 14, 512, 256, 1, 0x2800, 1, 1);
   Graphics::Flip();
