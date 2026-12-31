@@ -206,16 +206,18 @@ private:
 // pages'; WorldPage::Get(), 0x144 bytes, made by CModuleMenu::Start): pictures
 // drawn in pairs of frames, from four tables of 18 VRM textures, a work buffer
 // and two VRAM places
+#define WORLD_PICTURE_COUNT 18 // WorldPage's tables'
+#define WORLD_WORK_SIZE 0x2400 // WorldPage::m_work's
 struct WorldPage {
-  BsPicture *m_pics[18];     // 0x00
-  BsPicture *m_pics2[18];    // 0x48
-  PictureMask *m_masks[18];  // 0x90: m_pics' masks
-  PictureMask *m_masks2[18]; // 0xD8: m_pics2's
-  WorkBuf m_work;            // 0x120: 0x2400 bytes
-  int m_x, m_y;              // 0x12C: where in VRAM (Vrm::s_table's 0x82)
-  int m_x2, m_y2;            // 0x134: and the second place (0x83)
-  int m_shown;               // 0x13C: the frame drawn (-1: none)
-  int m_next;                // 0x140: the frame to draw
+  BsPicture *m_pics[WORLD_PICTURE_COUNT];     // 0x00
+  BsPicture *m_pics2[WORLD_PICTURE_COUNT];    // 0x48
+  PictureMask *m_masks[WORLD_PICTURE_COUNT];  // 0x90: m_pics' masks
+  PictureMask *m_masks2[WORLD_PICTURE_COUNT]; // 0xD8: m_pics2's
+  WorkBuf m_work;                             // 0x120: WORLD_WORK_SIZE bytes
+  int m_x, m_y;   // 0x12C: where in VRAM (Vrm::s_table's 0x82)
+  int m_x2, m_y2; // 0x134: and the second place (0x83)
+  int m_shown;    // 0x13C: the frame drawn (-1: none)
+  int m_next;     // 0x140: the frame to draw
 
   // The WORLD pages' hooks, the SR (the race's set-up: SRCHAMP, SRSINGLE)
   // pages' and the DRAGSTER, TRIAL and TRAFFIC pages' openings

@@ -80,7 +80,12 @@ typedef struct ChampStage {
 
 // A championship, from the data file: its stages
 struct ChampProgress;
+#define CHAMP_PODIUM_PLACES 3 // the places on a championship race's podium
 typedef struct Championship {
+  // The championships (GameSettings::m_curChamp; the menus' pages sc.course,
+  // sc.cross, sc.worldtour)
+  enum { CHAMP_ROAD, CHAMP_CROSS, CHAMP_WORLD_TOUR };
+
   ChampStage *m_stages;
 
   // Whether p is at its stage's last race
@@ -177,6 +182,31 @@ typedef struct GameSettings {
                      // race (m_flagPtrs' index), or -1
   int m_restartMenu; // 0x150: ReStartMenu: 2 or 5 once a championship's race
                      // is done
+  // m_language: gLanguageNames' order
+  enum {
+    LANGUAGE_ENGLISH,
+    LANGUAGE_FRENCH,
+    LANGUAGE_GERMAN,
+    LANGUAGE_ITALIAN,
+    LANGUAGE_SPANISH,
+    LANGUAGE_SWEDISH
+  };
+  // m_restartMenu: how the menus were left, 0 at the start. The mode pages'
+  // buttons set 1-3 and 7-9 (Menu_N.Sdf's scripts), the race's code the others
+  enum {
+    RESTART_NONE,
+    RESTART_MODES,        // a bonus mode (traffic, dragster, freestyle, trial)
+    RESTART_CHAMPIONSHIP, // a championship (and its race done: ChampRaceDone)
+    RESTART_QUICK_ARCADE,
+    RESTART_CHANGE_TRACK, // the pause menu's: straight to the next race
+    RESTART_NEXT_RACE,    // a championship's next race (Race::Start)
+    RESTART_RETIRED,      // a two-player race given up (and the end
+                          // cinematic's cheat); nothing tests it
+    RESTART_TRAINING,
+    RESTART_TIME_ATTACK,
+    RESTART_SINGLE_RACE,
+    RESTART_DEMO // a demo's end (CModuleMenu::Frame)
+  };
 
   GameSettings();  // its championships set up, then Defaults
   void Defaults(); // the settings' defaults
@@ -194,6 +224,10 @@ typedef struct Seat {
   void Clear(); // no bike, kind or rank
 } Seat;
 
+// The setups (and the menus' motors) of a bank: GameState::m_setups' blocks,
+// and m_trackSetups' setups by track
+#define GAME_SETUPS_PER_BANK 16
+
 // The game's state (0x1744 bytes)
 struct GameState {
   // The game mode (m_mode; GameSettings::m_gameMode, cardpages.cpp's
@@ -209,6 +243,30 @@ struct GameState {
     MODE_SINGLE_RACE,
     MODE_CHAMPIONSHIP,
     MODE_TRAINING_SHADOW // training against a shadow
+  };
+  // m_raceFlags' bits, after a race (GameState::ChampRaceDone, SeriesNext)
+  enum {
+    RACE_FLAG_PODIUM = 1,      // a championship's race ended on the podium
+    RACE_FLAG_OFF_PODIUM = 2,  // or off it
+    RACE_FLAG_SERIES_DONE = 4, // the quick arcade's last race won
+    RACE_FLAG_LAST_STAGE = 8   // the championship's last stage done
+  };
+  // The bonuses (m_flagPtrs' index; m_bonus, m_settings.m_flagIndex,
+  // m_raceVarBonus): two bikes and the bonus modes' races; 0 and 3 point to a
+  // spare flag (the menus' "erreur" pages)
+  enum {
+    BONUS_NONE = -1,
+    BONUS_SPARE,
+    BONUS_500,
+    BONUS_DRAGSTER,
+    BONUS_SPARE2,
+    BONUS_250,
+    BONUS_FREESTYLE,
+    BONUS_TRAFFIC,
+    BONUS_TRIAL,
+    BONUS_DRAGSTER2,
+    BONUS_TRAFFIC2,
+    BONUS_TRIAL2
   };
   // The START page's cheats (gCheatSeqs' values, StartPage::CheatKey): most
   // toggle their bit in m_cheats (1 << CHEAT_*), the unlocks act once
@@ -397,8 +455,9 @@ private:
 // What the boot executable (sces's Startup) leaves at 0x80010000 for the game:
 // a magic, then the language chosen on its menu (the archive's state follows,
 // at 0x80010008)
+#define BOOT_INFO_MAGIC 0x12345670 // BootInfo::m_magic
 struct BootInfo {
-  int m_magic; // 0x12345670 once the boot executable has run
+  int m_magic; // BOOT_INFO_MAGIC once the boot executable has run
   union {
     int m_language;
     u8 m_languageB; // its low byte (chunk_70b reads it so)

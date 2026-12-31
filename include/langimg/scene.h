@@ -326,6 +326,10 @@ struct SceneStart {
   ScenePage **m_history;
 };
 
+// The modules' sound tables' sizes (Scene::m_sounds, m_eventSounds)
+#define SCENE_SOUND_COUNT 21
+#define SCENE_EVENT_SOUND_COUNT 9
+
 // The scene (at least 0xAC0 bytes)
 struct Scene {
   // Where it is in showing its pages (m_state, and ScenePage::m_state)
@@ -339,6 +343,18 @@ struct Scene {
     STATE_TYPING,    // a text typed in (WidgetText)
     STATE_LEFT,      // the scene left (FLAG_LEAVE)
     STATE_TIMED_OUT  // its time limit ran out (FLAG_TIMED_OUT)
+  };
+  // The keys (SetKey's, GetKey's): KEY_ALL every button's handler
+  enum {
+    KEY_ALL,
+    KEY_UP,
+    KEY_DOWN,
+    KEY_RIGHT,
+    KEY_LEFT,
+    KEY_PRESS,
+    KEY_BACK,
+    KEY_OPTIONS = 12, // the game menu's options (CModuleGameMenu::OptionKey)
+    KEY_CLEAR = 21
   };
   // The sounds (PlaySound): a widget's sound, an index into m_sounds, or the
   // event's (m_eventSounds); a table's entry, the sound's id or none

@@ -191,8 +191,31 @@ struct GameMenuKeyBits {
   int m_key : 20;
 };
 
+// GameMenuKey::m_word's key number (m_bits.m_key): its bits and shift
+#define GAME_MENU_KEY_MASK (~0xFFF)
+#define GAME_MENU_KEY_SHIFT 12
+
 // What a key starts (GameMenuKeys' m_keys, by m_found)
 struct GameMenuKey {
+  // m_word's 2-bit fields (GameMenuKeyBits), as masks
+  enum {
+    FLAG_MUSIC = 3,          // m_a: m_sound played as its page opens (-1: the
+                             // music stopped)
+    FLAG_UNTIL_MUSIC = 0x30, // m_c: over when the music ends
+    FLAG_TIMED = 0xC0,       // m_d: over after m_length
+    FLAG_ON = 0x300,         // m_e
+    FLAG_SOUNDS_OFF = 0xC00  // m_f: the race's sounds stopped as it opens
+  };
+  // The keys (m_key): the end of the race's pages, in the order they're
+  // shown (CModuleMr3's, raceplaces.cpp)
+  enum {
+    KEY_EMPTY = 1, // Score_empty
+    KEY_RESULTS,   // Score_results
+    KEY_END_RACE,  // Score_EndRace
+    KEY_CHAMP,     // Score_Champ
+    KEY_TOP5       // Score_Top5
+  };
+
   ScenePage *m_page; // the page it opens, or 0
   int m_length;      // how long it lasts (m_timeLeft starts at it), or -1
   int m_timeLeft;    // the time left
@@ -262,6 +285,12 @@ struct GameMenuVarBuf {
   SoundSettings m_sound; // 0x40
 };
 
+#define GAME_MENU_SCREEN 9       // the display's screen its scene is drawn on
+#define GAME_MENU_RESULT_LINES 5 // the results pages' lines (f_name1-f_name5)
+#define GAME_MENU_RESUME_WAIT 10 // m_resumeWait's frames after a resume
+#define GAME_MENU_KEYS_DELAY 10  // m_keysDelay's frames
+#define GAME_MENU_MAX_RETRIES 3  // QA_ELIMINATED's RETRY off from these
+
 // The game menu's module (CModuleGameMenu, 0x174 bytes, kind 0x12: chunks
 // 23-25)
 struct CModuleGameMenu : CModuleKeep {
@@ -324,9 +353,9 @@ struct CModuleGameMenu : CModuleKeep {
                           va_list ap);
   void FreeScene();
   int Create(int *args);
-  int IsGameMenu();  // 1
-  int Attach(int f); // 1
-  int Detach();      // 1
+  int IsGameMenu();          // 1
+  int Attach(int newLayout); // 1
+  int Detach();              // 1
   int Draw();
   int Frame();
   void ShowResults(struct Race *r);
@@ -351,6 +380,11 @@ struct CModuleGameMenu : CModuleKeep {
   static int CompareTotals(const void *a, const void *b);
 };
 
+// Attach: the heap left over once the packets' buffers have half the rest
+#define MENU_HEAP_KEPT 0x8000
+// The demos (gDemoTracks, gDemoTimes; gGameState.m_demoIndex)
+#define MENU_DEMO_COUNT 3
+
 // The menu's module (CModuleMenu, 0xD4 bytes, kind 0x11: chunks 26-27)
 struct CModuleMenu : CModuleKeep {
   CModuleMenu();
@@ -368,9 +402,14 @@ struct CModuleMenu : CModuleKeep {
   int m_endCineCheat;  // the START page's cheat key 9: the menus quit to the
                        // end cinematic once faded (m_endCine)
   CardIcon m_cardIcon; // 0xC0: the save files' icon (Card::Setup)
+  // What Load loads (its flags: Start asks for both, one after the other)
+  enum {
+    LOAD_VRM = 1,  // the textures' bank (the menus' or the end's)
+    LOAD_SCENE = 2 // the scene set up: its fonts, colours and light
+  };
 
-  // CModuleMenu's methods (chunk_27): its script and scene loaded (f: 1 at its
-  // start, 2 back from a race) and set up; m_fresh set: 0 when the menus come
+  // CModuleMenu's methods (chunk_27): its script and scene loaded (LOAD_*) and
+  // set up; m_fresh set: 0 when the menus come
   // back from a race (the mode's results to show), 1 when they start afresh
   // (the memory card set up); back from a race (m_fresh clear): the settings
   // given to the scene, its page for what was raced opened. Then its virtual
@@ -387,7 +426,7 @@ struct CModuleMenu : CModuleKeep {
   int Draw();
   int Frame();
   void Quit();
-  int Attach(int f);
+  int Attach(int newLayout);
   int Detach();
   // The main menus' scene bindings (gMenuBindings, menupages.cpp) made, and
   // freed

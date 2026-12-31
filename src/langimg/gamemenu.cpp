@@ -650,7 +650,7 @@ int CModuleGameMenu::Frame() {
 /* Was chunk_24: the results pages (docs/matching/issue-25-langimg-chunk24.md).
  */
 
-int CModuleGameMenu::Attach(int f) { return 1; }
+int CModuleGameMenu::Attach(int newLayout) { return 1; }
 
 int CModuleGameMenu::Detach() { return 1; }
 
