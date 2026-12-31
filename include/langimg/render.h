@@ -11,6 +11,19 @@
 // and the Rnd functions subdivide them by their size on the screen and draw
 // them. No class is known for it, so the names are plain.
 
+// RenderVertex's m_uvBytes[1] and [3]: the GTE flagged its projection (any of
+// RENDER_VERTEX_PROJ_OFF_SCREEN, of RENDER_VERTEX_PROJ_BAD_DEPTH), else 0
+#define RENDER_VERTEX_FLAGGED 2
+// The GTE's FLAG register >> RENDER_VERTEX_PROJ_SHIFT: SY2, SX2 saturated,
+// MAC0's overflows, the divide's, SZ3's (all: off the screen); all but the
+// first two
+#define RENDER_VERTEX_PROJ_SHIFT 13
+#define RENDER_VERTEX_PROJ_OFF_SCREEN 0x3F
+#define RENDER_VERTEX_PROJ_BAD_DEPTH 0x3C
+// RenderVertex::SplitEdge's length of an edge with a flagged end: past any
+// split length
+#define RENDER_VERTEX_SPLIT_ALWAYS 0x400
+
 // A vertex, 20 bytes
 struct RenderVertex {
   union {
@@ -34,19 +47,19 @@ struct RenderVertex {
 
   // A triangle and a quad subdivided: static, the recursion steps its first
   // vertex
-  static void SubdivTri(RenderVertex *a, RenderVertex *b, RenderVertex *c);
-  static void SubdivQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c,
-                         RenderVertex *d);
-  int FaceOnScreen(RenderVertex *b, RenderVertex *c, RenderVertex *d);
-  RenderVertex *SplitEdge(RenderVertex *b);
-  void MidVertex(RenderVertex *b, RenderVertex *m);
+  static void SubdivTri(RenderVertex *v0, RenderVertex *v1, RenderVertex *v2);
+  static void SubdivQuad(RenderVertex *v0, RenderVertex *v1, RenderVertex *v2,
+                         RenderVertex *v3);
+  int FaceOnScreen(RenderVertex *v1, RenderVertex *v2, RenderVertex *v3);
+  RenderVertex *SplitEdge(RenderVertex *other);
+  void MidVertex(RenderVertex *other, RenderVertex *mid);
   void DrawQuad(RenderVertex *vertexB, RenderVertex *vertexC,
                 RenderVertex *vertexD);
   void DrawEdge(RenderVertex *end);
   void DrawEdges(int count);
-  // v projected from its own position; p, the next point, kept as v[1]'s
-  // position (render_vertex.cpp)
-  void ProjectVertex(SVector *p);
+  // The vertex projected from its own position; next, the next point, kept as
+  // this[1]'s position (render_vertex.cpp)
+  void ProjectVertex(SVector *next);
 };
 
 // The renderer's state, kept in $t9 by the drawing functions

@@ -98,6 +98,18 @@ struct BackdropPolyF3 {
 
 class Cobjet; // cobjet.h
 struct Screen;
+// The ordering table's entries a backdrop is drawn into, past the depths': the
+// draw offset put back (drawn last, the table runs from its end), its faces'
+// (less their rate), the screen's tile and its draw offset (drawn first)
+#define BACKDROP_OT_OFFSET_BACK 0x8BB
+#define BACKDROP_OT_FACES 0x8BE
+#define BACKDROP_OT_SCREEN 0x8BF
+// The scratchpad's (SCRATCHPAD) layout while it's drawn: a face's points'
+// addresses, the four clip planes' words, each point's clip flags
+#define BACKDROP_SPAD_POINTS 0
+#define BACKDROP_SPAD_PLANES 0x10
+#define BACKDROP_SPAD_CLIP 0x30
+
 struct Backdrop {
   Cobjet *m_object; // the scene's object whose models it draws (by its LODs)
   int m_divXZ;      // Backdrop::Matrix: the camera's offset from it, scaled by
@@ -115,16 +127,16 @@ struct Backdrop {
   int m_projDist[2];      // and projection distance
   int m_player;
 
-  // Player i's five view planes and projection distance, from a projection of
-  // its own on the screen s (its size) with the field of view fov
-  void SetView(int i, Screen *s, int fov);
-  void GetMatrix(Matrix *m);
-  void Draw(int i, int half);
-  // Face f drawn, its points' addresses in the scratchpad
-  void DrawFace(BackdropFace *f);
-  // A model's n triangles (quads) from face f on, their points v
-  void DrawTris(SVector *v, BackdropFace *f, int n);
-  void DrawQuads(SVector *v, BackdropFace *f, int n);
+  // The player's five view planes and projection distance, from a projection
+  // of its own on the screen (its size) with the field of view baseFov
+  void SetView(int player, Screen *screen, int baseFov);
+  void GetMatrix(Matrix *out);
+  void Draw(int player, int half);
+  // A face drawn, its points' addresses in the scratchpad
+  void DrawFace(BackdropFace *face);
+  // A model's count triangles (quads) from face on, their points points
+  void DrawTris(SVector *points, BackdropFace *face, int count);
+  void DrawQuads(SVector *points, BackdropFace *face, int count);
 };
 
 // The polygon a of n points clipped against a plane (each point's distance to

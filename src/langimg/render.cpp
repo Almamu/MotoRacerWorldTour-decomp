@@ -10,8 +10,10 @@
 #include "langimg/mr3.h"
 #include "langimg/plane.h"
 #include "langimg/screen.h"
+#include "langimg/spadstack.h"
 #include "langimg/strutil.h"
 #include "langimg/ui.h"
+#include "langimg/units.h"
 #include "langimg/vecmath.h"
 #include "langimg/vrm.h"
 #include "match.h"
@@ -28,34 +30,34 @@
 
 /* The backdrop's matrix: no rotation, its position seen from the camera scaled
  * by its factors, then moved back by the camera's position. */
-void Backdrop::GetMatrix(Matrix *m) {
-  Vector3 c;
-  Vector3 v;
+void Backdrop::GetMatrix(Matrix *out) {
+  Vector3 camPos;
+  Vector3 pos;
   int x, y, z;
 
-  c.Zero();
+  camPos.Zero();
   if (gCamera) {
-    c.Set(gCamera->m_pos);
+    camPos.Set(gCamera->m_pos);
   }
-  x = c.vx - m_posX;
-  y = c.vy - m_posY;
-  z = c.vz - m_posZ;
+  x = camPos.vx - m_posX;
+  y = camPos.vy - m_posY;
+  z = camPos.vz - m_posZ;
   x = MULSHIFT(x, m_scaleXZ, 12);
   y = MULSHIFT(y, m_scaleY, 12);
   z = MULSHIFT(z, m_scaleXZ, 12);
-  v.vx = x * m_mul / m_divXZ;
-  v.vy = y * m_mul / m_divY;
-  v.vz = z * m_mul / m_divXZ;
-  v += c;
+  pos.vx = x * m_mul / m_divXZ;
+  pos.vy = y * m_mul / m_divY;
+  pos.vz = z * m_mul / m_divXZ;
+  pos += camPos;
   {
-    int tx = v.vx;
-    int ty = v.vy;
-    int tz = v.vz;
+    int tx = pos.vx;
+    int ty = pos.vy;
+    int tz = pos.vz;
 
-    m->Identity();
-    m->t[0] = tx;
-    m->t[1] = ty;
-    m->t[2] = tz;
+    out->Identity();
+    out->t[0] = tx;
+    out->t[1] = ty;
+    out->t[2] = tz;
   }
 }
 
@@ -67,259 +69,264 @@ __asm__(".include \"src/langimg/clip_polygon_plane.s\"");
 
 // Matched from 118 off aligned. What it took: each packet loop's loaded values
 // as block locals set once (three per group, each dying once, so local alloc
-// gives them $v0, $v1, $a0 and the packet's copy rr $a1, ahead of the loop's
-// givs), rr = pk where the original copies it, the fields stored through
-// ((BackdropPolyGT3 *)pk)-> and the texture's as uv0, uv1, uv2, tpage, clut
-// (which gives loop.c's address givs the original's three pointers), ADD_PRIM
-// (no do { } while (0) to weigh rr's uses) and the entry's index set at the top
-// of each body (so its addiu is hoisted before the length's constant); the
-// face's last two colours in block locals; the plane loop's own counter j and
-// its own swap pointer s; the first point's address read in both lwc2s (*pts),
-// so reload loads it once into $s7 as the original's.
+// gives them $v0, $v1, $a0 and the packet's copy prim $a1, ahead of the loop's
+// givs), prim = packet where the original copies it, the fields stored
+// through ((BackdropPolyGT3 *)packet)-> and the texture's as uv0, uv1, uv2,
+// tpage, clut (which gives loop.c's address givs the original's three
+// pointers), ADD_PRIM (no do { } while (0) to weigh prim's uses) and the
+// entry's index set at the top of each body (so its addiu is hoisted before the
+// length's constant); the face's last two colours in block locals; the plane
+// loop's own counter j and its own swap pointer swap; the first point's address
+// read in both lwc2s
+// (*points), so reload loads it once into $s7 as the original's.
 
 /* A face drawn: its points transformed, clipped against the four planes in the
-   scratchpad at 0x1F800010 (dropped if all are out), projected and drawn as a
-   fan of triangles. */
-void Backdrop::DrawFace(BackdropFace *f) {
-  BackdropClipVertex a[9];
-  BackdropClipVertex b[9];
-  BackdropClipVertex *v, *w, *t;
-  int **pts = (int **)0x1F800000;
-  u32 fl;
-  int n, k, gour, x, y, cnt, i, d;
-  int *pl;
+   scratchpad at BACKDROP_SPAD_PLANES (dropped if all are out), projected and
+   drawn as a fan of triangles. */
+void Backdrop::DrawFace(BackdropFace *face) {
+  BackdropClipVertex clipA[9];
+  BackdropClipVertex clipB[9];
+  BackdropClipVertex *poly, *spare, *vertex;
+  int **points = (int **)(SCRATCHPAD + BACKDROP_SPAD_POINTS);
+  u32 flags;
+  int count, left, gouraud, x, y, outside, i, dist;
+  int *plane;
   int xy;
-  u8 *pk;
-  int abr, tp, cl;
-  u_long *ot0;
-  int e;
+  u8 *packet;
+  int rate, tpage, clut;
+  u_long *ot;
+  int otIndex;
 
-  fl = f->m_flags;
-  n = ((fl >> BACKDROP_FACE_POINTS_SHIFT) & 3) + 1;
-  k = n;
-  v = a;
-  GTE_LWC2(0, 0, *pts);
-  GTE_LWC2(1, 4, *pts);
+  flags = face->m_flags;
+  count = ((flags >> BACKDROP_FACE_POINTS_SHIFT) & 3) + 1;
+  left = count;
+  poly = clipA;
+  GTE_LWC2(0, 0, *points);
+  GTE_LWC2(1, 4, *points);
   do {
     GTE_MVMVA_LV0BK();
-    k--;
-    pts++;
-    if (k) {
-      int *q = *pts;
-      x = q[0];
-      y = q[1];
+    left--;
+    points++;
+    if (left) {
+      int *next = *points;
+      x = next[0];
+      y = next[1];
     }
-    GTE_SWC2(9, 0, v);
-    GTE_SWC2(10, 4, v);
-    GTE_SWC2(11, 8, v);
+    GTE_SWC2(9, 0, poly);
+    GTE_SWC2(10, 4, poly);
+    GTE_SWC2(11, 8, poly);
     GTE_MTC2(x, 0);
     GTE_MTC2(y, 1);
-    v++;
-  } while (k);
+    poly++;
+  } while (left);
 
-  a[0].m_uvd.h.uv = f->m_uv0;
-  a[1].m_uvd.h.uv = f->m_uv1;
-  a[2].m_uvd.h.uv = f->m_uv2;
-  a[3].m_uvd.h.uv = f->m_uv3;
-  gour = fl & BackdropFace::FLAG_GOURAUD;
-  if (gour) {
-    int *c = f->m_colors;
-    int c0 = c[0];
-    int c1 = c[1];
-    a[0].m_color = c0 & 0xF7FFFFFF;
-    a[1].m_color = c1 & 0xF7FFFFFF;
+  clipA[0].m_uvd.h.uv = face->m_uv0;
+  clipA[1].m_uvd.h.uv = face->m_uv1;
+  clipA[2].m_uvd.h.uv = face->m_uv2;
+  clipA[3].m_uvd.h.uv = face->m_uv3;
+  gouraud = flags & BackdropFace::FLAG_GOURAUD;
+  if (gouraud) {
+    int *colour = face->m_colors;
+    int colour0 = colour[0];
+    int colour1 = colour[1];
+    clipA[0].m_color = colour0 & ~(GPU_QUAD << GPU_CODE_SHIFT);
+    clipA[1].m_color = colour1 & ~(GPU_QUAD << GPU_CODE_SHIFT);
     {
-      int c2 = c[2];
-      int c3 = c[3];
-      a[2].m_color = c2 & 0xF7FFFFFF;
-      a[3].m_color = c3 & 0xF7FFFFFF;
+      int colour2 = colour[2];
+      int colour3 = colour[3];
+      clipA[2].m_color = colour2 & ~(GPU_QUAD << GPU_CODE_SHIFT);
+      clipA[3].m_color = colour3 & ~(GPU_QUAD << GPU_CODE_SHIFT);
     }
   } else {
-    int c = f->m_color & 0xF7FFFFFF;
-    a[0].m_color = c;
-    a[1].m_color = c;
-    a[2].m_color = c;
-    a[3].m_color = c;
+    int colour = face->m_color & ~(GPU_QUAD << GPU_CODE_SHIFT);
+    clipA[0].m_color = colour;
+    clipA[1].m_color = colour;
+    clipA[2].m_color = colour;
+    clipA[3].m_color = colour;
   }
 
-  v = a;
-  w = b;
+  poly = clipA;
+  spare = clipB;
   i = 4;
-  pl = (int *)0x1F800010;
+  plane = (int *)(SCRATCHPAD + BACKDROP_SPAD_PLANES);
   do {
-    int b;
-    y = pl[0];
-    b = pl[1];
+    int planeZ;
+    y = plane[0];
+    planeZ = plane[1];
     GTE_CTC2(y, 16);
-    GTE_CTC2(b, 17);
-    int j = n;
-    cnt = 0;
-    t = v;
+    GTE_CTC2(planeZ, 17);
+    int j = count;
+    outside = 0;
+    vertex = poly;
     do {
-      GTE_LWC2(9, 0, t);
-      GTE_LWC2(10, 4, t);
-      GTE_LWC2(11, 8, t);
+      GTE_LWC2(9, 0, vertex);
+      GTE_LWC2(10, 4, vertex);
+      GTE_LWC2(11, 8, vertex);
       j--;
-      t++;
+      vertex++;
       GTE_MVMVA_B(1, 2, 3, 3, 0);
-      GTE_MFC2(d, 25);
-      t[-1].m_uvd.h.d = d;
-      if (d < 0) {
-        cnt++;
+      GTE_MFC2(dist, 25);
+      vertex[-1].m_uvd.h.d = dist;
+      if (dist < 0) {
+        outside++;
       }
     } while (j);
-    if (!cnt) {
+    if (!outside) {
       return;
     }
-    if (cnt != n) {
-      n = ClipPolygonPlane(v, w, n);
-      if (!n) {
+    if (outside != count) {
+      count = ClipPolygonPlane(poly, spare, count);
+      if (!count) {
         return;
       }
-      BackdropClipVertex *s = v;
-      v = w;
-      w = s;
+      BackdropClipVertex *swap = poly;
+      poly = spare;
+      spare = swap;
     }
-    pl += 2;
+    plane += 2;
   } while (--i);
 
-  w = v;
-  i = n;
-  xy = (u16)v->m_x + (v->m_y << 16);
+  spare = poly;
+  i = count;
+  xy = (u16)poly->m_x + (poly->m_y << 16);
   do {
     GTE_MTC2(xy, 0);
-    GTE_LWC2(1, 8, w);
+    GTE_LWC2(1, 8, spare);
     gte_rtps();
     i--;
-    xy = (u16)w[1].m_x + (w[1].m_y << 16);
-    GTE_SWC2(14, 0, w);
-    w++;
+    xy = (u16)spare[1].m_x + (spare[1].m_y << 16);
+    GTE_SWC2(14, 0, spare);
+    spare++;
   } while (i);
 
-  w = v;
-  v++;
-  n -= 2;
-  abr = (int)(fl << 19) >> 30;
-  pk = gPacketNext;
-  tp = f->m_tpage;
-  cl = f->m_clut;
-  ot0 = gOt;
-  if (fl & BackdropFace::FLAG_TEXTURED) {
-    if (gour) {
+  spare = poly;
+  poly++;
+  count -= 2;
+  rate = (int)(flags << 19) >> 30;
+  packet = gPacketNext;
+  tpage = face->m_tpage;
+  clut = face->m_clut;
+  ot = gOt;
+  if (flags & BackdropFace::FLAG_TEXTURED) {
+    if (gouraud) {
       do {
-        u8 *rr;
-        e = abr + 0x8BE;
-        ((BackdropPolyGT3 *)pk)->len = 9;
+        u8 *prim;
+        otIndex = rate + BACKDROP_OT_FACES;
+        ((BackdropPolyGT3 *)packet)->len =
+            sizeof(BackdropPolyGT3) / sizeof(u_long) - 1;
         {
-          int e0 = w->m_color;
-          int e1 = v[0].m_color;
-          int e2 = v[1].m_color;
-          ((BackdropPolyGT3 *)pk)->c0 = e0;
-          ((BackdropPolyGT3 *)pk)->c1 = e1;
-          ((BackdropPolyGT3 *)pk)->c2 = e2;
+          int word0 = spare->m_color;
+          int word1 = poly[0].m_color;
+          int word2 = poly[1].m_color;
+          ((BackdropPolyGT3 *)packet)->c0 = word0;
+          ((BackdropPolyGT3 *)packet)->c1 = word1;
+          ((BackdropPolyGT3 *)packet)->c2 = word2;
         }
         {
-          int e0 = w->m_x;
-          int e1 = v[0].m_x;
-          int e2 = v[1].m_x;
-          ((BackdropPolyGT3 *)pk)->xy0 = e0;
-          ((BackdropPolyGT3 *)pk)->xy1 = e1;
-          ((BackdropPolyGT3 *)pk)->xy2 = e2;
+          int word0 = spare->m_x;
+          int word1 = poly[0].m_x;
+          int word2 = poly[1].m_x;
+          ((BackdropPolyGT3 *)packet)->xy0 = word0;
+          ((BackdropPolyGT3 *)packet)->xy1 = word1;
+          ((BackdropPolyGT3 *)packet)->xy2 = word2;
         }
         {
-          int e0 = w->m_uvd.w;
-          int e1 = v[0].m_uvd.w;
-          int e2 = v[1].m_uvd.w;
-          rr = pk;
-          ((BackdropPolyGT3 *)pk)->uv0 = e0;
-          ((BackdropPolyGT3 *)pk)->uv1 = e1;
-          ((BackdropPolyGT3 *)pk)->uv2 = e2;
+          int word0 = spare->m_uvd.w;
+          int word1 = poly[0].m_uvd.w;
+          int word2 = poly[1].m_uvd.w;
+          prim = packet;
+          ((BackdropPolyGT3 *)packet)->uv0 = word0;
+          ((BackdropPolyGT3 *)packet)->uv1 = word1;
+          ((BackdropPolyGT3 *)packet)->uv2 = word2;
         }
-        ((BackdropPolyGT3 *)pk)->tpage = tp;
-        ((BackdropPolyGT3 *)pk)->clut = cl;
-        pk += sizeof(BackdropPolyGT3);
-        ADD_PRIM(&ot0[e], rr);
-        v++;
-      } while (--n);
+        ((BackdropPolyGT3 *)packet)->tpage = tpage;
+        ((BackdropPolyGT3 *)packet)->clut = clut;
+        packet += sizeof(BackdropPolyGT3);
+        ADD_PRIM(&ot[otIndex], prim);
+        poly++;
+      } while (--count);
     } else {
       do {
-        u8 *rr;
-        e = abr + 0x8BE;
-        ((BackdropPolyFT3 *)pk)->len = 7;
-        ((BackdropPolyFT3 *)pk)->c0 = w->m_color;
+        u8 *prim;
+        otIndex = rate + BACKDROP_OT_FACES;
+        ((BackdropPolyFT3 *)packet)->len =
+            sizeof(BackdropPolyFT3) / sizeof(u_long) - 1;
+        ((BackdropPolyFT3 *)packet)->c0 = spare->m_color;
         {
-          int e0 = w->m_x;
-          int e1 = v[0].m_x;
-          int e2 = v[1].m_x;
-          ((BackdropPolyFT3 *)pk)->xy0 = e0;
-          ((BackdropPolyFT3 *)pk)->xy1 = e1;
-          ((BackdropPolyFT3 *)pk)->xy2 = e2;
+          int word0 = spare->m_x;
+          int word1 = poly[0].m_x;
+          int word2 = poly[1].m_x;
+          ((BackdropPolyFT3 *)packet)->xy0 = word0;
+          ((BackdropPolyFT3 *)packet)->xy1 = word1;
+          ((BackdropPolyFT3 *)packet)->xy2 = word2;
         }
         {
-          int e0 = w->m_uvd.w;
-          int e1 = v[0].m_uvd.w;
-          int e2 = v[1].m_uvd.w;
-          rr = pk;
-          ((BackdropPolyFT3 *)pk)->uv0 = e0;
-          ((BackdropPolyFT3 *)pk)->uv1 = e1;
-          ((BackdropPolyFT3 *)pk)->uv2 = e2;
+          int word0 = spare->m_uvd.w;
+          int word1 = poly[0].m_uvd.w;
+          int word2 = poly[1].m_uvd.w;
+          prim = packet;
+          ((BackdropPolyFT3 *)packet)->uv0 = word0;
+          ((BackdropPolyFT3 *)packet)->uv1 = word1;
+          ((BackdropPolyFT3 *)packet)->uv2 = word2;
         }
-        ((BackdropPolyFT3 *)pk)->tpage = tp;
-        ((BackdropPolyFT3 *)pk)->clut = cl;
-        pk += sizeof(BackdropPolyFT3);
-        ADD_PRIM(&ot0[e], rr);
-        v++;
-      } while (--n);
+        ((BackdropPolyFT3 *)packet)->tpage = tpage;
+        ((BackdropPolyFT3 *)packet)->clut = clut;
+        packet += sizeof(BackdropPolyFT3);
+        ADD_PRIM(&ot[otIndex], prim);
+        poly++;
+      } while (--count);
     }
   } else {
-    if (gour) {
+    if (gouraud) {
       do {
-        u8 *rr;
-        e = abr + 0x8BE;
-        ((BackdropPolyG3 *)pk)->len = 6;
+        u8 *prim;
+        otIndex = rate + BACKDROP_OT_FACES;
+        ((BackdropPolyG3 *)packet)->len =
+            sizeof(BackdropPolyG3) / sizeof(u_long) - 1;
         {
-          int e0 = w->m_color;
-          int e1 = v[0].m_color;
-          int e2 = v[1].m_color;
-          rr = pk;
-          ((BackdropPolyG3 *)pk)->c0 = e0;
-          ((BackdropPolyG3 *)pk)->c1 = e1;
-          ((BackdropPolyG3 *)pk)->c2 = e2;
+          int word0 = spare->m_color;
+          int word1 = poly[0].m_color;
+          int word2 = poly[1].m_color;
+          prim = packet;
+          ((BackdropPolyG3 *)packet)->c0 = word0;
+          ((BackdropPolyG3 *)packet)->c1 = word1;
+          ((BackdropPolyG3 *)packet)->c2 = word2;
         }
         {
-          int e0 = w->m_x;
-          int e1 = v[0].m_x;
-          int e2 = v[1].m_x;
-          ((BackdropPolyG3 *)pk)->xy0 = e0;
-          ((BackdropPolyG3 *)pk)->xy1 = e1;
-          ((BackdropPolyG3 *)pk)->xy2 = e2;
+          int word0 = spare->m_x;
+          int word1 = poly[0].m_x;
+          int word2 = poly[1].m_x;
+          ((BackdropPolyG3 *)packet)->xy0 = word0;
+          ((BackdropPolyG3 *)packet)->xy1 = word1;
+          ((BackdropPolyG3 *)packet)->xy2 = word2;
         }
-        pk += sizeof(BackdropPolyG3);
-        ADD_PRIM(&ot0[e], rr);
-        v++;
-      } while (--n);
+        packet += sizeof(BackdropPolyG3);
+        ADD_PRIM(&ot[otIndex], prim);
+        poly++;
+      } while (--count);
     } else {
       do {
-        u8 *rr;
-        e = abr + 0x8BE;
-        ((BackdropPolyF3 *)pk)->len = 4;
-        ((BackdropPolyF3 *)pk)->c0 = v[0].m_color;
+        u8 *prim;
+        otIndex = rate + BACKDROP_OT_FACES;
+        ((BackdropPolyF3 *)packet)->len =
+            sizeof(BackdropPolyF3) / sizeof(u_long) - 1;
+        ((BackdropPolyF3 *)packet)->c0 = poly[0].m_color;
         {
-          int e0 = w->m_x;
-          int e1 = v[0].m_x;
-          int e2 = v[1].m_x;
-          rr = pk;
-          ((BackdropPolyF3 *)pk)->xy0 = e0;
-          ((BackdropPolyF3 *)pk)->xy1 = e1;
-          ((BackdropPolyF3 *)pk)->xy2 = e2;
+          int word0 = spare->m_x;
+          int word1 = poly[0].m_x;
+          int word2 = poly[1].m_x;
+          prim = packet;
+          ((BackdropPolyF3 *)packet)->xy0 = word0;
+          ((BackdropPolyF3 *)packet)->xy1 = word1;
+          ((BackdropPolyF3 *)packet)->xy2 = word2;
         }
-        pk += sizeof(BackdropPolyF3);
-        ADD_PRIM(&ot0[e], rr);
-        v++;
-      } while (--n);
+        packet += sizeof(BackdropPolyF3);
+        ADD_PRIM(&ot[otIndex], prim);
+        poly++;
+      } while (--count);
     }
   }
-  gPacketNext = pk;
+  gPacketNext = packet;
 }
 
 // vrm.h's (uninitialized: this file's .sbss, docs/data_map.md ".bss")
@@ -345,286 +352,289 @@ extern s8 gSubdivTriSplit[];  // and the split
 extern s8 gSubdivQuadTurns[]; // the same for four vertices
 extern s8 gSubdivQuadSplit[];
 
-/* Player i's backdrop drawn behind everything (the ordering table's entries
- * 0x8BB-0x8BF, past the depths'): the GTE's projection offset and distance set
- * for its view, the draw offset moved, its matrix (Backdrop::GetMatrix), the
- * camera's rotation turned and its y row flipped (scaled by the lens) when the
- * bike's 0x320 is set, its model's points projected into the scratchpad with
- * their clip flags, its planes copied there, the light matrix set from the
- * rotation and the faces drawn by kind; then everything put back, and the
- * screen filled with the run's colour first (a tile, half height if half). */
-void Backdrop::Draw(int i, int half) {
-  DVECTOR b;
-  DVECTOR a;
+/* The player's backdrop drawn behind everything (the ordering table's entries
+ * BACKDROP_OT_OFFSET_BACK to BACKDROP_OT_SCREEN, past the depths'): the GTE's
+ * projection offset and distance set for its view, the draw offset moved, its
+ * matrix (Backdrop::GetMatrix), the camera's rotation turned and its y row
+ * flipped (scaled by the lens) when the bike's 0x320 is set, its model's points
+ * projected into the scratchpad with their clip flags, its planes copied there,
+ * the light matrix set from the rotation and the faces drawn by kind; then
+ * everything put back, and the screen filled with the run's colour first (a
+ * tile, half height if half). The bike's 0x320 is RaceEntry::m_cockpitView. */
+void Backdrop::Draw(int player, int half) {
+  DVECTOR offset;
+  DVECTOR base;
   Matrix mat;
 
   if (m_object) {
-    int h, ofx, ofy;
-    RaceEntry *e;
-    int n;
-    Model *mdl;
-    ModelMesh *ms;
-    SVector *pts;
+    int projDist, offsetX, offsetY;
+    RaceEntry *entry;
+    int index;
+    Model *model;
+    ModelMesh *mesh;
+    SVector *points;
 
-    m_player = i;
-    GTE_CFC2(h, 26);
-    GTE_CTC2(m_projDist[i], 26);
-    GTE_CFC2(ofx, 24);
-    GTE_CFC2(ofy, 25);
-    GTE_CTC2(0x8000, 24);
-    GTE_CTC2(0x8000, 25);
-    a.vx = 0;
-    a.vy = (u8)gDrawBuffer << 8;
-    b = a;
-    SetDrawOffset((DR_OFFSET *)gPacketNext, (u_short *)&b);
-    ADD_PRIM(gOt + 0x8BB, gPacketNext);
-    gPacketNext += 0xC;
+    m_player = player;
+    GTE_CFC2(projDist, 26);
+    GTE_CTC2(m_projDist[player], 26);
+    GTE_CFC2(offsetX, 24);
+    GTE_CFC2(offsetY, 25);
+    GTE_CTC2(0x8000, 24); // OFX, OFY: half a pixel (16.16), the screen's
+    GTE_CTC2(0x8000, 25); // offset comes from the draw offset
+    base.vx = 0;
+    base.vy = (u8)gDrawBuffer << 8;
+    offset = base;
+    SetDrawOffset((DR_OFFSET *)gPacketNext, (u_short *)&offset);
+    ADD_PRIM(gOt + BACKDROP_OT_OFFSET_BACK, gPacketNext);
+    gPacketNext += sizeof(DR_OFFSET);
     GetMatrix(&mat);
     Camera::SetGteMatrix(&mat, m_scale);
     {
-      CModuleMr3 *g = gRace;
-      Race *hd;
+      CModuleMr3 *module = gRace;
+      Race *race;
 
-      n = g->m_playerEntry[i];
-      hd = g->m_race;
-      e = 0;
-      if (n >= 0) {
-        e = &hd->m_entries[n];
+      index = module->m_playerEntry[player];
+      race = module->m_race;
+      entry = 0;
+      if (index >= 0) {
+        entry = &race->m_entries[index];
       }
     }
-    if (e->m_cockpitView) {
-      Matrix m;
-      Matrix *pm = &m;
+    if (entry->m_cockpitView) {
+      Matrix turn;
+      Matrix *turnRef = &turn;
 
-      m.m[0][0] = 0x1000;
-      m.m[1][0] = 0;
-      m.m[0][1] = 0;
-      m.m[2][0] = 0;
-      m.m[0][2] = 0;
+      turn.m[0][0] = ONE;
+      turn.m[1][0] = 0;
+      turn.m[0][1] = 0;
+      turn.m[2][0] = 0;
+      turn.m[0][2] = 0;
       {
-        Matrix t;
-        int c = rcossin_tbl[80][1];
+        Matrix composed;
+        int cosine =
+            rcossin_tbl[80][1]; // the cockpit's tilt, 80/4096 of a turn
         Camera *cam = gCamera;
-        int s = rcossin_tbl[80][0];
+        int sine = rcossin_tbl[80][0];
 
-        m.m[2][2] = c;
-        m.m[1][1] = c;
-        m.m[1][2] = -s;
-        m.m[2][1] = s;
-        t.Compose(pm, &cam->m_matrix);
+        turn.m[2][2] = cosine;
+        turn.m[1][1] = cosine;
+        turn.m[1][2] = -sine;
+        turn.m[2][1] = sine;
+        composed.Compose(turnRef, &cam->m_matrix);
       }
       {
-        Matrix r;
+        Matrix view;
 
-        pm->Mul(&gCamera->m_matrix, &r);
+        turnRef->Mul(&gCamera->m_matrix, &view);
         {
-          CameraLens *z = gCamera->m_lens;
+          CameraLens *lens = gCamera->m_lens;
 
-          if (z) {
-            r.m[1][0] = MULSHIFT((int)r.m[1][0], z->m_yScale, 12);
-            r.m[1][1] = MULSHIFT((int)r.m[1][1], z->m_yScale, 12);
-            r.m[1][2] = MULSHIFT((int)r.m[1][2], z->m_yScale, 12);
-            r.t[1] = MULSHIFT(r.t[1], z->m_yScale, 12);
+          if (lens) {
+            view.m[1][0] = MULSHIFT((int)view.m[1][0], lens->m_yScale, 12);
+            view.m[1][1] = MULSHIFT((int)view.m[1][1], lens->m_yScale, 12);
+            view.m[1][2] = MULSHIFT((int)view.m[1][2], lens->m_yScale, 12);
+            view.t[1] = MULSHIFT(view.t[1], lens->m_yScale, 12);
           }
         }
-        r.m[1][0] = -r.m[1][0];
-        r.m[1][1] = -r.m[1][1];
-        r.m[1][2] = -r.m[1][2];
-        GTE_SET_ROT_V(&r);
+        view.m[1][0] = -view.m[1][0];
+        view.m[1][1] = -view.m[1][1];
+        view.m[1][2] = -view.m[1][2];
+        GTE_SET_ROT_V(&view);
       }
     }
     {
-      Cobjet *l = m_object;
-      int v;
+      Cobjet *object = m_object;
+      int lod;
 
-      n = l->m_lodCount;
-      v = 0;
-      if (n <= 0) {
-        v = n - 1;
+      index = object->m_lodCount;
+      lod = 0;
+      if (index <= 0) {
+        lod = index - 1;
       }
-      l->m_lod = v;
-      mdl = gModels->m_items[l->m_lods[v]];
+      object->m_lod = lod;
+      model = gModels->m_items[object->m_lods[lod]];
     }
-    ms = mdl->m_mesh;
-    pts = ms->m_points;
-    if (ms->m_faceCount) {
-      int k = ms->m_pointCount;
-      SVector *p = pts;
+    mesh = model->m_mesh;
+    points = mesh->m_points;
+    if (mesh->m_faceCount) {
+      int left = mesh->m_pointCount;
+      SVector *point = points;
       u8 *clip;
-      int *d;
-      int j;
-      BackdropFace *f;
-      Model *m2;
+      int *planeWords;
+      int run;
+      BackdropFace *face;
+      Model *runModel;
 
-      GTE_LWC2(0, 0, p);
-      GTE_LWC2(1, 4, p);
-      p++;
-      clip = (u8 *)0x1F80002F;
+      GTE_LWC2(0, 0, point);
+      GTE_LWC2(1, 4, point);
+      point++;
+      clip = (u8 *)(SCRATCHPAD + BACKDROP_SPAD_CLIP) - 1;
       do {
-        int xy, z, fl;
+        int xy, z, gteFlags;
 
         gte_rtps_b();
-        xy = *(int *)&p->vx;
-        z = (u16)p->vz;
-        p++;
+        xy = *(int *)&point->vx;
+        z = (u16)point->vz;
+        point++;
         clip++;
-        k--;
-        GTE_CFC2(fl, 31);
+        left--;
+        GTE_CFC2(gteFlags, 31);
         GTE_MTC2(xy, 0);
         GTE_MTC2(z, 1);
-        *clip = (fl >> 13) & 0x3F;
-      } while (k);
-      d = (int *)0x1F800010;
+        *clip = (gteFlags >> RENDER_VERTEX_PROJ_SHIFT) &
+                RENDER_VERTEX_PROJ_OFF_SCREEN;
+      } while (left);
+      planeWords = (int *)(SCRATCHPAD + BACKDROP_SPAD_PLANES);
       {
-        int q;
+        int plane;
 
-        for (q = 0; q < 5; q++) {
-          if (q != 1) {
-            d[0] = ((m_planes[0][q].vx >> 14) & 0xFFFF) +
-                   ((m_planes[0][q].vy >> 14) << 16);
-            d[1] = m_planes[0][q].vz >> 14;
-            d += 2;
+        for (plane = 0; plane < 5; plane++) {
+          if (plane != 1) {
+            planeWords[0] = ((m_planes[0][plane].vx >> 14) & 0xFFFF) +
+                            ((m_planes[0][plane].vy >> 14) << 16);
+            planeWords[1] = m_planes[0][plane].vz >> 14;
+            planeWords += 2;
           }
         }
       }
       GTE_LIGHT_FROM_RT();
-      f = (BackdropFace *)ms->m_faces;
-      j = 0;
+      face = (BackdropFace *)mesh->m_faces;
+      run = 0;
       // The faces through a copy of the model's pointer, the loop in a
       // do { } while (0): global alloc's order then gives the list's
       // address and the view, the model and the planes' constant 1, the
       // original's registers (a workaround).
-      m2 = mdl;
+      runModel = model;
       do {
-        for (; j < 25; j++) {
-          int c = m2->m_codes[j];
-          int t;
+        for (; run < MODEL_MAX_RUNS; run++) {
+          int code = runModel->m_codes[run];
+          int kind;
 
-          if (!c) {
+          if (!code) {
             break;
           }
-          t = c & 0x3F;
-          c >>= 6;
-          switch (t - 5) {
-          case 0:
-          case 2:
-          case 8:
-          case 9:
-            DrawTris(pts, f, c);
+          kind = code & MODEL_CODE_KIND_MASK;
+          code >>= MODEL_CODE_COUNT_SHIFT;
+          switch (kind - Model::KIND_F3) {
+          case Model::KIND_F3 - Model::KIND_F3:
+          case Model::KIND_G3 - Model::KIND_F3:
+          case Model::KIND_FT3 - Model::KIND_F3:
+          case Model::KIND_GT3 - Model::KIND_F3:
+            DrawTris(points, face, code);
             break;
-          case 4:
-          case 6:
-          case 10:
-          case 11:
-            DrawQuads(pts, f, c);
+          case Model::KIND_F4 - Model::KIND_F3:
+          case Model::KIND_G4 - Model::KIND_F3:
+          case Model::KIND_FT4 - Model::KIND_F3:
+          case Model::KIND_GT4 - Model::KIND_F3:
+            DrawQuads(points, face, code);
             break;
           }
-          f += c;
+          face += code;
         }
       } while (0);
     }
-    b.vx += ofx >> 16;
-    b.vy += ofy >> 16;
-    SetDrawOffset((DR_OFFSET *)gPacketNext, (u_short *)&b);
-    ADD_PRIM(gOt + 0x8BF, gPacketNext);
-    gPacketNext += 0xC;
-    GTE_CTC2(ofx, 24);
-    GTE_CTC2(ofy, 25);
-    GTE_CTC2(h, 26);
+    offset.vx += offsetX >> 16;
+    offset.vy += offsetY >> 16;
+    SetDrawOffset((DR_OFFSET *)gPacketNext, (u_short *)&offset);
+    ADD_PRIM(gOt + BACKDROP_OT_SCREEN, gPacketNext);
+    gPacketNext += sizeof(DR_OFFSET);
+    GTE_CTC2(offsetX, 24);
+    GTE_CTC2(offsetY, 25);
+    GTE_CTC2(projDist, 26);
   }
   {
-    PacketTile *p = (PacketTile *)gPacketNext;
-    Screen *s;
-    int h;
+    PacketTile *tile = (PacketTile *)gPacketNext;
+    Screen *screen;
+    int height;
 
-    p->rgbc.both = gRace->m_race->m_settings->m_bgRgb; // the screen's colour
-    s = gScreen;
+    tile->rgbc.both = gRace->m_race->m_settings->m_bgRgb; // the screen's colour
+    screen = gScreen;
     {
-      int t = s->w;
-      p->w = t;
+      int value = screen->w;
+      tile->w = value;
     }
-    h = s->h;
-    p->h = h;
+    height = screen->h;
+    tile->h = height;
     {
-      int t = s->x;
-      p->x0 = t;
+      int value = screen->x;
+      tile->x0 = value;
     }
     {
-      int t = s->y;
-      p->y0 = t;
+      int value = screen->y;
+      tile->y0 = value;
     }
     if (half) {
-      p->h = (short)h / 2;
+      tile->h = (short)height / 2;
     }
-    p->tag = 0x3000000;
-    p->rgbc.b.code = GPU_TILE;
-    ADD_PRIM(gOt + 0x8BF, gPacketNext);
-    gPacketNext += 0x10;
+    tile->tag = 3 << GPU_TAG_LEN_SHIFT;
+    tile->rgbc.b.code = GPU_TILE;
+    ADD_PRIM(gOt + BACKDROP_OT_SCREEN, gPacketNext);
+    gPacketNext += sizeof(PacketTile);
   }
 }
 
-/* The n faces of three points drawn: each point's vertex put in the
+/* The count faces of three points drawn: each point's vertex put in the
  * scratchpad, and the face drawn unless all three are clipped by one plane.
  * The pointer starts one face before the first, the third index is read
  * through a cast (through the union's u16 its load came after the first
  * store), and the clip flags are read into locals before they're and-ed. */
-void Backdrop::DrawTris(SVector *v, BackdropFace *f, int n) {
-  int i = n;
-  u8 *clip = (u8 *)0x1F800030;
+void Backdrop::DrawTris(SVector *points, BackdropFace *face, int count) {
+  int i = count;
+  u8 *clip = (u8 *)(SCRATCHPAD + BACKDROP_SPAD_CLIP);
 
-  f--;
+  face--;
   for (; i; i--) {
     int i0, i1, i2;
-    int c0, c1, c2;
+    int clip0, clip1, clip2;
 
-    f++;
-    i1 = f->m_p01;
-    // m_p2 read through the word's address: f->m_p2 schedules the load
+    face++;
+    i1 = face->m_p01;
+    // m_p2 read through the word's address: face->m_p2 schedules the load
     // elsewhere (the build differs)
-    i2 = *(u16 *)&f->m_p2w;
+    i2 = *(u16 *)&face->m_p2w;
     i0 = i1 & 0xFFFF;
     i1 >>= 16;
 
-    ((SVector **)0x1F800000)[0] = &v[i0];
-    ((SVector **)0x1F800000)[1] = &v[i1];
-    ((SVector **)0x1F800000)[2] = &v[i2];
-    c0 = clip[i0];
-    c1 = clip[i1];
-    c2 = clip[i2];
-    if (!(c0 & c1 & c2)) {
-      DrawFace(f);
+    ((SVector **)(SCRATCHPAD + BACKDROP_SPAD_POINTS))[0] = &points[i0];
+    ((SVector **)(SCRATCHPAD + BACKDROP_SPAD_POINTS))[1] = &points[i1];
+    ((SVector **)(SCRATCHPAD + BACKDROP_SPAD_POINTS))[2] = &points[i2];
+    clip0 = clip[i0];
+    clip1 = clip[i1];
+    clip2 = clip[i2];
+    if (!(clip0 & clip1 & clip2)) {
+      DrawFace(face);
     }
   }
 }
 
 /* As DrawTris, with four points. */
-void Backdrop::DrawQuads(SVector *v, BackdropFace *f, int n) {
-  int i = n;
-  u8 *clip = (u8 *)0x1F800030;
+void Backdrop::DrawQuads(SVector *points, BackdropFace *face, int count) {
+  int i = count;
+  u8 *clip = (u8 *)(SCRATCHPAD + BACKDROP_SPAD_CLIP);
 
-  f--;
+  face--;
   for (; i; i--) {
     int i0, i1, i2, i3;
-    int c0, c1, c2, c3;
+    int clip0, clip1, clip2, clip3;
 
-    f++;
-    i1 = f->m_p01;
-    i3 = f->m_p2w;
+    face++;
+    i1 = face->m_p01;
+    i3 = face->m_p2w;
     i0 = i1 & 0xFFFF;
     i1 >>= 16;
     i2 = i3 & 0xFFFF;
     i3 >>= 16;
 
-    ((SVector **)0x1F800000)[0] = &v[i0];
-    ((SVector **)0x1F800000)[1] = &v[i1];
-    ((SVector **)0x1F800000)[2] = &v[i2];
-    ((SVector **)0x1F800000)[3] = &v[i3];
-    c0 = clip[i0];
-    c1 = clip[i1];
-    c2 = clip[i2];
-    c3 = clip[i3];
-    if (!(c0 & c1 & c2 & c3)) {
-      DrawFace(f);
+    ((SVector **)(SCRATCHPAD + BACKDROP_SPAD_POINTS))[0] = &points[i0];
+    ((SVector **)(SCRATCHPAD + BACKDROP_SPAD_POINTS))[1] = &points[i1];
+    ((SVector **)(SCRATCHPAD + BACKDROP_SPAD_POINTS))[2] = &points[i2];
+    ((SVector **)(SCRATCHPAD + BACKDROP_SPAD_POINTS))[3] = &points[i3];
+    clip0 = clip[i0];
+    clip1 = clip[i1];
+    clip2 = clip[i2];
+    clip3 = clip[i3];
+    if (!(clip0 & clip1 & clip2 & clip3)) {
+      DrawFace(face);
     }
   }
 }
@@ -633,257 +643,262 @@ void Backdrop::DrawQuads(SVector *v, BackdropFace *f, int n) {
  * is CameraLens::Update's written out: as an inline function GCC called it. The
  * angle is read back from the projection, as chunk_06's Frustum::Transform does
  * (from a register, GCC folds the / 2 into ratan2's * 2). */
-void Backdrop::SetView(int i, Screen *v, int d) {
-  CameraLens q;
-  CameraLens *p = &q;
-  int a, t, k, c, j;
+void Backdrop::SetView(int player, Screen *screen, int baseFov) {
+  CameraLens lensData;
+  CameraLens *lens = &lensData;
+  int yScale, focal, halfFov, lodScale, halfVFov;
 
-  p->m_far = 200;
-  p->m_near = 150;
-  p->m_otLength = 0x800;
-  p->m_aspectNum = 0x37;
-  p->m_width = 0x200;
-  p->m_aspectDen = 0x4C;
-  p->m_height = 0x100;
-  p->m_baseFov = 0x2AA;
-  p->m_fov = 0x2AA;
-  p->m_aspectScale = 0x1000;
-  p->Update();
-  p->m_baseFov = d;
-  p->m_width = v->w;
-  p->m_height = v->h;
-  a = p->m_aspectNum * p->m_aspectScale / p->m_aspectDen;
-  p->m_curFar = p->m_far;
-  p->m_curNear = p->m_near;
-  p->m_curWidth = p->m_width;
-  p->m_curHeight = p->m_height;
-  p->m_curFov = p->m_fov;
-  p->m_yScale = a;
-  t = (p->m_width << 12) / (gTanTable[(p->m_fov / 2) & 0xFFF] * 2);
-  p->m_focal = t;
-  p->m_vFov = ratan2(p->m_height << 12, t * (a << 1)) * 2;
-  k = (p->m_curFov / 2) & 0xFFF;
-  c = (gTanTable[k] << 8) / gTanTable[(p->m_baseFov / 2) & 0xFFF];
-  m_projDist[i] = p->m_focal;
-  m_planes[i][0].Set(-rcossin_tbl[k][1] << 14, 0, -rcossin_tbl[k][0] << 14);
-  m_planes[i][1].Set(0, 0, 0xFC000000);
-  m_planes[i][2].Set(rcossin_tbl[k][1] << 14, 0, -rcossin_tbl[k][0] << 14);
-  j = (p->m_vFov / 2) & 0xFFF;
-  m_planes[i][3].Set(0, -rcossin_tbl[j][1] << 14, -rcossin_tbl[j][0] << 14);
-  m_planes[i][4].Set(0, rcossin_tbl[j][1] << 14, -rcossin_tbl[j][0] << 14);
-  p->m_yScaleSq = (p->m_yScale * p->m_yScale) >> 16;
-  p->m_lodScale = c;
+  lens->m_far = 200;
+  lens->m_near = 150;
+  lens->m_otLength = 2048;
+  lens->m_aspectNum = 55;
+  lens->m_width = 512;
+  lens->m_aspectDen = 76;
+  lens->m_height = 256;
+  lens->m_baseFov = DEGREES(60); // 0x2AA, the division's truncation
+  lens->m_fov = DEGREES(60);
+  lens->m_aspectScale = ONE;
+  lens->Update();
+  lens->m_baseFov = baseFov;
+  lens->m_width = screen->w;
+  lens->m_height = screen->h;
+  yScale = lens->m_aspectNum * lens->m_aspectScale / lens->m_aspectDen;
+  lens->m_curFar = lens->m_far;
+  lens->m_curNear = lens->m_near;
+  lens->m_curWidth = lens->m_width;
+  lens->m_curHeight = lens->m_height;
+  lens->m_curFov = lens->m_fov;
+  lens->m_yScale = yScale;
+  focal = (lens->m_width << 12) / (gTanTable[(lens->m_fov / 2) & 0xFFF] * 2);
+  lens->m_focal = focal;
+  lens->m_vFov = ratan2(lens->m_height << 12, focal * (yScale << 1)) * 2;
+  halfFov = (lens->m_curFov / 2) & 0xFFF;
+  lodScale =
+      (gTanTable[halfFov] << 8) / gTanTable[(lens->m_baseFov / 2) & 0xFFF];
+  m_projDist[player] = lens->m_focal;
+  m_planes[player][0].Set(-rcossin_tbl[halfFov][1] << 14, 0,
+                          -rcossin_tbl[halfFov][0] << 14);
+  m_planes[player][1].Set(0, 0, -ONE << 14);
+  m_planes[player][2].Set(rcossin_tbl[halfFov][1] << 14, 0,
+                          -rcossin_tbl[halfFov][0] << 14);
+  halfVFov = (lens->m_vFov / 2) & 0xFFF;
+  m_planes[player][3].Set(0, -rcossin_tbl[halfVFov][1] << 14,
+                          -rcossin_tbl[halfVFov][0] << 14);
+  m_planes[player][4].Set(0, rcossin_tbl[halfVFov][1] << 14,
+                          -rcossin_tbl[halfVFov][0] << 14);
+  lens->m_yScaleSq = (lens->m_yScale * lens->m_yScale) >> 16;
+  lens->m_lodScale = lodScale;
 }
 
 void CameraLens::Update() {
-  int a = m_aspectNum * m_aspectScale / m_aspectDen;
-  int t;
+  int yScale = m_aspectNum * m_aspectScale / m_aspectDen;
+  int focal;
 
   m_curFar = m_far;
   m_curNear = m_near;
   m_curWidth = m_width;
   m_curFov = m_fov;
   m_curHeight = m_height;
-  m_yScale = a;
-  t = (m_width << 12) / (gTanTable[(m_fov / 2) & 0xFFF] * 2);
-  m_focal = t;
-  m_vFov = ratan2(m_height << 12, t * (a << 1)) * 2;
+  m_yScale = yScale;
+  focal = (m_width << 12) / (gTanTable[(m_fov / 2) & 0xFFF] * 2);
+  m_focal = focal;
+  m_vFov = ratan2(m_height << 12, focal * (yScale << 1)) * 2;
   m_yScaleSq = (m_yScale * m_yScale) >> 16;
   m_lodScale = (gTanTable[(m_curFov / 2) & 0xFFF] << 8) /
                gTanTable[(m_baseFov / 2) & 0xFFF];
 }
 
-// The original moves c into $a2 again for RenderVertex::FaceOnScreen
-// (CLOBBER_REG: GCC sees it's still there and drops the move) and sets k after
-// the prologue's stores (DELAY_SLOT_BARRIER).
-void RenderVertex::SubdivTri(RenderVertex *a, RenderVertex *b,
-                             RenderVertex *c) {
-  register RenderState *rs asm("$25");
-  int k;
-  RenderVertex *save;
-  RenderVertex *ab, *bc, *ca;
-  u8 fa, fb, fc;
+// The original moves v2 into $a2 again for RenderVertex::FaceOnScreen
+// (CLOBBER_REG: GCC sees it's still there and drops the move) and sets split
+// after the prologue's stores (DELAY_SLOT_BARRIER).
+void RenderVertex::SubdivTri(RenderVertex *v0, RenderVertex *v1,
+                             RenderVertex *v2) {
+  register RenderState *state asm("$25");
+  int split;
+  RenderVertex *savedFree;
+  RenderVertex *mid01, *mid12, *mid20;
+  u8 flag0, flag1, flag2;
   int all;
   s8 any;
-  int n;
+  int turns;
 
   DELAY_SLOT_BARRIER();
-  k = 0;
-  save = rs->m_freeVtx;
-  rs->m_subdivLeft--;
-  fa = a->m_uvBytes[3];
-  fb = b->m_uvBytes[3];
-  fc = c->m_uvBytes[3];
-  all = fc & (fa & fb);
-  any = fc | (fa | fb);
+  split = 0;
+  savedFree = state->m_freeVtx;
+  state->m_subdivLeft--;
+  flag0 = v0->m_uvBytes[3];
+  flag1 = v1->m_uvBytes[3];
+  flag2 = v2->m_uvBytes[3];
+  all = flag2 & (flag0 & flag1);
+  any = flag2 | (flag0 | flag1);
   if (all) {
     goto done;
   }
   CLOBBER_REG("$6");
-  if (!any && !a->FaceOnScreen(b, c, c)) {
+  if (!any && !v0->FaceOnScreen(v1, v2, v2)) {
     goto done;
   }
-  if (!rs->m_subdivLeft) {
+  if (!state->m_subdivLeft) {
     goto draw;
   }
-  ab = a->SplitEdge(b);
-  if (ab) {
-    k = 1;
+  mid01 = v0->SplitEdge(v1);
+  if (mid01) {
+    split = 1;
   }
-  bc = b->SplitEdge(c);
-  if (bc) {
-    k += 2;
+  mid12 = v1->SplitEdge(v2);
+  if (mid12) {
+    split += 2;
   }
-  ca = c->SplitEdge(a);
-  if (ca) {
-    k += 4;
+  mid20 = v2->SplitEdge(v0);
+  if (mid20) {
+    split += 4;
   }
-  if (!k) {
+  if (!split) {
     goto draw;
   }
-  k--;
-  n = gSubdivTriTurns[k];
-  k = gSubdivTriSplit[k];
-  if (n) {
+  split--;
+  turns = gSubdivTriTurns[split];
+  split = gSubdivTriSplit[split];
+  if (turns) {
     do {
-      RenderVertex *t = a;
+      RenderVertex *rotated = v0;
 
-      a = b;
-      b = c;
-      c = t;
-      t = ab;
-      ab = bc;
-      bc = ca;
-      ca = t;
-    } while (--n);
+      v0 = v1;
+      v1 = v2;
+      v2 = rotated;
+      rotated = mid01;
+      mid01 = mid12;
+      mid12 = mid20;
+      mid20 = rotated;
+    } while (--turns);
   }
-  switch (k) {
+  switch (split) {
   case 0:
-    RenderVertex::SubdivTri(a, ab, c);
-    RenderVertex::SubdivTri(ab, b, c);
+    RenderVertex::SubdivTri(v0, mid01, v2);
+    RenderVertex::SubdivTri(mid01, v1, v2);
     goto done;
   case 1:
-    RenderVertex::SubdivQuad(a, ab, bc, c);
-    RenderVertex::SubdivTri(ab, b, bc);
+    RenderVertex::SubdivQuad(v0, mid01, mid12, v2);
+    RenderVertex::SubdivTri(mid01, v1, mid12);
     goto done;
   case 2:
-    RenderVertex::SubdivTri(ab, b, bc);
-    RenderVertex::SubdivTri(ab, ca, a);
-    RenderVertex::SubdivTri(ab, bc, ca);
-    RenderVertex::SubdivTri(bc, c, ca);
+    RenderVertex::SubdivTri(mid01, v1, mid12);
+    RenderVertex::SubdivTri(mid01, mid20, v0);
+    RenderVertex::SubdivTri(mid01, mid12, mid20);
+    RenderVertex::SubdivTri(mid12, v2, mid20);
     goto done;
   }
 draw:
-  a->DrawQuad(b, c, a);
+  v0->DrawQuad(v1, v2, v0);
 done:
-  rs->m_freeVtx = save;
-  rs->m_subdivLeft++;
+  state->m_freeVtx = savedFree;
+  state->m_subdivLeft++;
 }
 
-// The original moves d into $a3 again for RenderVertex::FaceOnScreen
+// The original moves v3 into $a3 again for RenderVertex::FaceOnScreen
 // (CLOBBER_REG: GCC sees it's still there and drops the move) and makes its
 // last stores before the epilogue's loads (DELAY_SLOT_BARRIER).
-void RenderVertex::SubdivQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c,
-                              RenderVertex *d) {
-  register RenderState *rs asm("$25");
-  int k;
-  RenderVertex *save;
-  RenderVertex *ab, *bc, *cd, *da, *m;
+void RenderVertex::SubdivQuad(RenderVertex *v0, RenderVertex *v1,
+                              RenderVertex *v2, RenderVertex *v3) {
+  register RenderState *state asm("$25");
+  int split;
+  RenderVertex *savedFree;
+  RenderVertex *mid01, *mid12, *mid23, *mid30, *centre;
   int all;
   s8 any;
-  int n;
+  int turns;
 
-  k = 0;
-  save = rs->m_freeVtx;
-  rs->m_subdivLeft--;
-  all =
-      d->m_uvBytes[3] & (c->m_uvBytes[3] & (a->m_uvBytes[3] & b->m_uvBytes[3]));
-  any =
-      d->m_uvBytes[3] | (c->m_uvBytes[3] | (a->m_uvBytes[3] | b->m_uvBytes[3]));
+  split = 0;
+  savedFree = state->m_freeVtx;
+  state->m_subdivLeft--;
+  all = v3->m_uvBytes[3] &
+        (v2->m_uvBytes[3] & (v0->m_uvBytes[3] & v1->m_uvBytes[3]));
+  any = v3->m_uvBytes[3] |
+        (v2->m_uvBytes[3] | (v0->m_uvBytes[3] | v1->m_uvBytes[3]));
   if (all) {
     goto done;
   }
   CLOBBER_REG("$7");
-  if (!any && !a->FaceOnScreen(b, c, d)) {
+  if (!any && !v0->FaceOnScreen(v1, v2, v3)) {
     goto done;
   }
-  if (!rs->m_subdivLeft) {
+  if (!state->m_subdivLeft) {
     goto draw;
   }
-  ab = a->SplitEdge(b);
-  if (ab) {
-    k = 1;
+  mid01 = v0->SplitEdge(v1);
+  if (mid01) {
+    split = 1;
   }
-  bc = b->SplitEdge(c);
-  if (bc) {
-    k += 2;
+  mid12 = v1->SplitEdge(v2);
+  if (mid12) {
+    split += 2;
   }
-  cd = c->SplitEdge(d);
-  if (cd) {
-    k += 4;
+  mid23 = v2->SplitEdge(v3);
+  if (mid23) {
+    split += 4;
   }
-  da = d->SplitEdge(a);
-  if (da) {
-    k += 8;
+  mid30 = v3->SplitEdge(v0);
+  if (mid30) {
+    split += 8;
   }
-  if (!k) {
+  if (!split) {
     goto draw;
   }
-  k--;
-  n = gSubdivQuadTurns[k];
-  k = gSubdivQuadSplit[k];
-  if (n) {
+  split--;
+  turns = gSubdivQuadTurns[split];
+  split = gSubdivQuadSplit[split];
+  if (turns) {
     do {
-      m = a;
-      a = b;
-      b = c;
-      c = d;
-      d = m;
-      m = ab;
-      ab = bc;
-      bc = cd;
-      cd = da;
-      da = m;
-    } while (--n);
+      centre = v0;
+      v0 = v1;
+      v1 = v2;
+      v2 = v3;
+      v3 = centre;
+      centre = mid01;
+      mid01 = mid12;
+      mid12 = mid23;
+      mid23 = mid30;
+      mid30 = centre;
+    } while (--turns);
   }
-  if (k != 2) {
-    m = rs->m_freeVtx++;
-    a->MidVertex(c, m);
+  if (split != 2) {
+    centre = state->m_freeVtx++;
+    v0->MidVertex(v2, centre);
   }
-  switch (k) {
+  switch (split) {
   case 0:
-    RenderVertex::SubdivTri(m, c, d);
-    RenderVertex::SubdivQuad(a, ab, m, d);
-    RenderVertex::SubdivQuad(ab, b, c, m);
+    RenderVertex::SubdivTri(centre, v2, v3);
+    RenderVertex::SubdivQuad(v0, mid01, centre, v3);
+    RenderVertex::SubdivQuad(mid01, v1, v2, centre);
     goto done;
   case 1:
-    RenderVertex::SubdivQuad(a, ab, m, d);
-    RenderVertex::SubdivQuad(ab, b, bc, m);
-    RenderVertex::SubdivQuad(m, bc, c, d);
+    RenderVertex::SubdivQuad(v0, mid01, centre, v3);
+    RenderVertex::SubdivQuad(mid01, v1, mid12, centre);
+    RenderVertex::SubdivQuad(centre, mid12, v2, v3);
     goto done;
   case 2:
-    RenderVertex::SubdivQuad(a, ab, cd, d);
-    RenderVertex::SubdivQuad(ab, b, c, cd);
+    RenderVertex::SubdivQuad(v0, mid01, mid23, v3);
+    RenderVertex::SubdivQuad(mid01, v1, v2, mid23);
     goto done;
   case 3:
-    RenderVertex::SubdivTri(m, a, ab);
-    RenderVertex::SubdivTri(m, d, a);
-    RenderVertex::SubdivTri(m, cd, d);
-    RenderVertex::SubdivQuad(ab, b, bc, m);
-    RenderVertex::SubdivQuad(m, bc, c, cd);
+    RenderVertex::SubdivTri(centre, v0, mid01);
+    RenderVertex::SubdivTri(centre, v3, v0);
+    RenderVertex::SubdivTri(centre, mid23, v3);
+    RenderVertex::SubdivQuad(mid01, v1, mid12, centre);
+    RenderVertex::SubdivQuad(centre, mid12, v2, mid23);
     goto done;
   case 4:
-    RenderVertex::SubdivQuad(a, ab, m, da);
-    RenderVertex::SubdivQuad(ab, b, bc, m);
-    RenderVertex::SubdivQuad(da, m, cd, d);
-    RenderVertex::SubdivQuad(m, bc, c, cd);
+    RenderVertex::SubdivQuad(v0, mid01, centre, mid30);
+    RenderVertex::SubdivQuad(mid01, v1, mid12, centre);
+    RenderVertex::SubdivQuad(mid30, centre, mid23, v3);
+    RenderVertex::SubdivQuad(centre, mid12, v2, mid23);
     goto done;
   }
 draw:
-  a->DrawQuad(b, c, d);
+  v0->DrawQuad(v1, v2, v3);
 done:
-  rs->m_freeVtx = save;
-  rs->m_subdivLeft++;
+  state->m_freeVtx = savedFree;
+  state->m_subdivLeft++;
   DELAY_SLOT_BARRIER();
 }
 
@@ -891,54 +906,54 @@ done:
  * outside them. The last test's failure is a goto to a return 0 of its own
  * (with a return, GCC folds the test into slt/xori), and the original keeps
  * the return 1 out of that branch's delay slot: DELAY_SLOT_BARRIER. */
-int RenderVertex::FaceOnScreen(RenderVertex *b, RenderVertex *c,
-                               RenderVertex *d) {
-  register RenderState *rs asm("$25");
-  int lo, hi, lo2, hi2;
+int RenderVertex::FaceOnScreen(RenderVertex *v1, RenderVertex *v2,
+                               RenderVertex *v3) {
+  register RenderState *state asm("$25");
+  int minX, maxX, minY, maxY;
 
-  lo = hi = m_screen[0];
-  if (b->m_screen[0] < lo) {
-    lo = b->m_screen[0];
+  minX = maxX = m_screen[0];
+  if (v1->m_screen[0] < minX) {
+    minX = v1->m_screen[0];
   }
-  if (hi < b->m_screen[0]) {
-    hi = b->m_screen[0];
+  if (maxX < v1->m_screen[0]) {
+    maxX = v1->m_screen[0];
   }
-  if (c->m_screen[0] < lo) {
-    lo = c->m_screen[0];
+  if (v2->m_screen[0] < minX) {
+    minX = v2->m_screen[0];
   }
-  if (hi < c->m_screen[0]) {
-    hi = c->m_screen[0];
+  if (maxX < v2->m_screen[0]) {
+    maxX = v2->m_screen[0];
   }
-  if (d->m_screen[0] < lo) {
-    lo = d->m_screen[0];
+  if (v3->m_screen[0] < minX) {
+    minX = v3->m_screen[0];
   }
-  if (hi < d->m_screen[0]) {
-    hi = d->m_screen[0];
+  if (maxX < v3->m_screen[0]) {
+    maxX = v3->m_screen[0];
   }
-  if (hi >= rs->m_x0 && rs->m_x1 >= lo) {
-    lo2 = hi2 = m_screen[1];
-    if (b->m_screen[1] < lo2) {
-      lo2 = b->m_screen[1];
+  if (maxX >= state->m_x0 && state->m_x1 >= minX) {
+    minY = maxY = m_screen[1];
+    if (v1->m_screen[1] < minY) {
+      minY = v1->m_screen[1];
     }
-    if (hi2 < b->m_screen[1]) {
-      hi2 = b->m_screen[1];
+    if (maxY < v1->m_screen[1]) {
+      maxY = v1->m_screen[1];
     }
-    if (c->m_screen[1] < lo2) {
-      lo2 = c->m_screen[1];
+    if (v2->m_screen[1] < minY) {
+      minY = v2->m_screen[1];
     }
-    if (hi2 < c->m_screen[1]) {
-      hi2 = c->m_screen[1];
+    if (maxY < v2->m_screen[1]) {
+      maxY = v2->m_screen[1];
     }
-    if (d->m_screen[1] < lo2) {
-      lo2 = d->m_screen[1];
+    if (v3->m_screen[1] < minY) {
+      minY = v3->m_screen[1];
     }
-    if (hi2 < d->m_screen[1]) {
-      hi2 = d->m_screen[1];
+    if (maxY < v3->m_screen[1]) {
+      maxY = v3->m_screen[1];
     }
-    if (hi2 < rs->m_y0) {
+    if (maxY < state->m_y0) {
       return 0;
     }
-    if (rs->m_y1 < lo2) {
+    if (state->m_y1 < minY) {
       goto none;
     }
     DELAY_SLOT_BARRIER();
@@ -954,19 +969,19 @@ none:
  * end is flagged). The default length is set after a barrier
  * (DELAY_SLOT_BARRIER): before the prologue's stores, it moved the vertices'
  * copies into other registers. */
-RenderVertex *RenderVertex::SplitEdge(RenderVertex *b) {
-  register RenderState *rs asm("$25");
-  int d;
+RenderVertex *RenderVertex::SplitEdge(RenderVertex *other) {
+  register RenderState *state asm("$25");
+  int length;
 
   DELAY_SLOT_BARRIER();
-  d = 0x400;
-  if (!m_uvSigned[3] && !b->m_uvSigned[3]) {
-    int dx = m_screen[0] - b->m_screen[0];
-    int dy = m_screen[1] - b->m_screen[1];
+  length = RENDER_VERTEX_SPLIT_ALWAYS;
+  if (!m_uvSigned[3] && !other->m_uvSigned[3]) {
+    int dx = m_screen[0] - other->m_screen[0];
+    int dy = m_screen[1] - other->m_screen[1];
     int z = m_zDepth[1];
 
-    if (b->m_zDepth[1] < z) {
-      z = b->m_zDepth[1];
+    if (other->m_zDepth[1] < z) {
+      z = other->m_zDepth[1];
     }
     if (dx < 0) {
       dx = -dx;
@@ -974,34 +989,35 @@ RenderVertex *RenderVertex::SplitEdge(RenderVertex *b) {
     if (dy < 0) {
       dy = -dy;
     }
-    d = dx + dy + (dy >> 1) - (z >> 7);
+    length = dx + dy + (dy >> 1) - (z >> 7);
   }
-  if (rs->m_splitLength < d) {
-    RenderVertex *m = rs->m_freeVtx++;
+  if (state->m_splitLength < length) {
+    RenderVertex *mid = state->m_freeVtx++;
 
-    MidVertex(b, m);
-    return m;
+    MidVertex(other, mid);
+    return mid;
   }
   return 0;
 }
 
-/* The vertex halfway between a and b: its position projected (the screen
+/* The vertex halfway between it and other: its position projected (the screen
  * position at 0x0C, the depth at 6), its colours averaged, and its flags at
- * 0x11 and 0x13 set from the GTE's (2 when any of their bits is set). The
- * barrier at the top (DELAY_SLOT_BARRIER, as in RenderVertex::SplitEdge) keeps
- * the copy of m out of $a2 first: sched1 otherwise moves it down to m's first
- * use and the pitch y can't take $a2. The depth's sum in a variable of its own,
- * halved after the pitch, keeps it one local ($t0) loaded fifth. */
-void RenderVertex::MidVertex(RenderVertex *b, RenderVertex *m) {
+ * 0x11 and 0x13 set from the GTE's (RENDER_VERTEX_FLAGGED when any of their
+ * bits is set). The barrier at the top (DELAY_SLOT_BARRIER, as in
+ * RenderVertex::SplitEdge) keeps the copy of mid out of $a2 first: sched1
+ * otherwise moves it down to mid's first use and the pitch y can't take $a2.
+ * The depth's sum in a variable of its own, halved after the pitch, keeps it
+ * one local ($t0) loaded fifth. */
+void RenderVertex::MidVertex(RenderVertex *other, RenderVertex *mid) {
   int x, y;
-  u32 c, c2, w, w2;
-  u32 f, g;
-  int d;
+  u32 uv, otherUv, colour, otherColour;
+  u32 projFlags, gteFlags;
+  int depth;
 
   DELAY_SLOT_BARRIER();
-  x = (m_pos[0] + b->m_pos[0]) >> 1;
-  y = (m_pos[1] + b->m_pos[1]) >> 1;
-  int z = m_zDepth[0] + b->m_zDepth[0];
+  x = (m_pos[0] + other->m_pos[0]) >> 1;
+  y = (m_pos[1] + other->m_pos[1]) >> 1;
+  int z = m_zDepth[0] + other->m_zDepth[0];
   y <<= 16;
   x &= 0xFFFF;
   y += x;
@@ -1009,28 +1025,29 @@ void RenderVertex::MidVertex(RenderVertex *b, RenderVertex *m) {
   GTE_MTC2(y, 0);
   GTE_MTC2(z, 1);
   gte_rtps();
-  c = m_uv;
-  c2 = b->m_uv;
-  w = m_colour;
-  w2 = b->m_colour;
-  m->m_posWord = y;
-  m->m_zDepth[0] = z;
-  m->m_uv = (c + c2) >> 1;
-  m->m_colour = ((w + w2) & 0xFEFEFE) >> 1;
-  GTE_CFC2(g, 31);
-  f = g >> 13;
-  GTE_SWC2(14, 0xC, m);
-  GTE_MFC2(d, 19);
-  m->m_zDepth[1] = d;
-  if ((int)(f & 0x3F) > 0) {
-    m->m_uvBytes[1] = 2;
+  uv = m_uv;
+  otherUv = other->m_uv;
+  colour = m_colour;
+  otherColour = other->m_colour;
+  mid->m_posWord = y;
+  mid->m_zDepth[0] = z;
+  mid->m_uv = (uv + otherUv) >> 1;
+  mid->m_colour =
+      ((colour + otherColour) & 0xFEFEFE) >> 1; // each byte's low bit dropped
+  GTE_CFC2(gteFlags, 31);
+  projFlags = gteFlags >> RENDER_VERTEX_PROJ_SHIFT;
+  GTE_SWC2(14, 0xC, mid);
+  GTE_MFC2(depth, 19);
+  mid->m_zDepth[1] = depth;
+  if ((int)(projFlags & RENDER_VERTEX_PROJ_OFF_SCREEN) > 0) {
+    mid->m_uvBytes[1] = RENDER_VERTEX_FLAGGED;
   } else {
-    m->m_uvBytes[1] = 0;
+    mid->m_uvBytes[1] = 0;
   }
-  if ((int)(f & 0x3C) > 0) {
-    m->m_uvBytes[3] = 2;
+  if ((int)(projFlags & RENDER_VERTEX_PROJ_BAD_DEPTH) > 0) {
+    mid->m_uvBytes[3] = RENDER_VERTEX_FLAGGED;
   } else {
-    m->m_uvBytes[3] = 0;
+    mid->m_uvBytes[3] = 0;
   }
   DELAY_SLOT_BARRIER();
 }
