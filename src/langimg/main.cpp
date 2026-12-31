@@ -11,6 +11,7 @@
 #include "langimg/scene.h"
 #include "langimg/strutil.h"
 #include "langimg/ui.h"
+#include "langimg/units.h"
 #include "langimg/vecmath.h"
 #include "match.h"
 #include <libgpu.h>
@@ -85,9 +86,9 @@ PadLayout gPadLayout7 = {-1,
                          {-1, -1, -1, -1, -1, -1, -1, -1, 8, 4, 7,
                           9,  -1, -1, 5,  6,  0,  1,  -1, 2, -1}};
 // The layouts by number
-PadLayout *gPadLayouts[8] = {&gPadLayout0, &gPadLayout1, &gPadLayout2,
-                             &gPadLayout3, &gPadLayout4, &gPadLayout5,
-                             &gPadLayout6, &gPadLayout7};
+PadLayout *gPadLayouts[CONFIG_PAGE_LAST_DIGITAL_LAYOUT + 1] = {
+    &gPadLayout0, &gPadLayout1, &gPadLayout2, &gPadLayout3,
+    &gPadLayout4, &gPadLayout5, &gPadLayout6, &gPadLayout7};
 
 /* The game's start: the libraries, the cards, then the main loop. GCC calls
  * __main (the constructor list) first by itself, as the boot executable's main.
@@ -143,38 +144,39 @@ void ConfigPage::SetImages() {
  * (ConfigPage::ActionVib), and its buttons' labels in the chosen layout
  * (gPadLayouts's; type 4 a digital pad, 7 an analog one, otherwise none), the
  * vibration's widgets shown when the pad can vibrate. */
-void ConfigPage::Show(Scene *m) {
-  ScenePage *h = m->m_page;
-  int *col;
-  int *sel;
-  ConfigPage *t;
+void ConfigPage::Show(Scene *scene) {
+  ScenePage *page = scene->m_page;
+  int *vibrations;
+  int *layouts;
+  ConfigPage *pageData;
   int i;
   int j;
   u32 k;
   int found;
   int dead; // the workaround's (below)
-  Cobjet **c0;
+  Cobjet **shownObjects;
 
-  if (stricmp(h->m_name, "configuration")) {
+  if (stricmp(page->m_name, "configuration")) {
     return;
   }
-  col = ((GameSettings *)m->m_shared)->m_padVibration;
-  sel = ((MenuVarBuf *)m->m_varBuf)->m_menu.m_padLayouts;
-  t = (ConfigPage *)h->m_data;
-  // A workaround, with `dead` (below): through c0, GCSE doesn't fold that
-  // address into the m_buttonsShown store's, and both givs add the same
+  vibrations = ((GameSettings *)scene->m_shared)->m_padVibration;
+  layouts = ((MenuVarBuf *)scene->m_varBuf)->m_menu.m_padLayouts;
+  pageData = (ConfigPage *)page->m_data;
+  // A workaround, with `dead` (below): through shownObjects, GCSE doesn't fold
+  // that address into the m_buttonsShown store's, and both givs add the same
   // register
-  c0 = m_buttonsShown;
-  for (i = 0; i < 2; i++) {
+  shownObjects = m_buttonsShown;
+  for (i = 0; i < CONFIG_PAGE_PLAYERS; i++) {
     sprintf(m_padNumber[i]->m_letters, "%d", *m_layout[i]->m_var + 1);
-    if (t->m_vibrationTime[i] > 0) {
+    if (pageData->m_vibrationTime[i] > 0) {
       // A workaround (docs/decomp.md, "Loop-note workarounds"): the call in a
       // do-while (0), its loop notes and weight for the original's registers (9
       // off without)
       do {
-        InputRumble(i, ((int *)((u8 *)col + (i << 2)))[0] * 0xFF01);
+        // the second motor full, the first on
+        InputRumble(i, ((int *)((u8 *)vibrations + (i << 2)))[0] * 0xFF01);
       } while (0);
-      t->m_vibrationTime[i]--;
+      pageData->m_vibrationTime[i]--;
     } else {
       InputRumble(i, 0);
     }
@@ -185,39 +187,46 @@ void ConfigPage::Show(Scene *m) {
       // loop). It is now the m_C0 giv latest in the body (the third arm's
       // reuses the first's register), loop.c combines the others into it and
       // emits the reduced givs' inits latest-first: the m_C0 init goes before
-      // the m_E0 one, so sched1 sets $s7 before the col load
-      dead = (int)&c0[i];
-      PadLayout *l = gPadLayouts[sel[i]];
-      for (j = 0; j < 10; j++) {
-        m_buttons[i * 10 + j]->m_sprite = 0;
-        for (k = 0; k < 14; k++) {
-          if (l->m_digital[k] == j) {
-            m_buttons[i * 10 + j]->m_sprite = m_images[k];
+      // the m_E0 one, so sched1 sets $s7 before the vibrations load
+      dead = (int)&shownObjects[i];
+      PadLayout *layout = gPadLayouts[layouts[i]];
+      for (j = 0; j < CONFIG_PAGE_BUTTON_SLOTS; j++) {
+        m_buttons[i * CONFIG_PAGE_BUTTON_SLOTS + j]->m_sprite = 0;
+        for (k = 0; k < CONFIG_PAGE_DIGITAL_IMAGES; k++) {
+          if (layout->m_digital[k] == j) {
+            m_buttons[i * CONFIG_PAGE_BUTTON_SLOTS + j]->m_sprite = m_images[k];
             break;
           }
         }
       }
     } else if (m_padTypes[i] == ConfigPage::PAD_ANALOG) {
       m_padType[i]->m_model = m_padImages[1];
-      PadLayout *l = gPadLayouts[sel[i]];
-      for (j = 0; j < 10; j++) {
-        m_buttons[i * 10 + j]->m_sprite = 0;
+      PadLayout *layout = gPadLayouts[layouts[i]];
+      for (j = 0; j < CONFIG_PAGE_BUTTON_SLOTS; j++) {
+        m_buttons[i * CONFIG_PAGE_BUTTON_SLOTS + j]->m_sprite = 0;
         found = 0;
-        if (j == 3) {
-          if (l->m_analog[17] == 2) {
-            m_buttons[i * 10 + 2]->m_sprite = m_images[20];
-            m_buttons[i * 10 + 3]->m_sprite = m_images[21];
+        if (j == CONFIG_PAGE_SLOT_STICK + 1) {
+          if (layout->m_analog[CONFIG_PAGE_ANALOG_STICK] ==
+              CONFIG_PAGE_STICK_FLAG) {
+            m_buttons[i * CONFIG_PAGE_BUTTON_SLOTS + CONFIG_PAGE_SLOT_STICK]
+                ->m_sprite = m_images[CONFIG_PAGE_IMAGE_STICK];
+            m_buttons[i * CONFIG_PAGE_BUTTON_SLOTS + CONFIG_PAGE_SLOT_STICK + 1]
+                ->m_sprite = m_images[CONFIG_PAGE_IMAGE_STICK + 1];
             found = 1;
-          } else if (l->m_analog[19] == 2) {
-            m_buttons[i * 10 + 2]->m_sprite = m_images[22];
-            m_buttons[i * 10 + 3]->m_sprite = m_images[23];
+          } else if (layout->m_analog[CONFIG_PAGE_ANALOG_STICK2] ==
+                     CONFIG_PAGE_STICK_FLAG) {
+            m_buttons[i * CONFIG_PAGE_BUTTON_SLOTS + CONFIG_PAGE_SLOT_STICK]
+                ->m_sprite = m_images[CONFIG_PAGE_IMAGE_STICK2];
+            m_buttons[i * CONFIG_PAGE_BUTTON_SLOTS + CONFIG_PAGE_SLOT_STICK + 1]
+                ->m_sprite = m_images[CONFIG_PAGE_IMAGE_STICK2 + 1];
             found = 1;
           }
         }
         if (!found) {
-          for (k = 0; k < 20; k++) {
-            if (l->m_analog[k] == j) {
-              m_buttons[i * 10 + j]->m_sprite = m_images[k];
+          for (k = 0; k < CONFIG_PAGE_ANALOG_IMAGES; k++) {
+            if (layout->m_analog[k] == j) {
+              m_buttons[i * CONFIG_PAGE_BUTTON_SLOTS + j]->m_sprite =
+                  m_images[k];
               break;
             }
           }
@@ -226,8 +235,8 @@ void ConfigPage::Show(Scene *m) {
     } else {
       m_padType[i]->m_model = m_padImages[2];
       m_buttonsShown[i]->m_flags &= ~Cobjet::FLAG_SHOWN;
-      for (j = 0; j < 10; j++) {
-        m_buttons[j + i * 10]->m_sprite = 0;
+      for (j = 0; j < CONFIG_PAGE_BUTTON_SLOTS; j++) {
+        m_buttons[j + i * CONFIG_PAGE_BUTTON_SLOTS]->m_sprite = 0;
       }
     }
     if (InputCanRumble(i)) {
@@ -257,328 +266,351 @@ void ConfigPage::Show(Scene *m) {
 
 /* A player's pad type changed (the scene's pad-type key): the layout being
  * chosen kept for the old type, and the new type's put in its place. */
-void ConfigPage::PadTypeKey(Ev *ev, CModule *module, ScenePlayer *k) {
-  Scene *m = k->m_scene;
-  ScenePage *h;
+void ConfigPage::PadTypeKey(Ev *event, CModule *module, ScenePlayer *player) {
+  Scene *scene = player->m_scene;
+  ScenePage *page;
   MenuVarBuf *src;
-  MenuVars *q;
-  ConfigPage *s;
-  GameSettings *d;
-  int n;
+  MenuVars *menuVars;
+  ConfigPage *pageData;
+  GameSettings *settings;
+  int playerNumber;
   int i;
-  int x;
-  if ((m->m_state == 1) || (m->m_state == 4)) {
-    h = m->m_prev;
+  int padType;
+  if (scene->m_state == Scene::STATE_CLOSING ||
+      scene->m_state == Scene::STATE_OPEN_DONE) {
+    page = scene->m_prev;
   } else {
-    h = m->m_page;
+    page = scene->m_page;
   }
-  src = (MenuVarBuf *)m->m_varBuf;
-  n = k->m_bit;
-  s = (ConfigPage *)h->m_data;
-  q = &src->m_menu;
-  i = n - 1;
-  d = (GameSettings *)m->m_shared;
-  if (s->m_padTypes[i] != ConfigPage::PAD_ANALOG) {
-    d->m_padLayouts[i] = src->m_menu.m_padLayouts[i];
+  src = (MenuVarBuf *)scene->m_varBuf;
+  playerNumber = player->m_bit;
+  pageData = (ConfigPage *)page->m_data;
+  menuVars = &src->m_menu;
+  i = playerNumber - 1;
+  settings = (GameSettings *)scene->m_shared;
+  if (pageData->m_padTypes[i] != ConfigPage::PAD_ANALOG) {
+    settings->m_padLayouts[i] = src->m_menu.m_padLayouts[i];
   } else {
-    d->m_padLayouts[n + 1] = src->m_menu.m_padLayouts[i];
+    // the player's number from 1: GAME_SETTINGS_PAD_LAYOUTS_ANALOG + i
+    settings->m_padLayouts[playerNumber + 1] = src->m_menu.m_padLayouts[i];
   }
-  x = ev->value;
-  s->m_padTypes[i] = x;
-  if (x != ConfigPage::PAD_ANALOG) {
-    q->m_padLayouts[i] = d->m_padLayouts[i];
-    s->m_layout[i]->m_max = 7;
+  padType = event->value;
+  pageData->m_padTypes[i] = padType;
+  if (padType != ConfigPage::PAD_ANALOG) {
+    menuVars->m_padLayouts[i] = settings->m_padLayouts[i];
+    pageData->m_layout[i]->m_max = CONFIG_PAGE_LAST_DIGITAL_LAYOUT;
   } else {
-    q->m_padLayouts[i] = d->m_padLayouts[i + 2];
-    s->m_layout[i]->m_max = 6;
+    menuVars->m_padLayouts[i] =
+        settings->m_padLayouts[i + GAME_SETTINGS_PAD_LAYOUTS_ANALOG];
+    pageData->m_layout[i]->m_max = CONFIG_PAGE_LAST_ANALOG_LAYOUT;
   }
 }
 
 /* CONFIGURATIONSTART: each player's layout being chosen from the settings, by
  * its pad's type; the pad-type keys set. */
-void ConfigPage::Start(Scene *m, int) {
-  GameSettings *d = (GameSettings *)m->m_shared;
-  MenuVarBuf *src = (MenuVarBuf *)m->m_varBuf;
-  ConfigPage *s = (ConfigPage *)m->m_page->m_data;
-  MenuVars *q = &src->m_menu;
+void ConfigPage::Start(Scene *scene, int) {
+  GameSettings *settings = (GameSettings *)scene->m_shared;
+  MenuVarBuf *src = (MenuVarBuf *)scene->m_varBuf;
+  ConfigPage *pageData = (ConfigPage *)scene->m_page->m_data;
+  MenuVars *menuVars = &src->m_menu;
   // the types are signed chars (lb)
-  InputPads *o = InputFindPads();
-  int n = o->count;
+  InputPads *pads = InputFindPads();
+  int padCount = pads->count;
   int i;
 
-  if (n >= 3) {
-    n = 2;
+  if (padCount > CONFIG_PAGE_PLAYERS) {
+    padCount = CONFIG_PAGE_PLAYERS;
   }
-  q->m_padLayouts[0] = d->m_padLayouts[0];
-  q->m_padLayouts[1] = d->m_padLayouts[1];
-  for (i = 0; i < n; i++) {
-    s->m_padTypes[i] = o->type[i];
-    if (o->type[i] != ConfigPage::PAD_ANALOG) {
-      src->m_menu.m_padLayouts[i] = d->m_padLayouts[i];
+  menuVars->m_padLayouts[0] = settings->m_padLayouts[0];
+  menuVars->m_padLayouts[1] = settings->m_padLayouts[1];
+  for (i = 0; i < padCount; i++) {
+    pageData->m_padTypes[i] = pads->type[i];
+    if (pads->type[i] != ConfigPage::PAD_ANALOG) {
+      src->m_menu.m_padLayouts[i] = settings->m_padLayouts[i];
     } else {
-      src->m_menu.m_padLayouts[i] = d->m_padLayouts[2 + i];
+      src->m_menu.m_padLayouts[i] =
+          settings->m_padLayouts[GAME_SETTINGS_PAD_LAYOUTS_ANALOG + i];
     }
   }
-  m->SetPadTypeKey(0, PadTypeKey);
-  m->SetPadTypeKey(1, PadTypeKey);
+  scene->SetPadTypeKey(0, PadTypeKey);
+  scene->SetPadTypeKey(1, PadTypeKey);
 }
 
-/* VIB: the pad vibrates for 5 frames (the widget's name's first character the
- * player, '1' on). */
-void ConfigPage::ActionVib(Scene *m, int a, Widget *k) {
-  ((ConfigPage *)m->m_page->m_data)->m_vibrationTime[(s8)k->m_name[0] - '1'] =
-      5;
+/* VIB: the pad vibrates for CONFIG_PAGE_VIBRATION_FRAMES frames (the widget's
+ * name's first character the player, '1' on). */
+void ConfigPage::ActionVib(Scene *scene, int unused, Widget *widget) {
+  ((ConfigPage *)scene->m_page->m_data)
+      ->m_vibrationTime[(s8)widget->m_name[0] - '1'] =
+      CONFIG_PAGE_VIBRATION_FRAMES;
 }
 
-/* CONFIGURATIONCLOSE: the pad-type keys cleared; going on (b), the layouts
- * chosen saved. */
-void ConfigPage::Close(Scene *m, int b) {
-  ScenePage *h;
+/* CONFIGURATIONCLOSE: the pad-type keys cleared; going on, the
+ * layouts chosen saved. */
+void ConfigPage::Close(Scene *scene, int goingOn) {
+  ScenePage *page;
   int i;
 
-  if (m->m_state == 1 || m->m_state == 4) {
-    h = m->m_prev;
+  if (scene->m_state == Scene::STATE_CLOSING ||
+      scene->m_state == Scene::STATE_OPEN_DONE) {
+    page = scene->m_prev;
   } else {
-    h = m->m_page;
+    page = scene->m_page;
   }
-  m->SetPadTypeKey(0, 0);
-  m->SetPadTypeKey(1, 0);
-  if (b) {
-    GameSettings *d = (GameSettings *)m->m_shared;
-    MenuVarBuf *src = (MenuVarBuf *)m->m_varBuf;
-    ConfigPage *s = (ConfigPage *)h->m_data;
+  scene->SetPadTypeKey(0, 0);
+  scene->SetPadTypeKey(1, 0);
+  if (goingOn) {
+    GameSettings *settings = (GameSettings *)scene->m_shared;
+    MenuVarBuf *src = (MenuVarBuf *)scene->m_varBuf;
+    ConfigPage *pageData = (ConfigPage *)page->m_data;
 
-    for (i = 0; i < 2; i++) {
-      if (s->m_padTypes[i] != ConfigPage::PAD_ANALOG) {
-        d->m_padLayouts[i] = src->m_menu.m_padLayouts[i];
+    for (i = 0; i < CONFIG_PAGE_PLAYERS; i++) {
+      if (pageData->m_padTypes[i] != ConfigPage::PAD_ANALOG) {
+        settings->m_padLayouts[i] = src->m_menu.m_padLayouts[i];
       } else {
-        d->m_padLayouts[2 + i] = src->m_menu.m_padLayouts[i];
+        settings->m_padLayouts[GAME_SETTINGS_PAD_LAYOUTS_ANALOG + i] =
+            src->m_menu.m_padLayouts[i];
       }
     }
   }
 }
 
 /* CONFIGURATIONHANDLE */
-void ConfigPage::Handle(Scene *m) {
-  if (m->m_page->m_data) {
-    ((ConfigPage *)m->m_page->m_data)->Show(m);
+void ConfigPage::Handle(Scene *scene) {
+  if (scene->m_page->m_data) {
+    ((ConfigPage *)scene->m_page->m_data)->Show(scene);
   }
 }
 
 /* CURVEOPEN: the lap counter's range and value (p's m_18F, the lap kept), the
  * graph's bounds. */
-void StandPage::CurveOpen(Scene *m, int) {
-  StandPage *s = (StandPage *)m->m_page->m_data;
-  Motor *p = s->m_motor;
+void StandPage::CurveOpen(Scene *scene, int) {
+  StandPage *pageData = (StandPage *)scene->m_page->m_data;
+  Motor *motor = pageData->m_motor;
   int i;
   int j;
 
-  s->m_engine->m_max = p->m_config.m_parts->m_engines;
-  *s->m_engine->m_var = p->m_config.m_setups[1].m_engine + 1;
-  s->m_curveMaxX = 0;
-  s->m_curveMaxY = 0;
-  s->m_curveMinX = 0x7FFFFFFF;
-  s->m_curveMinY = 0x7FFFFFFF;
-  for (i = 0; i < p->m_config.m_parts->m_engines; i++) {
-    for (j = 0; j < 3; j++) {
-      s->m_curveMaxX = 0x1068;
-      s->m_curveMaxY = 0x1388;
-      s->m_curveMinX = 0;
-      s->m_curveMinY = 0;
+  pageData->m_engine->m_max = motor->m_config.m_parts->m_engines;
+  *pageData->m_engine->m_var = motor->m_config.m_setups[1].m_engine + 1;
+  pageData->m_curveMaxX = 0;
+  pageData->m_curveMaxY = 0;
+  pageData->m_curveMinX = 0x7FFFFFFF; // the largest int
+  pageData->m_curveMinY = 0x7FFFFFFF;
+  for (i = 0; i < motor->m_config.m_parts->m_engines; i++) {
+    for (j = 0; j < STAND_PAGE_CURVE_POINTS; j++) {
+      pageData->m_curveMaxX = STAND_PAGE_CURVE_MAX_X;
+      pageData->m_curveMaxY = STAND_PAGE_CURVE_MAX_Y;
+      pageData->m_curveMinX = 0;
+      pageData->m_curveMinY = 0;
     }
   }
 }
 
-/* CURVECLOSE: going on (b), the lap chosen kept. */
-void StandPage::CurveClose(Scene *m, int b) {
-  ScenePage *h;
-  StandPage *s;
-  Motor *p;
+/* CURVECLOSE: going on, the lap chosen kept. */
+void StandPage::CurveClose(Scene *scene, int goingOn) {
+  ScenePage *page;
+  StandPage *pageData;
+  Motor *motor;
 
-  if (m->m_state == 1 || m->m_state == 4) {
-    h = m->m_prev;
+  if (scene->m_state == Scene::STATE_CLOSING ||
+      scene->m_state == Scene::STATE_OPEN_DONE) {
+    page = scene->m_prev;
   } else {
-    h = m->m_page;
+    page = scene->m_page;
   }
-  s = (StandPage *)h->m_data;
-  p = s->m_motor;
-  if (b) {
-    p->m_config.m_setups[1].m_engine = *s->m_engine->m_var - 1;
+  pageData = (StandPage *)page->m_data;
+  motor = pageData->m_motor;
+  if (goingOn) {
+    motor->m_config.m_setups[1].m_engine = *pageData->m_engine->m_var - 1;
   }
 }
 
-/* A cubic ease: from d at a = b to e at a = c. */
-int StandPage::CurveEase(int a, int b, int c, int d, int e) {
-  int t = ((a - b) << 12) / (c - b);
-  int k = e - d;
-  int v;
+/* A cubic ease: from fromValue at position == from to toValue at position ==
+ * to. */
+int StandPage::CurveEase(int position, int from, int to, int fromValue,
+                         int toValue) {
+  int progress = ((position - from) << 12) / (to - from); // 4.12
+  int range = toValue - fromValue;
+  int value;
 
-  v = (-k * t + 0x800) / 4096 + k;
-  v = (v * t + 0x800) / 4096 + k;
-  return (v * t + 0x800) / 4096 + d;
+  value = (-range * progress + FIXED(0.5)) / FIXED(1) + range;
+  value = (value * progress + FIXED(0.5)) / FIXED(1) + range;
+  return (value * progress + FIXED(0.5)) / FIXED(1) + fromValue;
 }
 
 // Each tick's two packets go through pointers of their own, declared in the
-// loop (q for the tick's line, p from the draw mode on, r the copy for the next
-// line's tag). The step `r = p; p = r + 2;` is the original's copy and step
-// from the copy (addu $a2, $v1, $zero; addiu $v1, $a2, 8) with p and r pinned
-// and p behind OPAQUE. CSE makes a copy the head of its class (what later reads
-// are rewritten to) only when the source is a hard register or the copy lives
-// past the block, so with p a pseudo it steps p from itself; with both hard,
-// nothing rewrites the step's r (CSE never replaces a hard register; with p
-// pinned alone r is the head and takes p's reads). The step is expanded into a
-// temporary copied to $v1; the OPAQUE keeps the later reads on $v1, so the
-// temporary dies in that copy and local alloc gives it $v1 (without it CSE
-// reads the temporary, which takes $a3).
-// The last line's tag is stored through a pointer variable (a plain
-// `*t`, not marked as in a struct): stored as r[2], GCC's alias heuristic took
-// it as unable to touch gPacketNext and reused the pointer for the last link
-// where the original reads the global again.
+// loop (tick for the tick's line, packet from the draw mode on, packetCopy the
+// copy for the next line's tag). The step `packetCopy = packet; packet =
+// packetCopy + 2;` is the original's copy and step from the copy (addu $a2,
+// $v1, $zero; addiu $v1, $a2, 8) with packet and packetCopy pinned and packet
+// behind OPAQUE. CSE makes a copy the head of its class (what later reads are
+// rewritten to) only when the source is a hard register or the copy lives past
+// the block, so with packet a pseudo it steps packet from itself; with both
+// hard, nothing rewrites the step's packetCopy (CSE never replaces a hard
+// register; with packet pinned alone packetCopy is the head and takes packet's
+// reads). The step is expanded into a temporary copied to $v1; the OPAQUE keeps
+// the later reads on $v1, so the temporary dies in that copy and local alloc
+// gives it $v1 (without it CSE reads the temporary, which takes $a3). The last
+// line's tag is stored through a pointer variable (a plain
+// `*tag`, not marked as in a struct): stored as packetCopy[2], GCC's alias
+// heuristic took it as unable to touch gPacketNext and reused the pointer for
+// the last link where the original reads the global again.
 /* CURVEDRAW: a graph of the three points of the lap: the curve through them,
  * eased, in a frame with ticks. */
-void StandPage::CurveDraw(Scene *m) {
-  StandPage *s = (StandPage *)m->m_page->m_data;
-  short c[4];
-  int buf[256];
-  int sx, sy, x0, x1, w, y0, y1, h;
-  int lx, ly, x, y, i, j, k;
-  u32 *r;
+void StandPage::CurveDraw(Scene *scene) {
+  StandPage *pageData = (StandPage *)scene->m_page->m_data;
+  short corners[4];
+  int curveY[256];
+  int scaleX, scaleY, left, right, width, bottom, top, height;
+  int lastX, lastY, x, y, i, j, motorIndex;
+  u32 *frame;
 
-  Cobjet::ScreenPosition(&gCamera->m_view, s->m_curveCorners[0], (long *)&c[0]);
-  Cobjet::ScreenPosition(&gCamera->m_view, s->m_curveCorners[1], (long *)&c[2]);
-  x0 = c[0] + 10;
-  lx = x0;
-  y0 = c[1] - 10;
-  ly = y0;
-  x1 = c[2] - 10;
-  w = c[2] - c[0] - 20;
-  y1 = c[3] + 10;
-  h = y0 - y1;
-  if (!w || !h) {
+  Cobjet::ScreenPosition(&gCamera->m_view, pageData->m_curveCorners[0],
+                         (long *)&corners[0]);
+  Cobjet::ScreenPosition(&gCamera->m_view, pageData->m_curveCorners[1],
+                         (long *)&corners[2]);
+  left = corners[0] + STAND_PAGE_CURVE_MARGIN;
+  lastX = left;
+  bottom = corners[1] - STAND_PAGE_CURVE_MARGIN;
+  lastY = bottom;
+  right = corners[2] - STAND_PAGE_CURVE_MARGIN;
+  width = corners[2] - corners[0] - 2 * STAND_PAGE_CURVE_MARGIN;
+  top = corners[3] + STAND_PAGE_CURVE_MARGIN;
+  height = bottom - top;
+  if (!width || !height) {
     return;
   }
-  k = gGameState.m_p1Bike + gGameState.m_bike * 8 + s->m_bankWord * 16;
-  sprintf(s->m_curvePower->m_letters, gMenuIntFormat,
-          s->m_motor->m_config.m_parts->m_curve[1][*s->m_engine->m_var - 1].a *
-              s->m_motors[k].m_horsepower / 4096);
-  sprintf(s->m_curveRpm->m_letters, gMenuIntFormat,
-          s->m_motor->m_config.m_parts->m_curve[1][*s->m_engine->m_var - 1].b *
-              s->m_motors[k].m_redline / 4096);
-  sprintf(s->m_curveRedline->m_letters, gMenuIntFormat,
-          s->m_motors[k].m_redline);
-  sx = (s->m_curveMaxX - s->m_curveMinX) / w;
-  sy = (s->m_curveMaxY - s->m_curveMinY) / h;
-  for (i = 0; i < 3; i++) {
-    x = (s->m_motor->m_config.m_parts->m_curve[i][*s->m_engine->m_var - 1].b -
-         s->m_curveMinX) /
-            sx +
-        x0;
-    y = y0 -
-        (s->m_motor->m_config.m_parts->m_curve[i][*s->m_engine->m_var - 1].a -
-         s->m_curveMinY) /
-            sy;
+  motorIndex =
+      gGameState.m_p1Bike + gGameState.m_bike * 8 + pageData->m_bankWord * 16;
+  sprintf(pageData->m_curvePower->m_letters, gMenuIntFormat,
+          pageData->m_motor->m_config.m_parts
+                  ->m_curve[1][*pageData->m_engine->m_var - 1]
+                  .a *
+              pageData->m_motors[motorIndex].m_horsepower / FIXED(1));
+  sprintf(pageData->m_curveRpm->m_letters, gMenuIntFormat,
+          pageData->m_motor->m_config.m_parts
+                  ->m_curve[1][*pageData->m_engine->m_var - 1]
+                  .b *
+              pageData->m_motors[motorIndex].m_redline / FIXED(1));
+  sprintf(pageData->m_curveRedline->m_letters, gMenuIntFormat,
+          pageData->m_motors[motorIndex].m_redline);
+  scaleX = (pageData->m_curveMaxX - pageData->m_curveMinX) / width;
+  scaleY = (pageData->m_curveMaxY - pageData->m_curveMinY) / height;
+  for (i = 0; i < STAND_PAGE_CURVE_POINTS; i++) {
+    x = (pageData->m_motor->m_config.m_parts
+             ->m_curve[i][*pageData->m_engine->m_var - 1]
+             .b -
+         pageData->m_curveMinX) /
+            scaleX +
+        left;
+    y = bottom - (pageData->m_motor->m_config.m_parts
+                      ->m_curve[i][*pageData->m_engine->m_var - 1]
+                      .a -
+                  pageData->m_curveMinY) /
+                     scaleY;
     if (i != 0) {
       if (i == 1) {
-        for (j = lx; j <= x; j++) {
-          buf[j - lx] = CurveEase(j, lx, x, ly, y);
+        for (j = lastX; j <= x; j++) {
+          curveY[j - lastX] = CurveEase(j, lastX, x, lastY, y);
         }
       } else {
-        for (j = lx; j <= x; j++) {
-          buf[j - lx] = CurveEase(j, x, lx, y, ly);
+        for (j = lastX; j <= x; j++) {
+          curveY[j - lastX] = CurveEase(j, x, lastX, y, lastY);
         }
       }
-      for (j = lx; j < x; j++) {
-        u32 a = XY(j, buf[j - lx]);
-        u32 b = XY(j + 1, buf[j - lx + 1]);
-        u32 *e = (u32 *)gPacketNext;
+      for (j = lastX; j < x; j++) {
+        u32 fromXY = XY(j, curveY[j - lastX]);
+        u32 toXY = XY(j + 1, curveY[j - lastX + 1]);
+        u32 *line = (u32 *)gPacketNext;
 
-        e[0] = 0x03000000;
-        e[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFFFF);
-        e[2] = a;
-        e[3] = b;
+        line[0] = 0x03000000;
+        line[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | RGB(0xFF, 0xFF, 0));
+        line[2] = fromXY;
+        line[3] = toXY;
         ADD_PRIM(gOt + 1, gPacketNext);
         gPacketNext += 0x10;
       }
     }
-    lx = x;
-    ly = y;
+    lastX = x;
+    lastY = y;
   }
-  r = (u32 *)gPacketNext;
-  r[0] = 0x05000000;
-  r[5] = GPU_POLYLINE_END;
-  r[1] = (GPU_LINE_F3 << GPU_CODE_SHIFT | 0xFF00);
-  r[2] = XY(x0, y1);
-  r[3] = XY(x0, y0);
-  r[4] = XY(x1, y0);
+  frame = (u32 *)gPacketNext;
+  frame[0] = 0x05000000;
+  frame[5] = GPU_POLYLINE_END;
+  frame[1] = (GPU_LINE_F3 << GPU_CODE_SHIFT | RGB(0, 0xFF, 0));
+  frame[2] = XY(left, top);
+  frame[3] = XY(left, bottom);
+  frame[4] = XY(right, bottom);
   ADD_PRIM(gOt + 1, gPacketNext);
   gPacketNext += 0x18;
-  for (i = y0; y1 < i; i -= h / 5) {
-    u32 *q;
-    register u32 *p asm("$3");
-    register u32 *r asm("$6");
-    q = (u32 *)gPacketNext;
-    q[0] = 0x03000000;
-    q[1] = ((GPU_LINE_F2 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT | 0xFF00);
-    q[2] = XY(x0 - 2, i);
-    q[3] = XY(x1, i);
+  for (i = bottom; top < i; i -= height / STAND_PAGE_CURVE_TICKS) {
+    u32 *tick;
+    register u32 *packet asm("$3");
+    register u32 *packetCopy asm("$6");
+    tick = (u32 *)gPacketNext;
+    tick[0] = 0x03000000;
+    tick[1] =
+        ((GPU_LINE_F2 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT | RGB(0, 0xFF, 0));
+    tick[2] = XY(left - STAND_PAGE_CURVE_TICK_LENGTH, i);
+    tick[3] = XY(right, i);
     ADD_PRIM(gOt + 1, gPacketNext);
-    p = (u32 *)gPacketNext;
-    p[4] = 0x01000000;
-    p += 4;
-    p[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
+    packet = (u32 *)gPacketNext;
+    packet[4] = 0x01000000;
+    packet += 4;
+    packet[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
     {
       unsigned long *ot = gOt + 1;
 
-      gPacketNext = (u8 *)p;
+      gPacketNext = (u8 *)packet;
       ADD_PRIM(ot, gPacketNext);
     }
-    r = p;
-    p = r + 2;
-    OPAQUE(p);
-    gPacketNext = (u8 *)p;
+    packetCopy = packet;
+    packet = packetCopy + 2;
+    OPAQUE(packet);
+    gPacketNext = (u8 *)packet;
     {
-      u32 *t = r + 2;
+      u32 *tag = packetCopy + 2;
 
-      *t = 0x03000000;
+      *tag = 0x03000000;
     }
-    p[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFF00);
-    p[2] = XY(x0 - 2, i);
-    p[3] = XY(x0 + 2, i);
+    packet[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | RGB(0, 0xFF, 0));
+    packet[2] = XY(left - STAND_PAGE_CURVE_TICK_LENGTH, i);
+    packet[3] = XY(left + STAND_PAGE_CURVE_TICK_LENGTH, i);
     ADD_PRIM(gOt + 1, gPacketNext);
     gPacketNext += 0x10;
   }
-  for (i = x0; i < x1; i += w / 5) {
-    u32 *q;
-    register u32 *p asm("$3");
-    register u32 *r asm("$6");
-    q = (u32 *)gPacketNext;
-    q[0] = 0x03000000;
-    q[1] = ((GPU_LINE_F2 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT | 0xFF00);
-    q[2] = XY(i, y0 - 2);
-    q[3] = XY(i, y1);
+  for (i = left; i < right; i += width / STAND_PAGE_CURVE_TICKS) {
+    u32 *tick;
+    register u32 *packet asm("$3");
+    register u32 *packetCopy asm("$6");
+    tick = (u32 *)gPacketNext;
+    tick[0] = 0x03000000;
+    tick[1] =
+        ((GPU_LINE_F2 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT | RGB(0, 0xFF, 0));
+    tick[2] = XY(i, bottom - STAND_PAGE_CURVE_TICK_LENGTH);
+    tick[3] = XY(i, top);
     ADD_PRIM(gOt + 1, gPacketNext);
-    p = (u32 *)gPacketNext;
-    p[4] = 0x01000000;
-    p += 4;
-    p[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
+    packet = (u32 *)gPacketNext;
+    packet[4] = 0x01000000;
+    packet += 4;
+    packet[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
     {
       unsigned long *ot = gOt + 1;
 
-      gPacketNext = (u8 *)p;
+      gPacketNext = (u8 *)packet;
       ADD_PRIM(ot, gPacketNext);
     }
-    r = p;
-    p = r + 2;
-    OPAQUE(p);
-    gPacketNext = (u8 *)p;
+    packetCopy = packet;
+    packet = packetCopy + 2;
+    OPAQUE(packet);
+    gPacketNext = (u8 *)packet;
     {
-      u32 *t = r + 2;
+      u32 *tag = packetCopy + 2;
 
-      *t = 0x03000000;
+      *tag = 0x03000000;
     }
-    p[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFF00);
-    p[2] = XY(i, y0 - 2);
-    p[3] = XY(i, y0 + 2);
+    packet[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | RGB(0, 0xFF, 0));
+    packet[2] = XY(i, bottom - STAND_PAGE_CURVE_TICK_LENGTH);
+    packet[3] = XY(i, bottom + STAND_PAGE_CURVE_TICK_LENGTH);
     ADD_PRIM(gOt + 1, gPacketNext);
     gPacketNext += 0x10;
   }
