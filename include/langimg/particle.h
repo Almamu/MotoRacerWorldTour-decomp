@@ -11,14 +11,13 @@
 
 // What a particle is
 struct ParticleDef {
-  short m_00;     // no use as a field (only its place in the struct)
-  short m_sprite; // 0x02: its sprite (gVrmTable's index)
-  s8 m_blend;     // the sprite's blend mode (its tpage's bits 5-6)
-  s8 m_double;    // drawn twice, the second with the next blend mode
-  short m_rate;   // 0x06: how many a step, 4.12 of the strength
-  short m_step;   // 0x08: the distance between two
-  short m_0A;     // no use as a field (only its place in the struct)
-  int m_gravity;  // 0x0C
+  short m_unused00; // no use as a field (only its place in the struct)
+  short m_sprite;   // 0x02: its sprite (gVrmTable's index)
+  s8 m_blend;       // the sprite's blend mode (its tpage's bits 5-6)
+  s8 m_double;      // drawn twice, the second with the next blend mode
+  short m_rate;     // 0x06: how many a step, 4.12 of the strength
+  short m_step;     // 0x08: the distance between two
+  int m_gravity;    // 0x0C
   int m_drag;
   short m_speed;  // 0x14
   short m_spread; // 0x16: of the direction
@@ -28,12 +27,11 @@ struct ParticleDef {
   short m_b[3];      // 0x22: another's
   short m_mid;       // 0x28: where the ramps turn, 4.12 of the life
   short m_life[2];   // 0x2A: a range
-  short m_2E;        // no use as a field (only its place in the struct)
+  short m_unused2E;  // no use as a field (only its place in the struct)
   short m_posSpread; // 0x30
-  short m_32;        // no use as a field (only its place in the struct)
   int m_colour;      // 0x34: the colour (and code) depth-cued from
   int m_farColour;   // the far colour, 8 bits each
-  u8 m_3C[4];
+  u8 m_unused3C[4];
 };
 
 // A particle (0x60 bytes)
@@ -49,9 +47,8 @@ struct Particle {
     int m_shift[2];
   } m_a, m_b;    // 0x2C, 0x3C
   short m_alpha; // 0x4C
-  short m_4E;    // no use as a field (only its place in the struct)
   int m_fade;    // 0x50
-  u8 m_54[4];
+  u8 m_unused54[4];
   short m_scale; // 0x58: from its def's range
   int m_colour;  // 0x5C: its def's
 
@@ -70,7 +67,6 @@ struct Particles {
   int m_nlines;
   Particle m_items[ITEM_COUNT];
   short m_next;  // 0x4B04: the slot the next one goes in
-  short m_4B06;  // no use as a field (only its place in the struct)
   int m_streaks; // 0x4B08: drawn as streaks (Particles::DrawStreaks) too
   short m_live;  // 0x4B0C
   short m_drawn; // 0x4B0E: how many were drawn

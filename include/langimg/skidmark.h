@@ -66,7 +66,7 @@ struct SkidMarks {
 
   SkidNode *m_nodes;
   SkidMark m_marks[MARK_COUNT];
-  short m_12C4; // no use as a field (only its place in the struct)
+  short m_unused12C4; // no use as a field (only its place in the struct)
   short m_count;
   short m_nextNode;
   short m_nextMark;
