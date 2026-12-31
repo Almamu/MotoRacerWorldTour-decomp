@@ -318,13 +318,13 @@ public:
   void SetMotor();
   void Place();
   void Reset();
-  void StateClear(MotoState *m);
+  void StateClear(MotoState *state);
   void SaveWheelColl();
   void YawFromHeading();
   void FrameEnd();
   void Gravity();
   // The wheels placed about a state's position, half the wheelbase each way
-  void PlaceWheels(MotoState *m);
+  void PlaceWheels(MotoState *state);
   // The rider's parts posed on the bike (its entry's channels 1, 21 to 24)
   void PoseParts(struct RaceEntry *r, int draw);
   // chunk_17: the object's fields from the frame's physics: its position,
@@ -337,11 +337,11 @@ public:
   void MatrixFromAngles();
   void UpdateAngles();
   void FrameStart();
-  int HitWall(int front, int back, Vector3 n0, Vector3 n1, Vector3 p0,
-              Vector3 p1, int k);
+  int HitWall(int front, int back, Vector3 frontNormal, Vector3 backNormal,
+              Vector3 frontPoint, Vector3 backPoint, int bounce);
   void ImpactSpin(Vector3 *dir, int turn);
   void SpinStep();
-  void Crash(SVector *v);
+  void Crash(SVector *angles);
   void CrashedStep();
   void PutBack();
   int DriveForce();
