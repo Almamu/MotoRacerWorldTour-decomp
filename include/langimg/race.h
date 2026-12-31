@@ -147,8 +147,14 @@ struct RaceEntry {
     MODE_ARRIVED,
     MODE_ELIMINATED
   };
-  // Its flags (m_flags): bit 6 is m_bits.m_racing (Racing)
-  enum { RACING_SHIFT = 6, FLAG_RACING = 1 << RACING_SHIFT };
+  // Its flags (m_flags): bits 1-5 are m_bits.m_kind (Kind), bit 6
+  // m_bits.m_racing (Racing)
+  enum {
+    KIND_SHIFT = 1,
+    FLAGS_KIND = 0x1F << KIND_SHIFT, // m_bits.m_kind
+    RACING_SHIFT = 6,
+    FLAG_RACING = 1 << RACING_SHIFT
+  };
   // Its team (SetTeam's, an index of gTeams): Race::MakeBikes gives each kind's
   // entries the teams from these on, in their order
   enum { TEAM_NONE = -1, TEAM_PLAYER = 0, TEAM_GHOST = 2, TEAM_AI = 4 };
@@ -625,7 +631,13 @@ struct Race {
                      // first, or -1
   int m_endClock;    // m_clock at the race's end (CModuleMr3::RaceOver)
   int m_kind;        // the race's state (STATE_*)
-  int m_replayFlags; // the replay's flags (chunk_38)
+  // m_replayFlags: this frame's of the ghost's run (CModuleMr3::RaceEntryStep)
+  enum {
+    REPLAY_PATH_RECORDED = 1, // the player's bike's place recorded
+    REPLAY_PATH_FULL = 2,     // the recording full, not recorded
+    REPLAY_GHOST_PLAYED = 4   // the ghost's bike placed from its recording
+  };
+  int m_replayFlags; // the replay's flags (REPLAY_*; chunk_38)
   int m_endStatus;   // END_STATUS_* (the race module's "EndOfRaceStatus")
   // by player: when its entry's top speed last rose (gTimer.m_now), -1 none;
   // and when the HUD showed it (500 ms later), -1 not yet (chunk_32)

@@ -49,29 +49,30 @@ extern int gReplayIntroSkipFlag_lui;
 __asm__(".set gReplayIntroSkipFlag_lui, gReplayIntroSkipFlag");
 extern int gRaceSeed;
 
-void CModuleMr3::ResetBike(int k) {
-  Race *r = m_race;
-  RaceEntry *b = r->EntryAt(k);
-  CobjetMotoHumain *s;
+void CModuleMr3::ResetBike(int index) {
+  Race *race = m_race;
+  RaceEntry *entry = race->EntryAt(index);
+  CobjetMotoHumain *rider;
 
-  s = b->RiderBike();
-  if (b->m_controls) {
-    ((BikeControls *)b->m_controls)->Clear();
+  rider = entry->RiderBike();
+  if (entry->m_controls) {
+    ((BikeControls *)entry->m_controls)->Clear();
   }
-  s->m_entry = b;
-  SetupBike(s, (int)((u32)b->m_flags << 26) >> 27, b->m_grid);
+  rider->m_entry = entry;
+  SetupBike(rider, entry->Kind(), entry->m_grid);
 }
 
-int CModuleMr3::SetupBike(CobjetMotoHumain *s, int kind, int k) {
-  int r = 0;
-  MotorSetup *n; // the player's setup (GameState::CurrentSetup's)
+int CModuleMr3::SetupBike(CobjetMotoHumain *rider, int kind, int grid) {
+  int done = 0;
+  MotorSetup *setup; // the player's setup (GameState::CurrentSetup's)
 
-  if (kind == 2) {
-    r = 1;
-    ((MotoAi *)s)->UpdateMatrix();
-  } else if (kind == 1) {
-    // The slot through a copy: with k itself cleared the mode took $a0, not $v1
-    int slot = k;
+  if (kind == RaceEntry::KIND_AI) {
+    done = 1;
+    ((MotoAi *)rider)->UpdateMatrix();
+  } else if (kind == RaceEntry::KIND_PLAYER) {
+    // The slot through a copy: with grid itself cleared the mode took $a0, not
+    // $v1
+    int slot = grid;
 
     if (m_race->m_mode == Race::MODE_TRIAL_2P ||
         m_race->m_mode == Race::MODE_TRIAL ||
@@ -81,92 +82,96 @@ int CModuleMr3::SetupBike(CobjetMotoHumain *s, int kind, int k) {
         gGameState.m_mode == GameState::MODE_DRAGSTER) {
       slot = 0;
     }
-    s->m_motor = &m_motors[slot];
-    n = gGameState.CurrentSetup();
-    if (n) {
-      s->m_motor->m_config.m_setups[1] = *n;
-      s->m_motor->m_setup = 1;
-      s->m_motor->m_config.ApplySetup(s->m_motor->m_setup, s->m_motor);
+    rider->m_motor = &m_motors[slot];
+    setup = gGameState.CurrentSetup();
+    if (setup) {
+      rider->m_motor->m_config.m_setups[MotorConfig::SETUP_PLAYER] = *setup;
+      rider->m_motor->m_setup = MotorConfig::SETUP_PLAYER;
+      rider->m_motor->m_config.ApplySetup(rider->m_motor->m_setup,
+                                          rider->m_motor);
     }
-    s->Reset();
-    s->SetMotor();
-    s->Place();
-    r = 1;
+    rider->Reset();
+    rider->SetMotor();
+    rider->Place();
+    done = 1;
   }
-  return r;
+  return done;
 }
 
-int CModuleMr3::PlaceBike(int k) {
+int CModuleMr3::PlaceBike(int index) {
   int ok = 0;
-  Race *r = m_race;
-  RaceEntry *b = r->EntryAt(k);
-  CobjetMotoHumain *s;
+  Race *race = m_race;
+  RaceEntry *entry = race->EntryAt(index);
+  CobjetMotoHumain *rider;
 
-  s = b->RiderBike();
-  if (*b->m_info->m_placeOnTrack) {
-    int kind = (int)((u32)b->m_flags << 26) >> 27;
+  rider = entry->RiderBike();
+  if (*entry->m_info->m_placeOnTrack) {
+    int kind = entry->Kind();
 
-    if (kind == 2) {
+    if (kind == RaceEntry::KIND_AI) {
       ok = 1;
-      ((MotoAi *)s)->UpdateMatrix();
-    } else if (kind == 1) {
+      ((MotoAi *)rider)->UpdateMatrix();
+    } else if (kind == RaceEntry::KIND_PLAYER) {
       ok = 1;
-      s->Place();
+      rider->Place();
     }
   }
   return ok;
 }
 
 /* A bike's controls for the frame: the pressed and held buttons merged, the
- * steering ones (4, 8) dropped when the stick already points that way, and the
- * bike's mode applied. The frame time is set in two arms by the race's kind
- * (m_kind, at 0x1E08) that compile alike: cross-jumping merges them after
- * flow, so the kind's load stays, unused, as in the original;
- * the flags are written through the parameter itself but for the 2 of modes 3
- * and 4, and the parameters are copied into locals in the order b, o, s (all
- * the permuter's). */
-void CModuleMr3::RaceEntryControls(MotoState *s_p, RaceEntry *b_p) {
-  RaceEntry *b = b_p;
-  CModuleMr3 *o = this;
-  MotoState *s = s_p;
-  BikeControls *c = b->m_controls;
+ * steering ones (BUTTON_LEFT, BUTTON_RIGHT) dropped when the stick already
+ * points that way, and the bike's mode applied. The frame time is set in two
+ * arms by the race's state (m_kind, at 0x1E08) that compile alike:
+ * cross-jumping merges them after flow, so the state's load stays, unused, as
+ * in the original; the flags are written through the parameter itself but for
+ * the brake of the arrived and eliminated modes, and the parameters are copied
+ * into locals in the order entry, module, state (all the permuter's). */
+void CModuleMr3::RaceEntryControls(MotoState *stateArg, RaceEntry *entryArg) {
+  RaceEntry *entry = entryArg;
+  CModuleMr3 *module = this;
+  MotoState *state = stateArg;
+  BikeControls *controls = entry->m_controls;
 
-  s_p->m_buttons = (short)(c->m_axisHeld | c->m_held);
-  c->m_axisHeld = 0;
-  if ((s_p->m_buttons & 4) && c->m_steer >= 0) {
-    s_p->m_buttons &= ~4;
+  stateArg->m_buttons = (short)(controls->m_axisHeld | controls->m_held);
+  controls->m_axisHeld = 0;
+  if ((stateArg->m_buttons & BikeControls::BUTTON_LEFT) &&
+      controls->m_steer >= 0) {
+    stateArg->m_buttons &= ~BikeControls::BUTTON_LEFT;
   }
-  if ((s_p->m_buttons & 8) && c->m_steer <= 0) {
-    s_p->m_buttons &= ~8;
+  if ((stateArg->m_buttons & BikeControls::BUTTON_RIGHT) &&
+      controls->m_steer <= 0) {
+    stateArg->m_buttons &= ~BikeControls::BUTTON_RIGHT;
   }
-  if (!(s_p->m_buttons & 0xC)) {
-    c->m_steer = 0;
+  if (!(stateArg->m_buttons &
+        (BikeControls::BUTTON_LEFT | BikeControls::BUTTON_RIGHT))) {
+    controls->m_steer = 0;
   }
-  switch (b->m_flagBytes[1]) {
-  case 0:
-  case 2:
+  switch (entry->m_flagBytes[1]) {
+  case RaceEntry::MODE_UNUSED:
+  case RaceEntry::MODE_RUNNING:
     break;
-  case 1:
-    s_p->m_buttons |= 2;
+  case RaceEntry::MODE_NOT_STARTED:
+    stateArg->m_buttons |= BikeControls::BUTTON_BRAKE;
     break;
-  case 3:
-  case 4:
-    s->m_buttons = 2;
-    c->m_throttleAxis = 0;
-    c->m_throttle = -0x7F;
+  case RaceEntry::MODE_ARRIVED:
+  case RaceEntry::MODE_ELIMINATED:
+    state->m_buttons = BikeControls::BUTTON_BRAKE;
+    controls->m_throttleAxis = 0;
+    controls->m_throttle = -0x7F; // the axis' end
     break;
   }
-  o->RecordControls(s_p->m_buttons, c);
-  if (o->m_race->m_kind) {
-    (b->RiderBike())->SetFrameTime(gTimer.m_frameMs);
+  module->RecordControls(stateArg->m_buttons, controls);
+  if (module->m_race->m_kind) {
+    (entry->RiderBike())->SetFrameTime(gTimer.m_frameMs);
   } else {
-    (b->RiderBike())->SetFrameTime(gTimer.m_frameMs);
+    (entry->RiderBike())->SetFrameTime(gTimer.m_frameMs);
   }
 }
 
-int CModuleMr3::RecordControls(int f, BikeControls *c) {
+int CModuleMr3::RecordControls(int buttons, BikeControls *controls) {
   int i;
-  RaceEntry *b;
+  RaceEntry *entry;
 
   if (!m_replayInput) {
     return 0;
@@ -175,47 +180,50 @@ int CModuleMr3::RecordControls(int f, BikeControls *c) {
     return 1;
   }
   i = 0;
-  b = m_race->m_entries;
+  entry = m_race->m_entries;
   do {
-    if ((b->m_flags & 0x7E) == 0x42) {
-      m_replayInput->SetControls(f, c);
+    // the player's entry, racing
+    if ((entry->m_flags & (RaceEntry::FLAGS_KIND | RaceEntry::FLAG_RACING)) ==
+        (RaceEntry::KIND_PLAYER << RaceEntry::KIND_SHIFT |
+         RaceEntry::FLAG_RACING)) {
+      m_replayInput->SetControls(buttons, controls);
       break;
     }
-    b++;
-  } while (++i < 5);
+    entry++;
+  } while (++i < Race::MAX_ENTRIES);
   return 1;
 }
 
 // The record's two halves (its words are copied at their offsets by the caller)
-inline void Record::CopyRacerGrid(Record *s) {
-  m_racer = s->m_racer;
-  m_grid = s->m_grid;
+inline void Record::CopyRacerGrid(Record *from) {
+  m_racer = from->m_racer;
+  m_grid = from->m_grid;
 }
 
-int CModuleMr3::ReplayRestore(DemoHeader *c) {
-  int r = 0;
+int CModuleMr3::ReplayRestore(DemoHeader *header) {
+  int restored = 0;
 
-  if (c) {
-    *(DemoLapTimes *)m_race->m_endLapTimes = c->m_lapTimes;
-    *(ReplayDemoWords *)m_race->m_endTimes = c->m_endTimes;
+  if (header) {
+    *(DemoLapTimes *)m_race->m_endLapTimes = header->m_lapTimes;
+    *(ReplayDemoWords *)m_race->m_endTimes = header->m_endTimes;
     {
       Race *run = m_race;
 
-      ((Record *)run->m_bestLap)->m_value = c->m_bestLap.m_value;
-      ((Record *)run->m_bestLap)->m_nameWord = c->m_bestLap.m_nameWord;
-      ((Record *)run->m_bestLap)->CopyRacerGrid(&c->m_bestLap);
+      ((Record *)run->m_bestLap)->m_value = header->m_bestLap.m_value;
+      ((Record *)run->m_bestLap)->m_nameWord = header->m_bestLap.m_nameWord;
+      ((Record *)run->m_bestLap)->CopyRacerGrid(&header->m_bestLap);
     }
-    m_race->m_endClock = c->m_endClock;
-    gRaceSeed = c->m_randSeed;
-    r = 1;
+    m_race->m_endClock = header->m_endClock;
+    gRaceSeed = header->m_randSeed;
+    restored = 1;
   }
-  return r;
+  return restored;
 }
 
 int CModuleMr3::ReplayRecord() {
-  int r = 0;
+  int recorded = 0;
   int i;
-  RaceEntry *b;
+  RaceEntry *entry;
 
   if (!m_replayInput) {
     return 0;
@@ -227,354 +235,362 @@ int CModuleMr3::ReplayRecord() {
     return 0;
   }
   i = 0;
-  b = m_race->m_entries;
+  entry = m_race->m_entries;
   do {
-    int one = 1;
+    int player = RaceEntry::KIND_PLAYER;
 
-    if (((u32)b->m_flags >> 6) & 1 &&
-        (int)((u32)b->m_flags << 26) >> 27 == one) {
-      int t = gTimer.m_frameMs;
+    if (entry->Racing() && entry->Kind() == player) {
+      int frameMs = gTimer.m_frameMs;
 
-      if (t) {
-        m_replayInput->SetParity(b->RiderBike());
-        m_replayInput->SetFrameTime(t);
-        r = m_replayInput->Record();
+      if (frameMs) {
+        m_replayInput->SetParity(entry->RiderBike());
+        m_replayInput->SetFrameTime(frameMs);
+        recorded = m_replayInput->Record();
       }
       break;
     }
-    b++;
-  } while (++i < 5);
-  return r;
+    entry++;
+  } while (++i < Race::MAX_ENTRIES);
+  return recorded;
 }
 
 int CModuleMr3::ReplayPlay() {
-  short v;
-  int r = -1;
+  short frameMs;
+  int played = -1;
   int i;
-  RaceEntry *b;
+  RaceEntry *entry;
 
   if (m_replaying) {
-    int one = 1;
+    int player = RaceEntry::KIND_PLAYER;
 
     i = 0;
-    b = m_race->m_entries;
+    entry = m_race->m_entries;
     do {
-      if (((u32)b->m_flags >> 6) & 1 &&
-          (int)((u32)b->m_flags << 26) >> 27 == one) {
+      if (entry->Racing() && entry->Kind() == player) {
         if (!gReplayIntroSkipFlag_lui &&
-            m_replayInput->Play(b->m_controls, &v)) {
-          r = v;
+            m_replayInput->Play(entry->m_controls, &frameMs)) {
+          played = frameMs;
           m_replayInput->Event();
         } else {
-          b->SetMode(3);
+          entry->SetMode(RaceEntry::MODE_ARRIVED);
         }
         break;
       }
-      b++;
-    } while (++i < 5);
+      entry++;
+    } while (++i < Race::MAX_ENTRIES);
   }
-  return r;
+  return played;
 }
 
 void CModuleMr3::ReplayCheck() {
   int i;
-  RaceEntry *b;
+  RaceEntry *entry;
 
   if (m_replaying) {
     i = 0;
-    b = m_race->m_entries;
+    entry = m_race->m_entries;
     do {
-      int one = 1;
-      int two = 2;
+      int player = RaceEntry::KIND_PLAYER;
+      int running = RaceEntry::MODE_RUNNING;
 
-      if (((u32)b->m_flags >> 6) & 1 &&
-          (int)((u32)b->m_flags << 26) >> 27 == one) {
+      if (entry->Racing() && entry->Kind() == player) {
         if (!gTimer.m_frameMs) {
           continue;
         }
-        m_replayInput->CheckParity(b->RiderBike());
-        if (gReplayDesyncs > 0x28 && b->m_flagBytes[1] == two) {
-          gGameState.m_debugBits |= 2;
-          b->SetMode(3);
+        m_replayInput->CheckParity(entry->RiderBike());
+        // out of sync for more than 40 frames: the replay ends there
+        if (gReplayDesyncs > 40 && entry->m_flagBytes[1] == running) {
+          gGameState.m_debugBits |= 2; // m_replayDesync
+          entry->SetMode(RaceEntry::MODE_ARRIVED);
         }
         break;
       }
-      b++;
-    } while (++i < 5);
+      entry++;
+    } while (++i < Race::MAX_ENTRIES);
   }
 }
 
-// The bump under a point, from the surface's map
-inline int CModuleMr3::BumpAt(CollPos *c, Vector3 *p) {
-  int s = c->m_face->m_surface;
-  u8 *map = m_bumps->m_maps[m_bumps->m_bySurface[s & 7] & 7];
+// The bump under a point, from the surface's map: a 64 x 64 map of bytes
+// (0x80 level), x and z by 512 units (the point's in 32nds of the world's)
+inline int CModuleMr3::BumpAt(CollPos *coll, Vector3 *point) {
+  int surface = coll->m_face->m_surface;
+  u8 *map = m_bumps->m_maps[m_bumps->m_bySurface[surface & 7] & 7];
 
-  int h;
+  int height;
 
   if (!map) {
-    h = 0;
+    height = 0;
   } else {
-    int x = (p->vx >> 9) & 0x3F;
-    int z = (p->vz >> 3) & 0xFC0;
+    int x = (point->vx >> 9) & 0x3F;
+    int z = (point->vz >> 3) & 0xFC0; // (vz >> 9 & 0x3F) * 64
 
-    h = (map[z + x] - 0x80) * 4;
+    height = (map[z + x] - 0x80) * 4;
   }
-  return h;
+  return height;
 }
 
 /* A bike's step: the replay's bike set from the recording, a player's
  * bike through its physics, its wheels kept on the track. */
-int CModuleMr3::RaceEntryStep(RaceEntry *b) {
-  int one = 1;
-  int kind = (int)((u32)b->m_flags << 26) >> 27;
+int CModuleMr3::RaceEntryStep(RaceEntry *entry) {
+  int player = RaceEntry::KIND_PLAYER;
+  // Kind() written out: through the inline the registers differ
+  int kind = (int)((u32)entry->m_flags << 26) >> 27;
 
-  if (kind == 3) {
-    Race *r;
+  if (kind == RaceEntry::KIND_GHOST) {
+    Race *race;
 
-    m_race->m_replayFlags &= ~4;
-    r = m_race;
-    if (b == r->EntryAt(r->m_kind3Entries[0]) &&
-        (r->m_mode & Race::MODES_GHOST) && r->m_kind == kind) {
+    m_race->m_replayFlags &= ~Race::REPLAY_GHOST_PLAYED;
+    race = m_race;
+    if (entry == race->EntryAt(race->m_kind3Entries[0]) &&
+        // the race's state compared with the kind, KIND_GHOST being
+        // STATE_RACING's 3
+        (race->m_mode & Race::MODES_GHOST) && race->m_kind == kind) {
       if (s_ghostReplay.HasFrames()) {
-        r = m_race;
-        if (r->m_mode != Race::MODE_TRAINING_SHADOW ||
-            r->EntryAt(r->m_humanEntries[0])->m_lap >= 0) {
+        race = m_race;
+        if (race->m_mode != Race::MODE_TRAINING_SHADOW ||
+            race->EntryAt(race->m_humanEntries[0])->m_lap >= 0) {
           Vector3 pos;
           SVector rot;
-          Matrix mt;
-          int dt = gTimer.m_frameMs;
+          Matrix matrix;
+          int frameMs = gTimer.m_frameMs;
 
-          if (s_ghostReplay.Play(dt, &pos, &rot)) {
-            CobjetMotoHumain *m;
-            int v;
+          if (s_ghostReplay.Play(frameMs, &pos, &rot)) {
+            CobjetMotoHumain *rider;
+            int speed;
 
             rot.vz = -rot.vz;
-            m = b->RiderBike();
-            mt.RotationYXZ(&rot);
-            ((Vector3 *)mt.t)->Set(pos);
-            m->m_angles = rot;
-            m->m_angles.vx = rot.vx;
-            m->m_angles.vy = rot.vy;
-            m->m_angles.vz = -rot.vz;
-            m->m_pos.Set(pos);
-            *(Matrix *)m->m_matp = mt;
-            Vector3 d = m->m_pos - m->m_lastPos;
-            v = d.Length();
-            v *= 1000;
-            v /= dt;
-            if (m->m_forwardSpeed < v) {
-              m->m_braking = 0;
-              m->m_throttleHeld = 1;
+            rider = entry->RiderBike();
+            matrix.RotationYXZ(&rot);
+            ((Vector3 *)matrix.t)->Set(pos);
+            rider->m_angles = rot;
+            rider->m_angles.vx = rot.vx;
+            rider->m_angles.vy = rot.vy;
+            rider->m_angles.vz = -rot.vz;
+            rider->m_pos.Set(pos);
+            *(Matrix *)rider->m_matp = matrix;
+            Vector3 moved = rider->m_pos - rider->m_lastPos;
+            speed = moved.Length();
+            speed *= 1000; // per second, the frame's ms
+            speed /= frameMs;
+            if (rider->m_forwardSpeed < speed) {
+              rider->m_braking = 0;
+              rider->m_throttleHeld = 1;
             } else {
-              m->m_braking = 1;
-              m->m_throttleHeld = 0;
+              rider->m_braking = 1;
+              rider->m_throttleHeld = 0;
             }
-            m->m_forwardSpeed = v;
-            m->m_moveSpeed = v;
-            m->m_lastPos.Set(m->m_pos);
-            m_race->m_replayFlags |= 4;
+            rider->m_forwardSpeed = speed;
+            rider->m_moveSpeed = speed;
+            rider->m_lastPos.Set(rider->m_pos);
+            m_race->m_replayFlags |= Race::REPLAY_GHOST_PLAYED;
           }
         }
       } else {
-        b->SetMode(3);
+        entry->SetMode(RaceEntry::MODE_ARRIVED);
       }
     }
-  } else if (kind == one) {
-    CobjetMotoHumain *m;
+  } else if (kind == player) {
+    CobjetMotoHumain *rider;
 
     if (m_race->m_settings->m_discipline == RaceSettings::DISCIPLINE_TRIAL) {
-      b->Respawn();
+      entry->Respawn();
     }
-    m = b->RiderBike();
-    if (m) {
-      BikeControls *c;
-      int k7;
+    rider = entry->RiderBike();
+    if (rider) {
+      BikeControls *controls;
+      int pitch;
       int i, hit;
-      Vector3 front, back, nf, nb, at;
-      Vector3 *n;
+      Vector3 front, back, frontNormal, rearNormal, at;
+      Vector3 *normal;
 
-      RaceEntryControls(m->m_state, b);
-      m->FrameStart();
-      c = (BikeControls *)b->m_controls;
-      m->DriveStep(-c->m_throttle, c->m_throttleAxis);
-      m->Gravity();
-      m->Steer(c->m_steer, c->m_steerAxis);
-      m->GroundForce();
-      m->AirDrag();
-      m->Springs();
-      m->GroundDrag();
-      m->SteerHeading();
-      m->StepAfterHeading();
-      m->SpinStep();
-      m->VelocityStep();
-      m->Move();
-      k7 = c->m_pitch;
-      m->AirPitch(k7, c->m_pitchAxis);
-      m->AccelPitch();
-      front = m->m_frontWheel;
+      RaceEntryControls(rider->m_state, entry);
+      rider->FrameStart();
+      controls = (BikeControls *)entry->m_controls;
+      rider->DriveStep(-controls->m_throttle, controls->m_throttleAxis);
+      rider->Gravity();
+      rider->Steer(controls->m_steer, controls->m_steerAxis);
+      rider->GroundForce();
+      rider->AirDrag();
+      rider->Springs();
+      rider->GroundDrag();
+      rider->SteerHeading();
+      rider->StepAfterHeading();
+      rider->SpinStep();
+      rider->VelocityStep();
+      rider->Move();
+      pitch = controls->m_pitch;
+      rider->AirPitch(pitch, controls->m_pitchAxis);
+      rider->AccelPitch();
+      front = rider->m_frontWheel;
       front >>= 5;
-      back = m->m_rearWheel;
+      back = rider->m_rearWheel;
       back >>= 5;
-      hit = RaceEntryHitWalls(b);
-      if (m->m_justPlaced && hit) {
-        m->PlaceColl(gRace->m_coll);
+      hit = RaceEntryHitWalls(entry);
+      if (rider->m_justPlaced && hit) {
+        rider->PlaceColl(gRace->m_coll);
       }
-      i = m->m_frontColl->Move(&front);
+      i = rider->m_frontColl->Move(&front);
       if (i != -1) {
-        if (m->m_justPlaced && i >= 0) {
-          m->PlaceColl(gRace->m_coll);
-          front.Set(m->m_frontWheel);
+        if (rider->m_justPlaced && i >= 0) {
+          rider->PlaceColl(gRace->m_coll);
+          front.Set(rider->m_frontWheel);
           front >>= 5;
-          m->m_frontColl->Move(&front);
+          rider->m_frontColl->Move(&front);
         } else {
-          front.Set(m->m_frontWheel);
-          front.vy = m->m_frontGroundY;
+          front.Set(rider->m_frontWheel);
+          front.vy = rider->m_frontGroundY;
           front >>= 5;
           if (front.vy < 0) {
             front.vy = 0;
           }
-          nf.vx = 0;
-          nf.vy = 0x4000000;
-          nf.vz = 0;
+          // straight up, 26 bits of fraction (CollEdge::Direction's)
+          frontNormal.vx = 0;
+          frontNormal.vy = 1 << 26;
+          frontNormal.vz = 0;
         }
       }
-      n = &nf;
-      if (m->m_faceHeight) {
-        front.vy = m->m_frontColl->m_face->Height(&front, n);
+      normal = &frontNormal;
+      if (rider->m_faceHeight) {
+        front.vy = rider->m_frontColl->m_face->Height(&front, normal);
       } else {
-        m->m_frontColl->m_face->PushOut(&front, &front, n);
+        rider->m_frontColl->m_face->PushOut(&front, &front, normal);
       }
-      front.vy += BumpAt(m->m_frontColl, &front);
-      i = m->m_rearColl->Move(&back);
+      front.vy += BumpAt(rider->m_frontColl, &front);
+      i = rider->m_rearColl->Move(&back);
       if (i != -1) {
-        if (m->m_justPlaced && i >= 0) {
-          m->PlaceColl(gRace->m_coll);
-          front.Set(m->m_frontWheel);
+        if (rider->m_justPlaced && i >= 0) {
+          rider->PlaceColl(gRace->m_coll);
+          front.Set(rider->m_frontWheel);
           front >>= 5;
-          back.Set(m->m_rearWheel);
+          back.Set(rider->m_rearWheel);
           back >>= 5;
-          m->m_frontColl->Move(&front);
-          m->m_rearColl->Move(&back);
+          rider->m_frontColl->Move(&front);
+          rider->m_rearColl->Move(&back);
         } else {
-          back.Set(m->m_rearWheel);
-          back.vy = m->m_rearGroundY;
+          back.Set(rider->m_rearWheel);
+          back.vy = rider->m_rearGroundY;
           back >>= 5;
           if (back.vy < 0) {
             back.vy = 0;
           }
-          nb.vx = 0;
-          nb.vy = 0x4000000;
-          nb.vz = 0;
+          rearNormal.vx = 0;
+          rearNormal.vy = 1 << 26;
+          rearNormal.vz = 0;
         }
       }
-      n = &nb;
-      if (m->m_faceHeight) {
-        back.vy = m->m_rearColl->m_face->Height(&back, n);
+      normal = &rearNormal;
+      if (rider->m_faceHeight) {
+        back.vy = rider->m_rearColl->m_face->Height(&back, normal);
       } else {
-        m->m_rearColl->m_face->PushOut(&back, &back, n);
+        rider->m_rearColl->m_face->PushOut(&back, &back, normal);
       }
-      back.vy += BumpAt(m->m_rearColl, &back);
-      at = m->m_pos;
-      i = m->m_bodyColl->Move(&at);
-      if (m->m_justPlaced && i >= 0) {
-        m->PlaceColl(gRace->m_coll);
-        front.Set(m->m_frontWheel);
+      back.vy += BumpAt(rider->m_rearColl, &back);
+      at = rider->m_pos;
+      i = rider->m_bodyColl->Move(&at);
+      if (rider->m_justPlaced && i >= 0) {
+        rider->PlaceColl(gRace->m_coll);
+        front.Set(rider->m_frontWheel);
         front >>= 5;
-        back.Set(m->m_rearWheel);
+        back.Set(rider->m_rearWheel);
         back >>= 5;
-        m->m_frontColl->Move(&front);
-        m->m_rearColl->Move(&back);
-        at.Set(m->m_pos);
-        m->m_bodyColl->Move(&at);
+        rider->m_frontColl->Move(&front);
+        rider->m_rearColl->Move(&back);
+        at.Set(rider->m_pos);
+        rider->m_bodyColl->Move(&at);
       }
-      m->m_justPlaced = 0;
-      m->GroundContacts(&front, &nf, &back, &nb);
-      m->SuspensionPitch();
-      m->StepBeforePitch();
-      m->PitchStep();
-      m->Landing(k7, c->m_pitchAxis);
-      m->LimitStep();
-      m->SurfaceGrip();
-      m->Gearbox();
-      m->PoseParts(b, 1);
-      m->FrameEnd();
-      m_race->m_replayFlags &= ~1;
+      rider->m_justPlaced = 0;
+      rider->GroundContacts(&front, &frontNormal, &back, &rearNormal);
+      rider->SuspensionPitch();
+      rider->StepBeforePitch();
+      rider->PitchStep();
+      rider->Landing(pitch, controls->m_pitchAxis);
+      rider->LimitStep();
+      rider->SurfaceGrip();
+      rider->Gearbox();
+      rider->PoseParts(entry, 1);
+      rider->FrameEnd();
+      m_race->m_replayFlags &= ~Race::REPLAY_PATH_RECORDED;
       {
-        Race *r = m_race;
+        Race *race = m_race;
 
-        if (r->m_kind == 3 ||
-            ((unsigned int)(r->m_kind - 5) < 4 && m->m_forwardSpeed > 0)) {
-          if ((r->m_mode & Race::MODE_TIME_ATTACK) ||
-              (r->m_mode == Race::MODE_TRAINING_SHADOW && b->m_lap >= 0)) {
+        // racing, or over (STATE_OVER to STATE_ENTRY_ARRIVED) and moving
+        if (race->m_kind == Race::STATE_RACING ||
+            ((unsigned int)(race->m_kind - Race::STATE_OVER) < 4 &&
+             rider->m_forwardSpeed > 0)) {
+          if ((race->m_mode & Race::MODE_TIME_ATTACK) ||
+              (race->m_mode == Race::MODE_TRAINING_SHADOW &&
+               entry->m_lap >= 0)) {
             if (!s_recordingPath.HasRoom()) {
-              int dt = gTimer.m_frameMs;
+              int frameMs = gTimer.m_frameMs;
 
-              s_recordingPath.Record(dt, m->m_pos, m->m_angles);
-              m_race->m_replayFlags |= 1;
+              s_recordingPath.Record(frameMs, rider->m_pos, rider->m_angles);
+              m_race->m_replayFlags |= Race::REPLAY_PATH_RECORDED;
             } else {
-              m_race->m_replayFlags |= 2;
+              m_race->m_replayFlags |= Race::REPLAY_PATH_FULL;
             }
           }
         }
       }
     }
   }
-  (b->RiderBike())->KeepGround();
+  (entry->RiderBike())->KeepGround();
   return 1;
 }
 
-int CModuleMr3::RaceEntryHitWalls(RaceEntry *b) {
-  CobjetMotoHumain *m = b->RiderBike();
-  Vector3 a, c, n0, n1, p0, p1;
-  int r = 0;
+int CModuleMr3::RaceEntryHitWalls(RaceEntry *entry) {
+  CobjetMotoHumain *rider = entry->RiderBike();
+  Vector3 front, back, aheadNormal, behindNormal, aheadPos, behindPos;
+  int hit = 0;
 
-  a = m->m_frontWheel;
-  a >>= 5;
-  c = m->m_rearWheel;
-  c >>= 5;
-  if (m->m_aheadColl && m->m_behindColl) {
+  front = rider->m_frontWheel;
+  front >>= 5;
+  back = rider->m_rearWheel;
+  back >>= 5;
+  if (rider->m_aheadColl && rider->m_behindColl) {
     int again = 0;
-    Vector3 *pa;
+    Vector3 *frontRef;
 
     {
       int i, j;
 
     top:
-      pa = &a;
-      p0.Set(*pa);
-      i = m->m_aheadColl->Move(&p0);
+      frontRef = &front;
+      aheadPos.Set(*frontRef);
+      i = rider->m_aheadColl->Move(&aheadPos);
       if (i >= 0) {
-        m->m_aheadColl->m_face->m_edgeParts[i].Direction(&n0, 26);
+        rider->m_aheadColl->m_face->m_edgeParts[i].Direction(&aheadNormal, 26);
       }
-      p1.Set(c);
-      j = m->m_behindColl->Move(&p1);
+      behindPos.Set(back);
+      j = rider->m_behindColl->Move(&behindPos);
       if (j >= 0) {
-        m->m_behindColl->m_face->m_edgeParts[j].Direction(&n1, 26);
+        rider->m_behindColl->m_face->m_edgeParts[j].Direction(&behindNormal,
+                                                              26);
       }
       if (i < 0 && j < 0) {
         goto out;
       }
-      r = 1;
-      if (m->m_justPlaced) {
+      hit = 1;
+      if (rider->m_justPlaced) {
         goto out;
       }
       {
-        int v = m->HitWall(i >= 0, j >= 0, n0, n1, p0, p1, 0x333);
+        int bounced = rider->HitWall(i >= 0, j >= 0, aheadNormal, behindNormal,
+                                     aheadPos, behindPos, 0x333);
 
-        if (b->m_crashStart || !v || again) {
+        if (entry->m_crashStart || !bounced || again) {
           goto out;
         }
       }
       again = 1;
-      pa->Set(m->m_frontWheel);
-      *pa >>= 5;
-      c.Set(m->m_rearWheel);
-      c >>= 5;
+      frontRef->Set(rider->m_frontWheel);
+      *frontRef >>= 5;
+      back.Set(rider->m_rearWheel);
+      back >>= 5;
       goto top;
     }
   }
 out:
-  return r;
+  return hit;
 }
 
 // The configuration of index i
