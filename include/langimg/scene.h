@@ -487,6 +487,8 @@ struct Scene {
   // A page's display hook (CModuleMenu gives it to the menus' pages without
   // one of their own)
   static int Disp(Scene *s);
+  // A hook's name from fmt and an item's (scene.cpp's inline)
+  static inline char *HookName(const char *fmt, const char *item);
   // The script's functions (ScriptFn, set by BindScript; ctx is the scene)
   static int ScriptPageDLInt(void *ctx, int *sp, int n);
   static int ScriptIf(void *ctx, int *sp, int n);

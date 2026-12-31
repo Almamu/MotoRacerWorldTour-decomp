@@ -10,17 +10,21 @@
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-3-langimg-chunk02.md, issue-4-langimg-chunk03.md). */
 
-// The ordering table entry z, or the last one: z in a variable set again
-static inline int OtEntry(int z) {
-  if (z >= gOtBuffer->m_len) {
-    z = gOtBuffer->m_len - 1;
+// The current ordering table's entry z, or its last one. A copy in each file
+// that uses it (uilist, scenelayer, font): OtBuffer has a vtable, and defined
+// in frame.h GCC writes it out of line in the vtable's files as well
+inline int OtBuffer::ClampEntry(int z) {
+  int length = gOtBuffer->m_len;
+
+  if (z >= length) {
+    z = length - 1;
   }
   return z;
 }
 
 /* The links through ADD_PRIM, the sprite's entry clamped in an inline
- * with z in a variable (OtEntry), the quads' colours before their corners,
- * the mode packet through a pointer of its own
+ * (OtBuffer::ClampEntry), the quads' colours before their
+ * corners, the mode packet through a pointer of its own
  * (docs/matching/issue-3-langimg-chunk02.md). */
 /* Draws a list of 2D items at (x, y), aligned by align (VrmTexture::ALIGN_*,
  * as a sprite), at the ordering table's
@@ -120,7 +124,7 @@ void UiList::Draw(int x, int y, int align) {
       p[3] = *(u16 *)t | (t->m_clut << 16);
       p[4] = XY(w, h);
       p[2] = XY(x0, y0);
-      ADD_PRIM(gOt + OtEntry(1), gPacketNext);
+      ADD_PRIM(gOt + OtBuffer::ClampEntry(1), gPacketNext);
       gPacketNext += 0x14;
       t->m_tpage &= ~0x60;
       if (abe) {
@@ -133,7 +137,7 @@ void UiList::Draw(int x, int y, int align) {
         q[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER) |
                (t->m_tpage & 0x1FF);
       }
-      ADD_PRIM(gOt + OtEntry(1), gPacketNext);
+      ADD_PRIM(gOt + OtBuffer::ClampEntry(1), gPacketNext);
       gPacketNext += 8;
       break;
     }

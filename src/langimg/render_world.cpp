@@ -60,7 +60,7 @@
 // entry is then read before the packet pointer, as the original's.
 // Each branch stores the new packet pointer itself (cross-jumping merges the
 // two stores), which keeps the store before the epilogue's loads.
-static inline u8 *AddPrimEntry(u_long *ot, u8 *p) {
+inline u8 *OtBuffer::AddPrim(u_long *ot, u8 *p) {
   ADD_PRIM(ot, p);
   return p;
 }
@@ -156,7 +156,7 @@ void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
       u_long *ot = (u_long *)((u8 *)rs->m_ot + z4);
       register u8 *pk asm("$21") = rs->m_packet; // the original's $s5 (pin)
 
-      q = AddPrimEntry(ot, pk);
+      q = OtBuffer::AddPrim(ot, pk);
       OPAQUE(q); // copied into $v0 before the step (workaround)
       rs->m_packet = q + 0x34;
     }
@@ -189,7 +189,7 @@ void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
       u_long *ot = (u_long *)((u8 *)rs->m_ot + z4);
       register u8 *pk asm("$21") = rs->m_packet; // the original's $s5 (pin)
 
-      q = AddPrimEntry(ot, pk);
+      q = OtBuffer::AddPrim(ot, pk);
       OPAQUE(q); // copied into $v0 before the step (workaround)
       rs->m_packet = q + 0x28;
     }
@@ -950,7 +950,7 @@ int Screen::PlaceDepth() {
 // *out. Storing in each arm (not returning the value) makes a later read of the
 // field a load: the original's lhu after the join where the two stores were
 // cross-jumped into one.
-static inline void SizeStore(short *out, int v, int *whole, int d) {
+inline void Screen::SizeStore(short *out, int v, int *whole, int d) {
   if (v > 0x10000) {
     *out = v >> 16;
   } else {
@@ -958,7 +958,7 @@ static inline void SizeStore(short *out, int v, int *whole, int d) {
   }
 }
 // The same, returned
-static inline int SizeFrom(int v, int *whole, int d) {
+inline int Screen::SizeFrom(int v, int *whole, int d) {
   if (v > 0x10000) {
     return v >> 16;
   }
@@ -1128,22 +1128,22 @@ int Screen::Place() {
 
 // The projection's derived values (chunk_65's CameraLens::Update, chunk_60's
 // CameraLens::Setup)
-static inline void Proj66Set(CameraLens *p) {
-  int a = p->m_aspectNum * p->m_aspectScale / p->m_aspectDen;
+inline void CameraLens::Refresh() {
+  int a = m_aspectNum * m_aspectScale / m_aspectDen;
   int t;
 
-  p->m_curFar = p->m_far;
-  p->m_curNear = p->m_near;
-  p->m_curWidth = p->m_width;
-  p->m_curFov = p->m_fov;
-  p->m_curHeight = p->m_height;
-  p->m_yScale = a;
-  t = (p->m_width << 12) / (gTanTable[(p->m_fov / 2) & 0xFFF] * 2);
-  p->m_focal = t;
-  p->m_vFov = ratan2(p->m_height << 12, t * (a << 1)) * 2;
-  p->m_yScaleSq = (p->m_yScale * p->m_yScale) >> 16;
-  p->m_lodScale = (gTanTable[(p->m_curFov / 2) & 0xFFF] << 8) /
-                  gTanTable[(p->m_baseFov / 2) & 0xFFF];
+  m_curFar = m_far;
+  m_curNear = m_near;
+  m_curWidth = m_width;
+  m_curFov = m_fov;
+  m_curHeight = m_height;
+  m_yScale = a;
+  t = (m_width << 12) / (gTanTable[(m_fov / 2) & 0xFFF] * 2);
+  m_focal = t;
+  m_vFov = ratan2(m_height << 12, t * (a << 1)) * 2;
+  m_yScaleSq = (m_yScale * m_yScale) >> 16;
+  m_lodScale = (gTanTable[(m_curFov / 2) & 0xFFF] << 8) /
+               gTanTable[(m_baseFov / 2) & 0xFFF];
 }
 
 /* The view's projection given its size, then passed to its owner. */
@@ -1155,7 +1155,7 @@ void Screen::UpdateLens() {
 
   p->m_width = x;
   p->m_height = y;
-  Proj66Set(p);
+  p->Refresh();
   m_focal = p->m_focal << 12;
   if (m_camera) {
     m_camera->m_lens = p;

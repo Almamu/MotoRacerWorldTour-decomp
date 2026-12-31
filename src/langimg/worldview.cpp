@@ -407,26 +407,26 @@ void WorldView::ReleaseOld() {
  */
 
 // An item taken from the pool and put at the head of its list, or 0
-static inline WorldViewSector *TakeSector(NodePool *p) {
+inline WorldViewSector *NodePool::Take() {
   WorldViewSector *n;
 
-  if (!p->m_freeCount) {
+  if (!m_freeCount) {
     return 0;
   }
-  n = p->m_free[--p->m_freeCount];
+  n = m_free[--m_freeCount];
   n->m_prev = 0;
-  n->m_next = p->m_used;
-  if (p->m_used) {
-    p->m_used->m_prev = n;
+  n->m_next = m_used;
+  if (m_used) {
+    m_used->m_prev = n;
   }
-  p->m_used = n;
+  m_used = n;
   return n;
 }
 
-// A sprite's node taken from the holder's pool (TakeSector) and filled from the
-// game's table, then its frame set. Global CSE's PRE copies the test's load
-// of h->m_00 for the last read; the second CSE pass (after loop) takes that
-// copy out again.
+// A sprite's node taken from the holder's pool (NodePool::Take) and filled
+// from the game's table, then its frame set. Global CSE's PRE copies the test's
+// load of h->m_00 for the last read; the second CSE pass (after loop) takes
+// that copy out again.
 void WorldView::AddSector(WorldCell *w, int f) {
   if (gRace && w) {
     WorldFaceSet *m = m_mesh->m_faceSet;
@@ -444,7 +444,7 @@ void WorldView::AddSector(WorldCell *w, int f) {
     }
     e = &tbl[w->m_sector];
     if (!e->m_views[m_index]) {
-      n = TakeSector(&m_sectors);
+      n = m_sectors.Take();
       if (!n) {
         return;
       }
@@ -480,11 +480,11 @@ void WorldView::AddSector(WorldCell *w, int f) {
 /* chunk_60 from WorldView::MakePackets on, cut after WorldView::AddSector
  * (chunk_60b) (docs/matching/issue-61-langimg-chunk60.md). */
 
-static inline WorldPiece *TakeSector(PiecePool *l) {
-  if (l->m_nfree == 0) {
+inline WorldPiece *PiecePool::Take() {
+  if (m_nfree == 0) {
     return 0;
   }
-  return (WorldPiece *)l->m_free[--l->m_nfree];
+  return (WorldPiece *)m_free[--m_nfree];
 }
 
 /* An entry's n faces made into packets, one list of each kind (flat or
@@ -532,7 +532,7 @@ void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
       u32 u0, u1;
       u16 u2;
 
-      p = TakeSector(&m_flat);
+      p = m_flat.Take();
       pk = p->m_packet;
       if (!p) {
         fail = 1;
@@ -583,7 +583,7 @@ void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
       u32 u0, u1;
       u16 u2, u3;
 
-      p = TakeSector(&m_flat);
+      p = m_flat.Take();
       pk = p->m_packet;
       if (!p) {
         fail = 1;
@@ -637,7 +637,7 @@ void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
       u32 u0, u1;
       u16 u2;
 
-      p = TakeSector(&m_shaded);
+      p = m_shaded.Take();
       pk = p->m_packet;
       if (!p) {
         fail = 1;
@@ -693,7 +693,7 @@ void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
       u32 u0, u1;
       u16 u2, u3;
 
-      p = TakeSector(&m_shaded);
+      p = m_shaded.Take();
       pk = p->m_packet;
       if (!p) {
         fail = 1;

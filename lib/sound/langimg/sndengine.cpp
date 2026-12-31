@@ -206,7 +206,7 @@ void SndFreeAll(void) {
 
   for (i = 0; i < 30; i++) {
     gSndSlots[i].unk6 = 0;
-    FreeSlot(&gSndSlots[i]);
+    gSndSlots[i].Free();
   }
   SndVoicesReset(gSndVoicesReserved);
   gSndVoicesOn = 0;
@@ -835,7 +835,7 @@ int SndSlotsFree(void) {
 
   SndVoicesStop();
   for (i = 0; i < 30; i++) {
-    FreeSlot(&gSndSlots[i]);
+    gSndSlots[i].Free();
   }
   return 1;
 }
@@ -900,7 +900,7 @@ int SndSlotsCollect(int unused) {
         all &= v->voice;
       }
       if (all == -1) {
-        FreeSlot(slot);
+        slot->Free();
       }
       if (slot->unk0 == -1) {
         r = i;
@@ -942,7 +942,7 @@ void SndVoicesCollect(int playing) {
       }
     }
     if (all == -1) {
-      FreeSlot(slot);
+      slot->Free();
     }
   }
 }

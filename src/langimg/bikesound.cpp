@@ -385,6 +385,8 @@ void BikeSoundA::Stop() {
 struct SampleList {
   int *m_samples;
   int m_count; // how many
+
+  inline int Next(s8 *next);
 };
 // The first kind's loop starts for a race kind and bike: the accel sound's
 // (low revs, high revs, on a shift, landing), the decel's and the free
@@ -408,15 +410,15 @@ extern BikeSoundSet gBikeSoundSets[BikeSoundSet::SET_COUNT]
                                   [BikeSoundSet::BIKE_COUNT];
 
 // A list's next sample (-1 when empty), the index stepped round
-static inline int NextSample(SampleList *list, s8 *next) {
+inline int SampleList::Next(s8 *next) {
   int sample = -1;
 
-  if (list->m_count) {
+  if (m_count) {
     int i = *next;
 
-    sample = list->m_samples[i];
+    sample = m_samples[i];
     i++;
-    if (list->m_count == i) {
+    if (m_count == i) {
       i = 0;
     }
     *next = i;
@@ -576,7 +578,7 @@ void BikeSoundA::Update(RaceEntry *entry) {
   if (!freeWheel) {
     Sfx::StopVoice(&m_voices[VOICE_FREEWHEEL]);
   } else if (m_voices[VOICE_FREEWHEEL] == -1) {
-    int sample = NextSample(&set->m_freeWheel, &m_sampleNext[NEXT_FREEWHEEL]);
+    int sample = set->m_freeWheel.Next(&m_sampleNext[NEXT_FREEWHEEL]);
     int voice = gSndWorld.Play(Sfx::SOUND_FREEWHEEL, 0);
 
     m_voices[VOICE_FREEWHEEL] = voice;
@@ -589,7 +591,7 @@ void BikeSoundA::Update(RaceEntry *entry) {
     Sfx::StopVoice(&m_voices[VOICE_DECEL]);
   } else {
     if (m_voices[VOICE_DECEL] == -1) {
-      int sample = NextSample(&set->m_decel, &m_sampleNext[NEXT_DECEL]);
+      int sample = set->m_decel.Next(&m_sampleNext[NEXT_DECEL]);
       int voice;
 
       m_decelLength = gSndWorld.NoteLength(Sfx::SOUND_DECEL) - SECONDS(1);

@@ -44,8 +44,10 @@ void SceneLayer::FadeTo(int *topLeft, int *topRight, int *bottomLeft,
   m_from[3].w = m_colours[3].w;
 }
 
-// The ordering table entry z, or the last one
-static inline int OtEntry(int z) {
+// The current ordering table's entry z, or its last one. A copy in each file
+// that uses it (uilist, scenelayer, font): OtBuffer has a vtable, and defined
+// in frame.h GCC writes it out of line in the vtable's files as well
+inline int OtBuffer::ClampEntry(int z) {
   int length = gOtBuffer->m_len;
 
   if (z >= length) {
@@ -143,7 +145,7 @@ void SceneLayer::Draw() {
           packet[3] = *(u16 *)&tile->m_u0 | (tile->m_clut << 16);
           packet[4] = size;
           packet[2] = (left & 0xFFFF) | (top << 16);
-          ADD_PRIM(gOt + OtEntry(1), gPacketNext);
+          ADD_PRIM(gOt + OtBuffer::ClampEntry(1), gPacketNext);
           gPacketNext += 0x14; // the sprite's 5 words
         }
       } while ((y += 2) < TILES_DOWN);
@@ -155,7 +157,7 @@ void SceneLayer::Draw() {
         packet[0] = 0x01000000; // the tag: one word
         packet[1] = (tile->m_tpage & 0x1FF) |
                     (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
-        ADD_PRIM(gOt + OtEntry(1), gPacketNext);
+        ADD_PRIM(gOt + OtBuffer::ClampEntry(1), gPacketNext);
         gPacketNext += sizeof(DR_TPAGE);
       }
     }

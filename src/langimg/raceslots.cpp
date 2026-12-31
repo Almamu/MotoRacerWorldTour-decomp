@@ -778,10 +778,10 @@ char gRecordNoTimeText[] = "--:--:--";
 char gRecordNoShortText[] = "       --";
 
 // The text's colour, set if it changed
-static inline void SetTextColour(int c) {
-  if (Font::s_colour != c) {
-    Font::s_colour = c;
-    Font::SetColour();
+inline void Font::UseColour(int c) {
+  if (s_colour != c) {
+    s_colour = c;
+    SetColour();
   }
 }
 
@@ -818,9 +818,9 @@ void Track::DrawRecords(int a) {
       int t;
       Record *e = &b->m_a.m_best[i];
 
-      SetTextColour(0xFFFF);
+      Font::UseColour(0xFFFF);
       font->DrawText(e->m_name, 0x1E, i * 10 + 0x5B);
-      SetTextColour(0xFFFFFF);
+      Font::UseColour(0xFFFFFF);
       t = e->m_value;
       if (t != -1) {
         if (gGameState.m_track != 13) {
@@ -832,7 +832,7 @@ void Track::DrawRecords(int a) {
           sprintf(buf, gRecordShortFormat, t);
         }
         if (!i) {
-          SetTextColour(0xFF);
+          Font::UseColour(0xFF);
         }
       } else if (gGameState.m_track != 13) {
         sprintf(buf, gRecordNoTimeText);
@@ -843,7 +843,7 @@ void Track::DrawRecords(int a) {
     }
     if (gGameState.m_track != 13 && gGameState.m_track != 11 &&
         gGameState.m_track != 12) {
-      SetTextColour(0xFFFF);
+      Font::UseColour(0xFFFF);
       font->DrawText(b->m_a.m_one.m_name, 0x1E, 0xAA);
       if (b->m_a.m_one.m_value != -1) {
         int m, s, c;
@@ -853,7 +853,7 @@ void Track::DrawRecords(int a) {
       } else {
         sprintf(buf, gRecordNoTimeText);
       }
-      SetTextColour(0xFFFFFF);
+      Font::UseColour(0xFFFFFF);
       font->DrawText(buf, 0x46, 0xAA);
     }
     d->EndFrame();

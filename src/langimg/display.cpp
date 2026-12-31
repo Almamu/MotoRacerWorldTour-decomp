@@ -292,7 +292,7 @@ void Display::DrawAreas() {
 
 // Entry index of ordering table ot. Through an inline, index is computed
 // before it's scaled (written out, GCC folds the -1 into the address)
-static inline u_long *OtEntry(u_long *ot, int index) { return ot + index; }
+inline u_long *OtBuffer::Entry(u_long *ot, int index) { return ot + index; }
 
 /* The drawing area set: its corners (in the buffer drawn to, unless 0x15C is
  * set) as two packets at the ordering table's end. */
@@ -314,7 +314,7 @@ void Display::DrawArea(int x, int y, int width, int height) {
                 (((y + buffer * BUFFER_HEIGHT) & GPU_AREA_COORD_MASK)
                  << GPU_AREA_Y_SHIFT) |
                 (x & GPU_AREA_COORD_MASK);
-    ADD_PRIM(OtEntry(gOt, gOtBuffer->m_len + gOtBuffer->m_margin - 1),
+    ADD_PRIM(OtBuffer::Entry(gOt, gOtBuffer->m_len + gOtBuffer->m_margin - 1),
              gPacketNext);
     u_long *corner = (u_long *)gPacketNext;
     corner[2] = tag;
@@ -324,7 +324,7 @@ void Display::DrawArea(int x, int y, int width, int height) {
                 (((bottom + buffer * BUFFER_HEIGHT) & GPU_AREA_COORD_MASK)
                  << GPU_AREA_Y_SHIFT) |
                 (right & GPU_AREA_COORD_MASK);
-    ADD_PRIM(OtEntry(gOt, gOtBuffer->m_len + gOtBuffer->m_margin - 1),
+    ADD_PRIM(OtBuffer::Entry(gOt, gOtBuffer->m_len + gOtBuffer->m_margin - 1),
              gPacketNext);
     gPacketNext += 2 * sizeof(u_long);
   } else {
@@ -334,7 +334,7 @@ void Display::DrawArea(int x, int y, int width, int height) {
     packet[1] = GPU_DRAW_AREA_TOP_LEFT << GPU_CODE_SHIFT |
                 ((y & GPU_AREA_COORD_MASK) << GPU_AREA_Y_SHIFT) |
                 (x & GPU_AREA_COORD_MASK);
-    ADD_PRIM(OtEntry(gOt, gOtBuffer->m_len + gOtBuffer->m_margin - 1),
+    ADD_PRIM(OtBuffer::Entry(gOt, gOtBuffer->m_len + gOtBuffer->m_margin - 1),
              gPacketNext);
     u_long *corner2 = (u_long *)gPacketNext;
     corner2[2] = tag2;
@@ -343,7 +343,7 @@ void Display::DrawArea(int x, int y, int width, int height) {
     corner2[1] = GPU_DRAW_AREA_BOTTOM_RIGHT << GPU_CODE_SHIFT |
                  ((bottom & GPU_AREA_COORD_MASK) << GPU_AREA_Y_SHIFT) |
                  (right & GPU_AREA_COORD_MASK);
-    ADD_PRIM(OtEntry(gOt, gOtBuffer->m_len + gOtBuffer->m_margin - 1),
+    ADD_PRIM(OtBuffer::Entry(gOt, gOtBuffer->m_len + gOtBuffer->m_margin - 1),
              gPacketNext);
     gPacketNext += 2 * sizeof(u_long);
   }

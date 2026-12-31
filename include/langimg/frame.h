@@ -56,6 +56,14 @@ public:
   // no destructor of its own: GCC's calls the base's
   virtual int SetSize(int len, int margin);
   virtual int Clear();
+
+  // The current table's (gOtBuffer's) entry z, or its last one (defined in
+  // each file using it: uilist, scenelayer, font)
+  static inline int ClampEntry(int z);
+  // Entry z of the table ot, z computed before it's scaled (display.cpp's)
+  static inline u_long *Entry(u_long *ot, int z);
+  // The packet p linked into ot's entry, and returned (render_world.cpp's)
+  static inline u8 *AddPrim(u_long *ot, u8 *p);
 };
 
 // The GPU packets as the game writes them (draw_env.cpp, screenlist.cpp):

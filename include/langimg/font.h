@@ -118,6 +118,10 @@ struct Font {
   static void BlinkUpdate(void);
   // s_primColour made from s_colour, or s_grey (MODE_*)
   static void SetColour(void);
+  // The colour set to c if it isn't already (raceslots.cpp's)
+  static inline void UseColour(int c);
+  // A sprite packet's colour and code word (p[1]) from the mode (font.cpp's)
+  static inline void SetSpriteColour(u32 *p);
 };
 
 // A kerning table of the language's file (root 8: MR3, CENTURGI, CENTURYG): by

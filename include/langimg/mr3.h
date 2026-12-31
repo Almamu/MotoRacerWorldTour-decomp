@@ -184,6 +184,9 @@ struct Mr3BikeModels {
   u8 m_pad100[0x190];
   struct AnimModel *m_models[1][2]; // by detail, then selection
   FaceAnim m_faces[2][2];           // 0x298: the faces' animations
+
+  // The faces' animations of selection s (racebikes.cpp's inline)
+  inline FaceAnim *Faces(int s);
 };
 
 struct Mr3ScriptStep {
@@ -616,6 +619,8 @@ struct CModuleMr3 : CModuleKeep {
   int IntroUpdate(); // nonzero once it's over
   int ClockUpdate();
   int EntryAddTime(int k);
+  // A time added to *p, kept under 0x36EE7F (raceclock.cpp's inline)
+  static inline void AddTime(u32 *p, u32 dt);
   int EntryPassGate(int k, RaceEntry *b);
   void EntryLapDone(int k, RaceEntry *b);
   void LapRestart(int k, RaceEntry *b);

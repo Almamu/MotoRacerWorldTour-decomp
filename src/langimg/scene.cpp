@@ -2051,7 +2051,7 @@ inline void SceneBindings::FindHook(const char *name, SceneHook **out) {
 // A hook's name: an item's and its step's (in the inline's frame, used by the
 // statements after; returned through a copy, as -Wall warns about returning the
 // array's own address)
-static inline char *HookName(const char *fmt, const char *item) {
+inline char *Scene::HookName(const char *fmt, const char *item) {
   char name[0x40];
   char *p = name;
 
