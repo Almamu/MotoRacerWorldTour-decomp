@@ -22,7 +22,6 @@ struct BikeSound {
   int m_voice;      // its voice, or -1
   u8 m_surface;     // the surface (MotoBase::RearSurface)
   u8 m_lastSurface; // last time's (the voice restarts when it changes)
-  u8 m_0A[2];
   // (the vtable pointer at 0x0C, after the base's data)
 
   BikeSound(); // the vtable, Setup
@@ -44,8 +43,8 @@ struct BikeSoundB : BikeSound {
   };
 
   int m_voices[4];  // its voices
-  int m_20;         // the mode last picked (2 or 3), never read
-  int m_24;         // added to the pitch, only ever 0
+  int m_lastMode;   // the mode last picked (2 or 3), never read
+  int m_pitchAdd;   // added to the pitch, only ever 0
   int m_rumbleTime; // when the rumble toggles next
   int m_rumbleOn;   // the rumble (sound 0x68 paired with the engine's) on
 
@@ -65,17 +64,17 @@ struct BikeSoundA : BikeSound {
     VOICE_SKID
   };
 
-  int m_voices[5]; // its voices
-  int m_idleStart; // when the idle sound started
-  u8 m_28;         // m_28, m_2A, m_2C: cleared by the setup; m_2C last kept the
-                   // bike's vy, but nothing reads the three
-  s8 m_wasInAir;   // in the air last time
-  short m_2A;      // only written, never read
-  int m_2C;        // only written, never read
+  int m_voices[5];    // its voices
+  int m_idleStart;    // when the idle sound started
+  u8 m_unused28;      // cleared by the setup, never read (as m_unused2A and
+                      // m_lastVy)
+  s8 m_wasInAir;      // in the air last time
+  short m_unused2A;   // only written, never read
+  int m_lastVy;       // the bike's vy, kept; never read
   int m_idleLength;   // the idle sound's length
-  int m_34;           // read as a time, never written (0)
+  int m_gripTime;     // when it last gripped (a skid starts 51 ms on); never
+                      // written (0)
   s8 m_sampleNext[6]; // the sample lists' next (gBikeSoundSets')
-  u8 m_3E[2];
 
   void Setup();
   void Reset();
@@ -88,8 +87,8 @@ struct BikeSounds {
   BikeSoundA m_a;    // the first kind's
   BikeSoundB m_b;    // the second kind's (races of kind 5 and 6)
   u8 m_lastOnGround; // last frame's m_onGround (a landing's sound)
-  u8 m_71[7];
-  int m_slideVoice; // the crashed rider sliding on the ground (0x6E), or -1
+  int m_unused74;    // nothing reads or writes it
+  int m_slideVoice;  // the crashed rider sliding on the ground (0x6E), or -1
 
   BikeSounds() { Setup(); }
   void Setup();

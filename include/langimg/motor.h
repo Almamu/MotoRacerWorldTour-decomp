@@ -37,10 +37,9 @@ struct MotorSetup {
 // What ApplySetup builds a motor from (the motor's tail, at 0x174)
 struct MotorConfig {
   int m_gearCount;        // how many gears the setups have
-  int m_04;               // never read
+  int m_unused04;         // never read
   MotorSetup m_setups[2]; // 0x08: the default, and the player's
-  u8 m_1E[2];
-  MotorParts *m_parts; // 0x20
+  MotorParts *m_parts;    // 0x20
 
   // The gears' ratios, the gear count and the power curve of m from setup i's
   // parts, then its Init (this is m's m_config: a method of the config, as
@@ -120,7 +119,7 @@ struct Motor {
   int m_horsepower; // the peak power in hp (x 736 for watts)
   int m_tractionMargin; // 0x58: the drive let through over the traction limit
   int m_tractionCut;    // and the share of the rest cut
-  u8 m_60[2];
+  u8 m_unused60[2];
   short m_wheelRadius; // the forces at the wheel divide by it
   int m_frontRadius;   // the wheels' radii (their turns from the speed)
   int m_rearRadius;
@@ -152,7 +151,8 @@ struct Motor {
   int m_rearPoseScale;
   int m_frontStiffness, m_rearStiffness; // the springs' stiffness
   int m_frontDamping, m_rearDamping;     // and damping
-  int m_F0;           // m_pitchInertia without m_cogHeight's share; never read
+  int m_pitchInertiaBase; // m_pitchInertia without m_cogHeight's share; never
+                          // read
   int m_pitchInertia; // the body's: a rod of m_bodyLength, m_cogOffset off its
                       // axis, and m_cogHeight (Motor::Init)
   int m_bodyLength;
@@ -182,10 +182,9 @@ struct Motor {
   short m_turnGripSpeed;
   short m_turnGripMid;
   int m_driftGrip;
-  short m_yawDamp;   // the yaw step cut by it (CobjetMotoHumain::Turn)
-  short m_pitchLow;  // the engine pitch's low end
-  short m_pitchHigh; // and its high end
-  u8 m_13E[0x2];
+  short m_yawDamp;           // the yaw step cut by it (CobjetMotoHumain::Turn)
+  short m_pitchLow;          // the engine pitch's low end
+  short m_pitchHigh;         // and its high end
   int m_brakeYawLoss;        // the brakes' force lost by turning
   int m_leanSlowScale;       // the lean scaled up by it at low speed
                              // (CobjetMotoHumain::Turn)
@@ -201,11 +200,10 @@ struct Motor {
   short m_rollingResistance; // 0x15A: a force against the motion
   int m_halfPi; // 0x1921 (Motor::Init): the pitch is kept within it
   int m_drag;   // the air's: times the speed squared
-  u8 m_164[4];
+  u8 m_unused164[4];
   short m_dropLoss; // a big drop to the ground slows the bike by the drop over
                     // it (CobjetMotoHumain::FollowGround)
-  u8 m_16A[2];
-  int m_usesSetup; // the setup's tyres and suspension change the physics
+  int m_usesSetup;  // the setup's tyres and suspension change the physics
   int m_setup; // which of m_config's two setups: 0 the default, 1 the player's
   MotorConfig m_config; // 0x174
 
