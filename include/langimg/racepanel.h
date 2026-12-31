@@ -91,8 +91,11 @@ private:
 
 // The HUD texts' colours, by a timing's colour index (racepanel.cpp's data)
 extern int gHudColours[23];
+// The racers' colours (racepanel.cpp's data; the progress gauge and the map's
+// markers draw them)
+extern u32 gRacerColours[4];
 // The race HUD's four fonts, from Vrm::s_table (RacePanel::InitFonts;
-// dashboard.cpp's)
+// racehud.cpp's)
 extern Font *gRaceFont0[4];
 
 #endif

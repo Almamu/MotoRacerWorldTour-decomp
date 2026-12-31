@@ -371,12 +371,15 @@ langimg.main_CFLAGS := $(langimg_CFLAGS) -G5956
 # (loading at -G5956 too: Game::Init builds gGameState's address as one la)
 langimg.loading_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.cockpit_CFLAGS := $(langimg_CFLAGS) -G5956
-# - the HUD (hud: gHudTextObjects, gHudSprites) and the dashboard (dashboard:
+# - the HUD (hud: gHudTextObjects, gHudSprites) and the race HUD (racehud and the files after it:
 #   gDashboard, gDashboardDef, the map's tables) at -G1024, the HUD with
 #   -fconserve-space too: its texts and sprites commons built by GCC's static
 #   initializer under their sentries (__sngHudTextObjects, __sngHudSprites);
 langimg.hud_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
-langimg.dashboard_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.racehud_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.mapmarker_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.startlights_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.mr3pic_CFLAGS := $(langimg_CFLAGS) -G5956
 # - the traffic (traffic, -G1024): its scripts' tables, one la each;
 langimg.traffic_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.rider_CFLAGS := $(langimg_CFLAGS) -G1024
@@ -490,7 +493,10 @@ langimg.font_SMALL := _4Font.s_flags,_4Font.s_mode,_4Font.s_grey,_4Font.s_colour
 langimg.racepanel_SMALL := _9RacePanel.s_instance,_8HudUnits.s_instance,gProgressGauge,gRaceFont0
 # The race panel at -G5956 to cc1: gGameState's fields one access each
 langimg.racepanel_CFLAGS := $(langimg_CFLAGS) -G5956
-langimg.dashboard_SMALL := gDashboard,gHudContext,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gStartLightSteps
+langimg.racehud_SMALL := gDashboard,gHudContext,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gStartLightSteps
+langimg.mapmarker_SMALL := gDashboard,gHudContext,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gStartLightSteps
+langimg.startlights_SMALL := gDashboard,gHudContext,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gStartLightSteps
+langimg.mr3pic_SMALL := gDashboard,gHudContext,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gStartLightSteps
 langimg.screenlist_SMALL := gStartLightSteps,gHudContext,gPacketStart,gPacketNext,gUnreadPacketWord,gPacketSize
 # The screens' list at -G5956 to cc1, without -fwritable-strings: the
 # languages' names literals (docs/decomp.md, "Small data")
@@ -908,7 +914,10 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/font.o \
 	$(BUILD)/langimg/src/langimg/keytable.o \
 	$(BUILD)/langimg/src/langimg/racepanel.o \
-	$(BUILD)/langimg/src/langimg/dashboard.o \
+	$(BUILD)/langimg/src/langimg/racehud.o \
+	$(BUILD)/langimg/src/langimg/mapmarker.o \
+	$(BUILD)/langimg/src/langimg/startlights.o \
+	$(BUILD)/langimg/src/langimg/mr3pic.o \
 	$(BUILD)/langimg/src/langimg/trackmap.o \
 	$(BUILD)/langimg/src/langimg/screenlist.o \
 	$(BUILD)/langimg/src/langimg/otbuffer.o \

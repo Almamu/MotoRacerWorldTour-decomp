@@ -58,7 +58,7 @@ struct Dashboard {
 
   // gDashboard drawn at x, y for the racer the HUD shows (gHudContext's): its
   // scale, the engine speed, the gear and its warnings, then whether it's lit
-  // (dashboard.cpp)
+  // (racehud.cpp)
   static void Show(int x, int y);
 };
 
