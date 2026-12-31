@@ -5,6 +5,8 @@
 #include "langimg/vector.h"
 #include <libgte.h>
 
+struct CameraLens; // camera.h
+
 // A rotation and translation: libgte's MATRIX (passed to libgte as one), with
 // the game's small helpers as inline members. The math library's operations
 // on it are in vecmath.h.
@@ -85,6 +87,35 @@ struct Matrix : MATRIX {
   // v turned into out, plus the translation (or plus tr)
   inline void Apply(Vector3 *v, Vector3 *out);
   inline void Apply(Vector3 *v, Vector3 *tr, Vector3 *out);
+  // Turns about one axis, the rest the identity's: about x from the cosine
+  // and sine, about y and z by an angle (y in vecmath.h; x and z
+  // worldview_cam.cpp's)
+  inline void SetRotationX(int c, int s);
+  inline void SetRotationY(int a);
+  inline void SetRotationZ(int a);
+  // Its second row and translation scaled by l's m_yScale (camera.h)
+  inline void ScaleRowY(CameraLens *l);
+  // The camera's matrix (this) times m into s, m's translation through it
+  // first (draw.cpp's)
+  inline void ViewOf(Matrix *m, Matrix *s);
+  // This times m, m's translation through it added to this one's
+  // (racepanel.cpp's)
+  inline void ComposeWith(Matrix *m);
+  // raceentry.cpp's (RaceEntry::Box): in turned into w and moved by the
+  // translation, whose address goes to *tr after the turn, and w copied to
+  // out; the model's frame; a corner added to the box
+  inline void TurnAndMove(Vector3 **tr, Vector3 *in, Vector3 *w, Vector3 *out);
+  inline void ModelFrame(Matrix *m, Matrix *r, Matrix *p, Vector3 *tr);
+  inline void AddCorner(Vector3 *c, Vector3 *v, Vector3 *lo, Vector3 *hi);
+  // (0, 0, -0x1000) turned by e's angles into d, the translation cleared
+  // (racestep.cpp's)
+  inline void ForwardOf(SVector *e, Vector3 *d);
+  // Mul and Rotate through inlines of their own, their arguments copied
+  // (Frustum's and MotoBase::PlaceColl's registers)
+  inline void MulInto(Matrix *n, Matrix *out);
+  inline void RotateInto(Vector3 *v, Vector3 *out);
+  // The translation set to x, and v's y and z (canimmove.cpp's)
+  inline void SetTransWithX(int x, Vector3 *v);
 
   // The math library's operations (chunks 67-68)
   Matrix *LookAt(Vector3 *a, Vector3 *b);   // from a to b, y up

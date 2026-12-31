@@ -244,14 +244,6 @@ int CModuleMr3::RaceStart() {
 
 void CModuleMr3::RestartSounds() { Sfx::RestartRace(); }
 
-// A unit vector turned by the matrix and moved by its translation
-static inline void TransformAxis(Matrix *m, Vector3 *tr, Vector3 *u, Vector3 *w,
-                                 Vector3 *out) {
-  m->Rotate(u, w);
-  *w += *tr;
-  out->Set(*w);
-}
-
 // The matrix's translation through a pointer local declared in a block around
 // the two axes: the original spills it to a slot of its own after the matrix's
 // and the first vector's (as (Vector3 *)m.t GCC kept it as the matrix plus
@@ -279,9 +271,11 @@ void CModuleMr3::SoundsUpdate(int all) {
     {
       Vector3 *tr = (Vector3 *)m.t;
 
-      TransformAxis(&m, tr, &u, &w, &b);
+      m.Apply(&u, tr, &w);
+      b.Set(w);
       t.Set(0, 0x1000, 0);
-      TransformAxis(&m, tr, &t, &w, &c);
+      m.Apply(&t, tr, &w);
+      c.Set(w);
     }
     Sfx::SetListener(i, &pos, &a, &b, &c);
     SceneSounds::UpdatePlayer(i, ob);
@@ -426,31 +420,25 @@ int gEngineSounds[8] = {0, 2, 10, 10, -1, -1, -1, -1};
 // turns take their slots from two forms: the first block's r and e at 0x48 and
 // 0x68 with z (0x70) the inline's, which stays allocated, so the second block's
 // r and z go to 0x80 and 0xA0.
-static inline void ForwardOfAngles(Matrix *r, SVector *e, Vector3 *d) {
+inline void Matrix::ForwardOf(SVector *e, Vector3 *d) {
   Vector3 z;
 
-  r->Rotation(e);
-  r->t[0] = r->t[1] = r->t[2] = 0;
+  Rotation(e);
+  t[0] = t[1] = t[2] = 0;
   z.Set(0, 0, -0x1000);
-  r->Rotate(&z, d);
-  *d += *((Vector3 *)r->t);
+  Rotate(&z, d);
+  *d += *((Vector3 *)t);
 }
 // The same with r the inline's own (the second block's form)
-static inline void ForwardOfAnglesLocal(SVector *e, Vector3 *d) {
+inline void SVector::Forward(Vector3 *d) {
   Matrix r;
   Vector3 z;
 
-  r.Rotation(e);
+  r.Rotation(this);
   r.t[0] = r.t[1] = r.t[2] = 0;
   z.Set(0, 0, -0x1000);
   r.Rotate(&z, d);
   *d += *((Vector3 *)r.t);
-}
-// |x| as the original's sra, xor, subu (__builtin_abs branches)
-static inline int AbsXor(int x) {
-  int s = x >> 31;
-
-  return (x ^ s) - s;
 }
 void CModuleMr3::BikeEffects() {
   int i;
@@ -498,7 +486,7 @@ void CModuleMr3::BikeEffects() {
         e.vx = 0x155;
         e.vy = 0;
         e.vz = 0;
-        ForwardOfAngles(&r, &e, &d);
+        r.ForwardOf(&e, &d);
       }
       c.Set(d);
       mat->Rotate(&c, &c);
@@ -560,7 +548,7 @@ void CModuleMr3::BikeEffects() {
             Matrix *mm = m->m_matp;
 
             if (m->m_wasBraking && b->m_smoke != -1) {
-              if (AbsXor(pos->vy - vel->vy) >= 0x334) {
+              if (Abs(pos->vy - vel->vy) >= 0x334) {
                 b->m_smoke = -1;
               } else {
                 b->m_smoke = pl->Add(b->m_smoke, mm, pos, c);
@@ -611,7 +599,7 @@ void CModuleMr3::BikeEffects() {
           e.vx = 0x155;
           e.vy = 0;
           e.vz = 0;
-          ForwardOfAnglesLocal(&e, &k);
+          e.Forward(&k);
         }
         h.Set(k);
         mat->Rotate(&h, &h);

@@ -741,10 +741,6 @@ char *Sfx::s_volumeGroups[6] = {
     "MOTO", "AMBIANCE", "EFFECT", "VOICE", "SPECIAL", 0,
 };
 
-static inline short TableCos(int a) { return rcossin_tbl[a & 0xFFF][1]; }
-
-static inline short TableSin(int a) { return rcossin_tbl[a & 0xFFF][0]; }
-
 /* A bike's sounds each frame: the listener, the engine, the bumps, the
  * skids and the wind. */
 void BikeSounds::Update(RaceEntry *b) {

@@ -5,6 +5,8 @@
 #include "langimg/vector.h"
 #include <libgte.h>
 
+struct Matrix; // matrix.h
+
 // Three shorts, a point of a model or a set of angles (4096 a turn): libgte's
 // SVECTOR (passed to libgte as one), with the game's helpers as members. The
 // math library's are in vecmath.cpp (chunk_68).
@@ -127,6 +129,13 @@ struct SVector : SVECTOR {
   // s's position as shorts: an inline the game calls rather than inlines, its
   // body in langimg/vecmath_late.h, which a file using it includes at its end
   inline void FromVector(const Vector3 &s);
+  // The rotation matrix of these angles, through an inline of its own
+  // (rider.cpp's: m's address goes to Matrix::RotationXYZ straight, not kept
+  // for its later uses)
+  inline void ToMatrix(Matrix *m);
+  // (0, 0, -0x1000) turned by these angles into d, through a matrix of its own
+  // (racestep.cpp's; Matrix::ForwardOf with the matrix the caller's)
+  inline void Forward(Vector3 *d);
 
   // The math library's (chunk_68): a added in place, returning *this; the sum
   // and difference returned by value

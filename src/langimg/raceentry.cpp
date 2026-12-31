@@ -571,28 +571,28 @@ void RaceEntry::UpdateCockpit() {
 
 // A vector turned by a matrix and moved by its translation, whose address is
 // taken after the turn (into *tr, for the caller's later uses)
-static inline void TurnAndMove(Matrix *r, Vector3 **tr, Vector3 *in, Vector3 *w,
-                               Vector3 *out) {
-  r->Rotate(in, w);
-  *tr = (Vector3 *)r->t;
+inline void Matrix::TurnAndMove(Vector3 **tr, Vector3 *in, Vector3 *w,
+                                Vector3 *out) {
+  Rotate(in, w);
+  *tr = (Vector3 *)t;
   *w += *(*tr);
   out->Set(*w);
 }
 
-// The model's frame: the basis transposed, times its matrix
-static inline void ModelFrame(Matrix *m, Matrix *t, Matrix *r, Matrix *p,
-                              Vector3 *tr) {
-  t->Inverse(m);
-  t->Mul(r, p);
+// The model's frame: the basis m transposed (into this), times its matrix r
+// (r's translation tr) into p
+inline void Matrix::ModelFrame(Matrix *m, Matrix *r, Matrix *p, Vector3 *tr) {
+  Inverse(m);
+  Mul(r, p);
   tr->RotateGte((Vector3 *)p->t);
-  *((Vector3 *)p->t) += *((Vector3 *)t->t);
+  *((Vector3 *)p->t) += *((Vector3 *)t);
 }
 
-// A corner put in the frame and added to the box
-static inline void AddCorner(Vector3 *c, Matrix *p, Vector3 *v, Vector3 *lo,
-                             Vector3 *hi) {
-  p->Rotate(c, v);
-  *v += *((Vector3 *)p->t);
+// A corner c put in the frame (into v) and added to the box lo..hi
+inline void Matrix::AddCorner(Vector3 *c, Vector3 *v, Vector3 *lo,
+                              Vector3 *hi) {
+  Rotate(c, v);
+  *v += *((Vector3 *)t);
   lo->Min(*v);
   hi->Max(*v);
 }
@@ -618,7 +618,7 @@ void RaceEntry::Box(Matrix *out, int pad) {
   u.SetDiff(m_anim.m_chans[10].m_pos, m_anim.m_chans[3].m_pos);
   i = 0;
   id = gBoxCornerChannels;
-  TurnAndMove(&r, &tr, &u, &w, &u);
+  r.TurnAndMove(&tr, &u, &w, &u);
   u.vy = 0;
   u.Normalize();
   pw = &w;
@@ -641,13 +641,13 @@ void RaceEntry::Box(Matrix *out, int pad) {
   m.t[0] = 0;
   m.t[1] = 0;
   m.t[2] = 0;
-  ModelFrame(&m, &t, &r, &p, tr);
+  t.ModelFrame(&m, &r, &p, tr);
   lo = &m_riderLo;
   hi = &m_riderHi;
   lo->SetAll(0x7FFFFFFF);
   hi->SetAll(0x80000000);
   for (; i < 8; id++, i++) {
-    AddCorner(&m_anim.m_chans[*id].m_pos, &p, &v, lo, hi);
+    p.AddCorner(&m_anim.m_chans[*id].m_pos, &v, lo, hi);
   }
   *out = m;
   pm = &m_crash.m_riderMatrix;

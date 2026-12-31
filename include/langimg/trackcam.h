@@ -82,6 +82,10 @@ struct TrackCam {
   // The view of the camera c moved for a frame, looking at v (b's bike)
   void Update(Camera *view, void *body, RaceEntry *b, Vector3 *v,
               CModuleMr3 *g);
+  // Where the camera looks from (s_viewPosition), set from s and read into d
+  // (worldview_cam.cpp's inlines)
+  static inline void SetEye(Vector3 *s);
+  static inline void GetEye(Vector3 *d);
   // MODE_SWING's angles (worldview_cam.cpp's inlines)
   int YawSpan();
   int LeanAt(int d, int span);

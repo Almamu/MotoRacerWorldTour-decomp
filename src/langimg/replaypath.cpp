@@ -24,10 +24,6 @@
  * sounds' vtables, which end their file. */
 int gReplayPathSpare = 0;
 
-static inline short TableCos(int a) { return rcossin_tbl[a & 0xFFF][1]; }
-
-static inline short TableSin(int a) { return rcossin_tbl[a & 0xFFF][0]; }
-
 ReplayPath::ReplayPath() {
   m_stream.Clear();
   Reset(1);
@@ -236,10 +232,10 @@ void ReplayPath::Record(int dt, Vector3 pos, SVector ang) {
 }
 
 // The last frame read made the one before
-static inline void KeepLastFrame(ReplayPath *o, Vector3 *pv, Vector3 *cv) {
-  o->m_last.m_stepChange = o->m_frame.m_stepChange;
+inline void ReplayPath::KeepLastFrame(Vector3 *pv, Vector3 *cv) {
+  m_last.m_stepChange = m_frame.m_stepChange;
   pv->Set(*cv);
-  o->m_last.m_angles = o->m_frame.m_angles;
+  m_last.m_angles = m_frame.m_angles;
 }
 
 // ReplayHist::FromDiff (a history pushed, the sums from the newest change)
@@ -262,10 +258,10 @@ inline void ReplayHist::PushAngleDiff(SVector *a) {
 }
 
 // The angle history's newest as the angle
-static inline void AngleOfHist(SVector *a, ReplayHist *h) {
-  int x = h->m_value.vx;
-  int y = h->m_value.vy;
-  int z = h->m_value.vz;
+inline void ReplayHist::GetAngle(SVector *a) {
+  int x = m_value.vx;
+  int y = m_value.vy;
+  int z = m_value.vz;
   SVector sv;
 
   sv.vx = x;
@@ -292,16 +288,16 @@ int ReplayPath::Play(int dt, Vector3 *pos, SVector *ang) {
     while (m_time < m_playTime && !HasRoom()) {
       int d, e;
 
-      KeepLastFrame(this, &m_last.m_pos, &m_frame.m_pos);
+      KeepLastFrame(&m_last.m_pos, &m_frame.m_pos);
       ReadFrame(&m_frame);
       m_posHist.PushDiff(&m_frame.m_pos);
       m_angHist.PushAngleDiff(&m_frame.m_angles);
       m_frame.m_pos.Set(m_posHist.m_value);
-      AngleOfHist(&m_frame.m_angles, &m_angHist);
+      m_angHist.GetAngle(&m_frame.m_angles);
       m_frame.m_pos.MulFix(0x51EB8);
       m_frame.m_angles <<= 4; // back to its scale
       if (m_read == 1) {
-        KeepLastFrame(this, &m_last.m_pos, &m_frame.m_pos);
+        KeepLastFrame(&m_last.m_pos, &m_frame.m_pos);
       }
       d = m_step;
       e = m_frame.m_stepChange + d;

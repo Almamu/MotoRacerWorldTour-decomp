@@ -84,25 +84,23 @@ void CanimMove::Start(int dflt, int dir, int e, int sub) {
 // other two through the pointer to it. The original's GCSE knew the pointer
 // (pinned to $s2 here, so GCSE no longer tracks it) was &o->m_pos at every
 // later copy, and folded only the word at offset 0 into 0x44($s0).
-static inline void CopyWithOwnX(Vector3 *d, CanimMove *o, Vector3 *s) {
-  int x = o->m_pos.vx;
+inline void Vector3::SetWithX(int x, Vector3 *s) {
   int y = s->vy;
   int z = s->vz;
 
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
+  vx = x;
+  vy = y;
+  vz = z;
 }
 
 // The same into a matrix's translation.
-static inline void SetTransWithOwnX(Matrix *m, CanimMove *o, Vector3 *v) {
-  int x = o->m_pos.vx;
+inline void Matrix::SetTransWithX(int x, Vector3 *v) {
   int y = v->vy;
   int z = v->vz;
 
-  m->t[0] = x;
-  m->t[1] = y;
-  m->t[2] = z;
+  t[0] = x;
+  t[1] = y;
+  t[2] = z;
 }
 
 /* The object moved along its keys: to the next key's position and angles at
@@ -173,7 +171,7 @@ int CanimMove::Update() {
             Line(&p1, &a1);
           }
         }
-        CopyWithOwnX(&now, this, w);
+        now.SetWithX(m_pos.vx, w);
         if (m_path.m_facePath) {
           FacePath(&m, &was, &now);
         }
@@ -184,10 +182,10 @@ int CanimMove::Update() {
 
       if (mat) {
         gCobjetAnimated->m_flags |= 0x200;
-        SetTransWithOwnX(&m, this, &m_pos);
+        m.SetTransWithX(m_pos.vx, &m_pos);
         *gCobjetAnimated->m_matp = m;
       } else if (gCobjetAnimated->m_matp) {
-        CopyWithOwnX(&pos, this, &m_pos);
+        pos.SetWithX(m_pos.vx, &m_pos);
         ang = m_ang;
         CobjetAngles::Cache(gCobjetAnimated, &ang);
         if (gCobjetAnimated->m_flags & 0x8000) {

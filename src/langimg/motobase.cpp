@@ -225,10 +225,8 @@ void MotoBase::GetPlace(int *a, int *b) {
 
 // A vector turned by m, and moved: one call each, so their address arguments
 // are rebuilt at each call (MotoBase::PlaceColl)
-static inline void RotateVec(Matrix *m, Vector3 *w, Vector3 *v) {
-  m->Rotate(w, v);
-}
-static inline void AddVec(Vector3 *v, Vector3 *t) { *v += *t; }
+inline void Matrix::RotateInto(Vector3 *v, Vector3 *out) { Rotate(v, out); }
+inline void Vector3::Add(const Vector3 *t) { *this += *t; }
 /* The cells under the object and at 0x147A to either side, pushed into its
  * states. The two turns' calls are one-call inlines, so &v is built for each
  * (its register born only at the sum, through pv), with &m.t taken between the
@@ -259,9 +257,9 @@ void MotoBase::PlaceColl(CollSurface *g) {
   m.YawFrom(r);
   po = &out;
   w.Set(0, 0, 0x147A);
-  RotateVec(&m, &w, &v);
+  m.RotateInto(&w, &v);
   mt = (Vector3 *)m.t;
-  AddVec(&v, mt);
+  v.Add(mt);
   pv = &v;
   po->SetSum(*pos, *pv);
   p.Set(out);
@@ -269,8 +267,8 @@ void MotoBase::PlaceColl(CollSurface *g) {
   m_aheadColl->Place(c, &p);
   m_frontColl->Place(c, &p);
   w2.Set(0, 0, 0x147A);
-  RotateVec(&m, &w2, &v);
-  AddVec(&v, mt);
+  m.RotateInto(&w2, &v);
+  v.Add(mt);
   out.SetDiff(*pos, v);
   p.Set(out);
   c = g->FaceAt(&p);

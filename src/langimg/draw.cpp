@@ -25,9 +25,9 @@
 // The camera times m (its translation through the camera first) as an inline
 // taking the camera, with `s = &t` after it: the parameter's copy to $a0 goes
 // in the first call's delay slot.
-static inline void CompView(Matrix *c, Matrix *m, Matrix *s) {
-  c->Rotate((Vector3 *)m->t, (Vector3 *)s->t);
-  *((Vector3 *)s->t) += *((Vector3 *)c->t);
+inline void Matrix::ViewOf(Matrix *m, Matrix *s) {
+  Rotate((Vector3 *)m->t, (Vector3 *)s->t);
+  *((Vector3 *)s->t) += *((Vector3 *)t);
   m->MulGte(s);
 }
 
@@ -41,7 +41,7 @@ void Camera::SetGteMatrix(Matrix *m, int scale) {
   int z;
 
   if (m) {
-    CompView(gViewMatrix, m, &t);
+    gViewMatrix->ViewOf(m, &t);
     s = &t;
   } else {
     s = gViewMatrix;
@@ -128,18 +128,12 @@ void MeshQuad::Draw(SVector *v, u_long code) {
   gPacketNext = (u8 *)p;
 }
 
-static inline int TableSin(int a) { return rcossin_tbl[a][1]; }
+// The table's cosine and sine of an angle already within a turn: vecmath.h's
+// TableCos and TableSin (which mask it) change 117 of Model::DrawSprite's 248
+// instructions, and the table read in place without an inline more
+static inline int CosInTurn(int a) { return rcossin_tbl[a][1]; }
 
-static inline int TableCos(int a) { return rcossin_tbl[a][0]; }
-
-// The matrix's second row and translation scaled by the lens (chunk_51's
-// Camera::SetView)
-static inline void ScaleRowByLens(Matrix *m, CameraLens *l) {
-  m->m[1][0] = MULSHIFT((int)m->m[1][0], l->m_yScale, 12);
-  m->m[1][1] = MULSHIFT((int)m->m[1][1], l->m_yScale, 12);
-  m->m[1][2] = MULSHIFT((int)m->m[1][2], l->m_yScale, 12);
-  m->t[1] = MULSHIFT(m->t[1], l->m_yScale, 12);
-}
+static inline int SinInTurn(int a) { return rcossin_tbl[a][0]; }
 
 // The numerator read into a local before the first shifted denominator, and the
 // screen position sign-extended in a statement of its own, gave most registers
@@ -237,16 +231,16 @@ void Model::DrawSprite(Matrix *m) {
     GTE_CTC2(x, 5);
     GTE_CTC2(y, 6);
     GTE_CTC2(z, 7);
-    r.m[0][0] = TableSin(sxy);
-    r.m[0][1] = TableCos(sxy);
+    r.m[0][0] = CosInTurn(sxy);
+    r.m[0][1] = SinInTurn(sxy);
     r.m[0][2] = 0;
-    r.m[1][0] = TableCos(sxy);
-    r.m[1][1] = -TableSin(sxy);
+    r.m[1][0] = SinInTurn(sxy);
+    r.m[1][1] = -CosInTurn(sxy);
     r.m[1][2] = 0;
     r.m[2][0] = 0;
     r.m[2][1] = 0;
     r.m[2][2] = 0x1000;
-    ScaleRowByLens(&r, l);
+    r.ScaleRowY(l);
     OPAQUE(k);
     GTE_SET_ROT_VA(&r);
     {

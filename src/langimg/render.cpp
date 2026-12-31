@@ -631,14 +631,6 @@ void Backdrop::DrawQuads(SVector *v, BackdropFace *f, int n) {
   }
 }
 
-// A plane's normal set (chunk_06's Vector3::Set): each call's address computed
-// from the view and i on its own, as the original does
-static inline void SetPlane(Vector3 *p, int x, int y, int z) {
-  p->vx = x;
-  p->vy = y;
-  p->vz = z;
-}
-
 /* A view's five planes from a projection of its own. The projection's body
  * is CameraLens::Update's written out: as an inline function GCC called it. The
  * angle is read back from the projection, as chunk_06's Frustum::Transform does
@@ -675,16 +667,12 @@ void Backdrop::SetView(int i, Screen *v, int d) {
   k = (p->m_curFov / 2) & 0xFFF;
   c = (gTanTable[k] << 8) / gTanTable[(p->m_baseFov / 2) & 0xFFF];
   m_projDist[i] = p->m_focal;
-  SetPlane(&m_planes[i][0], -rcossin_tbl[k][1] << 14, 0,
-           -rcossin_tbl[k][0] << 14);
-  SetPlane(&m_planes[i][1], 0, 0, 0xFC000000);
-  SetPlane(&m_planes[i][2], rcossin_tbl[k][1] << 14, 0,
-           -rcossin_tbl[k][0] << 14);
+  m_planes[i][0].Set(-rcossin_tbl[k][1] << 14, 0, -rcossin_tbl[k][0] << 14);
+  m_planes[i][1].Set(0, 0, 0xFC000000);
+  m_planes[i][2].Set(rcossin_tbl[k][1] << 14, 0, -rcossin_tbl[k][0] << 14);
   j = (p->m_vFov / 2) & 0xFFF;
-  SetPlane(&m_planes[i][3], 0, -rcossin_tbl[j][1] << 14,
-           -rcossin_tbl[j][0] << 14);
-  SetPlane(&m_planes[i][4], 0, rcossin_tbl[j][1] << 14,
-           -rcossin_tbl[j][0] << 14);
+  m_planes[i][3].Set(0, -rcossin_tbl[j][1] << 14, -rcossin_tbl[j][0] << 14);
+  m_planes[i][4].Set(0, rcossin_tbl[j][1] << 14, -rcossin_tbl[j][0] << 14);
   p->m_yScaleSq = (p->m_yScale * p->m_yScale) >> 16;
   p->m_lodScale = c;
 }

@@ -272,6 +272,11 @@ struct RaceEntry {
   void UpdateCockpit();
   void SetPath(RacePath *p);      // its path from the start
   void PlaceShadows(MotoBase *d); // both shadows at d's position
+  // The rider's joint (its pose's fourth position) turned by in's angles
+  // without the lean, then back by all three (rider.cpp's inline)
+  inline void PlaceRiderJoint(CobjetMotoHumain *in, Vector3 *a, SVector *s1,
+                              SVector *s2, Vector3 *bb, SVector *sv, Matrix *m1,
+                              Matrix *m2, Vector3 *cc);
   // An entry's bike pushed from at by push, other the bike it hit (chunk_38)
   void Bump(Vector3 *at, Vector3 *push, MotoBase *other);
   // An entry's crash and its events (chunk_38, the old chunk_40): its crash's
@@ -792,6 +797,10 @@ struct TrackGate {
   short m_heading; // 0x10: (low 12 bits)
   u8 m_room;       // the room to either side (chunk_42)
   u8 m_roomOther;
+
+  // The plane through it across its heading: its normal into n, its distance
+  // returned (frustum.cpp's)
+  inline int Plane(Vector3 *n);
 };
 
 // A racing line's record at a gate (0x20 bytes)

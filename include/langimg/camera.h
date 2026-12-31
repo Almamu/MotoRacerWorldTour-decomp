@@ -5,6 +5,7 @@
 #include "langimg/ease.h"
 #include "langimg/matrix.h"
 #include "langimg/vector.h"
+#include "mulshift.h"
 
 // The camera's projection (CameraLens::Update derives the m_cur ones, m_vFov,
 // m_focal and the y scales from the rest; angles 0x1000 a turn)
@@ -37,6 +38,13 @@ struct CameraLens {
   // constructor)
   void Setup();
 };
+
+inline void Matrix::ScaleRowY(CameraLens *l) {
+  m[1][0] = MULSHIFT((int)m[1][0], l->m_yScale, 12);
+  m[1][1] = MULSHIFT((int)m[1][1], l->m_yScale, 12);
+  m[1][2] = MULSHIFT((int)m[1][2], l->m_yScale, 12);
+  t[1] = MULSHIFT(t[1], l->m_yScale, 12);
+}
 
 // The camera (0x194 bytes; chunk_51's Camera::Camera). The view matrices are
 // Camera::SetView's, the two at 0xA0 Camera::SetLook's; from 0x140 its motion
