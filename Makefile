@@ -846,6 +846,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/rider.o \
 	$(BUILD)/langimg/src/langimg/bike.o \
 	$(BUILD)/langimg/src/langimg/cockpit.o \
+	$(BUILD)/langimg/src/langimg/trackvis.o \
 	$(BUILD)/langimg/src/langimg/crashbody.o \
 	$(BUILD)/langimg/src/langimg/scene.o \
 	$(BUILD)/langimg/src/langimg/scene_bind.o \
