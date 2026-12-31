@@ -7,6 +7,7 @@
 #include "langimg/svector.h"
 #include "langimg/units.h"
 #include "langimg/vector.h"
+#include <libetc.h>
 #include <libgte.h>
 #include <sys/types.h>
 
@@ -56,19 +57,43 @@ struct AnimPart {
                       // time
   u8 m_pointTriples;  // how many points, in threes
   short m_firstPoint; // the first point
-  short
-      m_firstProj; // the first point projected (8 bytes each, from 0x1F800000)
+  short m_firstProj;  // the first point projected (8 bytes each,
+                      // AnimScratch::m_proj's)
   AnimFace *m_faces;
-  u32 m_matrix; // its matrix: in the scratchpad (0x1F80xxxx), or 0 for none
+  u32 m_matrix; // its matrix: in the scratchpad, or 0 for none
 };
 
-// The scratchpad while a model is drawn (Anim::DrawKind1): its points
-// projected, then the faces' code and colour words
-struct AnimScratch {
-  u8 m_proj[0x3F0]; // the points projected (AnimPart::m_firstProj)
-  int m_triCode;    // 0x3F0: the triangles' (POLY_FT3's)
-  int m_quadCode;   // 0x3F4: the quads' (POLY_FT4's)
+// A channel's depth steps (Anim::DrawKind1's tables): five each, from its
+// matrix's last row's x and z
+struct AnimDepthSteps {
+  s8 m_x[5];
+  s8 m_z[5];
 };
+
+// The scratchpad (getScratchAddr(0)) while a model is drawn (Anim::DrawKind1,
+// Anim::DrawKind1Lit): its points projected, the channel's tables, the
+// environment map's words, then the faces' code and colour words
+struct AnimScratch {
+  u8 m_proj[0x3D0]; // the points projected (AnimPart::m_firstProj)
+  union {
+    AnimDepthSteps m_depths; // 0x3D0
+    // DrawKind1Lit: the channel's environment-map U and V rows, loaded as
+    // the GTE's light colour matrix's words
+    short m_envUV[2][3];
+    int m_envUVWords[3];
+  };
+  int m_envRows[3];   // 0x3DC: the environment map's rows (two halves a
+                      // word), the GTE's light colour matrix's words
+  u16 m_envOffset[2]; // 0x3E8: its translation (the background colour)
+  short m_envClut;    // 0x3EC
+  short m_envTpage;   // 0x3EE
+  int m_triCode;      // 0x3F0: the triangles' (POLY_FT3's)
+  int m_quadCode;     // 0x3F4: the quads' (POLY_FT4's)
+  int m_triCodeSemi;  // 0x3F8: the same, semi-transparent
+  int m_quadCodeSemi; // 0x3FC
+};
+// (a constant: its fields' addresses fold)
+AnimScratch *const gAnimScratch = (AnimScratch *)getScratchAddr(0);
 
 // The model's other faces, in groups: how many, a channel and a mask
 struct AnimFaceGroup {
