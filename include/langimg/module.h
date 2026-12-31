@@ -55,6 +55,8 @@ struct CModuleFlags {
       : 1; // set when made and started, cleared after its first Frame
 };
 
+#define CMODULE_FIRST_FRAME_SHIFT 7 // CModule::FLAG_FIRST_FRAME's bit
+
 // The base (0x6C bytes: its data, then the vtable pointer GCC puts after it)
 struct CModule {
   // The kinds the runner makes (m_kind, ModuleMsg::WHAT_CREATE's)
@@ -69,8 +71,7 @@ struct CModule {
     FLAG_ACTIVE = 1,
     FLAG_VISIBLE = 2,
     FLAG_INPUT = 4,
-    FLAG_FIRST_FRAME = 0x80, // m_firstFrame
-    FIRST_FRAME_SHIFT = 7
+    FLAG_FIRST_FRAME = 0x80 // m_firstFrame
   };
   // The sub-kinds order the runner's list (m_sub, 0 to 4)
   enum {
@@ -433,6 +434,8 @@ struct MenuEntry {
 
 // The runner's classes are outside extern "C" (their destructors' member
 // calls need it: docs/decomp.md, "C++ names")
+#define MODULEMSG_NO_DELAY -1 // m_delay: run in the next pass
+
 // A message (0x50 bytes; ModuleRunner::Post): free (m_free 1), or run in pass
 // m_pass once its delay has passed
 struct ModuleMsg {
@@ -449,15 +452,14 @@ struct ModuleMsg {
     WHAT_SET_SLOTS    // the runner's slots set (m_slotsOwner, m_slotKinds)
   };
 
-  int m_free;             // 1: free
-  enum { NO_DELAY = -1 }; // m_delay: run in the next pass
-  int m_delay;            // its delay, or NO_DELAY
-  int m_postTime;         // when it was posted
-  int m_what;             // what it does (WHAT_*)
-  int m_pass;             // the pass it runs in
-  CModule *m_module;      // the module
-  int m_kind;             // the kind to make
-  int m_subKind;          // its sub-kind
+  int m_free;        // 1: free
+  int m_delay;       // its delay, or MODULEMSG_NO_DELAY
+  int m_postTime;    // when it was posted
+  int m_what;        // what it does (WHAT_*)
+  int m_pass;        // the pass it runs in
+  CModule *m_module; // the module
+  int m_kind;        // the kind to make
+  int m_subKind;     // its sub-kind
   union {
     int *m_arg;  // its setup's argument (WHAT_CREATE)
     int m_value; // the display, sub-kind or life set (WHAT_SET_*)
@@ -522,11 +524,13 @@ struct ModuleSlots {
   ~ModuleSlots(); // its arrays freed
 };
 
+#define MODULERUNNER_TIME_UNSET                                                \
+  -1 // m_time and m_startTime before the first tick
+
 struct ModuleRunner {
   enum {
-    MSG_COUNT = 8,  // the messages (m_msgs)
-    PASS_COUNT = 5, // the passes the messages run in (ModuleMsg::m_pass)
-    TIME_UNSET = -1 // m_time and m_startTime before the first tick
+    MSG_COUNT = 8, // the messages (m_msgs)
+    PASS_COUNT = 5 // the passes the messages run in (ModuleMsg::m_pass)
   };
 
   ModuleMsg m_msgs[MSG_COUNT];

@@ -27,10 +27,10 @@ struct ZeroInt {
 /* The constructor: the eight messages' and the slots' (GCC's), then its
  * fields. */
 ModuleRunner::ModuleRunner() {
-  m_frameTime = TIME_UNSET;
-  m_lastTime = TIME_UNSET;
-  m_time = TIME_UNSET;
-  m_startTime = TIME_UNSET;
+  m_frameTime = MODULERUNNER_TIME_UNSET;
+  m_lastTime = MODULERUNNER_TIME_UNSET;
+  m_time = MODULERUNNER_TIME_UNSET;
+  m_startTime = MODULERUNNER_TIME_UNSET;
   m_nextId = 0;
   m_list = 0;
   m_frames = 0;
@@ -51,11 +51,11 @@ void ModuleRunner::Tick(int start) {
   lastTime = m_time;
   m_lastTime = lastTime;
   m_time = gTimer.m_now.m_t;
-  if (lastTime == TIME_UNSET) {
+  if (lastTime == MODULERUNNER_TIME_UNSET) {
     m_lastTime = m_time;
   }
   m_frameTime = m_time - m_lastTime;
-  if (m_startTime == TIME_UNSET) {
+  if (m_startTime == MODULERUNNER_TIME_UNSET) {
     m_startTime = m_time;
   }
 }
@@ -149,7 +149,7 @@ int ModuleRunner::RunMessages() {
         if (msg->m_free || msg->m_pass != pass) {
           continue;
         }
-        if (msg->m_delay != ModuleMsg::NO_DELAY &&
+        if (msg->m_delay != MODULEMSG_NO_DELAY &&
             msg->m_postTime + msg->m_delay < gTimer.m_now.m_t) {
           continue;
         }
