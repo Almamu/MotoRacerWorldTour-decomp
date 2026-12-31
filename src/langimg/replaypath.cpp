@@ -96,7 +96,7 @@ void ReplayPath::Reset(int a) {
   if (a) {
     m_raceTime = NO_RACE_TIME;
     for (i = 0; i < 8; i++) {
-      m_114 = -1;
+      m_unused114 = -1;
     }
   }
 }

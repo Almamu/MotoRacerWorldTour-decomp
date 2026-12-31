@@ -74,7 +74,7 @@ struct BikeControls {
   u16 m_axisHeld; // the same set by the axes
   s8 m_steer;     // the steering, -0x7F to 0x7F
   s8 m_throttle;  // the throttle (-0x7F) or the brakes (0x7F)
-  u8 m_06;        // only written, never read
+  u8 m_unused06;  // only written, never read
   s8 m_pitch;     // up (-0x7F) or down (0x7F): the pitch
   s8 m_steerAxis; // the steering is the axis' (PadSteerAxis), not the buttons'
   s8 m_throttleAxis; // the throttle is the axis'
@@ -83,12 +83,13 @@ struct BikeControls {
   s8 m_rearView;     // the rear view held
   s8 m_seqDone;      // the sequence finished this frame, -1 when none
   s8 m_horn;     // the horn held (a finished sequence counts when it's let go)
-  s8 m_lastHorn; // the last frame's m_0E
+  s8 m_lastHorn; // the last frame's m_horn
   ControlsKey m_keys[KEY_RING_SIZE]; // a ring
   int m_newest;                      // its newest
   int m_count;                       // how many
-  int m_198; // a bit per sequence: its last key taken from the record before
-             // the newest
+  // a bit per combo: its last key taken from the record before the newest
+  // (once per combo, until it's entered or dropped)
+  int m_comboOutOfOrder;
   // The axes' buttons as an event of the pad layer's: its cur the bits set
   // this frame, its old the last frame's (its val, pressed and released only
   // cleared, its port untouched)

@@ -56,7 +56,7 @@ public:
                     // gSpriteMode)
   short m_drawLevel; // and its level (Font::s_grey, gSpriteLevel)
   int m_mask; // 0x44: shown while the module running has one of these bits (its
-              // m_04)
+              // m_flags)
 
   HudItem(); // Reset
   void MoveTo(int x, int y, int t,

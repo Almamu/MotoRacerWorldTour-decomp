@@ -76,9 +76,9 @@ struct Camera {
   Vector3 m_lookOffset;   // eased: where it looks, from the bike
   Vector3 m_at;           // 0x11C: where it looks
   Vector3 m_clearPush; // what keeps it clear of walls (CameraKeepClear), eased
-  int m_134, m_138;    // set to 0x1000, never read
-  CameraLens *m_lens;  // 0x13C
-  int m_pitch;         // 0x140: its two angles (about x, then y)
+  int m_unused134, m_unused138; // set to 0x1000, never read
+  CameraLens *m_lens;           // 0x13C
+  int m_pitch;                  // 0x140: its two angles (about x, then y)
   int m_yaw;
   Vector3 m_offset; // 0x148: from the bike (0, 0, 0x7000 by default; vz the
                     // view's distance, negated)
@@ -86,10 +86,12 @@ struct Camera {
   int m_slopeDist;  // 0x158: more distance by the slope (0-0x1000)
   int m_swingState; // 0x15C: how m_swing eases (SWING_*)
   Ease m_swing;     // 0x160
-  int m_17C, m_180, m_184; // a motion table entry's first three, never read
-  int m_followRate;        // how fast it follows
-  int m_followGain;        // what the step toward it is multiplied by
-  int m_height;            // 0x190: the view's height
+  // a motion table entry's first three (Camera::SetMotion; 0x2000, 0x28000
+  // and 0x32 by default), never read
+  int m_unusedMotion[3];
+  int m_followRate; // how fast it follows
+  int m_followGain; // what the step toward it is multiplied by
+  int m_height;     // 0x190: the view's height
 
   // chunk_51's: made (its swing's constructor, its defaults, view 3), its
   // defaults, its motion from a table's entry src with view i's height (t1)

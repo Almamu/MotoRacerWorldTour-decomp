@@ -42,10 +42,10 @@ struct TrackCam {
   u8 m_pad00[0xC];
   Vector3 m_pos; // 0x0C: where it looks from
   u8 m_pad18[0x14];
-  Vector3 m_n0; // 0x2C: the zone's two planes, their normals and distances
-  int m_d0;
+  Vector3 m_n0; // 0x2C: the zone's two planes, their normals and offsets
+  int m_n0Offset;
   Vector3 m_n1;
-  int m_d1;
+  int m_n1Offset;
   u8 m_pad4C[8];
   TrackCam *m_next; // 0x54
   int m_flags;      // 0x58: FLAG_*

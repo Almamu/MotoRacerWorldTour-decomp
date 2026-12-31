@@ -239,14 +239,14 @@ void Camera::Defaults() {
   m_lookOffset.SetAll(0);
   m_clearPush.SetAll(0);
   m_offset.Set(0, 0, 0x7000);
-  m_134 = 0x1000;
-  m_138 = 0x1000;
-  m_17C = 0x2000;
-  m_184 = 0x32;
+  m_unused134 = 0x1000;
+  m_unused138 = 0x1000;
+  m_unusedMotion[0] = 0x2000;
+  m_unusedMotion[2] = 0x32;
   m_pitch = 0;
   m_yaw = 0;
   m_followRate = 3;
-  m_180 = 0x28000;
+  m_unusedMotion[1] = 0x28000;
   m_followGain = 2;
   m_height = 0x1800;
   m_slopeDist = 0;
@@ -260,9 +260,9 @@ void Camera::Defaults() {
 void Camera::SetMotion(int *src, int *t1, int *t2, int i) {
   int e;
 
-  m_17C = src[0];
-  m_180 = src[1];
-  m_184 = src[2];
+  m_unusedMotion[0] = src[0];
+  m_unusedMotion[1] = src[1];
+  m_unusedMotion[2] = src[2];
   m_followRate = src[3];
   m_followGain = src[4];
   m_height = src[5];

@@ -817,7 +817,7 @@ void RacePanel::Clear() {
   m_laps[0] = 0;
   memset(m_units, 0, 8);
   memset(m_icons, 0, 8);
-  memset(m_108, 0, 8);
+  memset(m_unused108, 0, 8);
 }
 
 /* The panel set up: its cells, the riders' count and the laps. */

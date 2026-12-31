@@ -9,15 +9,16 @@
 struct CModule; // module.h
 struct Ev;      // the pad layer's event (input.h)
 
-// The scene a module shows (CModuleGameMenu's m_A0, CModuleMenu's and
-// CModuleMr3's m_A4: module.h): the menus' "UI manager" (docs/formats/sdf.md,
-// "Menu pages and scripts"), root 0 of a menu scene and root 41 of a level
-// (its in-game menu). It holds pages, one shown at a time, each with its rules,
-// events, named lists and widget groups (menu.h); the script's variables and
-// functions; and the code bound to it by name (its bindings). Chunks 20-22 run
-// it, chunk_23 binds the script's functions, the modules (chunks 23-27) make
-// and draw it. Scene is a placeholder name; its functions are its methods,
-// but for the callbacks the script and the keys take by address (plain).
+// The scene a module shows (CModuleGameMenu's and CModuleMenu's
+// m_scene, CModuleMr3's m_A4: module.h): the menus' "UI manager"
+// (docs/formats/sdf.md, "Menu pages and scripts"), root 0 of a menu scene and
+// root 41 of a level (its in-game menu). It holds pages, one shown at a time,
+// each with its rules, events, named lists and widget groups (menu.h); the
+// script's variables and functions; and the code bound to it by name (its
+// bindings). Chunks 20-22 run it, chunk_23 binds the script's functions, the
+// modules (chunks 23-27) make and draw it. Scene is a placeholder name; its
+// functions are its methods, but for the callbacks the script and the keys take
+// by address (plain).
 
 struct Frustum; // frustum.h: what the scene culls its objects with (m_frustum)
 struct Widget;
@@ -294,7 +295,8 @@ struct ScenePlayer {
 typedef void (*SceneKeyFn)(Ev *ev, CModule *module, ScenePlayer *p);
 // A player's key handlers (0x98 bytes, Scene::m_keys): the game's pad layer's
 // table of handlers for a port (lib/psyq/langimg/input/pad2.h's H), which it
-// calls with the module (CModule::m_60 is the module's two)
+// calls with the module (CModule::m_padHandlers is the module's
+// two)
 struct SceneKeys {
   ScenePlayer *m_player;    // 0x00: passed to each handler
   SceneKeyFn m_padType;     // 0x04: called when the pad's type changes
