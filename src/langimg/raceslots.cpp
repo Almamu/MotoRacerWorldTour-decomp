@@ -527,8 +527,8 @@ int Race::ChooseTrack() {
     int clamped;
 
     if (laps > 0) {
-      clamped = Race::MAX_LAPS;
-      if (laps <= Race::MAX_LAPS) {
+      clamped = RACE_MAX_LAPS;
+      if (laps <= RACE_MAX_LAPS) {
         clamped = laps;
       }
     } else {
