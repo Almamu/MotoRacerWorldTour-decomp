@@ -4428,7 +4428,7 @@ D71d).
   the index's shift before the address's `lui`. That's GCC with the
   address as one `la` (`-mno-split-addresses` code), which this chunk
   isn't; here it came from declaring the table a scalar (`extern short
-  gSfxVolumes;`) and indexing by bytes (`*(short *)((u8 *)&gSfxVolumes +
+  Sfx::s_volumes;`) and indexing by bytes (`*(short *)((u8 *)&Sfx::s_volumes +
   (i << 1))`). The same scalar declarations put two vtables' and an
   array's addresses in the registers the original loads them into
   (`Sfx::StopRace`, `SfxStaticInit`). chunk_37's tables too:

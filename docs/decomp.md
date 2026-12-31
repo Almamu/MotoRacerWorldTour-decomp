@@ -600,7 +600,7 @@ the game's own classes (MotoBase, MotoAi):
   section by section with the aliases gone): cobjet, draw_env, scene,
   scenesound and uilist match from -G1024 (cobjet's matrix stack, 1024
   bytes; draw_env, scene from 12: `gEnvMapLight`; scenesound from 1024:
-  `gSfxRaceNames`; uilist from 56: `gFaceTextures`) and take it. So does
+  `Sfx::s_raceNames`; uilist from 56: `gFaceTextures`) and take it. So does
   anim (#1617): from -G56 `Anim::DrawKind1Lit` reads `gEnvMap`'s fields
   (`gEnvMap.m_uv.t[0]`, ...) each with its own `lui`, in the source's
   order, where at -G8 GCC shares `gEnvMap`'s address and second names

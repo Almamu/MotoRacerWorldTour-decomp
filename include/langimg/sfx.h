@@ -13,7 +13,7 @@
 #include "sndworld.h"
 #include <libspu.h>
 
-// A race's bank (gSfxBanks): its file's name, what it's for, and its names
+// A race's bank (Sfx::s_banks): its file's name, what it's for, and its names
 struct SfxBank {
   int m_name; // data\sounds\<this>.snd
   s8 m_kind;  // the race's kind
@@ -23,37 +23,17 @@ struct SfxBank {
   NoteDef *m_names;
 };
 
-// A race's reverb, by its kind or track (gSfxReverbs, 5 bytes)
+// A race's reverb, by its kind or track (Sfx::s_reverbs, 5 bytes)
 struct SfxReverb {
-  u8 m_flagEmitters; // copied to gSfxFlagEmitters: the bikes' sounds then set
-                     // gSndWorld's unk3 (their emitters flagged 0x100000)
+  u8 m_flagEmitters; // copied to Sfx::s_flagEmitters: the bikes' sounds then
+                     // set gSndWorld's unk3 (their emitters flagged 0x100000)
   s8 m_kind;
   s8 m_track;
   s8 m_type;  // the reverb's type
   s8 m_depth; // and its depth
 };
 
-extern int gSfxRaceKind; // the race's, as Sfx::LoadRace was given them
-// Set by Sfx::LoadRace: the reverb found for the race's track or kind (its
-// m_flagEmitters), which BikeSounds::UpdateBike passes on to the bikes' sounds;
-// gSfxHorn, tracks 14 and 15 (BikeSounds::UpdateBike plays the horn, sound 0x67, there
-// when an entry asks: PadHandlers::Horn, chunk_38)
-extern s8 gSfxFlagEmitters;
-extern s8 gSfxHorn;
-// A two-player race (Sfx::SetTwoPlayers; CModuleMr3::Start): each player's bike
-// sounds panned to their side (gSfxTwoPlayerPans, 14 and 114; 0x40, the centre,
-// in a one-player race)
-extern s8 gSfxTwoPlayers;
-extern int gSfxRaceTrack;
 extern SndWorld gSndWorld;
-extern NoteDef gSfxMenuNames[13];
-extern NoteDef gSfxRaceNames[94]; // the names every race's bank adds
-extern SfxBank gSfxBanks[11];
-extern SfxReverb gSfxReverbs[10];
-// The volumes (0-63) by channel: MOTO, AMBIANCE, EFFECT, VOICE, SPECIAL, the
-// master's and the CD's.
-extern short gSfxVolumes[8];
-extern char *gSfxVolumeGroups[6]; // the five groups' names
 
 // The sound engine's functions (lib/sound) the game calls besides its world's
 // methods (sndworld.h; the engine's sound.h clashes with the game's headers)
@@ -116,6 +96,45 @@ public:
     }
     return 0;
   }
+
+private:
+  // The tables declared small: each address built from them is one la
+  static SfxBank *Banks(void);
+  static SfxReverb *Reverbs(void);
+
+public:
+  // scenesound.cpp's .sdata
+  static NoteDef s_raceNames[94]; // the names every race's bank adds
+  static NoteDef s_dirtBikeNames[5];
+  static NoteDef s_roadBikeNames[8];
+  static NoteDef s_menuNames[13];
+  static SfxBank s_banks[11];
+  // The volumes (0-63) by channel: MOTO, AMBIANCE, EFFECT, VOICE, SPECIAL, the
+  // master's and the CD's.
+  static short s_volumes[8];
+  // Set by LoadRace: the horn, tracks 14 and 15 (BikeSounds::UpdateBike plays
+  // it, sound 0x67, there when an entry asks: PadHandlers::Horn, chunk_38)
+  static s8 s_horn;
+  // A two-player race (SetTwoPlayers; CModuleMr3::Start): each player's bike
+  // sounds panned to their side (s_twoPlayerPans, 14 and 114; 0x40, the
+  // centre, in a one-player race)
+  static s8 s_twoPlayers;
+  // Set by LoadRace: the reverb found for the race's track or kind (its
+  // m_flagEmitters), which BikeSounds::UpdateBike passes on to the bikes'
+  // sounds
+  static s8 s_flagEmitters;
+  static SfxReverb s_reverbs[10];
+  // bikesound.cpp's .sdata
+  static s8 s_bikesMuted;         // only read (0): nothing sets it
+  static int s_twoPlayerPans[2];  // each player's pan in a two-player race
+  static char *s_volumeGroups[6]; // the five groups' names
+  // bikesound.cpp's commons: the race's kind, track and bike, as LoadRace was
+  // given them (psylink places commons by their names' buckets, so the names
+  // keep the original's order: s_kind, s_track, then the bike sounds, then
+  // s_raceBike)
+  static int s_kind;
+  static int s_track;
+  static int s_raceBike;
 };
 
 #endif

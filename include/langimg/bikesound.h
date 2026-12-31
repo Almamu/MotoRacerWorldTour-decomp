@@ -14,6 +14,7 @@
 
 #include "common.h"
 #include "langimg/race.h"
+#include "langimg/sfx.h"
 
 // The base (0x10 bytes): the rolling sound, by the surface
 // under the rear wheel (gBikeSurfaceSounds and the race kinds' tables)
@@ -108,7 +109,5 @@ struct BikeSounds {
 // chunk_46's .sbss, in this order (docs/data_map.md, ".bss")
 // The race's bikes' (five)
 extern BikeSounds gSfxMotoSounds[5];
-extern int
-    gSfxRaceSelectedBike; // the race's bike, as Sfx::LoadRace was given it
 
 #endif

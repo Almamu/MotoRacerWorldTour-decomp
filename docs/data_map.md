@@ -240,7 +240,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
     table's, since a named array is emitted at its definition and a literal
     when the table is: chunk_70's `gMenuHooks` and `gMenuActions`, chunk_45c's
     sound names, banks and bike sets. A table with no shared string takes
-    literals (chunk_70's `gMenuCallbacks`, chunk_46's `gSfxVolumeGroups`).
+    literals (chunk_70's `gMenuCallbacks`, chunk_46's `Sfx::s_volumeGroups`).
 - **Vtables are written at the end of the file** (GCC 2 emits them in
   `finish_file`), after all of the file's other data. As data they're plain
   tables in C: `{0, 0, 0}` then `{0, 0, fn}` per entry (chunk_58's
@@ -262,10 +262,10 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
   declaration the code had: `SceneHook gOptionHooks_def[] asm("gOptionHooks")
   = {...};` after `extern SceneHook gOptionHooks[];` (chunk_70), the same for
   a global declared as a scalar but defined as an array (chunk_45c's
-  `gSfxVolumes`, chunk_46's (was chunk_47's) `gSfxTwoPlayerPans`,
+  `Sfx::s_volumes`, chunk_46's (was chunk_47's) `Sfx::s_twoPlayerPans`,
   chunk_35's tables).
 - **Words the disassembly named as symbols.** A small number some code
-  loads as an address was a symbol there (`.word D_13`, in gSfxRaceNames):
+  loads as an address was a symbol there (`.word D_13`, in Sfx::s_raceNames):
   it's a number.
 
 ## Converted (own .data segment)
@@ -396,8 +396,8 @@ MotoAi's static members since #1731), canim (the animations' file: the clocks, 0
 chunk_62 (the animations' file: the default pose entries and their users, 0x800CBE58-0x800CBE6C),
 chunk_65 (the VRAM bank's entries, 0x800CBE80-0x800CBE90), chunk_69 (the menus' file:
 `gMenuData` and its users count, 0x800CBE98-0x800CBF18), chunk_46
-(0x800CB5D0-0x800CB850: `gSfxRaceKind` and `gSfxRaceTrack`, which sfx.h now
-declares first, the users counts, `gSfxMotoSounds`, then `gSfxRaceSelectedBike`, declared
+(0x800CB5D0-0x800CB850: `Sfx::s_kind` and `Sfx::s_track`, which sfx.h now
+declares first, the users counts, `gSfxMotoSounds`, then `Sfx::s_raceBike`, declared
 in bikesound.h after them: the race's bike, which picks the bikes' sounds),
 chunk_71 (0x800CBF18-0x800CBF24: `SndPreview::s_volume`, a short, then a word
 nothing reads, `gUnreadCardPagesWord`, then `gCardPagesDisplay`), the HUD's file (`hud.cpp`, the old

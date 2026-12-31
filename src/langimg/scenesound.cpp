@@ -287,12 +287,12 @@ int ReplayInput::CheckParity(CobjetMotoHumain *s) {
 
 /* The sound effects' names by bank: the names every race adds, the bikes'
    two sets, the menu's, and the banks. Some names are in several tables
-   (gSfxMenuNames has most of gSfxRaceNames' first names, the bike sets share
-   "accel" and "decel") or twice in one (gSfxBanks' "traffic"): one object
-   each, as the file is built without -fwritable-strings (identical literals
-   merged, written where first used). */
+   (Sfx::s_menuNames has most of Sfx::s_raceNames' first names, the bike sets
+   share "accel" and "decel") or twice in one (Sfx::s_banks' "traffic"): one
+   object each, as the file is built without -fwritable-strings (identical
+   literals merged, written where first used). */
 // clang-format off
-NoteDef gSfxRaceNames[94] = {
+NoteDef Sfx::s_raceNames[94] = {
     {"back", 0},
     {"cancel", 1},
     {"clack", 2},
@@ -388,14 +388,14 @@ NoteDef gSfxRaceNames[94] = {
     {"a55", 64},
     {"a59", 65},
 };
-NoteDef gSfxDirtBikeNames[5] = {
+NoteDef Sfx::s_dirtBikeNames[5] = {
     {"accel", 74},
     {"decel", 78},
     {"accel2", 75},
     {"decel2", 79},
     {"freeWheel", 83},
 };
-NoteDef gSfxRoadBikeNames[8] = {
+NoteDef Sfx::s_roadBikeNames[8] = {
     {"accel", 74},
     {"acc2", 75},
     {"acc3", 76},
@@ -405,7 +405,7 @@ NoteDef gSfxRoadBikeNames[8] = {
     {"dec3", 80},
     {"dec4", 81},
 };
-NoteDef gSfxMenuNames[13] = {
+NoteDef Sfx::s_menuNames[13] = {
     {"back", 0},
     {"cancel", 1},
     {"clack", 2},
@@ -420,27 +420,27 @@ NoteDef gSfxMenuNames[13] = {
     {"tictic", 10},
     {"mrwt", 12},
 };
-SfxBank gSfxBanks[11] = {
-    {(int)"traffic", 5, 0, 14, 8, gSfxRoadBikeNames},
-    {(int)"traffic", 5, 0, 15, 8, gSfxRoadBikeNames},
-    {(int)"cross1", 1, 0, -1, 5, gSfxDirtBikeNames},
-    {(int)"cross2", 1, 1, -1, 5, gSfxDirtBikeNames},
-    {(int)"scross1", 2, 0, -1, 5, gSfxDirtBikeNames},
-    {(int)"scross2", 2, 1, -1, 5, gSfxDirtBikeNames},
-    {(int)"fstyle", 4, 0, -1, 5, gSfxDirtBikeNames},
-    {(int)"trial", 3, 0, -1, 5, gSfxDirtBikeNames},
-    {(int)"speed1", 5, 0, -1, 8, gSfxRoadBikeNames},
-    {(int)"speed2", 5, 1, -1, 8, gSfxRoadBikeNames},
-    {(int)"dragster", 6, 0, -1, 8, gSfxRoadBikeNames},
+SfxBank Sfx::s_banks[11] = {
+    {(int)"traffic", 5, 0, 14, 8, Sfx::s_roadBikeNames},
+    {(int)"traffic", 5, 0, 15, 8, Sfx::s_roadBikeNames},
+    {(int)"cross1", 1, 0, -1, 5, Sfx::s_dirtBikeNames},
+    {(int)"cross2", 1, 1, -1, 5, Sfx::s_dirtBikeNames},
+    {(int)"scross1", 2, 0, -1, 5, Sfx::s_dirtBikeNames},
+    {(int)"scross2", 2, 1, -1, 5, Sfx::s_dirtBikeNames},
+    {(int)"fstyle", 4, 0, -1, 5, Sfx::s_dirtBikeNames},
+    {(int)"trial", 3, 0, -1, 5, Sfx::s_dirtBikeNames},
+    {(int)"speed1", 5, 0, -1, 8, Sfx::s_roadBikeNames},
+    {(int)"speed2", 5, 1, -1, 8, Sfx::s_roadBikeNames},
+    {(int)"dragster", 6, 0, -1, 8, Sfx::s_roadBikeNames},
 };
 // clang-format on
 
 // The channels' volumes (bikesound.cpp reads and writes them)
-short gSfxVolumes[8] = {0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0};
+short Sfx::s_volumes[8] = {0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0};
 SceneSounds *SceneSounds::s_sounds = 0;
-s8 gSfxHorn = 0;
-s8 gSfxTwoPlayers = 0;
-s8 gSfxFlagEmitters =
+s8 Sfx::s_horn = 0;
+s8 Sfx::s_twoPlayers = 0;
+s8 Sfx::s_flagEmitters =
     0; // the track's reverb entry's first byte (sfx.h's SfxReverb)
 
 void Sfx::Init(void) {
@@ -452,11 +452,11 @@ void Sfx::Quit(void) { gSndWorld.Quit(); }
 
 void Sfx::Update(void) { gSndWorld.Frame(gTimer.m_frameRate); }
 
-// gSfxMenuNames declared small: its address is one la
+// Sfx::s_menuNames declared small: its address is one la
 
 void Sfx::LoadMenu(void) {
   if (gSndWorld.LoadBank("data\\sounds\\menu.snd")) {
-    gSndWorld.AddNotes(13, gSfxMenuNames);
+    gSndWorld.AddNotes(13, s_menuNames);
     SndSetReverb(4, 40);
     gSndWorld.unk3 = 1;
   }
@@ -468,24 +468,25 @@ void Sfx::UnloadMenu(void) {
 }
 
 // The sound table declared small: each address built from it is one la
-static inline SfxBank *SfxBanks(void) { return gSfxBanks; }
+inline SfxBank *Sfx::Banks(void) { return s_banks; }
 
 SfxBank *Sfx::FindBank(int a, int b, int c) {
   SfxBank *r = 0;
   u32 i;
 
   for (i = 0; i < 11; i++) {
-    if (SfxBanks()[i].m_kind == a && SfxBanks()[i].m_bike == b &&
-        (SfxBanks()[i].m_track == -1 || SfxBanks()[i].m_track == c)) {
-      r = &SfxBanks()[i];
+    if (Banks()[i].m_kind == a && Banks()[i].m_bike == b &&
+        (Banks()[i].m_track == -1 || Banks()[i].m_track == c)) {
+      r = &Banks()[i];
       break;
     }
   }
   return r;
 }
 
-// gSfxRaceNames and gSfxReverbs declared small: their addresses are one la
-static inline SfxReverb *SfxReverbs(void) { return gSfxReverbs; }
+// Sfx::s_raceNames and Sfx::s_reverbs declared small: their addresses are one
+// la
+inline SfxReverb *Sfx::Reverbs(void) { return s_reverbs; }
 
 void Sfx::LoadRace(int a, int b, int c) {
   char buf[256];
@@ -496,28 +497,28 @@ void Sfx::LoadRace(int a, int b, int c) {
     sprintf(buf, "data\\sounds\\%s.snd", (char *)d->m_name);
     if (gSndWorld.LoadBank(buf)) {
       gSndWorld.AddNotes(d->m_count, d->m_names);
-      gSndWorld.AddNotes(0x5E, gSfxRaceNames);
+      gSndWorld.AddNotes(0x5E, s_raceNames);
     }
   }
   AddVolume(0, 0);
   gSndWorld.nListeners = 2;
-  gSfxFlagEmitters = 0;
+  s_flagEmitters = 0;
   for (i = 0; i < 10; i++) {
-    if (c == SfxReverbs()[i].m_track || a == SfxReverbs()[i].m_kind) {
-      gSfxFlagEmitters = SfxReverbs()[i].m_flagEmitters;
-      SndSetReverb(SfxReverbs()[i].m_type, SfxReverbs()[i].m_depth);
+    if (c == Reverbs()[i].m_track || a == Reverbs()[i].m_kind) {
+      s_flagEmitters = Reverbs()[i].m_flagEmitters;
+      SndSetReverb(Reverbs()[i].m_type, Reverbs()[i].m_depth);
       break;
     }
   }
-  gSfxRaceSelectedBike = b;
-  gSfxRaceKind = a;
-  gSfxRaceTrack = c;
-  gSfxHorn = (u32)(c - 14) < 2;
+  s_raceBike = b;
+  s_kind = a;
+  s_track = c;
+  s_horn = (u32)(c - 14) < 2;
 }
 
 // The reverb by race kind or track (Sfx::LoadRace)
 // clang-format off
-SfxReverb gSfxReverbs[10] = {
+SfxReverb Sfx::s_reverbs[10] = {
     {1, 0, 0, 3, 20}, {1, 0, 2, 3, 40}, {1, 0, 3, 3, 40}, {1, 0, 4, 2, 10}, {0, 0, 5, 0, 10},
     {1, 0, 11, 3, 20}, {1, 0, 12, 3, 40}, {1, 0, 13, 3, 15}, {0, 5, -1, 4, 60}, {0, 6, -1, 4, 60},
 };
@@ -528,7 +529,7 @@ void Sfx::UnloadRace(void) {
   gSndWorld.FreeBank();
 }
 
-void Sfx::SetTwoPlayers(u8 c) { gSfxTwoPlayers = c; }
+void Sfx::SetTwoPlayers(u8 c) { s_twoPlayers = c; }
 
 /* A sound started: on the banks if they have it, else on the channels. */
 int Sfx::Play(int id, int a) {

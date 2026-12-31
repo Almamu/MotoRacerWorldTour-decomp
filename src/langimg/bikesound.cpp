@@ -23,11 +23,11 @@
 // initializer building the objects in this order (the sound world, then the
 // bikes' sounds); in .sbss in psylink's order of their names (maspsx_plus.py,
 // "Commons"), gSndWorld (over SBSS_MAX bytes) in .bss (0x800D11D0-0x800D2ED0)
-int gSfxRaceKind;
-int gSfxRaceTrack;
+int Sfx::s_kind;
+int Sfx::s_track;
 SndWorld gSndWorld;
 BikeSounds gSfxMotoSounds[5];
-int gSfxRaceSelectedBike;
+int Sfx::s_raceBike;
 
 extern short gBikeSurfaceSoundsSpeed[8], gBikeSurfaceSoundsMotocross[8],
     gBikeSurfaceSounds[12];
@@ -86,9 +86,9 @@ void BikeSound::Update(RaceEntry *b) {
     m_surface = n;
     sp = r->m_forwardSpeed;
     g = n;
-    if (gSfxRaceKind != 5) {
+    if (Sfx::s_kind != 5) {
       t = gBikeSurfaceSounds;
-      if (gSfxRaceKind == 1) {
+      if (Sfx::s_kind == 1) {
         t = gBikeSurfaceSoundsMotocross;
       }
     } else {
@@ -210,7 +210,7 @@ void BikeSoundB::Update(RaceEntry *b) {
     rpm = 0;
     slip = 0;
   }
-  kind = gSfxRaceKind;
+  kind = Sfx::s_kind;
   base = r->m_idleRevs + 0x98;
   if (base < lin) {
     base = base * lin >> 12;
@@ -232,7 +232,7 @@ void BikeSoundB::Update(RaceEntry *b) {
     hi = 0x2999;
   } else {
     lo = 0x599;
-    if (!gSfxRaceSelectedBike) {
+    if (!Sfx::s_raceBike) {
       lo = 0x666;
       hi = 0x1E66;
     } else {
@@ -462,10 +462,10 @@ void BikeSoundA::Update(RaceEntry *b) {
     gSndWorld.SetVolume(h, vol);
     gSndWorld.Restart(h);
   }
-  if (gSfxRaceKind != 1) {
-    if (gSfxRaceKind != 2) {
+  if (Sfx::s_kind != 1) {
+    if (Sfx::s_kind != 2) {
       k = 3;
-      if (gSfxRaceKind == 4) {
+      if (Sfx::s_kind == 4) {
         k = 2;
       }
     } else {
@@ -540,7 +540,7 @@ void BikeSoundA::Update(RaceEntry *b) {
       gSndWorld.Restart(m_voices[VOICE_ENGINE]);
     }
     pt = 0x1000;
-    if (gSfxRaceKind != 3) {
+    if (Sfx::s_kind != 3) {
       if (rpm > 0) {
         if (rpm >= 0x1000) {
           if (!bk) {
@@ -727,20 +727,17 @@ short gBikeSoundBSurfaceSounds[16] = {85, 86, 86, 86, 85, 85, 85, 85,
 
 /* Was chunk_47 (docs/matching/issue-48-langimg-chunk47.md) */
 
-extern int gSfxTwoPlayerPans[2];
-extern s8 gSfxBikesMuted;
-
 // The sine and cosine tables' lookups (a 12-bit angle)
 /* The file's data, after the old chunk_46's: chunk_47's variables, then the
    bike sounds' vtables, last, as GCC writes a file's vtables at its end; their
    functions are chunk_46's above, which is how the two chunks show as one file
    (docs/data_map.md). */
-s8 gSfxBikesMuted = 0; // only read (0): nothing sets it
+s8 Sfx::s_bikesMuted = 0; // only read (0): nothing sets it
 // Each player's pan in a two-player race (BikeSounds::UpdateBike sets the
 // engine's pan for new sounds, gSndWorld.emitterPan, from it)
-int gSfxTwoPlayerPans[2] = {14, 114};
+int Sfx::s_twoPlayerPans[2] = {14, 114};
 // The volume groups' names (Sfx::SetVolume)
-char *gSfxVolumeGroups[6] = {
+char *Sfx::s_volumeGroups[6] = {
     "MOTO", "AMBIANCE", "EFFECT", "VOICE", "SPECIAL", 0,
 };
 
@@ -781,7 +778,7 @@ void BikeSounds::Update(RaceEntry *b) {
     }
     m_b.Update(b);
   } else {
-    if (gSfxFlagEmitters) {
+    if (Sfx::s_flagEmitters) {
       gSndWorld.unk3 = 1;
     }
     m_a.Update(b);
@@ -811,7 +808,7 @@ void BikeSounds::Update(RaceEntry *b) {
     m_lastOnGround = f;
   }
   if (b->m_horn) {
-    if (gSfxHorn) {
+    if (Sfx::s_horn) {
       Sfx::PlayOnce(&gSndWorld, 0x67);
     }
     b->m_horn = 0;
@@ -919,14 +916,14 @@ void BikeSounds::ResetBike(int i, RaceEntry *x) { gSfxMotoSounds[i].Reset(); }
 void BikeSounds::UpdateBike(int i, RaceEntry *x, int d) {
   int v = 0x40;
 
-  if (gSfxTwoPlayers) {
-    v = gSfxTwoPlayerPans[i];
+  if (Sfx::s_twoPlayers) {
+    v = Sfx::s_twoPlayerPans[i];
   }
   gSndWorld.emitterPan = v;
   if (x->m_putBack) {
     ResetBike(i, x);
   }
-  if (d <= 0x95FFF && !gSfxBikesMuted) {
+  if (d <= 0x95FFF && !Sfx::s_bikesMuted) {
     gSfxMotoSounds[i].Update(x);
   } else {
     gSfxMotoSounds[i].Stop();
@@ -977,12 +974,12 @@ void Sfx::SetVolume(int ch, int vol) {
   } else if (ch == 6) {
     CdDaSetVolume(v * 2);
   } else {
-    SndSetGroupVolume(gSfxVolumeGroups[ch], v * 2);
+    SndSetGroupVolume(s_volumeGroups[ch], v * 2);
   }
-  gSfxVolumes[ch] = v;
+  s_volumes[ch] = v;
 }
 
-short Sfx::GetVolume(int i) { return gSfxVolumes[i]; }
+short Sfx::GetVolume(int i) { return s_volumes[i]; }
 
 short Sfx::AddVolume(int a, int b) {
   SetVolume(a, GetVolume(a) + b);
