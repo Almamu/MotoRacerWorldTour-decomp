@@ -763,7 +763,7 @@ int NameList::Find(const char *name) {
 
 /* The constructor. */
 void Screen::Init() {
-  m_44 = 1;
+  m_drawn = 1;
   x = UNSET;
   y = UNSET;
   w = UNSET;
@@ -775,11 +775,11 @@ void Screen::Init() {
   m_centreX2 = 0;
   m_centreY2 = 0;
   m_depthPlaced = 0;
-  m_40 = 0;
+  m_depthKept = 0;
   m_placed = 0;
   m_used = 0;
   m_ot = 0;
-  m_94 = 0;
+  m_unused94 = 0;
   m_prev = 0;
   m_nbLeft = 0;
   m_nbRight = 0;

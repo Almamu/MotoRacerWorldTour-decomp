@@ -45,7 +45,7 @@ static inline void PutShort(short *d, int v) { *d = v; }
 /* Text i placed in box w: after texture k (or none, -1), by the flags'
  * alignment. */
 void RaceGap::Place(int i, int k, Screen *w, int flags) {
-  if (w->m_44 && w->m_used) {
+  if (w->m_drawn && w->m_used) {
     VrmTexture *tex = 0;
     int width, tw, th, fh, a;
     int m;

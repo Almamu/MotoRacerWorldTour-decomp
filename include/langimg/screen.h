@@ -25,7 +25,12 @@ struct Screen {
   int m_innerW, m_innerH;               // 0x30, its inner size
   int m_placed;                         // 0x38, its rectangle up to date
   int m_depthPlaced;                    // 0x3C, its depth up to date
-  int m_40, m_44; // m_44 set at each layout (ScreenList::SetLayout)
+  // only cleared: with m_depthPlaced it would keep the depth from being
+  // placed again (ScreenList's depth pass)
+  int m_depthKept;
+  // its OT chained into the frame's when it's used (ScreenList's chaining);
+  // set at each layout (ScreenList::SetLayout), never cleared
+  int m_drawn;
   int m_used;     // 0x48: the layout uses it (chosen, drawn into)
   int m_align;    // 0x4C: its texts' anchor (Font::ANCHOR_*, as HudText's
                   // m_align)
@@ -35,7 +40,7 @@ struct Screen {
   int m_posX, m_posY;                                   // 0x6C
   int m_gapLeft, m_gapRight, m_gapAbove, m_gapBelow; // 0x74, to the neighbours
   int m_marginLeft, m_marginRight, m_marginTop, m_marginBottom; // 0x84
-  int m_94;          // only written, never read
+  int m_unused94;    // only cleared, never read
   OtBuffer *m_ot;    // 0x98
   Camera *m_camera;  // 0x9C
   CameraLens m_lens; // 0xA0 (its m_focal, the focal length, is the GTE's
