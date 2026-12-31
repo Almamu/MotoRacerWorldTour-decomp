@@ -38,6 +38,13 @@ struct MotorParts {
 };
 // A setup: each part's choice in the parts' table (11 bytes, copied as a block)
 struct MotorSetup {
+  // m_tyres (CobjetMotoHumain::TyreWear: the soft ones grip best new and wear
+  // out, the hard ones grip once warm)
+  enum { TYRES_SOFT, TYRES_MEDIUM, TYRES_HARD };
+  // m_suspension: the springs' stiffness and damping raised by each
+  // (CobjetMotoHumain::SuspensionPitch)
+  enum { SUSPENSION_SOFT, SUSPENSION_MEDIUM, SUSPENSION_HARD };
+
   u8 m_gearbox[6]; // per gear
   u8 m_finalDrive;
   u8 m_wheel;
@@ -103,7 +110,9 @@ struct Motor {
     FLAG_LEAN_KICK = 0x1,
     FLAG_ANALOG_STEER = 0x2, // steered by the stick (CobjetMotoHumain::Steer)
     FLAG_RANDOM_DRIFT = 0x4, // drifts at random times (CobjetMotoHumain::Drift)
-    // 0x8: a switch of the turn's physics, its use unclear
+    // turns as the dirt bikes do: the side's speed turned with the yaw too
+    // (CobjetMotoHumain::VelocityStep), no grip limit (Turn)
+    FLAG_DIRT_TURN = 0x8,
     // the steering reverses at once on kind 1 too
     // (CobjetMotoHumain::SteerDigital)
     FLAG_QUICK_REVERSE = 0x10

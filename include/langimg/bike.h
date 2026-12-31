@@ -52,6 +52,13 @@ struct MotoState {
   int m_frontTravel, m_backTravel;         // the suspension's travel
 };
 
+// The highside's frames (CobjetMotoHumain::m_highsideFrame, Turn): the bike
+// turned to m_highsideDir over them, then thrown off
+#define BIKE_HIGHSIDE_FRAMES 11
+// The most turns of 2 pi each wrap of m_yaw and m_angles.vy to +-pi takes
+// (CobjetMotoHumain::PitchStep, UpdateObject), each way
+#define BIKE_ANGLE_WRAPS 100
+
 // CobjetMotoHumain (0x5D4 bytes), on motobase.h's MotoBase
 class CobjetMotoHumain : public MotoBase {
 public:
@@ -325,8 +332,8 @@ public:
   void Gravity();
   // The wheels placed about a state's position, half the wheelbase each way
   void PlaceWheels(MotoState *state);
-  // The rider's parts posed on the bike (its entry's channels 1, 21 to 24)
-  void PoseParts(struct RaceEntry *r, int draw);
+  // The rider's parts posed on the bike (its entry's RaceEntry::CHAN_*)
+  void PoseParts(struct RaceEntry *entry, int draw);
   // chunk_17: the object's fields from the frame's physics: its position,
   // speeds, gear and revs shown, its angles (wrapped to +-pi) and its model's
   // matrix
@@ -392,10 +399,10 @@ public:
   // m_steerHeading: the heading, turned by the steering on the dirt bikes
   // (CModuleMr3::RaceEntryStep)
   void SteerHeading();
-  void GroundAxes(Vector3 *a, Vector3 *c);
-  // *p brought towards 0 by |k|, scaled by the ground's side slope
+  void GroundAxes(Vector3 *forward, Vector3 *up);
+  // *value brought towards 0 by |drag|, scaled by the ground's side slope
   // (CobjetMotoHumain::VelocityStep, not the road bikes)
-  void SlopeDamp(int *p, int k);
+  void SlopeDamp(int *value, int drag);
   void VelocityStep();
   void AccelPitch();
   void SuspensionPitch();
@@ -406,18 +413,18 @@ public:
   void PitchStep();
   void LimitStep();
   void SurfaceGrip();
-  void SetHitVelocity(Vector3 *p, int f);
-  void SetFrameTime(short v);
+  void SetHitVelocity(Vector3 *velocity, int crash);
+  void SetFrameTime(short ms);
   void TurnReset();
   int Wobble();
-  void SteerAnalog(int x, int f);
-  void SteerDigital(int x, int f);
+  void SteerAnalog(int steer, int axis);
+  void SteerDigital(int steer, int axis);
   void Turn();
   int Drift();
   void TyreWear();
-  void PlaceAt(Vector3 *p, SVector *r);
+  void PlaceAt(Vector3 *pos, SVector *angles);
   int ShouldShiftUp();
-  void PlaceFrom(CobjetMotoHumain *s);
+  void PlaceFrom(CobjetMotoHumain *other);
   // The ground's normal (m_floorNormal) turned back by its heading, into v
   // (m and rr the caller's; rider.cpp's inline, defined there so bike.cpp,
   // the vtable's file, doesn't write it out)
