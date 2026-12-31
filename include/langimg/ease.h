@@ -29,8 +29,8 @@ struct Ease {
   int m_to;         // its end
 
   Ease(); // the value at 0
-  // The value, its target, at v; the default rate and lead
-  void Reset(int v);
+  // The value, its target, at value; the default rate and lead
+  void Reset(int value);
   // The value moved towards its target for dt ms; the new value
   int Step(int dt);
 };

@@ -12,24 +12,25 @@
 /* The constructor: the base's, the vtable, m_ready. */
 OtBuffer::OtBuffer() { m_ready = 1; }
 
-int OtBuffer::SetSize(int a, int n) {
-  int r = 0;
+int OtBuffer::SetSize(int len, int margin) {
+  int result = 0;
 
-  if (SizeOk(a, n)) {
-    u_long *m = (u_long *)malloc((a + n * 2) * 8);
+  if (SizeOk(len, margin)) {
+    // both frames' tables of len + 2 * margin entries
+    u_long *tables = (u_long *)malloc((len + margin * 2) * 2 * sizeof(u_long));
 
-    if (m) {
+    if (tables) {
       if (m_tables) {
         free(m_tables);
         m_tables = 0;
       }
-      OtBufferBase::SetSize(a, n);
-      m_tables = m;
-      r = 1;
+      OtBufferBase::SetSize(len, margin);
+      m_tables = tables;
+      result = 1;
     }
   }
   Clear();
-  return r;
+  return result;
 }
 
 /* The frame's ordering table cleared; whether a packet is left. gPacketNext
@@ -37,15 +38,15 @@ int OtBuffer::SetSize(int a, int n) {
  * register variable gives the original's $v1 for it; GCC takes $v0 otherwise
  * (docs/decomp.md, "What stays"). */
 int OtBuffer::Clear() {
-  register int r asm("$3");
+  register int packetNext asm("$3");
 
   if (!m_tables) {
     return 0;
   }
   ClearOTagR(m_tables + m_stride * gDrawBuffer, m_stride);
   OtBufferBase::ResetPackets();
-  r = (int)gPacketNext;
-  return r != 0;
+  packetNext = (int)gPacketNext;
+  return packetNext != 0;
 }
 
 // OtBuffer declares no destructor: GCC's own, after the file's functions,

@@ -22,8 +22,8 @@ struct CollEdge {
   short m_distance;
 
   // A vector on x and z from the angle (an index of rcossin_tbl; negative:
-  // none, the zero vector), with s bits of fraction (plane.cpp)
-  void Direction(Vector3 *v, int s) const;
+  // none, the zero vector), with fractionBits bits of fraction (plane.cpp)
+  void Direction(Vector3 *dir, int fractionBits) const;
 };
 
 // A face (0x38 bytes). Its edges and split are `distance << 16 | angle`

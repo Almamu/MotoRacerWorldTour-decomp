@@ -8,16 +8,18 @@
 /* A vector from an angle, and the planes (was render_world.cpp's, the end of
  * chunk_66). */
 
-/* A vector from an angle's sine and cosine, with s bits of fraction. */
-void CollEdge::Direction(Vector3 *v, int s) const {
-  int t = 0;
+/* A vector from an angle's sine and cosine, with fractionBits bits of
+ * fraction. */
+void CollEdge::Direction(Vector3 *dir, int fractionBits) const {
+  int sinCos = 0;
 
   if (m_angle >= 0) {
-    t = *(int *)rcossin_tbl[m_angle]; // the pair read as one word
+    sinCos = *(int *)rcossin_tbl[m_angle]; // the pair read as one word
+    // each half is 4.12; << 18 >> (30 - fractionBits) rescales it
   }
-  v->vx = ((t >> 16) << 18) >> (30 - s);
-  v->vy = 0;
-  v->vz = (t << 18) >> (30 - s);
+  dir->vx = ((sinCos >> 16) << 18) >> (30 - fractionBits);
+  dir->vy = 0;
+  dir->vz = (sinCos << 18) >> (30 - fractionBits);
 }
 
 Plane *Plane::Init() {
@@ -27,48 +29,48 @@ Plane *Plane::Init() {
   return this;
 }
 
-/* The plane through v with the normal n. */
-void Plane::Set(Vector3 *n, Vector3 *v) {
-  Vector3 *d = m_n;
-  int x = n->vx;
-  int y = n->vy;
-  int z = n->vz;
+/* The plane through point, with that normal. */
+void Plane::Set(Vector3 *normal, Vector3 *point) {
+  Vector3 *dest = m_n;
+  int x = normal->vx;
+  int y = normal->vy;
+  int z = normal->vz;
 
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-  SetPoint(v);
+  dest->vx = x;
+  dest->vy = y;
+  dest->vz = z;
+  SetPoint(point);
 }
 
 /* The plane's distance set from a point on it. */
-void Plane::SetPoint(Vector3 *v) {
-  int x = MULSHIFT(m_n->vx, v->vx, 26);
-  int y = MULSHIFT(m_n->vy, v->vy, 26);
-  int z = MULSHIFT(m_n->vz, v->vz, 26);
+void Plane::SetPoint(Vector3 *point) {
+  int x = MULSHIFT(m_n->vx, point->vx, 26);
+  int y = MULSHIFT(m_n->vy, point->vy, 26);
+  int z = MULSHIFT(m_n->vz, point->vz, 26);
 
   m_d = -(x + y + z);
   m_flip = 0;
 }
 
 /* A point's distance from a plane, on x and z only. */
-int Plane::DistXZ(Vector3 *v) {
-  int d;
+int Plane::DistXZ(Vector3 *point) {
+  int dist;
 
   if (m_flip) {
-    d = MULSHIFT(v->vx, -m_n->vx, 26);
-    d += MULSHIFT(v->vz, -m_n->vz, 26);
+    dist = MULSHIFT(point->vx, -m_n->vx, 26);
+    dist += MULSHIFT(point->vz, -m_n->vz, 26);
   } else {
-    d = MULSHIFT(v->vx, m_n->vx, 26);
-    d += MULSHIFT(v->vz, m_n->vz, 26);
+    dist = MULSHIFT(point->vx, m_n->vx, 26);
+    dist += MULSHIFT(point->vz, m_n->vz, 26);
   }
-  return d + m_d;
+  return dist + m_d;
 }
 
 /* A point's distance from a plane. */
-int Plane::Dist(Vector3 *v) {
-  int vx = v->vx;
-  int vy = v->vy;
-  int vz = v->vz;
+int Plane::Dist(Vector3 *point) {
+  int vx = point->vx;
+  int vy = point->vy;
+  int vz = point->vz;
   int x = m_n->vx;
   int y = m_n->vy;
   int z = m_n->vz;
