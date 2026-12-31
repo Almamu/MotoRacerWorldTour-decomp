@@ -9,6 +9,7 @@
 #include "langimg/shadow.h"
 #include "langimg/svector.h"
 #include "langimg/timer.h"
+#include "langimg/units.h"
 #include "langimg/vector.h"
 #include <libgte.h>
 
@@ -116,8 +117,17 @@ struct RaceEntry {
     TRICK_PLAYING,    // its trick's track playing
     TRICK_HALF_POINTS // half its points given (landed early)
   };
-  // The rider's tracks from this one on are the tricks (gTrickMessages)
-  enum { FIRST_TRICK_TRACK = 26 };
+  // The rider's tracks the race starts (m_startTrack), by what the race does
+  // with them (what each shows isn't known); from FIRST_TRICK_TRACK on they
+  // are the tricks (gTrickMessages)
+  enum {
+    TRACK_BEATEN_FAR = 23, // a player's entry arrived fifth (never: the test
+                           // for third or worse comes first)
+    TRACK_BEATEN,          // a player's entry arrived third or worse
+    TRACK_WAITING, // a player's entry still on the grid 4 s before the start
+                   // (CModuleMr3::StartIdle)
+    FIRST_TRICK_TRACK
+  };
   // Its kind (m_bits.m_kind; a Seat's m_kind too)
   enum {
     KIND_NONE,
@@ -525,6 +535,13 @@ struct Race {
     RANK_ENTRY_MASK = 0xF,
     RANK_POINTS_SHIFT = 8
   };
+  // A time's highest, 59'59"999 (the times added to stop there: raceclock.cpp)
+  enum { TIME_MAX = SECONDS(60 * 60) - 1 };
+  // m_endStatus (the race module's "EndOfRaceStatus" variable)
+  enum {
+    END_STATUS_ARRIVED = 1, // not all the players' entries are out
+    END_STATUS_OUT          // the players' entries all out (MODE_ELIMINATED)
+  };
   // The discipline in the game's numbering (m_trackKind; Race::KindOfType maps
   // RaceSettings' to it); speed and dragster pick the cameras' tables
   enum {
@@ -607,8 +624,7 @@ struct Race {
   int m_endClock;    // m_clock at the race's end (CModuleMr3::RaceOver)
   int m_kind;        // the race's state (STATE_*)
   int m_replayFlags; // the replay's flags (chunk_38)
-  int m_endStatus;   // 2 when the players' entries are all out (mode 4), else 1
-                     // (the race module's "EndOfRaceStatus" variable)
+  int m_endStatus;   // END_STATUS_* (the race module's "EndOfRaceStatus")
   // by player: when its entry's top speed last rose (gTimer.m_now), -1 none;
   // and when the HUD showed it (500 ms later), -1 not yet (chunk_32)
   int m_topSpeedTime[MAX_PLAYERS];
