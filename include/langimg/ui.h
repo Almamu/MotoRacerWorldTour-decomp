@@ -8,7 +8,8 @@
 
 // A 2D item: a flat or gouraud quad, or a sprite
 struct UiItem {
-  int kind; // 0 flat quad, 1 gouraud quad, 2 sprite
+  enum { KIND_FLAT_QUAD = 0, KIND_GOURAUD_QUAD = 1, KIND_SPRITE = 2 };
+  int kind; // KIND_*
   short x;
   short y;
   int color;  // 0x08: and the first corner's
@@ -34,8 +35,8 @@ struct UiList {
   int h;
   int count;
 
-  // Drawn at (x, y), aligned by align (0x10 centred, 0x20 right; 0x100
-  // middle, 0x200 bottom), at the ordering table's entry 1
+  // Drawn at (x, y), aligned by align (VrmTexture::ALIGN_*), at the ordering
+  // table's entry 1
   void Draw(int x, int y, int align);
   // Its sprites' textures resolved once (their blocks become addresses)
   void Resolve();
@@ -75,8 +76,5 @@ struct UiList {
 // friends: as an inline function its arguments are computed in another order
 // (SpriteDrawScaled, Dashboard::DrawSprite, TrackMap::Draw)
 #define XY(x, y) (((x) & 0xFFFF) | ((y) << 16))
-
-// The texture slots' textures (Vrm::s_table's ids; uilist.cpp)
-extern int gFaceTextures[14];
 
 #endif

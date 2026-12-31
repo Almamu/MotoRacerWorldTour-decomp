@@ -51,94 +51,100 @@ void UiList::Draw(int x, int y, int align) {
     break;
   }
   for (i = 0; i < count; i++) {
-    UiItem *it = items[i];
+    UiItem *item = items[i];
 
-    switch (it->kind) {
-    case 0: {
-      u_long *p = (u_long *)gPacketNext;
-      int x0 = it->x + x;
-      int y0 = it->y + y;
-      int x1 = x0 + it->size.w;
-      int y1 = y0 + it->size.h;
-      int abe = (it->semi != 0) << 1;
+    switch (item->kind) {
+    case UiItem::KIND_FLAT_QUAD: {
+      u_long *packet = (u_long *)gPacketNext;
+      int left = item->x + x;
+      int top = item->y + y;
+      int right = left + item->size.w;
+      int bottom = top + item->size.h;
+      int semiTrans = (item->semi != 0) << 1; // GPU_SEMI_TRANS or 0
 
-      p[0] = 0x05000000;
-      p[1] = ((abe | 0x28) << 24) | it->color;
-      p[2] = XY(x0, y0);
-      p[3] = XY(x1, y0);
-      p[4] = XY(x0, y1);
-      p[5] = XY(x1, y1);
+      packet[0] = 5 << GPU_TAG_LEN_SHIFT;
+      packet[1] = ((semiTrans | GPU_POLY_F4) << GPU_CODE_SHIFT) | item->color;
+      packet[2] = XY(left, top);
+      packet[3] = XY(right, top);
+      packet[4] = XY(left, bottom);
+      packet[5] = XY(right, bottom);
       ADD_PRIM(gOt + 1, gPacketNext);
-      gPacketNext += 0x18;
-      if (abe) {
-        p = (u_long *)gPacketNext;
-        p[0] = 0x01000000;
-        p[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER) |
-               (((it->semi - 1) & 3) << 5);
+      gPacketNext += sizeof(POLY_F4);
+      if (semiTrans) {
+        packet = (u_long *)gPacketNext;
+        packet[0] = 1 << GPU_TAG_LEN_SHIFT;
+        packet[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER) |
+                    (((item->semi - 1) & (GPU_DRAW_RATE >> GPU_DRAW_RATE_SHIFT))
+                     << GPU_DRAW_RATE_SHIFT);
         ADD_PRIM(gOt + 1, gPacketNext);
-        gPacketNext += 8;
+        gPacketNext += sizeof(DR_TPAGE);
       }
       break;
     }
-    case 1: {
-      u_long *p = (u_long *)gPacketNext;
-      int x0 = it->x + x;
-      int y0 = it->y + y;
-      int x1 = x0 + it->size.w;
-      int y1 = y0 + it->size.h;
-      int abe = (it->semi != 0) << 1;
+    case UiItem::KIND_GOURAUD_QUAD: {
+      u_long *packet = (u_long *)gPacketNext;
+      int left = item->x + x;
+      int top = item->y + y;
+      int right = left + item->size.w;
+      int bottom = top + item->size.h;
+      int semiTrans = (item->semi != 0) << 1; // GPU_SEMI_TRANS or 0
 
-      p[0] = 0x08000000;
-      p[1] = ((abe | 0x38) << 24) | it->color;
-      p[3] = it->color1;
-      p[5] = it->color2;
-      p[7] = it->color3;
-      p[2] = XY(x0, y0);
-      p[4] = XY(x1, y0);
-      p[6] = XY(x0, y1);
-      p[8] = XY(x1, y1);
+      packet[0] = 8 << GPU_TAG_LEN_SHIFT;
+      packet[1] = ((semiTrans | GPU_POLY_G4) << GPU_CODE_SHIFT) | item->color;
+      packet[3] = item->color1;
+      packet[5] = item->color2;
+      packet[7] = item->color3;
+      packet[2] = XY(left, top);
+      packet[4] = XY(right, top);
+      packet[6] = XY(left, bottom);
+      packet[8] = XY(right, bottom);
       ADD_PRIM(gOt + 1, gPacketNext);
-      gPacketNext += 0x24;
-      if (abe) {
-        p = (u_long *)gPacketNext;
-        p[0] = 0x01000000;
-        p[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER) |
-               (((it->semi - 1) & 3) << 5);
+      gPacketNext += sizeof(POLY_G4);
+      if (semiTrans) {
+        packet = (u_long *)gPacketNext;
+        packet[0] = 1 << GPU_TAG_LEN_SHIFT;
+        packet[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER) |
+                    (((item->semi - 1) & (GPU_DRAW_RATE >> GPU_DRAW_RATE_SHIFT))
+                     << GPU_DRAW_RATE_SHIFT);
         ADD_PRIM(gOt + 1, gPacketNext);
-        gPacketNext += 8;
+        gPacketNext += sizeof(DR_TPAGE);
       }
       break;
     }
-    case 2: {
-      u_long *p = (u_long *)gPacketNext;
-      int abe = (it->semi != 0) << 1;
-      int color = it->color & 0xFFFFFF;
-      VrmTexture *t = it->tex;
-      int x0 = it->x + x;
-      int y0 = it->y + y;
-      int w = t->m_u1 - t->m_u0 + 1;
-      int h = t->m_v2 - t->m_v0 + 1;
+    case UiItem::KIND_SPRITE: {
+      u_long *packet = (u_long *)gPacketNext;
+      int semiTrans = (item->semi != 0) << 1; // GPU_SEMI_TRANS or 0
+      int color = item->color & 0xFFFFFF;     // its code byte dropped
+      VrmTexture *texture = item->tex;
+      int left = item->x + x;
+      int top = item->y + y;
+      int width = texture->m_u1 - texture->m_u0 + 1;
+      int height = texture->m_v2 - texture->m_v0 + 1;
 
-      p[0] = 0x04000000;
-      p[1] = color | (abe ? 0x66000000 : 0x64000000);
-      p[3] = *(u16 *)t | (t->m_clut << 16);
-      p[4] = XY(w, h);
-      p[2] = XY(x0, y0);
+      packet[0] = 4 << GPU_TAG_LEN_SHIFT;
+      packet[1] =
+          color | (semiTrans ? ((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT)
+                             : (GPU_SPRT << GPU_CODE_SHIFT));
+      packet[3] = *(u16 *)texture | (texture->m_clut << 16);
+      packet[4] = XY(width, height);
+      packet[2] = XY(left, top);
       ADD_PRIM(gOt + OtBuffer::ClampEntry(1), gPacketNext);
-      gPacketNext += 0x14;
-      t->m_tpage &= ~0x60;
-      if (abe) {
-        t->m_tpage |= ((it->semi - 1) & 3) << 5;
+      gPacketNext += sizeof(SPRT);
+      texture->m_tpage &= ~GPU_DRAW_RATE;
+      if (semiTrans) {
+        texture->m_tpage |=
+            ((item->semi - 1) & (GPU_DRAW_RATE >> GPU_DRAW_RATE_SHIFT))
+            << GPU_DRAW_RATE_SHIFT;
       }
       {
-        u_long *q = (u_long *)gPacketNext;
+        u_long *modePacket = (u_long *)gPacketNext;
 
-        q[0] = 0x01000000;
-        q[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER) |
-               (t->m_tpage & 0x1FF);
+        modePacket[0] = 1 << GPU_TAG_LEN_SHIFT;
+        modePacket[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER) |
+                        (texture->m_tpage & GPU_TPAGE_MASK);
       }
       ADD_PRIM(gOt + OtBuffer::ClampEntry(1), gPacketNext);
-      gPacketNext += 8;
+      gPacketNext += sizeof(DR_TPAGE);
       break;
     }
     }
@@ -150,7 +156,8 @@ void UiList::Draw(int x, int y, int align) {
  * BackdropFace::SetTexturePage costs its address as one instruction, which
  * gives the original's registers (at -G8 v goes to $a0, the table's lui
  * first). */
-int gFaceTextures[14] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13};
+int gFaceTextures[BACKDROP_TEXTURE_SLOTS] = {0, 1, 2, 3,  4,  5,  6,
+                                             7, 8, 9, 10, 11, 12, 13};
 CobjetList *gFarScaledObjects = 0; // cobjet.h
 // The textures, by id (the start of the game's settings; read with as many
 // types as files read it, so not in a header yet)
@@ -161,18 +168,19 @@ void UiList::Resolve() {
   int i;
 
   for (i = 0; i < count; i++) {
-    int two = 2;
-    int magic = 0x534B4C42;
-    int one = 1;
-    UiItem *r = items[i];
+    // The constants in registers of their own, as the original
+    int spriteKind = UiItem::KIND_SPRITE;
+    int blocksTag = VRM_TAG_BLKS;
+    int resolved = 1;
+    UiItem *item = items[i];
 
-    if (r->kind == two && !r->done) {
-      VrmChunk *b = Vrm::FindChunk(r->id);
+    if (item->kind == spriteKind && !item->done) {
+      VrmChunk *chunk = Vrm::FindChunk(item->id);
 
-      if (b && b->m_tag == magic) {
-        r->id = (int)(gVrmData + b->m_offset);
+      if (chunk && chunk->m_tag == blocksTag) {
+        item->id = (int)(gVrmData + chunk->m_offset);
       }
-      items[i]->done = one;
+      items[i]->done = resolved;
     }
   }
 }
@@ -181,25 +189,27 @@ void UiList::Resolve() {
  * the frame not drawn to (0x40), or the slot's texture's, with the face's
  * blend mode (its flags' bits 5-6). */
 void BackdropFace::SetTexturePage() {
-  u16 v = m_tpage;
+  u16 slot = m_tpage;
   int flags = m_flags;
 
-  if (v == 0xFFFF) {
+  if (slot == TPAGE_NONE) {
     return;
   }
-  if (v == 0x40) {
-    int t = (s8)(gDrawBuffer ^ 1) << 8;
+  if (slot == TPAGE_OTHER_FRAME) {
+    int frameX = (s8)(gDrawBuffer ^ 1) << 8; // that frame's x in VRAM
 
-    m_tpage = ((t & 0x100) >> 4) | 0x102 | ((t & 0x200) << 2);
-  } else if (v < 14) {
+    // getTPage(2, 0, frameX, 0): 16-bit colour, its page's x from frameX
+    m_tpage = ((frameX & 0x100) >> 4) | 0x102 | ((frameX & 0x200) << 2);
+  } else if (slot < BACKDROP_TEXTURE_SLOTS) {
     // The table first, so its lui fills the test's delay slot
     // (docs/matching/issue-3-langimg-chunk02.md)
-    VrmTexture **tab = (VrmTexture **)Vrm::s_table;
-    int i = gFaceTextures[v];
-    VrmTexture *e = tab[i];
+    VrmTexture **textures = (VrmTexture **)Vrm::s_table;
+    int i = gFaceTextures[slot];
+    VrmTexture *texture = textures[i];
 
-    if (e) {
-      m_tpage = e->m_tpage + (flags & 0x60);
+    if (texture) {
+      // The face's rate in the draw mode's place
+      m_tpage = texture->m_tpage + (flags & GPU_DRAW_RATE);
     }
   }
 }
