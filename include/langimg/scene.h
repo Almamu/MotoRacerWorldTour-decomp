@@ -470,25 +470,28 @@ struct Scene {
     }
     return v;
   }
-};
 
-// chunk_22: the script's functions, the keys' handlers, the buttons drawn
-int SceneDisp(Scene *s);
-int ScriptPageDLInt(void *ctx, int *sp, int n);
-int ScriptIf(void *ctx, int *sp, int n);
-int ScriptChangePage(void *ctx, int *sp, int n);
-int ScriptCondChangePage(void *ctx, int *sp, int n);
-int ScriptGoBackPage(void *ctx, int *sp, int n);
-int ScriptEndMenu(void *ctx, int *sp, int n);
-int ScriptPlaySnd(void *ctx, int *sp, int n);
-int ScriptCondPlaySnd(void *ctx, int *sp, int n);
-void SceneKeyClear(Ev *ev, CModule *module, ScenePlayer *p);
-void SceneKeyPress(Ev *ev, CModule *module, ScenePlayer *p);
-void SceneKeyBack(Ev *ev, CModule *module, ScenePlayer *p);
-void SceneKeyLeft(Ev *ev, CModule *module, ScenePlayer *p);
-void SceneKeyRight(Ev *ev, CModule *module, ScenePlayer *p);
-void SceneKeyUp(Ev *ev, CModule *module, ScenePlayer *p);
-void SceneKeyDown(Ev *ev, CModule *module, ScenePlayer *p);
+  // A page's display hook (CModuleMenu gives it to the menus' pages without
+  // one of their own)
+  static int Disp(Scene *s);
+  // The script's functions (ScriptFn, set by BindScript; ctx is the scene)
+  static int ScriptPageDLInt(void *ctx, int *sp, int n);
+  static int ScriptIf(void *ctx, int *sp, int n);
+  static int ScriptChangePage(void *ctx, int *sp, int n);
+  static int ScriptCondChangePage(void *ctx, int *sp, int n);
+  static int ScriptGoBackPage(void *ctx, int *sp, int n);
+  static int ScriptEndMenu(void *ctx, int *sp, int n);
+  static int ScriptPlaySnd(void *ctx, int *sp, int n);
+  static int ScriptCondPlaySnd(void *ctx, int *sp, int n);
+  // The keys' handlers (SceneKeyFn, set by KeysInit)
+  static void KeyClear(Ev *ev, CModule *module, ScenePlayer *p);
+  static void KeyPress(Ev *ev, CModule *module, ScenePlayer *p);
+  static void KeyBack(Ev *ev, CModule *module, ScenePlayer *p);
+  static void KeyLeft(Ev *ev, CModule *module, ScenePlayer *p);
+  static void KeyRight(Ev *ev, CModule *module, ScenePlayer *p);
+  static void KeyUp(Ev *ev, CModule *module, ScenePlayer *p);
+  static void KeyDown(Ev *ev, CModule *module, ScenePlayer *p);
+};
 
 // The script's names of its functions EndMenu and GoBack (chunk_18)
 extern char gEndMenuName[], gGoBackName[];

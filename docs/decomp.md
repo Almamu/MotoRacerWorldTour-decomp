@@ -976,7 +976,7 @@ header (the older chunks still have many, each with its comment):
 | chunk_30 | `CollFaceHeight30` | collision.h's `CollFace::Height` on a face read as a `char *` |
 | raceslots.cpp | `CobjetCameraMotionInit_28`, `CobjetLightMotionInit_28` | cobjet.h's constructors declared untyped (`void *`) |
 | chunk_20, chunk_19 | `ScenePage::Bits` (scene.h; not an alias) | `ScenePage`'s word at 0x2C read and shifted, not its bit-fields: a test of `m_flat` compiles to a mask |
-| scene.cpp | `gSceneKeyTakenUnsized` | `gSceneKeyTaken` (8 bytes, small) unsized for `SceneKeyClear`, which builds its address with `lui`; declared unsized for the whole file, the other functions' stores to it lose `$gp` |
+| scene.cpp | `gSceneKeyTakenUnsized` | `gSceneKeyTaken` (8 bytes, small) unsized for `Scene::KeyClear`, which builds its address with `lui`; declared unsized for the whole file, the other functions' stores to it lose `$gp` |
 | chunk_74 | `gDisplayArr` | `gDisplay` read as an array, as chunk_52 reads it: `ClockUpdate` and `DxrRun` don't match with the pointer |
 | `timer.h` | `gTimerSmall` | `gTimer` declared small (an `int`), so its address is one `la` (chunks 25, 33) |
 | `display.h` | `DISPLAY_VT` | a display's vtable pointer, for the one virtual call still written by hand (cardpages.cpp's `CardTask::DrawGaugeAt`, its function pinned to `$v0`). `gDisplay->SelectScreen(0)` (through a local, a `DisplayBase *`, an argument variable, its result tested, a pointer to member) keeps the display in `$v0` and puts the `this` adjustment before the function's load: 11 instructions off |
@@ -1482,12 +1482,12 @@ padding-inserting mutations off):
 | Particles::DrawStreaks, DrawLines, SkidMarks::DrawSeen | `lens = cam->m_lens` | 24 each ($v0/$v1) | the lens first, its fields in locals, an inline (getter or ZSF setter), the split GTE macros in do-whiles; #1617 (DrawStreaks): the Z scales as `h * 3`/`h * 4` or `(h << 1) + h`, the far plane in a local, `k` in the block, the ZSF as an inline taking the lens or the camera, no lens variable: 12 each, the same code. The five copies of this lens code, with Particles::Draw's and Model::DrawSprite's, look like one inline of the original's, but no form of one moves the lens to `$v0` |
 | Particles::DrawStreaks, DrawLines | the first point's shifts | 42 each | the shifts in the initializers (each or all), interleaved; #1617: `XY(ax, ay)` in `xy` first (30), the first point in a block of its own (28), its MTC2s before the second point's shifts (17) |
 | Scene::DrawButtons | the mode packet's `p += 2` | 38 | `gPacketNext = p + 2` (three forms), one pointer for both packets, the add through the global, an inline; #1617: the do-while (0) around any other stretch of the eight statements (15-35: a macro over the whole mode packet doesn't match), `*p++` stores (18), `p += 6` first (19), the first link through `q` (24-37), `p++` twice, `gPacketNext += 8` (19). The same code is HudFeed::Draw's and RaceGap::Draw's, whose shared shape is being tried there |
-| SceneKeyClear | (empty) before the store | 4 (lui first) | no temporary, `i--`, a pointer to the table or the entry, u32, permuter; #1617: `p->m_bit - 1` in its own temporary, a copy of `p`, the zero in a variable (2 each), pointer forms (7-8). The plain C matches built without both scheduling passes (`-fno-schedule-insns -fno-schedule-insns2`): sched2 moves the `lui` above the load. The scene's other functions need sched2 |
+| Scene::KeyClear | (empty) before the store | 4 (lui first) | no temporary, `i--`, a pointer to the table or the entry, u32, permuter; #1617: `p->m_bit - 1` in its own temporary, a copy of `p`, the zero in a variable (2 each), pointer forms (7-8). The plain C matches built without both scheduling passes (`-fno-schedule-insns -fno-schedule-insns2`): sched2 moves the `lui` above the load. The scene's other functions need sched2 |
 
 The permuter in #1617 (fake-structure passes off, `-j1` on a loaded machine;
 best score, base the function without its construct): Model::DrawSprite
 117 min (and #1561's 50), 105 to 40; Model::EnvMapUVs 117 min (and 50), 105
-to 55; SceneKeyClear 117 min (and 19), 70 to 10, by putting the store in a
+to 55; Scene::KeyClear 117 min (and 19), 70 to 10, by putting the store in a
 dead `if`, which doesn't count; Scene::DrawButtons 101 min, 360, nothing
 better; Particles::DrawStreaks, DrawLines and SkidMarks::DrawSeen 34 min
 each (130, 130, 140), nothing better. Every candidate below the base was a
