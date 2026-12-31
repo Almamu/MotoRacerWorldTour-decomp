@@ -6,6 +6,7 @@
 #include <libcard.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/file.h>
 
 extern char gCardSlotFileFormat[];
 extern const char gCardPathFormat[]; // "%s%s%s", in .rodata (a literal this
@@ -65,7 +66,7 @@ int Card::FileSave(int n, char *name, char *title, u8 *hdr, int size,
       int fd;
 
       printf(gCardSaveLogFormat, path, (s8)h->m_blocks);
-      fd = open(path, ((s8)h->m_blocks << 16) | 0x200);
+      fd = open(path, ((s8)h->m_blocks << 16) | O_CREAT);
       if (fd == -1) {
         return CardSlot::RESULT_NOT_CREATED;
       }
@@ -94,7 +95,7 @@ int Card::FileReadAll(char *name, int *buf, int size, int flags) {
   switch (flags & 0xF) {
   case 0:
     fd = s_allFd;
-    if ((*fd = open(name, 0xC001)) >= 0) {
+    if ((*fd = open(name, O_RDONLY | O_NOBUF | O_NOWAIT)) >= 0) {
       s_allSize[0] = (size + 0x7F) / 0x80 * 0x80;
       s_allBuf[0] = (u8 *)buf;
       s_allEvents[0] = s_allSize[0] / 0x80;
@@ -165,11 +166,11 @@ int Card::FileErase(int n, char *name) {
       if (p != q) {
         *p = *q;
       }
-      if (strcmp(p->m_name, path)) {
+      if (strcmp(p->m_entry.name, path)) {
         q++;
       } else {
         s_slots[n].m_count--;
-        s_slots[n].m_free += (p->m_size + 0x1FFF) / 0x2000 << 13;
+        s_slots[n].m_free += (p->m_entry.size + 0x1FFF) / 0x2000 << 13;
         r = 1;
       }
     }
@@ -186,10 +187,6 @@ extern const char gUnreadCardFileFormat[] __attribute__((section(".rodata"))) =
 // A card's root, the next functions' format
 char gCardRootFormat[] __attribute__((section(".rodata"))) = "bu%02x:";
 
-extern "C" {
-CardFile *firstfile(char *name, CardFile *d);
-CardFile *nextfile(CardFile *d);
-}
 extern const char
     gCardDirPatternFormat[]; // "%s*", in .rodata (defined after its use)
 extern const char gCardDirPathFormat[]; // "%s%s"
@@ -229,31 +226,32 @@ int Card::DirRead(int n, int *out, int mode) {
     sprintf(s_slots[n].m_path, gCardRootFormat, s_ports[n]);
     strcpy(s_dirPath, s_slots[n].m_path);
     sprintf(buf, gCardDirPatternFormat, s_slots[n].m_path);
-    if (firstfile(buf, d) == d) {
+    if (firstfile(buf, &d->m_entry) == &d->m_entry) {
       do {
-        s_slots[n].m_free -= (d->m_size + 0x1FFF) / 0x2000 << 13;
+        s_slots[n].m_free -= (d->m_entry.size + 0x1FFF) / 0x2000 << 13;
         if (s_gameOnly[0]) {
-          if (!strncmp(d->m_name, s_prefix[0], strlen(s_prefix[0]))) {
+          if (!strncmp(d->m_entry.name, s_prefix[0], strlen(s_prefix[0]))) {
             d->m_title.m_c[0] = 0;
             d++;
             s_slots[n].m_gameCount++;
           }
         } else {
-          if (!strncmp(d->m_name, s_prefix[0], strlen(s_prefix[0]))) {
+          if (!strncmp(d->m_entry.name, s_prefix[0], strlen(s_prefix[0]))) {
             s_slots[n].m_gameCount++;
           }
           d->m_title.m_c[0] = 0;
           d++;
         }
         s_slots[n].m_count++;
-      } while (nextfile(d) == d && s_slots[n].m_count != 16);
+      } while (nextfile(&d->m_entry) == &d->m_entry &&
+               s_slots[n].m_count != 16);
     }
     s_dirIndex[0] = 0;
     if (s_gameOnly[0]) {
       if (s_slots[n].m_gameCount) {
         if (!mode) {
           sprintf(buf, gCardDirPathFormat, s_dirPath,
-                  s_slots[n].m_dir[s_dirIndex[0]].m_name);
+                  s_slots[n].m_dir[s_dirIndex[0]].m_entry.name);
           s_dirCount[0] = s_slots[n].m_gameCount;
           r = FileReadAll(buf, (int *)s_slots[n].m_dir[s_dirIndex[0]].m_header,
                           0x200, 0);
@@ -267,7 +265,7 @@ int Card::DirRead(int n, int *out, int mode) {
       if (s_slots[n].m_count) {
         if (!mode) {
           sprintf(buf, gCardDirPathFormat, s_dirPath,
-                  s_slots[n].m_dir[s_dirIndex[0]].m_name);
+                  s_slots[n].m_dir[s_dirIndex[0]].m_entry.name);
           s_dirCount[0] = s_slots[n].m_count;
           r = FileReadAll(buf, (int *)s_slots[n].m_dir[s_dirIndex[0]].m_header,
                           0x200, 0);
@@ -296,7 +294,7 @@ int Card::DirRead(int n, int *out, int mode) {
         s_dirIndex[0]++;
         if (s_dirIndex[0] != s_slots[n].m_gameCount) {
           sprintf(buf, gCardDirPathFormat, s_dirPath,
-                  s_slots[n].m_dir[s_dirIndex[0]].m_name);
+                  s_slots[n].m_dir[s_dirIndex[0]].m_entry.name);
           r = FileReadAll(buf, (int *)s_slots[n].m_dir[s_dirIndex[0]].m_header,
                           0x200, 0x10);
         } else {
@@ -316,7 +314,7 @@ int Card::DirRead(int n, int *out, int mode) {
         s_dirIndex[0]++;
         if (s_dirIndex[0] != s_slots[n].m_count) {
           sprintf(buf, gCardDirPathFormat, s_dirPath,
-                  s_slots[n].m_dir[s_dirIndex[0]].m_name);
+                  s_slots[n].m_dir[s_dirIndex[0]].m_entry.name);
           r = FileReadAll(buf, (int *)s_slots[n].m_dir[s_dirIndex[0]].m_header,
                           0x200, 0x10);
         } else {

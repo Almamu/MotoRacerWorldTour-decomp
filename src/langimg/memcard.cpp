@@ -9,6 +9,7 @@
 #include <libapi.h>
 #include <libcard.h>
 #include <stdio.h>
+#include <sys/file.h>
 
 /* The memory cards, from Card::SwOnIoe on: chunk_72 is cut on both sides of
  * Card::CharToSjis (chunk_72b, docs/matching/issue-73-langimg-chunk72.md). */
@@ -89,14 +90,14 @@ void Card::EventsClear(void) {
 /* The card's events opened (their handlers above), then enabled. */
 void Card::EventsOpen(void) {
   EnterCriticalSection();
-  s_swEvIoe[0] = OpenEvent(0xF4000001, 4, 0x1000, SwOnIoe);
-  s_swEvError[0] = OpenEvent(0xF4000001, 0x8000, 0x1000, SwOnError);
-  s_swEvTimeout[0] = OpenEvent(0xF4000001, 0x100, 0x1000, SwOnTimeout);
-  s_swEvNewCard[0] = OpenEvent(0xF4000001, 0x2000, 0x1000, SwOnNewCard);
-  s_hwEvIoe[0] = OpenEvent(0xF0000011, 4, 0x1000, HwOnIoe);
-  s_hwEvError[0] = OpenEvent(0xF0000011, 0x8000, 0x1000, HwOnError);
-  s_hwEvTimeout[0] = OpenEvent(0xF0000011, 0x100, 0x1000, HwOnTimeout);
-  s_hwEvNewCard[0] = OpenEvent(0xF0000011, 0x2000, 0x1000, HwOnNewCard);
+  s_swEvIoe[0] = OpenEvent(SwCARD, EvSpIOE, EvMdINTR, SwOnIoe);
+  s_swEvError[0] = OpenEvent(SwCARD, EvSpERROR, EvMdINTR, SwOnError);
+  s_swEvTimeout[0] = OpenEvent(SwCARD, EvSpTIMOUT, EvMdINTR, SwOnTimeout);
+  s_swEvNewCard[0] = OpenEvent(SwCARD, EvSpNEW, EvMdINTR, SwOnNewCard);
+  s_hwEvIoe[0] = OpenEvent(HwCARD, EvSpIOE, EvMdINTR, HwOnIoe);
+  s_hwEvError[0] = OpenEvent(HwCARD, EvSpERROR, EvMdINTR, HwOnError);
+  s_hwEvTimeout[0] = OpenEvent(HwCARD, EvSpTIMOUT, EvMdINTR, HwOnTimeout);
+  s_hwEvNewCard[0] = OpenEvent(HwCARD, EvSpNEW, EvMdINTR, HwOnNewCard);
   ExitCriticalSection();
   EnableEvent(s_swEvIoe[0]);
   EnableEvent(s_swEvError[0]);
@@ -173,7 +174,7 @@ int Card::FileRead(int n, char *name, int *buf, int size, int flags) {
     SwReset();
     HwReset();
     fd = s_readFd;
-    if ((*fd = open(path, 0xC001)) >= 0) {
+    if ((*fd = open(path, O_RDONLY | O_NOBUF | O_NOWAIT)) >= 0) {
       int s = (size + 0x7FF) / 0x800;
 
       s_readLeft[0] = s;
@@ -256,7 +257,7 @@ int Card::FileWrite(int n, char *path, u8 *hdr, int size, int flags) {
     SwReset();
     HwReset();
     fd = s_writeFd;
-    if ((*fd = open(path, 0xC003)) >= 0) {
+    if ((*fd = open(path, O_RDWR | O_NOBUF | O_NOWAIT)) >= 0) {
       s_writeSrc[0] = hdr;
       s_writePos[0] = 0;
       s_writeLeft[0] = (size + 0x7F8) / 0x7FC;

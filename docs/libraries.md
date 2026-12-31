@@ -728,10 +728,10 @@ copy a constant from a register that already holds it: 2.91.66 never did,
 How they matched: [docs/matching/issue-97-psyq-input.md](matching/issue-97-psyq-input.md).
 
 `lib/psyq/include/` declares what the executables' own code calls, in one
-header per library as the SDK has them (`libapi.h`, `libcard.h`, `libetc.h`, `libgpu.h`,
+header per library as the SDK has them (`libapi.h` with `kernel.h`, `libcard.h`, `libetc.h`, `libgpu.h`,
 `libgte.h` and `inline_c.h`, `libcd.h`, `libsnd.h`, `libspu.h`, `libpress.h`,
 and the libc's `stdio.h`, `stdlib.h`, `string.h`, `memory.h`, `stddef.h`,
-`stdarg.h`, `sys/types.h`), written from their use and Sony's documented
+`stdarg.h`, `sys/types.h`, `sys/file.h`), written from their use and Sony's documented
 interfaces: the SDK's own headers aren't part of the repository. Each wraps
 its functions in `extern "C"`, as Sony's do. A library's modules adapted from
 psy-q-decomp keep their own headers next to them (`lib/psyq/src/libcd/libcd.h`,
