@@ -146,7 +146,7 @@ void CModuleMr3::SetCameraView(int i, int requested) {
   camera->m_viewKind = view;
   switch (view) {
   case Camera::VIEW_COCKPIT:
-    camera->m_height = FIXED(1.68);
+    camera->m_height = METRES(1.68);
     entry->m_cockpitView = view;
     entry->m_eyeView = 0;
     if (entry->m_cockpit && entry->m_cockpit->m_on &&
@@ -158,7 +158,7 @@ void CModuleMr3::SetCameraView(int i, int requested) {
     }
     camera->m_viewKind = Camera::VIEW_EYE;
   case Camera::VIEW_EYE:
-    camera->m_height = FIXED(1.68);
+    camera->m_height = METRES(1.68);
     entry->m_eyeView = 1;
     entry->m_cockpitView = 0;
     if (m_race->m_settings->m_discipline != RaceSettings::DISCIPLINE_TRIAL &&
@@ -593,7 +593,7 @@ void CModuleMr3::CameraRearView(int i) {
     {
       Vector3 raised, up;
 
-      up.Set(0, FIXED(2), 0);
+      up.Set(0, METRES(2), 0);
       camera->m_matrix.Rotate(&up, &raised);
       raised += *camera->m_matrix.Trans();
       camera->m_pos += raised;
@@ -611,11 +611,12 @@ inline void Camera::MatrixFromRotation(Matrix *rotation) {
   m_matrix.t[0] = m_matrix.t[1] = m_matrix.t[2] = 0;
 }
 
-// The offset (0, 0x1000, 0) turned by turn, moved by trans and added to m_pos
+// The offset (0, METRES(1), 0) turned by turn, moved by trans and added to
+// m_pos
 inline void Camera::AddEyeOffset(Matrix *turn, Vector3 *trans) {
   Vector3 turned, up;
 
-  up.Set(0, FIXED(1), 0);
+  up.Set(0, METRES(1), 0);
   turn->Rotate(&up, &turned);
   turned += *trans;
   m_pos += turned;
@@ -658,7 +659,7 @@ void CModuleMr3::CameraEyeView(int i) {
 inline void Matrix::ForwardPoint(Vector3 *out) {
   Vector3 ahead;
 
-  ahead.Set(FIXED(3), 0, 0);
+  ahead.Set(METRES(3), 0, 0);
   Apply(&ahead, out);
 }
 
@@ -871,7 +872,7 @@ void CModuleMr3::CameraFollow(int i) {
         Vector3 look, behind, front, raise;
         Vector3 *lookOut = &look;
 
-        front.Set(0, 0, FIXED(0.75));
+        front.Set(0, 0, METRES(0.75));
         heading.Apply(&front, &behind);
         raise.Set(0, camera->m_height, 0);
         new (lookOut) Vector3(behind + raise);
@@ -894,17 +895,17 @@ void CModuleMr3::CameraFollow(int i) {
         if (!entry->m_playerIndex && gGameState.m_track == 3 &&
             (m_race->m_mode & Race::MODES_TWO_PLAYERS) &&
             !gGameState.m_settings.m_splitMode) {
-          camera->m_chase.vy += FIXED(1.2);
+          camera->m_chase.vy += METRES(1.2);
         }
         if (gGameState.m_mode == GameState::MODE_CHAMPIONSHIP) {
           if (gGameState.m_track == 10) {
-            camera->m_chase.vy += FIXED(1.4);
+            camera->m_chase.vy += METRES(1.4);
           } else {
-            camera->m_chase.vy += FIXED(0.6);
+            camera->m_chase.vy += METRES(0.6);
           }
         }
         if (gGameState.m_mode == GameState::MODE_TRIAL) {
-          camera->m_chase.vy += FIXED(1.6);
+          camera->m_chase.vy += METRES(1.6);
         }
       }
       sharedScreen = 0;
@@ -1001,7 +1002,7 @@ void CModuleMr3::CameraFollow(int i) {
           int scale;
 
           if (motorKind == 1) {
-            chaseDistance = distance + FIXED(1);
+            chaseDistance = distance + METRES(1);
             speedDivisor = 50;
           } else if (motorKind == 2) {
             chaseDistance = distance;
@@ -1010,7 +1011,7 @@ void CModuleMr3::CameraFollow(int i) {
             chaseDistance = distance;
             speedDivisor = 30;
           } else {
-            chaseDistance = distance + FIXED(1);
+            chaseDistance = distance + METRES(1);
             speedDivisor = 60;
           }
           scale = abs(bike->m_forwardSpeed) / speedDivisor;
@@ -1092,7 +1093,7 @@ void CModuleMr3::CameraFollow(int i) {
         new (&lookAt) Vector3(pos - step);
         eyePos = &camera->m_pos;
         eyePos->Set(lookAt);
-        camera->m_pos.vy += FIXED(0.2);
+        camera->m_pos.vy += METRES(0.2);
         if (entry->m_crashing) {
           lookAt.SetDiv(prev, 2);
           camera->m_lookOffset.Set(lookAt);
@@ -1148,9 +1149,9 @@ void CModuleMr3::CameraFollow(int i) {
               Vector3 pushed = *eyePos - eyeBefore;
               Vector3 push;
 
-              pushed.vx = CLAMP(pushed.vx, -FIXED(0.5), FIXED(0.5));
-              pushed.vy = CLAMP(pushed.vy, -FIXED(0.5), FIXED(0.5));
-              pushed.vz = CLAMP(pushed.vz, -FIXED(0.5), FIXED(0.5));
+              pushed.vx = CLAMP(pushed.vx, -METRES(0.5), METRES(0.5));
+              pushed.vy = CLAMP(pushed.vy, -METRES(0.5), METRES(0.5));
+              pushed.vz = CLAMP(pushed.vz, -METRES(0.5), METRES(0.5));
               new (&push) Vector3((15 * *clearPush + pushed) / 16);
               camera->m_clearPush.Set(push);
             } else {
@@ -1266,7 +1267,7 @@ void CModuleMr3::CameraChase(int i) {
         Matrix headingY = heading.RotationY();
         Vector3 sum, forwardOffset, raise;
 
-        forwardOffset.Set(0, 0, FIXED(2));
+        forwardOffset.Set(0, 0, METRES(2));
         headingY.Rotate(&forwardOffset, &sum);
         sum += *(headingY.Trans());
         ahead.Set(sum);
@@ -1435,7 +1436,8 @@ void CModuleMr3::CameraUpdate(int i) {
       Vector3 step =
           (camera->m_pos - camera->m_lastPos) * (frameRate >> 6) >> 6;
       int stepLength = step.ExactLength();
-      if (m_camCut[i] || lastMode != m_camMode[i] || stepLength > FIXED(200)) {
+      if (m_camCut[i] || lastMode != m_camMode[i] ||
+          stepLength > METRES_PER_SECOND(200)) {
         camera->m_lastPos.Set(camera->m_pos);
         if (m_camCut[i] > 0) {
           m_camCut[i]--;

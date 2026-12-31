@@ -315,17 +315,17 @@ void MotoBase::AvoidBikes(MotoBase *bike, CModuleMr3 *module) {
   switch (module->m_race->m_settings->m_discipline) {
   case RaceSettings::DISCIPLINE_MOTOCROSS:
   case 4: // the unnamed off-road discipline (RaceSettings)
-    pushMax = 0x3000;
+    pushMax = METRES(3);
     break;
   case RaceSettings::DISCIPLINE_SUPERCROSS:
   case RaceSettings::DISCIPLINE_TRIAL:
   case RaceSettings::DISCIPLINE_FREESTYLE:
-    pushMax = 0x4000;
+    pushMax = METRES(4);
     break;
   case RaceSettings::DISCIPLINE_SPEED:
   case RaceSettings::DISCIPLINE_DRAGSTER:
   case RaceSettings::DISCIPLINE_TRAFFIC:
-    pushMax = 0x2000;
+    pushMax = METRES(2);
     break;
   }
   do {
@@ -454,9 +454,9 @@ void MotoBase::Avoid(Vector3 *pos, Vector3 *vel, int otherSpeed, int pushMax,
   close = 0;
   if (closing > 0x400) {
     close = 1;
-  } else if (closing > 0 && dist < 0x5000) {
+  } else if (closing > 0 && dist < METRES(5)) {
     close = 1;
-  } else if (offset.Dot(ownVel) < 0 && dist < 0x3000) {
+  } else if (offset.Dot(ownVel) < 0 && dist < METRES(3)) {
     close = 1;
   }
   push.Set(offset);
@@ -476,14 +476,14 @@ void MotoBase::Avoid(Vector3 *pos, Vector3 *vel, int otherSpeed, int pushMax,
       reach = approachSpeed;
       reach <<= 1;
     }
-    if (reach > 0x40000) {
-      reach = 0x40000;
+    if (reach > METRES(64)) {
+      reach = METRES(64);
     }
   } else {
     reach = 0;
   }
-  if (reach < 0x4000) {
-    reach = 0x4000;
+  if (reach < METRES(4)) {
+    reach = METRES(4);
   }
   backDir.SetNeg(ownVel);
   backDir.Normalize();
@@ -491,12 +491,12 @@ void MotoBase::Avoid(Vector3 *pos, Vector3 *vel, int otherSpeed, int pushMax,
   {
     // the offset's parts, along and across, over the reach each way (4.12)
     int along = (backDir.Dot(push) << 12) / reach;
-    int across = (sideDir.Dot(push) << 12) / 0x3000;
+    int across = (sideDir.Dot(push) << 12) / METRES(3);
 
     strength = MathSqrt(across * across + along * along);
   }
-  if (strength < 0xD55) {
-    strength = 0xD55;
+  if (strength < FIXED(5.0 / 6)) {
+    strength = FIXED(5.0 / 6);
   }
   {
     int scale = strength > ONE ? ONE : strength;
@@ -543,16 +543,16 @@ void MotoBase::Avoid(Vector3 *pos, Vector3 *vel, int otherSpeed, int pushMax,
     m_avoidPush += *pPush;
     *sidePush += *pPush;
   }
-  farDist = 0x2000;
-  nearDist = 0x1000;
+  farDist = METRES(2);
+  nearDist = METRES(1);
   if (other && other->m_human) {
     if (gRace->m_race->m_settings->m_discipline ==
         RaceSettings::DISCIPLINE_SUPERCROSS) {
-      farDist = 0x2800;
+      farDist = METRES(2.5);
     } else {
-      farDist = 0x4000;
+      farDist = METRES(4);
     }
-    nearDist = 0x1800;
+    nearDist = METRES(1.5);
   }
   if (speed > METRES_PER_SECOND(1) && dist < farDist) {
     int approach = approachVel.Dot(push);

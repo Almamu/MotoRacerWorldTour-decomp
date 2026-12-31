@@ -95,7 +95,8 @@ struct MotorStats {
   int m_topSpeedTime; // when
 };
 // A bike's motor (0x198 bytes): its power curve, gears, mass and setup.
-// Road speeds are m/s in 4.12 (positions are in 1/32); an engine speed ("rpm")
+// Road speeds are m/s in 4.12 (the physics state's positions are in 1/32 of a
+// 4.12 metre: units.h's POSITION); an engine speed ("rpm")
 // is a fraction of the redline in 4.12, 0x1000 at m_redline. Motor::Init
 // derives the constants from the definition, MotorConfig::ApplySetup from the
 // setup chosen. Motor is a placeholder name.

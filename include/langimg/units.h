@@ -55,15 +55,22 @@
 #define MPH(mph) ((mph) * 0x26000 / 85)
 #define METRES_PER_SECOND(mps) FIXED(mps)
 
-// Distances: 4.12 metres, the positions shifted down by 5 (MotoBase::m_pos
-// is in 1/32 of them): the dragster's 400 m timer (CobjetMotoHumain::
-// SpeedTimers) adds up the steps' lengths so to METRES(400) == 0x190000.
+// Distances and the world's positions: 4.12 metres (ONE to the metre).
+// MotoBase::m_pos, the camera's m_pos, the particles' and the traffic's
+// (Traffic's m_dist along the track) are in them: the AI moves m_pos by
+// m_velocity * m_dt / ONE each frame (MotoAi: 4.12 metres per second by the
+// frame's 4.12 seconds), the human bike's m_pos is its physics state's >> 5
+// (CobjetMotoHumain, below), and the dragster's 400 m timer (CobjetMotoHumain::
+// SpeedTimers) adds up the state's steps >> 5 to METRES(400) == 0x190000.
 #define METRES(m) FIXED(m)
 
-// Positions and velocities in 1/32 units: 32 to the 4.12 metre (MotoBase::
-// m_pos, CobjetMotoHumain's wheels and m_velocity; GroundContacts shifts the
-// wheels' contacts up by 5, UpdateSpeed m_velocity's length down by 5 to the
-// speed). POSITION(0.5) == 0x10000, VELOCITY(5) == 0xA0000.
+// The human bike's physics state in 1/32 units: 32 to the 4.12 metre
+// (CobjetMotoHumain's m_state / m_nextState m_pos, its wheels and m_velocity;
+// Place sets m_state->m_pos to MotoBase::m_pos << 5, SetHitVelocity m_pos to
+// m_state->m_pos >> 5 and m_velocity to the 4.12 velocity << 5, GroundContacts
+// shifts the wheels' contacts up by 5, UpdateSpeed m_velocity's length down by
+// 5 to the speed). Not MotoBase::m_pos: that one is METRES(). POSITION(0.5) ==
+// 0x10000, VELOCITY(5) == 0xA0000.
 #define POSITION(m) FIXED((m) * 32)
 #define VELOCITY(mps) FIXED((mps) * 32)
 

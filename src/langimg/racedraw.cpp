@@ -9,6 +9,7 @@
 #include "langimg/skidmark.h"
 #include "langimg/spadstack.h"
 #include "langimg/sprite.h"
+#include "langimg/units.h"
 
 /* The race's drawing (CModuleMr3::Draw, the cheats' bits, the bikes' detail,
  * the texts, the time left, the HUD's layouts), after the race's scripts
@@ -274,7 +275,7 @@ void CModuleMr3::DrawBikes(Display *s) {
           if (i != 1 || m_race->m_mode != Race::MODE_TRAINING_SHADOW ||
               b->m_flagBytes[1] != RaceEntry::MODE_ARRIVED) {
             int hit = m_frustums[j].Frustum::Contains(
-                &b->m_bike->m_pos, 0x3000, m_world->m_viewDistance, &depth);
+                &b->m_bike->m_pos, METRES(3), m_world->m_viewDistance, &depth);
 
             if (hit || b->m_crashing) {
               int ax, ay, az, mx, dist;

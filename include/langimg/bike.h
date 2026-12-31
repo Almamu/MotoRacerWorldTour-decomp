@@ -24,7 +24,9 @@
  * drive, gravity, steering, drag, springs and forces into its velocity,
  * CobjetMotoHumain::Move (the next state's position from it), the ground's
  * contacts and the gearbox; CobjetMotoHumain::FrameEnd makes the next state the
- * current one. Positions and velocities are in 1/32 units, speeds m/s in 4.12.
+ * current one. The states' positions and velocities are in 1/32 of a 4.12
+ * metre (units.h's POSITION, VELOCITY; MotoBase::m_pos is theirs >> 5, in
+ * METRES), speeds m/s in 4.12.
  */
 
 // The bike's state in a frame (0x24 bytes): the bike keeps the last, this
@@ -114,7 +116,7 @@ public:
   short m_looseGroundTime; // ms on loose ground (m_offRoad & OFF_ROAD_LOOSE),
                            // 0-300: the grip's blend
   int m_speed;             // its speed
-  Vector3 m_velocity; // (1/32 units; MotoBase::m_baseVelocity is it in units)
+  Vector3 m_velocity;      // (VELOCITY; MotoBase::m_baseVelocity is it >> 5)
   Vector3
       m_lastVelocity;  // m_velocity in the last step (m_accel from the change)
   int m_gearTopSpeed;  // the wheel speed at full revs in the gear, at most
