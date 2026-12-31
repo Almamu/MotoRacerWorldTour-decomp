@@ -147,7 +147,16 @@ struct SceneBindings {
   // The binding named name into *out, if there is one (scene.cpp,
   // scene_bind.cpp)
   void FindHook(const char *name, SceneHook **out);
-  void FindAction(const char *name, SceneAction **out);
+  void FindAction(const char *name, SceneAction **out) {
+    int j;
+
+    for (j = 0; j < m_actionCount; j++) {
+      if (!stricmp(m_actions[j].m_name, name)) {
+        *out = &m_actions[j];
+        break;
+      }
+    }
+  }
   void FindCallback(const char *name, SceneCallback **out);
   void FindData(const char *name, SceneNamed **out);
 };
@@ -223,7 +232,7 @@ struct ScenePage {
   int Layer() { return m_layer; }
 
 private:
-  // RunRules' text of an object (scene.cpp)
+  // RunRules' text of an object (scenepage.cpp)
   inline CobjetText *TextOf(Cobjet *e, u32 f, u32 g);
 };
 

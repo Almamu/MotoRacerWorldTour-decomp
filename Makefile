@@ -330,6 +330,8 @@ langimg.gamestate_CFLAGS := $(langimg_G0_CFLAGS) -fconserve-space
 langimg.bikesound_CFLAGS := $(langimg_CFLAGS) -G5956 -fconserve-space
 # - the scene (scene) and the drawing code's tail (draw_env, above) at -G1024
 #   too: the environment map's light (gEnvMapLight, 12 bytes) one la;
+langimg.widget_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.scenepage_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.scene_CFLAGS := $(langimg_CFLAGS) -G1024
 # - the modules' base (scene_module) at -G1024: CModule reads the runner's
 #   (gMr3ModuleRunner, 0x2B8 bytes) m_time and m_nextId, each one unsplit
@@ -436,6 +438,8 @@ langimg.particle_SMALL := _15RandomFractions.s_next,__sngRandomFractions
 # and -G1024 to cc1 (maspsx keeps -G8): its address one la (Particles::Emit's)
 langimg.particle_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
 langimg.scene_SMALL := gSceneOverlayOn,gSceneKeyTaken
+langimg.widget_SMALL := gSceneOverlayOn,gSceneKeyTaken
+langimg.scenepage_SMALL := gSceneOverlayOn,gSceneKeyTaken
 langimg.gamemenu_SMALL := gGameMenuTextBufLast,gGestionMoto
 # The game menu at -G5956 to cc1: gGameState's fields one access each; without
 # -fwritable-strings, its strings literals (docs/decomp.md, "Small data")
@@ -857,6 +861,8 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/cockpit.o \
 	$(BUILD)/langimg/src/langimg/trackvis.o \
 	$(BUILD)/langimg/src/langimg/crashbody.o \
+	$(BUILD)/langimg/src/langimg/widget.o \
+	$(BUILD)/langimg/src/langimg/scenepage.o \
 	$(BUILD)/langimg/src/langimg/scene.o \
 	$(BUILD)/langimg/src/langimg/scene_bind.o \
 	$(BUILD)/langimg/src/langimg/scene_module.o \
