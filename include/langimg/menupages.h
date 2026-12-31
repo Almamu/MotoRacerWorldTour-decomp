@@ -48,6 +48,27 @@ struct MenuVarBuf {
 // engine's power curve, chunk_68b) pages' data (their ScenePage::m_data,
 // StandPage::Get())
 struct StandPage {
+  enum {
+    SPEED_STEP = 16,      // the speeds sampled every 16 ms (Motor::SimAccel)
+    SPEED_SAMPLES = 2000, // m_speeds' samples (32 seconds)
+    BANK_COUNT = 3        // the setup banks (m_bankWord; m_stats by units)
+  };
+  // m_measureTexts' lines (ShowStats)
+  enum {
+    MEASURE_SPEED1_TIME,    // the time to the first speed
+    MEASURE_SPEED2_TIME,    // and the second
+    MEASURE_DIST1_TIME,     // the time over the first distance
+    MEASURE_DIST2_TIME,     // and the second
+    MEASURE_RANGE_TIME,     // the time over the range of speeds
+    MEASURE_TOP_SPEED,      // the top speed
+    MEASURE_TOP_SPEED_TIME, // and the time to it
+    MEASURE_DIST1_SPEED,    // the speed at the first distance
+    MEASURE_SPEED1,         // the first speed's label
+    MEASURE_SPEED2,         // the second's
+    MEASURE_RANGE,          // the range's
+    MEASURE_COUNT
+  };
+
   Motor *m_motors;    // by setup bank, bike and (gGameP1Bike) the series
   Motor *m_motor;     // the player's (set as STAND opens)
   MotorSetup m_setup; // the player's setup, as the page opened
@@ -77,16 +98,16 @@ struct StandPage {
   // 0x13C: nothing of this page's (the SR pages' code reading these offsets
   // has a WorldPage)
   u8 m_pad13C[0x1EBC];
-  MotorStats m_stats[6];     // by setup bank and units
+  MotorStats m_stats[2 * BANK_COUNT]; // by setup bank and units
   WidgetStepper *m_engine;   // 0x2160: the CURVE page's engine choice (from 1)
   Cobjet *m_curveCorners[2]; // the graph's corners
   CobjetText *m_curvePower;  // 0x216C: the peak's power, in hp
   CobjetText *m_curveRpm;    // and engine speed
   CobjetText *m_curveRedline;
-  int m_graphTop;                 // the graph's top value
-  int m_graphBottom;              // its bottom value
-  CobjetText *m_measureTexts[11]; // the measures' lines
-  int m_unitTexts[2];             // the units' names, kph and mph
+  int m_graphTop;                            // the graph's top value
+  int m_graphBottom;                         // its bottom value
+  CobjetText *m_measureTexts[MEASURE_COUNT]; // the measures' lines
+  int m_unitTexts[2];                        // the units' names, kph and mph
   int m_topSpeedLabel; // the measures' labels' text ids: the top speed's time
   u8 m_pad21B8[4];     // nothing reads them
   int m_dist1Label;    // and the speed at the first distance
@@ -105,27 +126,27 @@ struct StandPage {
   int m_pitsShown;
 
   // Measure k's line: a time in hundredths as seconds and hundredths, or none
-  void ShowTime(int k, int v);
+  void ShowTime(int line, int time);
   // BDVITESSE's texts and graph from the setup's gearing (each frame)
-  void UpdateGearing(Scene *o);
+  void UpdateGearing(Scene *scene);
 
   // The measures shown (the stats), and the pits' question shown or hidden
-  static void ShowStats(Scene *o);
-  static void ShowPits(ScenePage *v, int on);
+  static void ShowStats(Scene *scene);
+  static void ShowPits(ScenePage *page, int shown);
 
   // The STAND page's hooks and actions
-  static void Open(Scene *o, int);
-  static void Close(Scene *o, int f);
-  static void Handle(Scene *o);
-  static void ActionClear(Scene *o, int s, Widget *);
-  static void ActionPitsYes(Scene *o, int s, Widget *);
-  static void ActionPitsNo(Scene *o, int s, Widget *);
+  static void Open(Scene *scene, int);
+  static void Close(Scene *scene, int forward);
+  static void Handle(Scene *scene);
+  static void ActionClear(Scene *scene, int why, Widget *);
+  static void ActionPitsYes(Scene *scene, int why, Widget *);
+  static void ActionPitsNo(Scene *scene, int why, Widget *);
   // The BDVITESSE page's, and its PIGNON action (a sprocket's stepper)
-  static void BdVitesseOpen(Scene *o, int);
-  static void BdVitesseClose(Scene *o, int f);
-  static void BdVitesseHandle(Scene *o);
-  static void BdVitesseDraw(Scene *o);
-  static void ActionPignon(Scene *o, int a, Widget *w);
+  static void BdVitesseOpen(Scene *scene, int);
+  static void BdVitesseClose(Scene *scene, int forward);
+  static void BdVitesseHandle(Scene *scene);
+  static void BdVitesseDraw(Scene *scene);
+  static void ActionPignon(Scene *scene, int why, Widget *widget);
   // The CURVE page's (main.cpp), and its graph's ease: from d at a = b to e at
   // a = c
   static void CurveOpen(Scene *m, int);
@@ -202,8 +223,8 @@ struct WorldPage {
   static void Disp(Scene *m);
   static void EndDraw(Scene *m);
   static void SrDisp(Scene *m);
-  static void SrChampPreOpen(Scene *o, int);
-  static void SrSinglePreOpen(Scene *o, int);
+  static void SrChampPreOpen(Scene *scene, int);
+  static void SrSinglePreOpen(Scene *scene, int);
   static void DragsterOpen(Scene *m, int);
   static void TrialOpen(Scene *m, int);
   static void TrafficOpen(Scene *m, int);
@@ -354,8 +375,8 @@ struct CardTask {
   static void SaveClose(Scene *m, int);
   static void SaveHandle(Scene *m);
   static void SaveDraw(Scene *m);
-  static void LectureOpen(Scene *o, int);
-  static void LectureClose(Scene *o, int);
+  static void LectureOpen(Scene *scene, int);
+  static void LectureClose(Scene *scene, int);
   static void LectureHandle(Scene *m);
 };
 
@@ -377,29 +398,29 @@ extern SceneBindings
 
 // 1ERPAGE: the first page (the publisher's picture), shown 20 seconds
 struct FirstPage {
-  static void Open(Scene *o, int);
-  static void Disp(Scene *o);
-  static void Close(Scene *o, int);
+  static void Open(Scene *scene, int);
+  static void Disp(Scene *scene);
+  static void Close(Scene *scene, int);
 };
 
 // START: the title page (the second player's button by the pads plugged in,
 // the cheats' key and the build's text)
 struct StartPage {
-  static void Start(Scene *m, int);
-  static void Handle(Scene *m);
+  static void Start(Scene *scene, int);
+  static void Handle(Scene *scene);
   static void Draw(Scene *);
-  static void CheatKey(Ev *it, CModule *module, ScenePlayer *c);
+  static void CheatKey(Ev *ev, CModule *module, ScenePlayer *player);
 };
 
 // NEWCHAMP: a new championship asked for (CLEARCHAMP: the progress cleared)
 struct NewChampPage {
-  static void ActionClear(Scene *o, int s, Widget *);
+  static void ActionClear(Scene *scene, int why, Widget *);
 };
 
 // TIMEATTACK: the light set while it shows
 struct TimeAttackPage {
-  static void Open(Scene *m, int);
-  static void Close(Scene *m, int);
+  static void Open(Scene *scene, int);
+  static void Close(Scene *scene, int);
 };
 
 // The end menus' (EndM_N.Sdf) SC.* pages, a bonus won: their music

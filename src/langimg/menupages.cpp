@@ -18,6 +18,7 @@
 #include "langimg/sfx.h"
 #include "langimg/strutil.h"
 #include "langimg/ui.h"
+#include "langimg/units.h"
 #include "langimg/vecmath.h"
 #include "match.h"
 #include <libgpu.h>
@@ -43,250 +44,269 @@ extern char gCardTaskName[5];
 // once
 char gMenuBdVitesseName[] = "BdVitesse";
 
-void StandPage::UpdateGearing(Scene *o) {
-  ScenePage *v = o->m_page;
+void StandPage::UpdateGearing(Scene *scene) {
+  ScenePage *page = scene->m_page;
 
-  if (m_recompute && !stricmp(v->m_name, gMenuBdVitesseName)) {
-    int i, k, best, found, row;
-    int buf[6];
+  if (m_recompute && !stricmp(page->m_name, gMenuBdVitesseName)) {
+    int i, k, bestSpeed, peakPassed, choice;
+    int topSpeeds[MotorParts::MAX_GEARS];
 
     k = 0;
     for (i = 0; i < m_motor->m_config.m_gearCount; i++) {
-      m_motor->m_config.m_setups[1].m_gearbox[i] = *m_steppers[i]->m_var;
+      m_motor->m_config.m_setups[MotorConfig::SETUP_PLAYER].m_gearbox[i] =
+          *m_steppers[i]->m_var;
     }
-    m_motor->m_config.m_setups[1].m_finalDrive = *m_steppers[6]->m_var;
-    m_motor->m_config.m_setups[1].m_wheel = *m_steppers[7]->m_var;
+    m_motor->m_config.m_setups[MotorConfig::SETUP_PLAYER].m_finalDrive =
+        *m_steppers[MotorParts::PART_FINAL_DRIVE]->m_var;
+    m_motor->m_config.m_setups[MotorConfig::SETUP_PLAYER].m_wheel =
+        *m_steppers[MotorParts::PART_WHEEL]->m_var;
     m_motor->m_config.ApplySetup(m_motor->m_setup, m_motor);
-    m_motor->GearTopSpeeds(buf);
+    m_motor->GearTopSpeeds(topSpeeds);
     for (i = 0; i < m_motor->m_config.m_gearCount; i++) {
-      row = *m_steppers[k]->m_var;
+      choice = *m_steppers[k]->m_var;
       sprintf(m_ratioNum[k]->m_letters, gMenuIntFormat,
-              m_motor->m_config.m_parts->m_gearbox[i][row][0]);
+              m_motor->m_config.m_parts->m_gearbox[i][choice][0]);
       sprintf(m_ratioDen[k]->m_letters, gMenuIntFormat,
-              m_motor->m_config.m_parts->m_gearbox[i][row][1]);
-      sprintf(m_topSpeed[k]->m_letters, gMenuIntFormat, SpeedInUnits(buf[k]));
+              m_motor->m_config.m_parts->m_gearbox[i][choice][1]);
+      sprintf(m_topSpeed[k]->m_letters, gMenuIntFormat,
+              SpeedInUnits(topSpeeds[k]));
       k++;
     }
     if (m_motor->m_config.m_gearCount == 5) {
       k++;
     }
-    row = *m_steppers[k]->m_var;
+    choice = *m_steppers[k]->m_var;
     sprintf(m_ratioNum[k]->m_letters, gMenuIntFormat,
-            m_motor->m_config.m_parts->m_finalDrive[row][0]);
+            m_motor->m_config.m_parts->m_finalDrive[choice][0]);
     sprintf(m_ratioDen[k]->m_letters, gMenuIntFormat,
-            m_motor->m_config.m_parts->m_finalDrive[row][1]);
+            m_motor->m_config.m_parts->m_finalDrive[choice][1]);
     k++;
-    row = *m_steppers[k]->m_var;
+    choice = *m_steppers[k]->m_var;
     sprintf(m_ratioNum[k]->m_letters, gMenuIntFormat,
-            m_motor->m_config.m_parts->m_wheel[row][0]);
+            m_motor->m_config.m_parts->m_wheel[choice][0]);
     sprintf(m_ratioDen[k]->m_letters, gMenuIntFormat,
-            m_motor->m_config.m_parts->m_wheel[row][1]);
+            m_motor->m_config.m_parts->m_wheel[choice][1]);
     k++;
-    m_motor->SimAccel(m_speeds, 16, 2000);
-    best = 0;
-    found = 0;
+    m_motor->SimAccel(m_speeds, SPEED_STEP, SPEED_SAMPLES);
+    bestSpeed = 0;
+    peakPassed = 0;
     m_graphTop = 0;
-    m_graphBottom = 0x7FFFFFFF;
-    for (k = 1999; k >= 0; k--) {
-      int v = m_speeds[k];
+    m_graphBottom = 0x7FFFFFFF; // INT_MAX
+    // the best speed before the run's speeds (in whole km/h, SpeedInUnits'
+    // scale) start falling, read from the end
+    for (k = SPEED_SAMPLES - 1; k >= 0; k--) {
+      int speed = m_speeds[k];
 
-      if (best < v) {
-        if (!found) {
-          best = v;
+      if (bestSpeed < speed) {
+        if (!peakPassed) {
+          bestSpeed = speed;
         }
-      } else if (v * 36 / 40960 < best * 36 / 40960) {
-        found = 1;
+      } else if (speed * 36 / 40960 < bestSpeed * 36 / 40960) {
+        peakPassed = 1;
       }
     }
     switch (m_bankWord) {
     case 0:
-      m_graphTop = 0x6F1C7;
+      m_graphTop = KMH(400);
       break;
     case 1:
-      m_graphTop = 0x29AAA;
+      m_graphTop = KMH(150);
       break;
     case 2:
-      m_graphTop = 0x378E3;
+      m_graphTop = KMH(200);
       break;
     }
     m_graphBottom = 0;
-    sprintf(m_bestSpeed->m_letters, gMenuIntFormat, SpeedInUnits(best));
+    sprintf(m_bestSpeed->m_letters, gMenuIntFormat, SpeedInUnits(bestSpeed));
     m_recompute = 0;
   }
 }
 
-void StandPage::BdVitesseOpen(Scene *o, int) {
-  StandPage *s = (StandPage *)o->m_page->m_data;
-  Motor *d = s->m_motor;
+void StandPage::BdVitesseOpen(Scene *scene, int) {
+  StandPage *stand = (StandPage *)scene->m_page->m_data;
+  Motor *motor = stand->m_motor;
   int k = 0;
   int i;
 
-  if (d->m_config.m_gearCount == 5) {
-    s->m_ratioNum[5]->m_letters[0] = 0;
-    s->m_ratioDen[5]->m_letters[0] = 0;
-    s->m_topSpeed[5]->m_letters[0] = 0;
-    ((WidgetWord *)s->m_gear6Stepper)->m_state = 0;
-    s->m_gear6Object->m_flags &= ~Cobjet::FLAG_SHOWN;
+  if (motor->m_config.m_gearCount == 5) {
+    stand->m_ratioNum[5]->m_letters[0] = 0;
+    stand->m_ratioDen[5]->m_letters[0] = 0;
+    stand->m_topSpeed[5]->m_letters[0] = 0;
+    ((WidgetWord *)stand->m_gear6Stepper)->m_state = 0;
+    stand->m_gear6Object->m_flags &= ~Cobjet::FLAG_SHOWN;
   } else {
-    ((WidgetWord *)s->m_gear6Stepper)->m_state = Widget::STATE_PRESSABLE;
-    s->m_gear6Object->m_flags |= Cobjet::FLAG_SHOWN;
+    ((WidgetWord *)stand->m_gear6Stepper)->m_state = Widget::STATE_PRESSABLE;
+    stand->m_gear6Object->m_flags |= Cobjet::FLAG_SHOWN;
   }
-  for (i = 0; i < 6; i++) {
-    s->m_steppers[k]->m_max = d->m_config.m_parts->m_choices[i] - 1;
-    *s->m_steppers[k]->m_var = (u8)d->m_config.m_setups[1].m_gearbox[i];
-    ActionPignon(o, SceneAction::WHY_STEPPED, s->m_steppers[k]);
+  for (i = 0; i < MotorParts::MAX_GEARS; i++) {
+    stand->m_steppers[k]->m_max = motor->m_config.m_parts->m_choices[i] - 1;
+    *stand->m_steppers[k]->m_var =
+        (u8)motor->m_config.m_setups[MotorConfig::SETUP_PLAYER].m_gearbox[i];
+    ActionPignon(scene, SceneAction::WHY_STEPPED, stand->m_steppers[k]);
     k++;
   }
-  s->m_steppers[k]->m_max = d->m_config.m_parts->m_choices[6] - 1;
-  *s->m_steppers[k]->m_var = (u8)d->m_config.m_setups[1].m_finalDrive;
-  ActionPignon(o, SceneAction::WHY_STEPPED, s->m_steppers[k]);
+  stand->m_steppers[k]->m_max =
+      motor->m_config.m_parts->m_choices[MotorParts::PART_FINAL_DRIVE] - 1;
+  *stand->m_steppers[k]->m_var =
+      (u8)motor->m_config.m_setups[MotorConfig::SETUP_PLAYER].m_finalDrive;
+  ActionPignon(scene, SceneAction::WHY_STEPPED, stand->m_steppers[k]);
   k++;
-  s->m_steppers[k]->m_max = d->m_config.m_parts->m_choices[7] - 1;
-  *s->m_steppers[k]->m_var = (u8)d->m_config.m_setups[1].m_wheel;
-  ActionPignon(o, SceneAction::WHY_STEPPED, s->m_steppers[k]);
-  s->m_setup = d->m_config.m_setups[1];
-  s->m_recompute = 1;
+  stand->m_steppers[k]->m_max =
+      motor->m_config.m_parts->m_choices[MotorParts::PART_WHEEL] - 1;
+  *stand->m_steppers[k]->m_var =
+      (u8)motor->m_config.m_setups[MotorConfig::SETUP_PLAYER].m_wheel;
+  ActionPignon(scene, SceneAction::WHY_STEPPED, stand->m_steppers[k]);
+  stand->m_setup = motor->m_config.m_setups[MotorConfig::SETUP_PLAYER];
+  stand->m_recompute = 1;
 }
 
-/* The name copied to the screen's drawing, unless f. */
-void StandPage::BdVitesseClose(Scene *o, int f) {
-  ScenePage *v;
-  StandPage *sc;
-  Motor *d;
+/* Going back: the setup as the page opened put back. */
+void StandPage::BdVitesseClose(Scene *scene, int forward) {
+  ScenePage *page;
+  StandPage *stand;
+  Motor *motor;
 
-  v = o->View();
-  sc = (StandPage *)v->m_data;
-  d = sc->m_motor;
-  if (!f) {
-    d->m_config.m_setups[1] = sc->m_setup;
+  page = scene->View();
+  stand = (StandPage *)page->m_data;
+  motor = stand->m_motor;
+  if (!forward) {
+    motor->m_config.m_setups[MotorConfig::SETUP_PLAYER] = stand->m_setup;
   }
 }
 
-void StandPage::BdVitesseHandle(Scene *o) {
-  if (o->m_page->m_data) {
-    ((StandPage *)o->m_page->m_data)->UpdateGearing(o);
+void StandPage::BdVitesseHandle(Scene *scene) {
+  if (scene->m_page->m_data) {
+    ((StandPage *)scene->m_page->m_data)->UpdateGearing(scene);
   }
 }
 
-void StandPage::ActionPignon(Scene *o, int a, Widget *w) {
-  WidgetStepper *r = (WidgetStepper *)w;
-  int f = (*r->m_var << 12) / (r->m_max - r->m_min);
-  Cobjet *t = r->m_object;
-  StandPage *sc = (StandPage *)o->m_page->m_data;
-  Vector3 v;
+void StandPage::ActionPignon(Scene *scene, int why, Widget *widget) {
+  WidgetStepper *stepper = (WidgetStepper *)widget;
+  int position = (*stepper->m_var * ONE) / (stepper->m_max - stepper->m_min);
+  Cobjet *object = stepper->m_object;
+  StandPage *stand = (StandPage *)scene->m_page->m_data;
+  Vector3 translation;
 
-  v.Set(*((Vector3 *)t->m_matp->t));
-  v.vx = f * 3234 / 4096 - 1617;
-  t->m_matp->t[0] = v.vx;
-  t->m_matp->t[1] = v.vy;
-  t->m_matp->t[2] = v.vz;
-  sc->m_recompute = 1;
+  translation.Set(*((Vector3 *)object->m_matp->t));
+  // the slider's knob moved along its 3234 units, centred
+  translation.vx = position * 3234 / ONE - 1617;
+  object->m_matp->t[0] = translation.vx;
+  object->m_matp->t[1] = translation.vy;
+  object->m_matp->t[2] = translation.vz;
+  stand->m_recompute = 1;
 }
 
 // The speed graph: the frame, both rows of ticks and the curve with its draw
 // modes in the original's order. Every packet is a block-local of its own (the
 // frame's, the ticks', the curve's line and draw mode, group D73) and the
 // switch's 1 a variable set among the frame's stores (group D66).
-void StandPage::BdVitesseDraw(Scene *o) {
-  ScenePage *v = o->m_page;
-  StandPage *g = (StandPage *)v->m_data;
-  short c[4]; // the two corners' screen positions
-  int x0, y0, x1, y1, lx, ly, w, h, n, x, y, d;
+void StandPage::BdVitesseDraw(Scene *scene) {
+  ScenePage *page = scene->m_page;
+  StandPage *stand = (StandPage *)page->m_data;
+  short corners[4]; // the two corners' screen positions
+  int x0, y0, x1, y1, lastX, lastY, width, height, rowTicks, x, y, curveHeight;
   int one; // the switch's case 1 (below)
 
-  if (stricmp(v->m_name, gMenuBdVitesseName)) {
+  if (stricmp(page->m_name, gMenuBdVitesseName)) {
     return;
   }
-  Cobjet::ScreenPosition(&gCamera->m_view, g->m_graphCorner0, (long *)&c[0]);
-  Cobjet::ScreenPosition(&gCamera->m_view, g->m_graphCorner1, (long *)&c[2]);
-  x0 = c[0];
-  y0 = c[1];
-  x1 = c[2];
-  y1 = c[3];
-  w = x1 - x0;
-  h = y0 - y1;
-  lx = x0;
-  ly = y0;
-  if (!w) {
+  Cobjet::ScreenPosition(&gCamera->m_view, stand->m_graphCorner0,
+                         (long *)&corners[0]);
+  Cobjet::ScreenPosition(&gCamera->m_view, stand->m_graphCorner1,
+                         (long *)&corners[2]);
+  x0 = corners[0];
+  y0 = corners[1];
+  x1 = corners[2];
+  y1 = corners[3];
+  width = x1 - x0;
+  height = y0 - y1;
+  lastX = x0;
+  lastY = y0;
+  if (!width) {
     return;
   }
-  if (!h) {
+  if (!height) {
     return;
   }
-  u32 *pf = (u32 *)gPacketNext; // the frame's packet, a block-local (group D73)
-  pf[0] = 0x05000000;
+  u32 *frame =
+      (u32 *)gPacketNext; // the frame's packet, a block-local (group D73)
+  frame[0] = 0x05000000;  // the tag: a polyline's 5 words
   // The last word stored second: the 0x55555555 is then built first, in $a1,
   // and the packet takes $a2, as the original (group D82)
-  pf[5] = GPU_POLYLINE_END;
-  pf[1] = (GPU_LINE_F3 << GPU_CODE_SHIFT | 0xFF00);
-  pf[2] = XY(x0, y1);
+  frame[5] = GPU_POLYLINE_END;
+  frame[1] = (GPU_LINE_F3 << GPU_CODE_SHIFT | 0xFF00); // green
+  frame[2] = XY(x0, y1);
   one = 1;
-  pf[3] = XY(x0, y0);
-  pf[4] = XY(x1, y0);
+  frame[3] = XY(x0, y0);
+  frame[4] = XY(x1, y0);
   ADD_PRIM(gOt + 1, gPacketNext);
   KEEP_LIVE(one);
-  gPacketNext += 0x18;
-  switch (g->m_bankWord) {
+  gPacketNext += 0x18; // the polyline's 6 words
+  // the ticks up the side: every 100 km/h (50 for the second bank, up to
+  // 150), and five across
+  switch (stand->m_bankWord) {
   case 0:
-    n = 4;
+    rowTicks = 4;
     break;
   case 1:
-    n = 3;
+    rowTicks = 3;
     break;
   case 2:
-    n = 2;
+    rowTicks = 2;
     break;
   }
-  for (x = y1; x < y0; x += h / n) {
-    u32 *q = (u32 *)
+  for (x = y1; x < y0; x += height / rowTicks) {
+    u32 *tick = (u32 *)
         gPacketNext; // each row's tick in a block-local: the original's $a0
 
-    q[0] = 0x03000000;
-    q[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFF00);
-    q[2] = XY(x0 - 2, x);
-    q[3] = XY(x0 + 2, x);
+    tick[0] = 0x03000000; // the tag: a line's 3 words
+    tick[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFF00);
+    tick[2] = XY(x0 - 2, x);
+    tick[3] = XY(x0 + 2, x);
     // The link as a plain block: the do's NOTE_INSN_LOOP_END made the divide
     // after it a scheduling barrier, so the step's copy went before it (group
     // D82)
     ADD_PRIM(gOt + 1, gPacketNext);
-    gPacketNext += 0x10;
+    gPacketNext += 0x10; // the line's 4 words
   }
-  for (x = x0; x < x1; x += w / 5) {
-    u32 *q = (u32 *)
+  for (x = x0; x < x1; x += width / 5) {
+    u32 *tick = (u32 *)
         gPacketNext; // each row's tick in a block-local: the original's $a0
 
-    q[0] = 0x03000000;
-    q[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFF00);
-    q[2] = XY(x, y0 - 2);
-    q[3] = XY(x, y0 + 2);
+    tick[0] = 0x03000000;
+    tick[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFF00);
+    tick[2] = XY(x, y0 - 2);
+    tick[3] = XY(x, y0 + 2);
     ADD_PRIM(gOt + 1, gPacketNext);
     gPacketNext += 0x10;
   }
   {
-    int k = 0x7D0000 / w;
-    int s = (g->m_graphTop - g->m_graphBottom) / h;
+    int sampleStep = SPEED_SAMPLES * ONE / width; // 4.12 samples per pixel
+    int speedPerPixel = (stand->m_graphTop - stand->m_graphBottom) / height;
 
     for (x = x0; x < x1; x += 16) {
-      d = (g->m_speeds[(x - x0) * k / 4096] - g->m_graphBottom) / s;
-      y = y0 - d;
-      u32 *q1 = (u32 *)gPacketNext; // the line's packet: the original's $a1
-      q1[0] = 0x03000000;
-      q1[1] = ((GPU_LINE_F2 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT | 0xFFFF);
-      q1[2] = XY(lx, ly);
-      q1[3] = XY(x, y);
+      curveHeight = (stand->m_speeds[(x - x0) * sampleStep / ONE] -
+                     stand->m_graphBottom) /
+                    speedPerPixel;
+      y = y0 - curveHeight;
+      u32 *line = (u32 *)gPacketNext; // the line's packet: the original's $a1
+      line[0] = 0x03000000;
+      line[1] = ((GPU_LINE_F2 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT | 0xFFFF);
+      line[2] = XY(lastX, lastY);
+      line[3] = XY(x, y);
       ADD_PRIM(gOt + 1, gPacketNext);
       // The draw mode's packet: its first word stored before the step and the
       // second after it, through the stepped pointer (the original's $v1, no
       // copy for the + 4)
-      u32 *q2 = (u32 *)gPacketNext;
-      q2[4] = 0x01000000;
-      q2 += 4;
-      q2[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER |
-               1 << GPU_DRAW_RATE_SHIFT);
+      u32 *drawMode = (u32 *)gPacketNext;
+      drawMode[4] = 0x01000000; // the tag: one word
+      drawMode += 4;
+      drawMode[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER |
+                     1 << GPU_DRAW_RATE_SHIFT);
       {
         unsigned long *ot = gOt + 1;
 
-        gPacketNext = (u8 *)q2;
+        gPacketNext = (u8 *)drawMode;
         ADD_PRIM(ot, gPacketNext);
       }
       // A workaround: the last step is a load of gPacketNext that reload_cse
@@ -294,10 +314,10 @@ void StandPage::BdVitesseDraw(Scene *o) {
       // forget that gPacketNext holds q2, so the load survives it; the asm is
       // then dead and flow deletes it before reload. lx = x first: sched1 then
       // puts the load after it and the load's pseudo takes $v0 (group D82).
-      OPAQUE(q2);
-      lx = x;
-      gPacketNext += 8;
-      ly = y;
+      OPAQUE(drawMode);
+      lastX = x;
+      gPacketNext += sizeof(DR_TPAGE);
+      lastY = y;
     }
   }
 }
@@ -307,405 +327,433 @@ char gMenuSpeedRangeFormat[] = "0 - %d %s";
 
 // A time in hundredths as seconds and hundredths, or none (its two formats
 // stored once, though it's inlined four times)
-inline void StandPage::ShowTime(int k, int v) {
-  if (v) {
-    sprintf(m_measureTexts[k]->m_letters, "%d.%02ds", v / 100, v % 100);
+inline void StandPage::ShowTime(int line, int time) {
+  if (time) {
+    sprintf(m_measureTexts[line]->m_letters, "%d.%02ds", time / 100,
+            time % 100);
   } else {
-    sprintf(m_measureTexts[k]->m_letters, "-.-");
+    sprintf(m_measureTexts[line]->m_letters, "-.-");
   }
 }
 
 /* The run's measures, sampled from its speeds, in tenths, then shown. */
-void StandPage::ShowStats(Scene *o) {
-  StandPage *s = (StandPage *)o->m_page->m_data;
-  Motor *d = s->m_motor;
-  MotorStats *r;
-  int n;
-  char *a;
+void StandPage::ShowStats(Scene *scene) {
+  StandPage *stand = (StandPage *)scene->m_page->m_data;
+  Motor *motor = stand->m_motor;
+  MotorStats *stats;
+  int dist1Speed;
+  char *label;
 
-  d->m_config.ApplySetup(d->m_setup, d);
-  d->SimAccel(s->m_speeds, 16, 2000);
-  r = &s->m_stats[s->m_bankWord + gGameState.m_settings.m_speedUnits * 3];
-  r->m_speed1Time = 0;
-  r->m_speed2Time = 0;
-  r->m_dist1Time = 0;
-  r->m_dist2Time = 0;
-  r->m_topSpeedTime = 0;
-  r->m_rangeTime = 0;
-  d->RunStats(s->m_speeds, 16, 2000, r);
-  r->m_speed1Time /= 10;
-  r->m_speed2Time /= 10;
-  r->m_dist1Time /= 10;
-  r->m_dist2Time /= 10;
-  r->m_topSpeedTime /= 10;
-  r->m_rangeTime /= 10;
-  sprintf(s->m_measureTexts[8]->m_letters, gMenuSpeedRangeFormat, r->m_speed1,
-          gTexts->Get(s->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
-  s->ShowTime(0, r->m_speed1Time);
-  sprintf(s->m_measureTexts[9]->m_letters, gMenuSpeedRangeFormat, r->m_speed2,
-          gTexts->Get(s->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
-  s->ShowTime(1, r->m_speed2Time);
-  s->ShowTime(2, r->m_dist1Time);
-  s->ShowTime(3, r->m_dist2Time);
-  sprintf(s->m_measureTexts[10]->m_letters, "%d - %d %s", r->m_rangeLo,
-          r->m_rangeHi,
-          gTexts->Get(s->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
-  s->ShowTime(4, r->m_rangeTime);
+  motor->m_config.ApplySetup(motor->m_setup, motor);
+  motor->SimAccel(stand->m_speeds, SPEED_STEP, SPEED_SAMPLES);
+  stats = &stand->m_stats[stand->m_bankWord +
+                          gGameState.m_settings.m_speedUnits * BANK_COUNT];
+  stats->m_speed1Time = 0;
+  stats->m_speed2Time = 0;
+  stats->m_dist1Time = 0;
+  stats->m_dist2Time = 0;
+  stats->m_topSpeedTime = 0;
+  stats->m_rangeTime = 0;
+  motor->RunStats(stand->m_speeds, SPEED_STEP, SPEED_SAMPLES, stats);
+  // the times in milliseconds, shown in hundredths
+  stats->m_speed1Time /= 10;
+  stats->m_speed2Time /= 10;
+  stats->m_dist1Time /= 10;
+  stats->m_dist2Time /= 10;
+  stats->m_topSpeedTime /= 10;
+  stats->m_rangeTime /= 10;
+  sprintf(stand->m_measureTexts[MEASURE_SPEED1]->m_letters,
+          gMenuSpeedRangeFormat, stats->m_speed1,
+          gTexts->Get(stand->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
+  stand->ShowTime(MEASURE_SPEED1_TIME, stats->m_speed1Time);
+  sprintf(stand->m_measureTexts[MEASURE_SPEED2]->m_letters,
+          gMenuSpeedRangeFormat, stats->m_speed2,
+          gTexts->Get(stand->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
+  stand->ShowTime(MEASURE_SPEED2_TIME, stats->m_speed2Time);
+  stand->ShowTime(MEASURE_DIST1_TIME, stats->m_dist1Time);
+  stand->ShowTime(MEASURE_DIST2_TIME, stats->m_dist2Time);
+  sprintf(stand->m_measureTexts[MEASURE_RANGE]->m_letters, "%d - %d %s",
+          stats->m_rangeLo, stats->m_rangeHi,
+          gTexts->Get(stand->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
+  stand->ShowTime(MEASURE_RANGE_TIME, stats->m_rangeTime);
   // The original's format has a 0 flag a string doesn't take: called through
   // its address, which -Wall's format check doesn't follow (the same call)
-  (&sprintf)(s->m_measureTexts[5]->m_letters, "%d %02s",
-             SpeedInUnits(r->m_topSpeed),
-             gTexts->Get(s->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
-  if (r->m_topSpeedTime) {
-    a = gTexts->Get(s->m_topSpeedLabel);
-    sprintf(s->m_measureTexts[6]->m_letters, "%s %d.%02ds", a,
-            r->m_topSpeedTime / 100, r->m_topSpeedTime % 100);
+  (&sprintf)(
+      stand->m_measureTexts[MEASURE_TOP_SPEED]->m_letters, "%d %02s",
+      SpeedInUnits(stats->m_topSpeed),
+      gTexts->Get(stand->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
+  if (stats->m_topSpeedTime) {
+    label = gTexts->Get(stand->m_topSpeedLabel);
+    sprintf(stand->m_measureTexts[MEASURE_TOP_SPEED_TIME]->m_letters,
+            "%s %d.%02ds", label, stats->m_topSpeedTime / 100,
+            stats->m_topSpeedTime % 100);
   } else {
-    sprintf(s->m_measureTexts[6]->m_letters, "%s -.-",
-            gTexts->Get(s->m_topSpeedLabel));
+    sprintf(stand->m_measureTexts[MEASURE_TOP_SPEED_TIME]->m_letters, "%s -.-",
+            gTexts->Get(stand->m_topSpeedLabel));
   }
-  n = SpeedInUnits(r->m_dist1Speed);
-  sprintf(s->m_measureTexts[7]->m_letters, "%s %d %s",
-          gTexts->Get(s->m_dist1Label), n,
-          gTexts->Get(s->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
+  dist1Speed = SpeedInUnits(stats->m_dist1Speed);
+  sprintf(stand->m_measureTexts[MEASURE_DIST1_SPEED]->m_letters, "%s %d %s",
+          gTexts->Get(stand->m_dist1Label), dist1Speed,
+          gTexts->Get(stand->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
 }
 
 /* The view's four items shown (flag 2) or hidden, and its layout's two
  * values set to match. */
-void StandPage::ShowPits(ScenePage *v, int on) {
-  StandPage *s = (StandPage *)v->m_data;
+void StandPage::ShowPits(ScenePage *page, int shown) {
+  StandPage *stand = (StandPage *)page->m_data;
 
-  if (on) {
-    s->m_pitsWidgets[0]->m_object->m_flags |= Cobjet::FLAG_SHOWN;
-    s->m_pitsWidgets[1]->m_object->m_flags |= Cobjet::FLAG_SHOWN;
-    s->m_pitsObjects[0]->m_flags |= Cobjet::FLAG_SHOWN;
-    s->m_pitsObjects[1]->m_flags |= Cobjet::FLAG_SHOWN;
-    v->m_groups[1].m_lists->m_count = 0;
-    v->m_groups[0].m_lists->m_count = 2;
-    v->GroupShow(0, 3, 0, 1, -1, 0);
+  if (shown) {
+    stand->m_pitsWidgets[0]->m_object->m_flags |= Cobjet::FLAG_SHOWN;
+    stand->m_pitsWidgets[1]->m_object->m_flags |= Cobjet::FLAG_SHOWN;
+    stand->m_pitsObjects[0]->m_flags |= Cobjet::FLAG_SHOWN;
+    stand->m_pitsObjects[1]->m_flags |= Cobjet::FLAG_SHOWN;
+    page->m_groups[1].m_lists->m_count = 0;
+    page->m_groups[0].m_lists->m_count = 2;
+    page->GroupShow(0, 3, 0, 1, -1, 0);
   } else {
-    s->m_pitsWidgets[0]->m_object->m_flags &= ~Cobjet::FLAG_SHOWN;
-    s->m_pitsWidgets[1]->m_object->m_flags &= ~Cobjet::FLAG_SHOWN;
-    s->m_pitsObjects[0]->m_flags &= ~Cobjet::FLAG_SHOWN;
-    s->m_pitsObjects[1]->m_flags &= ~Cobjet::FLAG_SHOWN;
-    v->m_groups[1].m_lists->m_count = s->m_listCount;
-    v->m_groups[0].m_lists->m_count = 0;
+    stand->m_pitsWidgets[0]->m_object->m_flags &= ~Cobjet::FLAG_SHOWN;
+    stand->m_pitsWidgets[1]->m_object->m_flags &= ~Cobjet::FLAG_SHOWN;
+    stand->m_pitsObjects[0]->m_flags &= ~Cobjet::FLAG_SHOWN;
+    stand->m_pitsObjects[1]->m_flags &= ~Cobjet::FLAG_SHOWN;
+    page->m_groups[1].m_lists->m_count = stand->m_listCount;
+    page->m_groups[0].m_lists->m_count = 0;
   }
 }
 
-void StandPage::Handle(Scene *o) {
-  ScenePage *v = o->m_page;
-  StandPage *sc = (StandPage *)v->m_data;
+void StandPage::Handle(Scene *scene) {
+  ScenePage *page = scene->m_page;
+  StandPage *stand = (StandPage *)page->m_data;
 
-  if (stricmp(v->m_name, "Stand")) {
+  if (stricmp(page->m_name, "Stand")) {
     return;
   }
-  if (sc->m_pitsShown) {
-    if (sc->m_pitsYes) {
-      StandPage *s2 = (StandPage *)v->m_data;
-      MenuVars *q = &((MenuVarBuf *)o->m_varBuf)->m_menu;
+  if (stand->m_pitsShown) {
+    if (stand->m_pitsYes) {
+      StandPage *sameStand = (StandPage *)page->m_data;
+      MenuVars *menuVars = &((MenuVarBuf *)scene->m_varBuf)->m_menu;
 
-      s2->m_motor->m_config.m_setups[1] = s2->m_motor->m_config.m_setups[0];
-      q->m_tiresType = (u8)s2->m_motor->m_config.m_setups[1].m_tyres;
-      q->m_suspensionType = (u8)s2->m_motor->m_config.m_setups[1].m_suspension;
-      ShowStats(o);
-      ShowPits(v, 0);
-      s2->m_pitsShown = 0;
-    } else if (sc->m_pitsNo) {
-      ShowPits(v, 0);
-      sc->m_pitsShown = 0;
+      sameStand->m_motor->m_config.m_setups[MotorConfig::SETUP_PLAYER] =
+          sameStand->m_motor->m_config.m_setups[MotorConfig::SETUP_DEFAULT];
+      menuVars->m_tiresType =
+          (u8)sameStand->m_motor->m_config.m_setups[MotorConfig::SETUP_PLAYER]
+              .m_tyres;
+      menuVars->m_suspensionType =
+          (u8)sameStand->m_motor->m_config.m_setups[MotorConfig::SETUP_PLAYER]
+              .m_suspension;
+      ShowStats(scene);
+      ShowPits(page, 0);
+      sameStand->m_pitsShown = 0;
+    } else if (stand->m_pitsNo) {
+      ShowPits(page, 0);
+      stand->m_pitsShown = 0;
     }
-    o->SetButtonImage();
-  } else if (sc->m_clearAsked) {
-    ShowPits(v, 1);
-    sc->m_pitsShown = 1;
-    o->SetButtonImage();
+    scene->SetButtonImage();
+  } else if (stand->m_clearAsked) {
+    ShowPits(page, 1);
+    stand->m_pitsShown = 1;
+    scene->SetButtonImage();
   }
-  sc->m_clearAsked = 0;
-  sc->m_pitsYes = 0;
-  sc->m_pitsNo = 0;
+  stand->m_clearAsked = 0;
+  stand->m_pitsYes = 0;
+  stand->m_pitsNo = 0;
 }
 
 /* The view's record picked by the mode, the track's laps and the
  * player, its name the saved one; then the view's items hidden. */
-void StandPage::Open(Scene *o, int) {
-  ScenePage *v = o->m_page;
-  MenuVars *q = &((MenuVarBuf *)o->m_varBuf)->m_menu;
-  StandPage *s = (StandPage *)v->m_data;
-  TrackClassTable t = gSetupBankByClass[0];
+void StandPage::Open(Scene *scene, int) {
+  ScenePage *page = scene->m_page;
+  MenuVars *menuVars = &((MenuVarBuf *)scene->m_varBuf)->m_menu;
+  StandPage *stand = (StandPage *)page->m_data;
+  TrackClassTable bankTable = gSetupBankByClass[0];
 
-  if (!s->m_motor) {
-    Motor *d = s->m_motors;
-    int k =
-        t.m_byClass[TrackList::Get()->m_tracks[gGameState.m_track].m_class - 1];
+  if (!stand->m_motor) {
+    Motor *motor = stand->m_motors;
+    int bank =
+        bankTable
+            .m_byClass[TrackList::Get()->m_tracks[gGameState.m_track].m_class -
+                       1];
 
-    s->m_bankWord = k;
-    d += gGameState.m_p1Bike + gGameState.m_bike * 8 + k * 16;
-    s->m_motor = d;
-    d->m_config.m_setups[1] = *gGameState.CurrentSetup();
-    q->m_tiresType = (u8)s->m_motor->m_config.m_setups[1].m_tyres;
-    q->m_suspensionType = (u8)s->m_motor->m_config.m_setups[1].m_suspension;
+    stand->m_bankWord = bank;
+    motor += gGameState.m_p1Bike + gGameState.m_bike * 8 + bank * 16;
+    stand->m_motor = motor;
+    motor->m_config.m_setups[MotorConfig::SETUP_PLAYER] =
+        *gGameState.CurrentSetup();
+    menuVars->m_tiresType =
+        (u8)stand->m_motor->m_config.m_setups[MotorConfig::SETUP_PLAYER]
+            .m_tyres;
+    menuVars->m_suspensionType =
+        (u8)stand->m_motor->m_config.m_setups[MotorConfig::SETUP_PLAYER]
+            .m_suspension;
     Music::Play(3, 1);
-    d->m_setup = 1;
-    s->m_listCount = v->m_groups[1].m_lists->m_count;
+    motor->m_setup = MotorConfig::SETUP_PLAYER;
+    stand->m_listCount = page->m_groups[1].m_lists->m_count;
   }
-  s->m_clearAsked = 0;
-  s->m_pitsYes = 0;
-  s->m_pitsNo = 0;
-  s->m_pitsShown = 0;
-  ShowPits(v, 0);
-  ShowStats(o);
+  stand->m_clearAsked = 0;
+  stand->m_pitsYes = 0;
+  stand->m_pitsNo = 0;
+  stand->m_pitsShown = 0;
+  ShowPits(page, 0);
+  ShowStats(scene);
 }
 
-void StandPage::Close(Scene *o, int f) {
-  ScenePage *v;
-  StandPage *sc;
-  MenuVars *q;
+void StandPage::Close(Scene *scene, int forward) {
+  ScenePage *page;
+  StandPage *stand;
+  MenuVars *menuVars;
 
-  v = o->View();
-  q = &((MenuVarBuf *)o->m_varBuf)->m_menu;
-  sc = (StandPage *)v->m_data;
-  ShowPits(v, 0);
-  if (!f) {
-    MotorSetup *d;
+  page = scene->View();
+  menuVars = &((MenuVarBuf *)scene->m_varBuf)->m_menu;
+  stand = (StandPage *)page->m_data;
+  ShowPits(page, 0);
+  if (!forward) {
+    MotorSetup *setup;
 
-    sc->m_motor->m_config.m_setups[1].m_tyres = q->m_tiresType;
-    sc->m_motor->m_config.m_setups[1].m_suspension = q->m_suspensionType;
-    d = gGameState.CurrentSetup();
-    *d = sc->m_motor->m_config.m_setups[1];
-    sc->m_motor = 0;
+    stand->m_motor->m_config.m_setups[MotorConfig::SETUP_PLAYER].m_tyres =
+        menuVars->m_tiresType;
+    stand->m_motor->m_config.m_setups[MotorConfig::SETUP_PLAYER].m_suspension =
+        menuVars->m_suspensionType;
+    setup = gGameState.CurrentSetup();
+    *setup = stand->m_motor->m_config.m_setups[MotorConfig::SETUP_PLAYER];
+    stand->m_motor = 0;
     Music::Play(11, 1);
   }
 }
 
-void StandPage::ActionPitsYes(Scene *o, int s, Widget *) {
-  StandPage *sc = (StandPage *)o->m_page->m_data;
+void StandPage::ActionPitsYes(Scene *scene, int why, Widget *) {
+  StandPage *stand = (StandPage *)scene->m_page->m_data;
 
-  if (s == SceneAction::WHY_PRESSED) {
-    sc->m_pitsYes = 1;
+  if (why == SceneAction::WHY_PRESSED) {
+    stand->m_pitsYes = 1;
   }
 }
 
-void StandPage::ActionPitsNo(Scene *o, int s, Widget *) {
-  StandPage *sc = (StandPage *)o->m_page->m_data;
+void StandPage::ActionPitsNo(Scene *scene, int why, Widget *) {
+  StandPage *stand = (StandPage *)scene->m_page->m_data;
 
-  if (s == SceneAction::WHY_PRESSED) {
-    sc->m_pitsNo = 1;
+  if (why == SceneAction::WHY_PRESSED) {
+    stand->m_pitsNo = 1;
   }
 }
 
-void StandPage::ActionClear(Scene *o, int s, Widget *) {
-  StandPage *sc = (StandPage *)o->m_page->m_data;
+void StandPage::ActionClear(Scene *scene, int why, Widget *) {
+  StandPage *stand = (StandPage *)scene->m_page->m_data;
 
-  if (s == SceneAction::WHY_PRESSED) {
-    sc->m_clearAsked = 1;
+  if (why == SceneAction::WHY_PRESSED) {
+    stand->m_clearAsked = 1;
   }
 }
 
 /* The record set up for the current track (gGameState.m_track): its number in
  * the screen and the record, its value from the table by the track's laps, an
  * entry's line printed into the screen's text. */
-// The record's address is kept in one saved register, as the original's: h
+// The record's address is kept in one saved register, as the original's: varBuf
 // is cleared after the first call (a dead store, deleted later), so CSE
-// forgets that q is h + 8. Otherwise it rewrites q->m_00's address as
-// h->m_08, and h is kept in a saved register of its own.
-void WorldPage::SrChampPreOpen(Scene *o, int) {
-  u8 *h = o->m_varBuf;
-  MenuVars *q = (MenuVars *)(h + 8);
-  ScenePage *v = o->m_page;
-  WorldPage *sc = (WorldPage *)v->m_data;
-  GameSettings *p = (GameSettings *)o->m_shared;
+// forgets that menuVars is varBuf + 8. Otherwise it rewrites its address as
+// varBuf + 8, and varBuf is kept in a saved register of its own.
+void WorldPage::SrChampPreOpen(Scene *scene, int) {
+  u8 *varBuf = scene->m_varBuf;
+  MenuVars *menuVars = (MenuVars *)(varBuf + 8);
+  ScenePage *page = scene->m_page;
+  WorldPage *world = (WorldPage *)page->m_data;
+  GameSettings *settings = (GameSettings *)scene->m_shared;
 
-  o->SaveState();
-  h = 0;
-  if (p->m_restartMenu != 5) {
+  scene->SaveState();
+  varBuf = 0;
+  if (settings->m_restartMenu != 5) {
     Race::SettingsFromMenu();
   }
   Race::ChooseTrack();
-  if (sc) {
-    TrackClassTable t = gChampSetupBankByClass[0];
-    Championship *l;
-    ChampProgress *ps;
-    ChampStage *e;
+  if (world) {
+    TrackClassTable bankTable = gChampSetupBankByClass[0];
+    Championship *champ;
+    ChampProgress *progress;
+    ChampStage *stage;
 
-    q->m_curSelectTrack = sc->m_next = gGameState.m_track;
-    sc->m_shown = -1;
-    q->m_nMotos =
-        t.m_byClass[TrackList::Get()->m_tracks[gGameState.m_track].m_class - 1];
-    l = Championship::Current();
-    ps = ChampProgress::Current();
-    e = l->m_stages + ps->m_stage;
-    sprintf(v->ObjectText(gMenuTrackItem)->m_letters, gMenuRaceCountFormat,
-            ps->m_race + 1, e->m_races);
-    q->m_nMotosType = gGameState.m_bike + q->m_nMotos * 2;
+    menuVars->m_curSelectTrack = world->m_next = gGameState.m_track;
+    world->m_shown = -1;
+    menuVars->m_nMotos =
+        bankTable
+            .m_byClass[TrackList::Get()->m_tracks[gGameState.m_track].m_class -
+                       1];
+    champ = Championship::Current();
+    progress = ChampProgress::Current();
+    stage = champ->m_stages + progress->m_stage;
+    sprintf(page->ObjectText(gMenuTrackItem)->m_letters, gMenuRaceCountFormat,
+            progress->m_race + 1, stage->m_races);
+    menuVars->m_nMotosType = gGameState.m_bike + menuVars->m_nMotos * 2;
   }
 }
 
-// The record's address in one saved register through h cleared after the
+// The record's address in one saved register through varBuf cleared after the
 // first call, as WorldPage::SrChampPreOpen; the pad read before the screen.
-void WorldPage::SrSinglePreOpen(Scene *o, int) {
-  u8 *h = o->m_varBuf;
-  MenuVars *q = (MenuVars *)(h + 8);
-  GameSettings *p = (GameSettings *)o->m_shared;
-  WorldPage *sc = (WorldPage *)o->m_page->m_data;
+void WorldPage::SrSinglePreOpen(Scene *scene, int) {
+  u8 *varBuf = scene->m_varBuf;
+  MenuVars *menuVars = (MenuVars *)(varBuf + 8);
+  GameSettings *settings = (GameSettings *)scene->m_shared;
+  WorldPage *world = (WorldPage *)scene->m_page->m_data;
 
-  o->SaveState();
-  h = 0;
-  if (p->m_restartMenu != 5) {
+  scene->SaveState();
+  varBuf = 0;
+  if (settings->m_restartMenu != 5) {
     Race::SettingsFromMenu();
   }
   Race::ChooseTrack();
-  if (sc) {
-    TrackClassTable t = gChampSetupBankByClass[0];
+  if (world) {
+    TrackClassTable bankTable = gChampSetupBankByClass[0];
 
-    q->m_curSelectTrack = sc->m_next = gGameState.m_track;
-    sc->m_shown = -1;
-    q->m_nMotos =
-        t.m_byClass[TrackList::Get()->m_tracks[gGameState.m_track].m_class - 1];
-    q->m_curSelectTrack = sc->m_next = gGameState.m_track;
-    q->m_nMotosType = gGameState.m_bike + q->m_nMotos * 2;
+    menuVars->m_curSelectTrack = world->m_next = gGameState.m_track;
+    world->m_shown = -1;
+    menuVars->m_nMotos =
+        bankTable
+            .m_byClass[TrackList::Get()->m_tracks[gGameState.m_track].m_class -
+                       1];
+    menuVars->m_curSelectTrack = world->m_next = gGameState.m_track;
+    menuVars->m_nMotosType = gGameState.m_bike + menuVars->m_nMotos * 2;
   }
 }
 
-void FirstPage::Open(Scene *o, int) {
-  o->m_timeLimit = 20000;
-  o->m_time = 0;
-  o->m_flags &= ~Scene::FLAG_BUTTONS;
+void FirstPage::Open(Scene *scene, int) {
+  scene->m_timeLimit = SECONDS(20);
+  scene->m_time = 0;
+  scene->m_flags &= ~Scene::FLAG_BUTTONS;
 }
 
-void FirstPage::Disp(Scene *o) {
-  if (!o->m_state) {
-    BsPicture *a = (BsPicture *)Vrm::s_table[112];
-    char *p = new char[0x7000];
-    WorkBuf b;
+void FirstPage::Disp(Scene *scene) {
+  if (!scene->m_state) {
+    BsPicture *picture = (BsPicture *)Vrm::s_table[112];
+    char *buffer = new char[0x7000];
+    WorkBuf work;
 
-    b.Set(p, 0x7000);
-    b.DecodePicture(a, 1, 0, gDrawBuffer << 8, 0);
-    if (p) {
-      delete[] p;
+    work.Set(buffer, 0x7000);
+    work.DecodePicture(picture, 1, 0, gDrawBuffer << 8, 0);
+    if (buffer) {
+      delete[] buffer;
     }
   }
-  o->ClearHistory();
+  scene->ClearHistory();
 }
 
-void FirstPage::Close(Scene *o, int) {
-  o->SaveState();
-  o->m_timeLimit = -1;
-  o->m_time = 0;
+void FirstPage::Close(Scene *scene, int) {
+  scene->SaveState();
+  scene->m_timeLimit = Scene::NO_TIME_LIMIT;
+  scene->m_time = 0;
   Music::Stop(1);
 }
 
-void CardTask::LectureOpen(Scene *o, int) {
-  CardTask *sc = (CardTask *)o->m_page->m_data;
+void CardTask::LectureOpen(Scene *scene, int) {
+  CardTask *task = (CardTask *)scene->m_page->m_data;
 
-  sc->StartupBegin();
-  sc->Init(gCardTaskName, 0, gGameStatePtr, 0x15AC);
+  task->StartupBegin();
+  task->Init(gCardTaskName, 0, gGameStatePtr, GameState::SAVE_SIZE);
 }
 
-void CardTask::LectureClose(Scene *o, int) {
-  ScenePage *v;
-  CardTask *sc;
-  GameSettings *p;
+void CardTask::LectureClose(Scene *scene, int) {
+  ScenePage *page;
+  CardTask *task;
+  GameSettings *settings;
 
-  v = o->View();
-  sc = (CardTask *)v->m_data;
-  p = (GameSettings *)o->m_shared;
-  if (sc->m_done) {
-    Display *g;
+  page = scene->View();
+  task = (CardTask *)page->m_data;
+  settings = (GameSettings *)scene->m_shared;
+  if (task->m_done) {
+    Display *display;
 
-    memcpy(gGameStatePtr, sc->Data(), 0x15AC);
-    o->SetState((int *)&sc->Data()->m_settings, 0x154, (u32)-1, 1, 1);
-    g = gDisplay;
-    g->m_x = sc->Data()->m_settings.m_screenX;
-    g->m_y = sc->Data()->m_settings.m_screenY;
-    g->ApplySettings();
-    p->m_sound.Apply();
+    memcpy(gGameStatePtr, task->Data(), GameState::SAVE_SIZE);
+    scene->SetState((int *)&task->Data()->m_settings, sizeof(GameSettings),
+                    (u32)-1, 1, 1);
+    display = gDisplay;
+    display->m_x = task->Data()->m_settings.m_screenX;
+    display->m_y = task->Data()->m_settings.m_screenY;
+    display->ApplySettings();
+    settings->m_sound.Apply();
   }
-  sc->StartupEnd();
-  p->m_pageButton[2] = 0;
-  p->m_pageButton[0] = 0;
+  task->StartupEnd();
+  settings->m_pageButton[2] = 0; // nBPOptions
+  settings->m_pageButton[0] = 0; // nBPStart
   Music::Play(11, 1);
-  o->ClearHistory();
-  o->m_flags |= Scene::FLAG_BUTTONS;
-  Sfx::Play(12, 0x7F);
+  scene->ClearHistory();
+  scene->m_flags |= Scene::FLAG_BUTTONS;
+  Sfx::Play(12, VOLUME(100));
 }
 
-void NewChampPage::ActionClear(Scene *o, int s, Widget *) {
-  GameSettings *p = (GameSettings *)o->m_shared;
+void NewChampPage::ActionClear(Scene *scene, int why, Widget *) {
+  GameSettings *settings = (GameSettings *)scene->m_shared;
   u32 i;
 
-  if (s == SceneAction::WHY_PRESSED) {
-    p->m_thirdChamp = 0;
-    for (i = 0; i < 3; i++) {
-      p->m_champ[i].m_stage = 0;
-      p->m_champ[i].m_race = 0;
-      p->m_champ[i].m_place[0] = 0;
-      p->m_champ[i].m_place[1] = -1;
-      p->m_champ[i].m_place[2] = -1;
+  if (why == SceneAction::WHY_PRESSED) {
+    settings->m_thirdChamp = 0;
+    for (i = 0; i < sizeof(settings->m_champ) / sizeof(*settings->m_champ);
+         i++) {
+      settings->m_champ[i].m_stage = 0;
+      settings->m_champ[i].m_race = 0;
+      settings->m_champ[i].m_place[0] = 0;
+      settings->m_champ[i].m_place[1] = -1;
+      settings->m_champ[i].m_place[2] = -1;
     }
   }
 }
 
 /* A script's cheat: its code looked up in gCheatSeqs's list, then the
  * matching effect (or a debug flag toggled), and a flash. */
-void StartPage::CheatKey(Ev *it, CModule *module, ScenePlayer *c) {
-  Scene *o = c->m_scene;
-  ScenePage *v;
-  GameSettings *p;
-  int k;
+void StartPage::CheatKey(Ev *ev, CModule *module, ScenePlayer *player) {
+  Scene *scene = player->m_scene;
+  ScenePage *page;
+  GameSettings *settings;
+  int cheat;
 
-  v = o->View();
-  p = (GameSettings *)o->m_shared;
-  k = KeySeq::Feed(it->cur, gCheatSeqs, gCheatSeqCount, -1);
-  if (k != -1) {
-    switch (k) {
+  page = scene->View();
+  settings = (GameSettings *)scene->m_shared;
+  cheat = KeySeq::Feed(ev->cur, gCheatSeqs, gCheatSeqCount, -1);
+  if (cheat != -1) {
+    switch (cheat) {
     case GameState::CHEAT_ALL_TRACKS: {
       int i;
 
       for (i = 0; i < 18; i++) {
-        p->m_tracks[i] = 1; // the tracks, then the first 7 flags
+        settings->m_tracks[i] = 1; // the tracks, then the first 7 flags
       }
       break;
     }
     case GameState::CHEAT_BONUS_BIKES:
-      p->m_flags[7] = 1;
-      p->m_flags[8] = 1;
+      settings->m_flags[7] = 1; // Valid500Speed
+      settings->m_flags[8] = 1; // Valid250Dirt
       break;
     case GameState::CHEAT_ALL_STAGES: {
       u32 i;
 
-      for (i = 0; i < 3; i++) {
-        p->m_champ[i].m_stage = 0;
-        p->m_champ[i].m_race = 0;
-        p->m_champ[i].m_place[0] = 0;
-        p->m_champ[i].m_place[1] = 0;
-        p->m_champ[i].m_place[2] = 0;
+      for (i = 0; i < sizeof(settings->m_champ) / sizeof(*settings->m_champ);
+           i++) {
+        settings->m_champ[i].m_stage = 0;
+        settings->m_champ[i].m_race = 0;
+        settings->m_champ[i].m_place[0] = 0;
+        settings->m_champ[i].m_place[1] = 0;
+        settings->m_champ[i].m_place[2] = 0;
       }
     }
     case GameState::CHEAT_WORLD_TOUR:
-      p->m_thirdChamp = 1;
+      settings->m_thirdChamp = 1;
       break;
     case GameState::CHEAT_END_CINE:
-      o->m_flags |= Scene::FLAG_LEAVE;
+      scene->m_flags |= Scene::FLAG_LEAVE;
       ((CModuleMenu *)module)->m_endCineCheat = 1;
       break;
     default:
-      gGameState.m_cheats ^= 1 << k;
+      gGameState.m_cheats ^= 1 << cheat;
       break;
     }
   }
-  if (v->m_layerSet && k != -1) {
-    int lo = 0xDFDFDF;
-    int hi = 0xFFFFFF;
-    SceneLayer *f = &o->m_layer;
+  if (page->m_layerSet && cheat != -1) {
+    int dim = 0xDFDFDF;
+    int bright = 0xFFFFFF;
+    SceneLayer *layer = &scene->m_layer;
 
-    o->m_layer.m_from[1].w = hi;
-    o->m_layer.m_from[2].w = hi;
-    o->m_layer.m_from[0].w = lo;
-    o->m_layer.m_from[3].w = lo;
-    f->m_fadeTime = 500;
-    f->m_fade = 0;
-    Sfx::Play(6, 127);
+    scene->m_layer.m_from[1].w = bright;
+    scene->m_layer.m_from[2].w = bright;
+    scene->m_layer.m_from[0].w = dim;
+    scene->m_layer.m_from[3].w = dim;
+    layer->m_fadeTime = SECONDS(1) / 2;
+    layer->m_fade = 0;
+    Sfx::Play(6, VOLUME(100));
   }
 }
 
@@ -733,7 +781,7 @@ KeySeq gCheatSeqs[11] = {
     {0, 0, 0, 9, {0x8000, 0x8000, 0x8000, 0x2000, 0x2000, 0x2000, 0x10, 0}},
     {0, 0, 0, 10, {0x10, 0x10, 0x80, 0x40, 0x40, 0x20, 0x2000, 0}},
 };
-int gCheatSeqCount = 11;
+int gCheatSeqCount = sizeof(gCheatSeqs) / sizeof(*gCheatSeqs);
 char gCardTaskName[5] = "MRWT";
 
 /* The old chunk_70's head: the start page, the menus' bindings and the
@@ -743,60 +791,60 @@ char gCardTaskName[5] = "MRWT";
 // (uninitialized: this file's .sbss, in this order, docs/data_map.md ".bss";
 // gMenuData aligned to 8)
 
-void StartPage::Handle(Scene *m) {
-  ScenePage *h = m->m_page;
-  Widget *b;
-  WidgetList *x;
-  int r;
+void StartPage::Handle(Scene *scene) {
+  ScenePage *page = scene->m_page;
+  Widget *twoPlayers;
+  WidgetList *list;
+  int padCount;
 
-  if (stricmp(h->m_name, "Start")) {
+  if (stricmp(page->m_name, "Start")) {
     return;
   }
-  b = h->FindWidget("B2");
-  x = h->GroupList(1, 0);
-  r = InputCountPads();
-  if (r != 2) {
-    ((WidgetWord *)b)->m_state = 0;
-    ((WidgetWord *)b)->m_greyed = 1;
-    if (x->m_focus == 2) {
-      x->FocusPrev(m);
+  twoPlayers = page->FindWidget("B2");
+  list = page->GroupList(1, 0);
+  padCount = InputCountPads();
+  if (padCount != 2) {
+    ((WidgetWord *)twoPlayers)->m_state = 0;
+    ((WidgetWord *)twoPlayers)->m_greyed = 1;
+    if (list->m_focus == 2) { // B2 focused
+      list->FocusPrev(scene);
     }
-    ((CobjetVFonts *)b->m_object)->m_colour = b->m_grey;
+    ((CobjetVFonts *)twoPlayers->m_object)->m_colour = twoPlayers->m_grey;
   } else {
-    ((WidgetWord *)b)->m_state = Widget::STATE_PRESSABLE;
-    ((WidgetWord *)b)->m_greyed = 0;
-    if (x->m_focus != 2) {
-      ((CobjetVFonts *)b->m_object)->m_colour = 0x7F7F7F;
+    ((WidgetWord *)twoPlayers)->m_state = Widget::STATE_PRESSABLE;
+    ((WidgetWord *)twoPlayers)->m_greyed = 0;
+    if (list->m_focus != 2) {
+      ((CobjetVFonts *)twoPlayers->m_object)->m_colour = 0x7F7F7F;
     }
   }
 }
 
 void StartPage::Draw(Scene *) {
   if (gGameState.m_cheats & (1 << GameState::CHEAT_BUILD_TEXT)) {
-    char *s = "Beta V 0.50e \nAug 25 2000-17:01:47.";
-    Font *h = gFontTable->Key(1);
+    char *text = "Beta V 0.50e \nAug 25 2000-17:01:47.";
+    Font *font = gFontTable->Key(1);
 
     Font::s_flags = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_BOTTOM;
-    h->DrawText(s, 0x100, 0x100);
+    font->DrawText(text, 0x100, 0x100);
   }
 }
 
-void StartPage::Start(Scene *m, int) { m->SetKey(0x15, 0, CheatKey); }
+void StartPage::Start(Scene *scene, int) { scene->SetKey(0x15, 0, CheatKey); }
 
 void BonusPage::Open(Scene *, int) {
-  int k;
+  int track;
 
   if (gGameState.m_raceVarBonus == 1 || gGameState.m_raceVarBonus == 4) {
-    k = 0x13;
+    track = 0x13;
   } else {
-    k = 0x12;
+    track = 0x12;
   }
-  Music::Play(k, 0);
+  Music::Play(track, 0);
 }
 
-void TimeAttackPage::Open(Scene *m, int) { m->m_light = 0x85; }
+void TimeAttackPage::Open(Scene *scene, int) { scene->m_light = 0x85; }
 
-void TimeAttackPage::Close(Scene *m, int) { m->m_light = 0x84; }
+void TimeAttackPage::Close(Scene *scene, int) { scene->m_light = 0x84; }
 
 /* The menus' bindings: each page's hooks, actions and callbacks by name
    (the handlers declared in menupages.h). */
@@ -954,31 +1002,31 @@ extern SceneAction gOptionActions[];
 // clang-format on
 
 void CModuleMenu::BindingsInit(void) {
-  SceneBindings *t = new SceneBindings;
+  SceneBindings *bindings = new SceneBindings;
 
-  t->m_hooks = gMenuHooks;
-  t->m_hookCount = 0x2C;
-  t->m_actions = gMenuActions;
-  t->m_actionCount = 8;
-  t->m_callbacks = gMenuCallbacks;
-  t->m_callbackCount = 0x17;
-  t->m_data = gMenuData;
-  t->m_dataCount = 0xF;
-  gMenuBindings = t;
+  bindings->m_hooks = gMenuHooks;
+  bindings->m_hookCount = sizeof(gMenuHooks) / sizeof(*gMenuHooks);
+  bindings->m_actions = gMenuActions;
+  bindings->m_actionCount = sizeof(gMenuActions) / sizeof(*gMenuActions);
+  bindings->m_callbacks = gMenuCallbacks;
+  bindings->m_callbackCount = sizeof(gMenuCallbacks) / sizeof(*gMenuCallbacks);
+  bindings->m_data = gMenuData;
+  bindings->m_dataCount = 0xF; // gMenuData's 15 (defined below, unsized here)
+  gMenuBindings = bindings;
 }
 
 void CModuleGameMenu::BindingsInit(void) {
-  SceneBindings *t = new SceneBindings;
+  SceneBindings *bindings = new SceneBindings;
 
-  t->m_hooks = gOptionHooks;
-  t->m_hookCount = 1;
-  t->m_actions = gOptionActions;
-  t->m_actionCount = 2;
-  t->m_callbacks = gOptionCallbacks;
-  t->m_callbackCount = 1;
-  t->m_data = gOptionData;
-  t->m_dataCount = 1;
-  gOptionBindings = t;
+  bindings->m_hooks = gOptionHooks;
+  bindings->m_hookCount = 1;
+  bindings->m_actions = gOptionActions;
+  bindings->m_actionCount = 2;
+  bindings->m_callbacks = gOptionCallbacks;
+  bindings->m_callbackCount = 1;
+  bindings->m_data = gOptionData;
+  bindings->m_dataCount = 1;
+  gOptionBindings = bindings;
 }
 
 // The option page's tables, defined after their user (above)
